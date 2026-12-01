@@ -223,6 +223,8 @@ class ImportarAdmissoesCommand extends Command
         if ($fp === false) {
             return;
         }
+        // BOM UTF-8 + ";" para o Excel abrir com acentos e colunas corretas (padrão CIH)
+        fwrite($fp, "\xEF\xBB\xBF");
         fputcsv($fp, ['linha_planilha', 'cpf_planilha', 'status', 'campo', 'mensagem', 'como_corrigir'], ';');
         foreach ($relatorio as $linha) {
             fputcsv($fp, [

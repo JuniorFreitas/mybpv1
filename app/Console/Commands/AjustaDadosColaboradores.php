@@ -335,8 +335,11 @@ class AjustaDadosColaboradores extends Command
                 return;
             }
             
+            // BOM UTF-8 + ";" para o Excel abrir com acentos e colunas corretas (padrão CIH)
+            fwrite($arquivo, "\xEF\xBB\xBF");
+
             // Escrever cabeçalho
-            fputcsv($arquivo, ['nome', 'cpf', 'pis', 'atualizado', 'encontrado']);
+            fputcsv($arquivo, ['nome', 'cpf', 'pis', 'atualizado', 'encontrado'], ';');
             
             // Escrever dados
             foreach ($registrosProcessados as $registro) {
@@ -346,7 +349,7 @@ class AjustaDadosColaboradores extends Command
                     $registro['pis'],
                     $registro['atualizado'],
                     $registro['encontrado']
-                ]);
+                ], ';');
             }
             
             fclose($arquivo);

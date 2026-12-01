@@ -321,6 +321,8 @@ class AtualizarCcFilialMontisolCommand extends Command
             throw new \RuntimeException("Não foi possível gravar o relatório: {$path}");
         }
 
+        // BOM UTF-8 + ";" para o Excel abrir com acentos e colunas corretas (padrão CIH)
+        fwrite($fh, "\xEF\xBB\xBF");
         fputcsv($fh, ['linha', 'cpf', 'nome', 'centro_custo_id', 'filial', 'admissao_id', 'status', 'mensagem'], ';');
         foreach ($relatorio as $row) {
             fputcsv($fh, [
