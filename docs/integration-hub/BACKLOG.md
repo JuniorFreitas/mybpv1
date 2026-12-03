@@ -1,0 +1,13 @@
+# Backlog Técnico — MyBP Integration Hub
+
+**Sprint:** Sprint Integration Hub MVP & POC (DevTeam Sprint #4)
+
+| Épico | Task DevTeam | Entregáveis | Critério de Aceite | Status |
+|---|---|---|---|---|
+| **E0 — POC & Arquitetura** | `#40` `[IH-E0]` | SDD, ADRs (001–005), Decisões, Backlog, OpenAPI v3, Plano de Testes, Segurança/LGPD, Runbook/Deploy, Relatório POC VR Pontomais | Documentação completa sem inventar endpoints; bloqueio externo da POC formalizado com NO-GO para conector real | Em andamento |
+| **E1 — Core MyBP** | `#41` `[IH-E1/E2]` | `config/integration_hub.php`, migrations aditivas + rollback, habilidades ACL, models com `IntegrationTenantTrait`, catálogo de providers, gestão de conexões e credenciais write-only, auditoria sanitizada | Isolamento por tenant validado; senha nunca retornada ou logada; provider não suportado bloqueado | Pendente |
+| **E2 — Orquestração & API Interna** | `#41` `[IH-E1/E2]` | Outbox transacional, scheduler + jitter, publicador SQS/mock, reconciler, HMAC + anti-replay, endpoints `claim`/`batches`/`complete`/`fail` com lease/fencing/deduplicação, eventos pós-commit | Reentrega idempotente, cancelamento por `config_version`, fencing rejeita worker atrasado, desativação em corrida segura | Pendente |
+| **E3 — Worker Go & IaC** | `#42` `[IH-E3/E4]` | Módulo Go `services/integration-worker` (`cmd/lambda`, `connector`, `security`, `ssm`, `mybpclient`, `observability`), provider `simulated_portal`, `infra/integration-hub/template.yaml` (AWS SAM ARM64 + SQS + DLQ + SSM IAM + Alarms) | `gofmt`, `go vet`, `go test -race`, `govulncheck` verdes; cross-compile `linux/arm64` funcional; zero recursos proibidos (sem ECS/RDS/Redis/NAT) | Pendente |
+| **E4 — Adaptador Pontomais** | `#42` `[IH-E3/E4]` | Skeleton `vr_pontomais` desacoplado e fail-closed + fluxo completo de normalização, paginação, prévia e mapeamento validado via `simulated_portal` | Nenhum endpoint inventado; provider real bloqueado até E0 autorizado; prévia/mapeamento humano funcional ponta a ponta | Pendente |
+| **E5 — UI Vue 3** | `#43` `[IH-E5]` | Menu `Administração > Hub de Integrações`, Blade + entry Vite, componentes Vue 3 (catálogo, conexão write-only, capacidades, teste 202, histórico/retry, prévia/mapeamento) | Build Vite + `assert:frontend-safe` verdes; UX clara de processamento assíncrono; zero exibição de credenciais | Pendente |
+| **E6 — Qualidade & Segurança** | `#39` `[IH-E6]` | Suite PHPUnit `:memory:` (todos os 19 cenários da §15), testes Go, Pint, Larastan, SAST (Semgrep), Secret Scan (Gitleaks), relatório consolidado, checkpoints e 3A DevTeam | 100% testes passando, zero vulnerabilidade crítica/alta, evidências gravadas no DevTeam | Pendente |

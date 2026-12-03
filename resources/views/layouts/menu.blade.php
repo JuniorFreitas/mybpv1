@@ -35,7 +35,7 @@
     </li>
 @endif--}}
 <div id="system-menu">
-    @if(\App\Models\Sistema::permitirLinks('administracao_clientes','administracao_fornecedores','administracao_atareuniao','administracao_pesquisaclima','administracao_planejamentodiario','administracao_aniversariantes', 'administracao_documentos_legais', 'administracao_carta_oferta_template'))
+    @if(\App\Models\Sistema::permitirLinks('administracao_clientes','administracao_fornecedores','administracao_atareuniao','administracao_pesquisaclima','administracao_planejamentodiario','administracao_aniversariantes', 'administracao_documentos_legais', 'administracao_carta_oferta_template', 'administracao_hub_integracoes', 'administracao_hub_integracoes_operar'))
         <li id="administracao">
             <a href="javascript://" class="has-arrow waves-effect" parent="administracao">
                 <i class="bx bxs-book-content"></i>
@@ -150,6 +150,14 @@
                         </a>
                     </li>
                 @endcan
+                @if(\App\Models\Sistema::permitirLinks('administracao_hub_integracoes', 'administracao_hub_integracoes_operar'))
+                    <li>
+                        <a href="{{route('g.administracao.hub-integracoes.index')}}"
+                           parent="administracao" key="hub-integracoes">
+                            Hub de Integrações
+                        </a>
+                    </li>
+                @endif
             </ul>
         </li>
     @endif

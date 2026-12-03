@@ -1,0 +1,332 @@
+openapi: 3.1.0
+info:
+  title: MyBP Integration Hub — Internal Service API v3
+  version: 1.0.0
+  description: >
+    Contrato da API interna do MyBP Integration Hub consumida exclusivamente pelo
+    worker assíncrono Go (AWS Lambda ARM64). Protegida por assinatura HMAC-SHA256
+    com timestamp, nonce anti-replay e hash do corpo.
+servers:
+  - url: https://sistema.mybp.com.br/api/v3/internal/integrations
+    description: Produção (placeholder de referência)
+  - url: http://localhost:8000/api/v3/internal/integrations
+    description: Ambiente local Docker
+
+security:
+  - HmacKeyId: []
+    HmacTimestamp: []
+    HmacNonce: []
+    HmacContentSha256: []
+    HmacSignature: []
+
+components:
+  securitySchemes:
+    HmacKeyId:
+      type: apiKey
+      in: header
+      name: X-Mybp-Key-Id
+    HmacTimestamp:
+      type: apiKey
+      in: header
+      name: X-Mybp-Timestamp
+    HmacNonce:
+      type: apiKey
+      in: header
+      name: X-Mybp-Nonce
+    HmacContentSha256:
+      type: apiKey
+      in: header
+      name: X-Mybp-Content-SHA256
+    HmacSignature:
+      type: apiKey
+      in: header
+      name: X-Mybp-Signature
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [success, code, msg]
+      properties:
+        success:
+          type: boolean
+          const: false
+        code:
+          type: string
+        msg:
+          type: string
+
+    ClaimRequest:
+      type: object
+      required: [worker_id, tenant_id, connection_id, config_version]
+      properties:
+        worker_id:
+          type: string
+          maxLength: 120
+        tenant_id:
+          type: integer
+        connection_id:
+          type: integer
+        config_version:
+          type: integer
+
+    ClaimResponse:
+      type: object
+      required: [success, action, execution_id]
+      properties:
+        success:
+          type: boolean
+          const: true
+        action:
+          type: string
+          enum: [proceed, cancel, already_terminal]
+        reason:
+          type: string
+          nullable: true
+        execution_id:
+          type: string
+          format: uuid
+        fencing_token:
+          type: string
+          format: uuid
+          nullable: true
+        lease_until:
+          type: string
+          format: date-time
+          nullable: true
+        provider:
+          type: string
+          nullable: true
+        operation:
+          type: string
+          nullable: true
+        credential_ref:
+          type: string
+          nullable: true
+        allowed_hosts:
+          type: array
+          items:
+            type: string
+        cursor:
+          type: string
+          nullable: true
+        settings:
+          type: object
+          additionalProperties: true
+
+    ImportItemInput:
+      type: object
+      required: [resource_type, external_id, source_origin]
+      properties:
+        resource_type:
+          type: string
+          enum: [employee, attendance]
+        external_id:
+          type: string
+          maxLength: 191
+        source_origin:
+          type: string
+          maxLength: 64
+        display_name:
+          type: string
+          maxLength: 191
+          nullable: true
+        document_masked:
+          type: string
+          maxLength: 32
+          nullable: true
+        payload:
+          type: object
+          additionalProperties: true
+
+    BatchRequest:
+      type: object
+      required: [fencing_token, batch_id, items]
+      properties:
+        fencing_token:
+          type: string
+          format: uuid
+        batch_id:
+          type: string
+          maxLength: 128
+        checkpoint_cursor:
+          type: string
+          nullable: true
+        items:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/ImportItemInput'
+
+    BatchResponse:
+      type: object
+      required: [success, execution_id, batch_id, received, created, updated, deduplicated]
+      properties:
+        success:
+          type: boolean
+          const: true
+        execution_id:
+          type: string
+          format: uuid
+        batch_id:
+          type: string
+        received:
+          type: integer
+        created:
+          type: integer
+        updated:
+          type: integer
+        deduplicated:
+          type: integer
+
+    CompleteRequest:
+      type: object
+      required: [fencing_token]
+      properties:
+        fencing_token:
+          type: string
+          format: uuid
+        next_cursor:
+          type: string
+          nullable: true
+        has_more:
+          type: boolean
+          default: false
+        summary:
+          type: object
+          additionalProperties: true
+
+    FailRequest:
+      type: object
+      required: [fencing_token, error_code, error_category, error_message, retry_eligible]
+      properties:
+        fencing_token:
+          type: string
+          format: uuid
+        error_code:
+          type: string
+          maxLength: 80
+        error_category:
+          type: string
+          enum: [transient, auth, mfa_required, rate_limit, permanent, ssrf_blocked, provider_unavailable]
+        error_message:
+          type: string
+          maxLength: 500
+        retry_eligible:
+          type: boolean
+        retry_after_seconds:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 86400
+        checkpoint_cursor:
+          type: string
+          nullable: true
+
+paths:
+  /executions/{execution_id}/claim:
+    post:
+      operationId: claimExecution
+      summary: Reivindica execução com lease e fencing token atômicos
+      parameters:
+        - name: execution_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimRequest'
+      responses:
+        '200':
+          description: Decisão de claim (proceed, cancel ou already_terminal)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimResponse'
+        '401':
+          description: Falha de assinatura HMAC ou replay detectado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Execução não encontrada
+        '409':
+          description: Conexão já possui outra execução ativa com lease vigente
+
+  /executions/{execution_id}/batches:
+    post:
+      operationId: submitExecutionBatch
+      summary: Persiste lote normalizado com deduplicação e validação de lease/fencing
+      parameters:
+        - name: execution_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchRequest'
+      responses:
+        '200':
+          description: Lote aplicado com sucesso (idempotente por batch_id)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchResponse'
+        '409':
+          description: Fencing token inválido, lease expirada ou conexão desativada em corrida
+
+  /executions/{execution_id}/complete:
+    post:
+      operationId: completeExecution
+      summary: Finaliza execução com sucesso e confirma cursor incremental
+      parameters:
+        - name: execution_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteRequest'
+      responses:
+        '200':
+          description: Execução concluída
+        '409':
+          description: Fencing token inválido ou execução em estado incompatível
+
+  /executions/{execution_id}/fail:
+    post:
+      operationId: failExecution
+      summary: Registra falha sanitizada, categoria e elegibilidade de retry
+      parameters:
+        - name: execution_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FailRequest'
+      responses:
+        '200':
+          description: Falha registrada
+        '409':
+          description: Fencing token inválido ou execução já terminal

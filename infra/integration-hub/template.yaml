@@ -1,0 +1,184 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  MyBP Integration Hub - Worker serverless Go ARM64 (provided.al2023), SQS Standard,
+  SQS DLQ, IAM de menor privilégio para SSM SecureString e alarmes CloudWatch.
+  Zero VPC/NAT/RDS/Redis/ECS adicionais.
+
+Parameters:
+  Environment:
+    Type: String
+    Default: homol
+    AllowedValues:
+      - dev
+      - homol
+      - prod
+  MybpBaseUrl:
+    Type: String
+    Description: URL HTTPS base da API interna do MyBP (ex. https://homol.mybp.com.br)
+  LambdaMemoryMB:
+    Type: Number
+    Default: 128
+    AllowedValues: [128, 256]
+  InternalKeyId:
+    Type: String
+    Default: v1
+  InternalSecretSsmPath:
+    Type: String
+    Default: /mybp/homol/integrations-internal/hmac-v1
+
+Resources:
+  IntegrationHubDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "mybp-${Environment}-integration-hub-dlq"
+      MessageRetentionPeriod: 1209600 # 14 dias
+      SqsManagedSseEnabled: true
+
+  IntegrationHubQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "mybp-${Environment}-integration-hub"
+      VisibilityTimeout: 360
+      MessageRetentionPeriod: 345600 # 4 dias
+      ReceiveMessageWaitTimeSeconds: 20
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt IntegrationHubDLQ.Arn
+        maxReceiveCount: 5
+
+  WorkerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/mybp-${Environment}-integration-worker"
+      RetentionInDays: 14
+
+  IntegrationWorkerFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: go1.x
+    Properties:
+      FunctionName: !Sub "mybp-${Environment}-integration-worker"
+      Runtime: provided.al2023
+      Architectures:
+        - arm64
+      Handler: bootstrap
+      CodeUri: ../../services/integration-worker/dist/
+      MemorySize: !Ref LambdaMemoryMB
+      Timeout: 60
+      ReservedConcurrentExecutions: 2
+      LoggingConfig:
+        LogFormat: JSON
+        LogGroup: !Ref WorkerLogGroup
+      Environment:
+        Variables:
+          INTEGRATION_ENV: !Ref Environment
+          MYBP_INTERNAL_API_BASE_URL: !Ref MybpBaseUrl
+          MYBP_INTERNAL_KEY_ID: !Ref InternalKeyId
+          MYBP_INTERNAL_SECRET_SSM_PATH: !Ref InternalSecretSsmPath
+          INTEGRATION_HTTP_TIMEOUT_SECONDS: "15"
+          INTEGRATION_MAX_PAGES_PER_RUN: "10"
+          INTEGRATION_MAX_BATCH_ITEMS: "100"
+          INTEGRATION_HUB_ALLOW_REAL_PONTOMAIS: "false"
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Sid: ReadScopedIntegrationCredentialsAndHmac
+              Effect: Allow
+              Action:
+                - ssm:GetParameter
+              Resource:
+                - !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/mybp/${Environment}/integrations/*"
+                - !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/mybp/${Environment}/integrations-internal/*"
+      Events:
+        SqsTrigger:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt IntegrationHubQueue.Arn
+            BatchSize: 1
+            FunctionResponseTypes:
+              - ReportBatchItemFailures
+            ScalingConfig:
+              MaximumConcurrency: 2
+
+  AlarmDLQNotEmpty:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "mybp-${Environment}-integration-hub-dlq-not-empty"
+      AlarmDescription: "Mensagens na DLQ do MyBP Integration Hub (> 0)"
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt IntegrationHubDLQ.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+
+  AlarmQueueAgeHigh:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "mybp-${Environment}-integration-hub-queue-age"
+      AlarmDescription: "Idade da mensagem mais antiga na fila acima de 10 minutos"
+      Namespace: AWS/SQS
+      MetricName: ApproximateAgeOfOldestMessage
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt IntegrationHubQueue.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 600
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+
+  AlarmLambdaErrors:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "mybp-${Environment}-integration-worker-errors"
+      AlarmDescription: "Erros repetidos na Lambda do MyBP Integration Hub"
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref IntegrationWorkerFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  AlarmLambdaThrottles:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "mybp-${Environment}-integration-worker-throttles"
+      AlarmDescription: "Throttling na Lambda do MyBP Integration Hub"
+      Namespace: AWS/Lambda
+      MetricName: Throttles
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref IntegrationWorkerFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+Outputs:
+  QueueUrl:
+    Description: URL da fila SQS Standard do Integration Hub
+    Value: !Ref IntegrationHubQueue
+  QueueArn:
+    Description: ARN da fila SQS Standard
+    Value: !GetAtt IntegrationHubQueue.Arn
+  DLQArn:
+    Description: ARN da DLQ
+    Value: !GetAtt IntegrationHubDLQ.Arn
+  WorkerFunctionArn:
+    Description: ARN da Lambda ARM64
+    Value: !GetAtt IntegrationWorkerFunction.Arn

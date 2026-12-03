@@ -59,3 +59,22 @@ $schedule->command('mybp:encerrar-avaliacoes-vencidas')
     ->dailyAt('00:10')
     ->name('mybp_encerrar_avaliacoes_vencidas')
     ->onOneServer();
+
+// MyBP Integration Hub: agendamento, publicação de outbox e reconciliação de leases/retenção
+$schedule->command('mybp:integrations-schedule')
+    ->everyMinute()
+    ->name('mybp_integrations_schedule')
+    ->onOneServer()
+    ->withoutOverlapping(5);
+
+$schedule->command('mybp:integrations-publish-outbox')
+    ->everyMinute()
+    ->name('mybp_integrations_publish_outbox')
+    ->onOneServer()
+    ->withoutOverlapping(5);
+
+$schedule->command('mybp:integrations-reconcile')
+    ->everyFiveMinutes()
+    ->name('mybp_integrations_reconcile')
+    ->onOneServer()
+    ->withoutOverlapping(10);

@@ -27,6 +27,22 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\App\Domain\Ai\LlmProxy::class, \App\Infrastructure\Ai\FallbackLlmProxy::class);
         $this->app->singleton(\App\Domain\Ajuda\BaseConhecimentoManual::class, \App\Infrastructure\Ajuda\BaseConhecimentoManualJsonl::class);
 
+        $this->app->singleton(\App\Domain\IntegrationHub\Contracts\CredentialStoreInterface::class, function () {
+            $driver = (string) config('integration_hub.credential_driver', 'local');
+
+            return $driver === 'ssm'
+                ? new \App\Infrastructure\IntegrationHub\AwsSsmCredentialStore()
+                : new \App\Infrastructure\IntegrationHub\EncryptedLocalCredentialStore();
+        });
+
+        $this->app->singleton(\App\Domain\IntegrationHub\Contracts\OutboxPublisherInterface::class, function () {
+            $driver = (string) config('integration_hub.queue_driver', 'local');
+
+            return $driver === 'sqs'
+                ? new \App\Infrastructure\IntegrationHub\AwsSqsOutboxPublisher()
+                : new \App\Infrastructure\IntegrationHub\InMemoryOutboxPublisher();
+        });
+
         if ($this->app->isLocal()) {
             $this->app->register(\Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider::class);
         }
@@ -72,6 +88,11 @@ class AppServiceProvider extends ServiceProvider
         \App\Models\Cliente::observe(\App\Observers\ClienteIntegracaoSpaEmpresasAtivasCacheObserver::class);
         \App\Models\Arquivo::observe(\App\Observers\ArquivoLogotipoIntegracaoSpaEmpresasAtivasCacheObserver::class);
         \App\Models\VagasAbertas::observe(\App\Observers\VagasAbertasIntegracaoSpaPaginaCacheObserver::class);
+
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Domain\IntegrationHub\Events\IntegrationDomainTriggerEvent::class,
+            \App\Domain\IntegrationHub\Listeners\QueueIntegrationOnDomainEvent::class
+        );
 
         \Route::resourceVerbs([
             'create' => 'novo',

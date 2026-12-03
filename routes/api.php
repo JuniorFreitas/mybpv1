@@ -295,6 +295,24 @@ Route::prefix('v3')->group(function () {
                 ->where('slug', implode('|', \App\Services\ApiExterna\RelatorioApiService::SLUGS));
         });
     });
+
+    // API interna do MyBP Integration Hub (consumida exclusivamente pelo worker Go Lambda via HMAC-SHA256)
+    Route::prefix('internal/integrations')
+        ->middleware(['api', 'force.json', 'integration.worker.hmac'])
+        ->group(function () {
+            Route::post('executions/{execution}/claim', [\App\Http\Controllers\Api\Internal\IntegrationExecutionInternalController::class, 'claim'])
+                ->whereUuid('execution')
+                ->name('api.v3.internal.integrations.claim');
+            Route::post('executions/{execution}/batches', [\App\Http\Controllers\Api\Internal\IntegrationExecutionInternalController::class, 'batches'])
+                ->whereUuid('execution')
+                ->name('api.v3.internal.integrations.batches');
+            Route::post('executions/{execution}/complete', [\App\Http\Controllers\Api\Internal\IntegrationExecutionInternalController::class, 'complete'])
+                ->whereUuid('execution')
+                ->name('api.v3.internal.integrations.complete');
+            Route::post('executions/{execution}/fail', [\App\Http\Controllers\Api\Internal\IntegrationExecutionInternalController::class, 'fail'])
+                ->whereUuid('execution')
+                ->name('api.v3.internal.integrations.fail');
+        });
 });
 
 // Vitrine do portal de vagas (whitelist de campos). Exige X-API-TOKEN com spa_read.

@@ -63,6 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'api.externa.user' => \App\Http\Middleware\EnsureApiExternaUser::class,
             'api.externa.scope' => \App\Http\Middleware\EnsureApiExternaScope::class,
             'force.json' => \App\Http\Middleware\ForceJsonResponse::class,
+            'integration.worker.hmac' => \App\Http\Middleware\VerifyIntegrationWorkerSignature::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

@@ -440,6 +440,44 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
             Route::delete('/{id}', [\App\Http\Controllers\GestorAprovacaoConfigController::class, 'destroy'])->name('destroy')->middleware('can:cadastro_customizacoes_gestor_aprovacao');
             Route::put('/{id}/ativa-desativa', [\App\Http\Controllers\GestorAprovacaoConfigController::class, 'ativaDesativa'])->name('ativa-desativa')->middleware('can:cadastro_customizacoes_gestor_aprovacao');
         });
+
+        // Administração > Hub de Integrações (MyBP Integration Hub)
+        Route::group(['as' => 'hub-integracoes.', 'prefix' => 'hub-integracoes'], function () {
+            Route::get('/', [\App\Http\Controllers\IntegrationHubController::class, 'indexView'])->name('index');
+            Route::get('/catalogo', [\App\Http\Controllers\IntegrationHubController::class, 'catalog'])->name('catalog');
+            Route::post('/providers/{providerCode}/conexao', [\App\Http\Controllers\IntegrationHubController::class, 'ensureConnection'])
+                ->where('providerCode', '[a-z0-9_-]+')
+                ->name('connections.ensure');
+            Route::get('/conexoes/{connectionId}', [\App\Http\Controllers\IntegrationHubController::class, 'showConnection'])
+                ->whereNumber('connectionId')
+                ->name('connections.show');
+            Route::put('/conexoes/{connectionId}/credenciais', [\App\Http\Controllers\IntegrationHubController::class, 'storeCredentials'])
+                ->whereNumber('connectionId')
+                ->name('connections.credentials');
+            Route::put('/conexoes/{connectionId}/status', [\App\Http\Controllers\IntegrationHubController::class, 'toggleConnection'])
+                ->whereNumber('connectionId')
+                ->name('connections.toggle');
+            Route::put('/conexoes/{connectionId}/capacidades', [\App\Http\Controllers\IntegrationHubController::class, 'configureFeature'])
+                ->whereNumber('connectionId')
+                ->name('connections.features');
+            Route::post('/conexoes/{connectionId}/testar', [\App\Http\Controllers\IntegrationHubController::class, 'testConnection'])
+                ->whereNumber('connectionId')
+                ->name('connections.test');
+            Route::post('/conexoes/{connectionId}/sincronizar', [\App\Http\Controllers\IntegrationHubController::class, 'triggerSync'])
+                ->whereNumber('connectionId')
+                ->name('connections.sync');
+            Route::get('/execucoes', [\App\Http\Controllers\IntegrationHubController::class, 'executions'])->name('executions.index');
+            Route::get('/execucoes/{executionId}', [\App\Http\Controllers\IntegrationHubController::class, 'showExecution'])
+                ->whereUuid('executionId')
+                ->name('executions.show');
+            Route::post('/execucoes/{executionId}/reprocessar', [\App\Http\Controllers\IntegrationHubController::class, 'retryExecution'])
+                ->whereUuid('executionId')
+                ->name('executions.retry');
+            Route::get('/previa', [\App\Http\Controllers\IntegrationHubController::class, 'previewItems'])->name('preview.index');
+            Route::put('/mapeamentos/{mappingId}', [\App\Http\Controllers\IntegrationHubController::class, 'resolveMapping'])
+                ->whereNumber('mappingId')
+                ->name('mappings.resolve');
+        });
     });
 
     // Configurações › Notificações (grupos de destinatários)

@@ -1,0 +1,17 @@
+version = 0.1
+
+[homol.deploy.parameters]
+stack_name = "mybp-homol-integration-hub"
+region = "us-east-1"
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = true
+resolve_s3 = true
+parameter_overrides = "Environment=homol LambdaMemoryMB=128"
+
+[prod.deploy.parameters]
+stack_name = "mybp-prod-integration-hub"
+region = "us-east-1"
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = true
+resolve_s3 = true
+parameter_overrides = "Environment=prod LambdaMemoryMB=128"

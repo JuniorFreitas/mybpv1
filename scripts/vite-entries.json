@@ -22,6 +22,7 @@
   "resources/js/g/administracao/pesquisaclima/app.js",
   "resources/js/g/administracao/planejamentodiario/app.js",
   "resources/js/g/administracao/aniversariantes/app.js",
+  "resources/js/g/administracao/hub-integracoes/app.js",
   "resources/js/g/cadastros/treinamentoindustria/app.js",
   "resources/js/g/cadastros/carteirastreinamento/app.js",
   "resources/js/g/cadastros/padroestreinamento/app.js",
