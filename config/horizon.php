@@ -191,11 +191,33 @@ return [
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
+            // Fila de exportações (conexão redis-exportacoes, retry_after 900s).
+            // 1 processo por réplica para respeitar o limite de memória do container.
+            'supervisor-exportacoes' => [
+                'connection' => 'redis-exportacoes',
+                'queue' => ['exportacoes'],
+                'balance' => 'simple',
+                'maxProcesses' => 1,
+                'memory' => 128,
+                'tries' => 1,
+                'nice' => 0,
+                'timeout' => 660, // acima do timeout do job (600s) e abaixo do retry_after (900s)
+            ],
         ],
 
         'local' => [
             'supervisor-1' => [
                 'maxProcesses' => 3,
+            ],
+            'supervisor-exportacoes' => [
+                'connection' => 'redis-exportacoes',
+                'queue' => ['exportacoes'],
+                'balance' => 'simple',
+                'maxProcesses' => 1,
+                'memory' => 128,
+                'tries' => 1,
+                'nice' => 0,
+                'timeout' => 660,
             ],
         ],
     ],

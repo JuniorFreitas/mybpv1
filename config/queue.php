@@ -67,6 +67,16 @@ return [
             'block_for' => null,
         ],
 
+        // Exportações de Planejamento: retry_after precisa ser maior que o timeout do job (600s).
+        // Com 90s, uma exportação viva era entregue a outra réplica e executava em duplicidade.
+        'redis-exportacoes' => [
+            'driver' => 'redis',
+            'connection' => 'default',
+            'queue' => env('REDIS_QUEUE_EXPORTACOES', 'exportacoes'),
+            'retry_after' => 900,
+            'block_for' => null,
+        ],
+
     ],
 
     /*

@@ -6,11 +6,15 @@ namespace App\Exports;
 
 use App\Models\Curriculo;
 use Illuminate\Contracts\View\View;
+use App\Exports\Concerns\PadronizaPlanilhaExport;
 use Maatwebsite\Excel\Concerns\FromView;
+use Maatwebsite\Excel\Concerns\WithEvents;
 
 
-class CurriculoExport implements FromView
+class CurriculoExport implements FromView, WithEvents
 {
+
+    use PadronizaPlanilhaExport;
 
     public function view(): View
     {

@@ -309,7 +309,7 @@ class MudaCargoPrevistaController extends Controller
             || auth()->user()->can('privilegio_aprovar_por_rh')
             || auth()->user()->can('privilegio_aprovar_rh');
 
-        $nomeArquivo = 'muda_cargo_prevista_' . rand(1000, 9999) . '_' . date('YmdHis') . '.csv';
+        $nomeArquivo = 'muda_cargo_prevista_' . rand(1000, 9999) . '_' . date('YmdHis') . '.xlsx';
         JobMudaCargoPrevistaExportaExcel::dispatch(
             auth()->id(),
             'Planejamento - Movimentação - Mudança de Cargo Prevista',

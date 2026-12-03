@@ -6,7 +6,7 @@ use App\Events\Notificacoes\NotificacaoEvent;
 use App\Models\AprovacaoExtraConfig;
 use App\Models\Exportacao;
 use App\Models\User;
-use App\Services\IntermitenteFixoPrevista\IntermitenteFixoPrevistaCsvFileManager;
+use App\Services\Exportacao\PrevistaXlsxFileManager;
 use App\Services\IntermitenteFixoPrevista\IntermitenteFixoPrevistaExportFormatter;
 use App\Services\IntermitenteFixoPrevista\IntermitenteFixoPrevistaExportQueryBuilder;
 use Illuminate\Bus\Queueable;
@@ -14,14 +14,14 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Event;
-
 class JobMudaIntermitenteFixoPrevistaExportaExcel implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels, \App\Jobs\Movimentacao\Concerns\ControlaExportacaoPrevista;
 
     public int $tries = 3;
     public int $timeout = 600;
+    public $connection;
+    public $queue;
 
     protected int $userId;
     protected string $local;
@@ -34,16 +34,32 @@ class JobMudaIntermitenteFixoPrevistaExportaExcel implements ShouldQueue
         $this->local = $local;
         $this->nomeArquivo = $nomeArquivo;
         $this->filtros = $filtros;
+        $this->connection = 'redis-exportacoes';
+        $this->queue = 'exportacoes';
     }
 
     public function handle(): void
+    {
+        $lock = $this->adquirirExecucao();
+        if ($lock === null) {
+            return;
+        }
+
+        try {
+            $this->executarExportacao();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function executarExportacao(): void
     {
         try {
             $user = $this->authenticateUser();
             $configExtra = AprovacaoExtraConfig::getConfigAtiva($user->empresa_id, AprovacaoExtraConfig::TIPO_INTERMITENTE_FIXO);
             $nomeAprovacaoExtra = $configExtra ? $configExtra->nome_aprovacao : null;
             $formatter = new IntermitenteFixoPrevistaExportFormatter($nomeAprovacaoExtra);
-            $fileManager = new IntermitenteFixoPrevistaCsvFileManager();
+            $fileManager = new PrevistaXlsxFileManager();
             $headers = $formatter->getHeaders();
             $fileManager->createTempFile($headers);
             $query = IntermitenteFixoPrevistaExportQueryBuilder::forExport($user, $this->filtros);
@@ -51,8 +67,8 @@ class JobMudaIntermitenteFixoPrevistaExportaExcel implements ShouldQueue
             $fileManager->closeFile();
             $fileManager->uploadToS3($this->nomeArquivo);
             $fileManager->cleanup();
-            $this->sendNotification();
             $this->createExportRecord();
+            $this->sendNotification();
         } catch (\Exception $e) {
             \Log::error('Erro na exportação Intermitente Fixo Prevista CSV: ' . $e->getMessage());
             throw $e;
@@ -71,19 +87,15 @@ class JobMudaIntermitenteFixoPrevistaExportaExcel implements ShouldQueue
 
     private function sendNotification(): void
     {
-        Event::dispatch(new NotificacaoEvent([
-            'user_id' => $this->userId,
-            'local' => $this->local,
-        ], NotificacaoEvent::EXPORTACAO_EXCEL, NotificacaoEvent::TIPO_PADRAO));
+        $this->notificarUsuario(NotificacaoEvent::EXPORTACAO_EXCEL);
     }
 
     private function createExportRecord(): void
     {
-        Exportacao::create([
-            'user_id' => $this->userId,
-            'arquivo' => $this->nomeArquivo,
-            'local' => $this->local,
-            'removido' => false,
-        ]);
+        // firstOrCreate: uma reexecução do job não duplica o registro de download.
+        Exportacao::firstOrCreate(
+            ['user_id' => $this->userId, 'arquivo' => $this->nomeArquivo],
+            ['local' => $this->local, 'removido' => false]
+        );
     }
 }

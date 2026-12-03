@@ -51,7 +51,7 @@ class AvaliacaoNoventaDiasExport implements FromArray, WithHeadings, WithStyles,
                 'font' => ['bold' => true, 'size' => 12, 'color' => ['rgb' => 'FFFFFF']],
                 'fill' => [
                     'fillType' => Fill::FILL_SOLID,
-                    'startColor' => ['rgb' => '4472C4']
+                    'startColor' => ['rgb' => '366092']
                 ],
                 'alignment' => ['horizontal' => 'center']
             ],

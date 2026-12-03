@@ -4,11 +4,15 @@ namespace App\Exports;
 
 use App\Models\Funcionarios;
 use Illuminate\Contracts\View\View;
+use App\Exports\Concerns\PadronizaPlanilhaExport;
 use Maatwebsite\Excel\Concerns\FromView;
+use Maatwebsite\Excel\Concerns\WithEvents;
 
 
-class FuncionariosExport implements FromView
+class FuncionariosExport implements FromView, WithEvents
 {
+    use PadronizaPlanilhaExport;
+
     public function view(): View
     {
 //        $data = Funcionarios::with('clientepj', 'clientepf', 'servicos')->get();

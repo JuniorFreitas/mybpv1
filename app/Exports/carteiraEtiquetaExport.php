@@ -5,9 +5,11 @@ namespace App\Exports;
 
 
 use Illuminate\Contracts\View\View;
+use App\Exports\Concerns\PadronizaPlanilhaExport;
 use Maatwebsite\Excel\Concerns\FromView;
+use Maatwebsite\Excel\Concerns\WithEvents;
 
-class carteiraEtiquetaExport implements FromView
+class carteiraEtiquetaExport implements FromView, WithEvents
 {
 //    use Exportable;
 
@@ -17,6 +19,8 @@ class carteiraEtiquetaExport implements FromView
     {
         $this->data = $data;
     }
+
+    use PadronizaPlanilhaExport;
 
     public function view(): View
     {

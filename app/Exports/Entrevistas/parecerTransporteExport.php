@@ -5,9 +5,11 @@ namespace App\Exports\Entrevistas;
 
 
 use Illuminate\Contracts\View\View;
+use App\Exports\Concerns\PadronizaPlanilhaExport;
 use Maatwebsite\Excel\Concerns\FromView;
+use Maatwebsite\Excel\Concerns\WithEvents;
 
-class parecerTransporteExport implements FromView
+class parecerTransporteExport implements FromView, WithEvents
 {
     private $data;
 
@@ -15,6 +17,8 @@ class parecerTransporteExport implements FromView
     {
         $this->data = $data;
     }
+
+    use PadronizaPlanilhaExport;
 
     public function view(): View
     {

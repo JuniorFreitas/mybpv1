@@ -19,6 +19,7 @@ class NotificacaoEvent implements ShouldBroadcastNow
     const LEMBRETE_TAREFA = 'lembrete_tarefa';
     const EXPORTACAO_EXCEL = 'exportacao_excel';
     const EXPORTACAO_PDF = 'exportacao_pdf';
+    const EXPORTACAO_FALHOU = 'exportacao_falhou';
     const IMPORTACAO_ADMISSOES_CONCLUIDA = 'importacao_admissoes_concluida';
     const IMPORTACAO_TREINAMENTOS_CONCLUIDA = 'importacao_treinamentos_concluida';
 
@@ -105,6 +106,20 @@ class NotificacaoEvent implements ShouldBroadcastNow
                     'payload' => $saida,
                     'user_id' => $this->dados['user_id'],
                     'visto' => false,
+                ]);
+                return $notificacao->toArray();
+
+            case self::EXPORTACAO_FALHOU:
+                $saida = [
+                    'icone' => 'fa fa-exclamation-triangle',
+                    'titulo' => "Não foi possível gerar seu excel {$this->dados['local']}",
+                    'descricao' => 'Tente exportar novamente. Se o problema continuar, acione o suporte.',
+                ];
+                $notificacao = Notificacao::create([
+                    'tipo' => $this->tipo,
+                    'payload' => $saida,
+                    'user_id' => $this->dados['user_id'],
+                    'visto' => false
                 ]);
                 return $notificacao->toArray();
 

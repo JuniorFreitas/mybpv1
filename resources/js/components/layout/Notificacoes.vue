@@ -145,6 +145,10 @@ export default {
                     this.lista.push(e)
                     this.mostrarToast(e)
                 })
+                .listen('.exportacao_falhou', (e) => {
+                    this.lista.push(e)
+                    this.mostrarToast(e)
+                })
                 .listen('.importacao_admissoes_concluida', (e) => {
                     this.lista.push(e)
                     this.mostrarToast(e)

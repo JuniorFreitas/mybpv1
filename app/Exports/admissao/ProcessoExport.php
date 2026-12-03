@@ -6,10 +6,14 @@ use App\Models\Cliente;
 use App\Models\ServicosCliente;
 use App\Models\ServicosProspects;
 use Illuminate\Contracts\View\View;
+use App\Exports\Concerns\PadronizaPlanilhaExport;
 use Maatwebsite\Excel\Concerns\FromView;
+use Maatwebsite\Excel\Concerns\WithEvents;
 
-class ProcessoExport implements FromView
+class ProcessoExport implements FromView, WithEvents
 {
+    use PadronizaPlanilhaExport;
+
     public function view(): View
     {
         $data = Cliente::pluck('id');

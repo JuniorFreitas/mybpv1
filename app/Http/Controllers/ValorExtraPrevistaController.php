@@ -333,7 +333,7 @@ class ValorExtraPrevistaController extends Controller
             || auth()->user()->can('privilegio_aprovar_por_rh')
             || auth()->user()->can('privilegio_aprovar_rh');
 
-        $nomeArquivo = 'valor_extra_prevista_' . rand(1000, 9999) . '_' . date('YmdHis') . '.csv';
+        $nomeArquivo = 'valor_extra_prevista_' . rand(1000, 9999) . '_' . date('YmdHis') . '.xlsx';
         JobValorExtraPrevistaExportaExcel::dispatch(auth()->id(), 'Planejamento - Movimentação - Liderança de Pessoal e Valor Extra', $nomeArquivo, $filtros);
         return response()->json(['msg' => 'Estamos gerando seu arquivo, assim que finalizado você será notificado.']);
     }

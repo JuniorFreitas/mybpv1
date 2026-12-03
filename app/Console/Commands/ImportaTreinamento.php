@@ -1269,6 +1269,9 @@ class ImportaTreinamento extends Command
         }
 
         $arquivo = fopen($caminhoCompleto, 'w');
+        if ($arquivo !== false) {
+            fwrite($arquivo, "\xEF\xBB\xBF"); // BOM UTF-8: o Excel abre com acentos e colunas corretas
+        }
 
         if ($arquivo === false) {
             throw new \Exception("Não foi possível criar o arquivo CSV");
