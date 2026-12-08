@@ -67,7 +67,7 @@ class AvaliacaoNoventaDiasController extends Controller
             'a_vencer' => $vencimentos->where('status', 'A VENCER')->count(),
             'sem_avaliacao' => $vencimentos->where('qnt_avaliacoes', 0)->count(),
             'uma_avaliacao' => $vencimentos->where('qnt_avaliacoes', 1)->count(),
-            'completas' => $vencimentos->filter(fn($v) => ($v['qnt_avaliacoes'] ?? 0) >= 2)->count(),
+            'completas' => $vencimentos->filter(fn($v) => ($v['status'] ?? '') === 'COMPLETA' || ($v['qnt_avaliacoes'] ?? 0) >= 2)->count(),
             'gestores_unicos' => $vencimentos->pluck('gestor_id')->filter()->unique()->count(),
             'sem_gestor' => $vencimentos->filter(fn($v) => empty($v['gestor_id']))->count(),
         ];
@@ -205,7 +205,7 @@ class AvaliacaoNoventaDiasController extends Controller
             'a_vencer' => $vencimentosPorStatus['A VENCER']->count(),
             'sem_avaliacao' => $vencimentos->where('qnt_avaliacoes', 0)->count(),
             'uma_avaliacao' => $vencimentos->where('qnt_avaliacoes', 1)->count(),
-            'completas' => $vencimentos->filter(fn($v) => ($v['qnt_avaliacoes'] ?? 0) >= 2)->count(),
+            'completas' => $vencimentos->filter(fn($v) => ($v['status'] ?? '') === 'COMPLETA' || ($v['qnt_avaliacoes'] ?? 0) >= 2)->count(),
             'gestores_unicos' => $vencimentos->pluck('gestor_id')->filter()->unique()->count(),
             'sem_gestor' => $vencimentos->filter(fn($v) => empty($v['gestor_id']))->count(),
         ];
