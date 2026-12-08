@@ -26,3 +26,4 @@ storage/framework/cache/**
 storage/framework/sessions/**
 storage/framework/views/**
 .deploy/storage
+storage/evidencias
