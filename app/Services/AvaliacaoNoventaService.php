@@ -77,7 +77,7 @@ class AvaliacaoNoventaService
 
         foreach ($avaliacoes as $avaliacao) {
             $resultado = $this->verificarVencimento($avaliacao, $dataAtual);
-            if (!$resultado) {
+            if (!$resultado || ($resultado['status'] ?? null) === 'COMPLETA') {
                 continue;
             }
 
@@ -89,7 +89,7 @@ class AvaliacaoNoventaService
             }
 
             $qntAvaliacoes = (int)($avaliacao->qnt_feedback_count ?? 0);
-            $avaliacaoStatusLabel = $qntAvaliacoes === 0 ? 'Nenhuma avaliação realizada' : '1ª avaliação realizada';
+            $avaliacaoStatusLabel = $this->rotuloQuantidadeAvaliacoes($qntAvaliacoes);
 
             $centroLabel = $centro ? $centro->label : null;
 
@@ -153,17 +153,20 @@ class AvaliacaoNoventaService
                 }
 
                 $qntAvaliacoes = (int)($avaliacao->qnt_feedback_count ?? 0);
-                $avaliacaoStatusLabel = $qntAvaliacoes === 0
-                    ? 'Nenhuma avaliação realizada'
-                    : '1ª avaliação realizada';
+                $avaliacaoStatusLabel = $this->rotuloQuantidadeAvaliacoes($qntAvaliacoes);
 
                 $centro = $avaliacao->FeedbackCurriculo->Admissao->CentroCusto ?? null;
                 $gestor = $centro ? $centro->Gestor : null;
 
+                // Última definição sobre o colaborador (da última avaliação realizada)
+                $definicaoContrato = $this->obterUltimaDefinicaoContrato($avaliacao);
+                $avaliacaoCompleta = ($resultado['status'] ?? null) === 'COMPLETA'
+                    || $this->avaliacaoEstaCompleta($qntAvaliacoes, $avaliacao, $definicaoContrato);
+
                 // Token: opcionalmente gera/reutiliza em tempo de execução
                 // Para não custar o carregamento do relatório, permitimos não gerar tokens aqui (apenas reutilizar se já houver válido)
                 $tokenData = [];
-                if ($qntAvaliacoes < self::MAX_AVALIACOES_PERMITIDAS) {
+                if (!$avaliacaoCompleta) {
                     if ($gerarTokens) {
                         $tokenData = $this->gerarOuRecuperarToken($avaliacao);
                     } else {
@@ -183,19 +186,10 @@ class AvaliacaoNoventaService
                     }
                 }
 
-                // Se já estiver completa (2 avaliações), força status 'COMPLETA'
-                $status = $qntAvaliacoes >= self::MAX_AVALIACOES_PERMITIDAS
-                    ? 'COMPLETA'
-                    : $resultado['status'];
-                $diasAtraso = $qntAvaliacoes >= self::MAX_AVALIACOES_PERMITIDAS ? 0 : $resultado['dias_atraso'];
-                $diasParaVencer = $qntAvaliacoes >= self::MAX_AVALIACOES_PERMITIDAS ? 0 : $resultado['dias_para_vencer'];
-                $observacao = $qntAvaliacoes >= self::MAX_AVALIACOES_PERMITIDAS ? 'Avaliação completa' : $resultado['observacao'];
-
-                // Última definição sobre o colaborador (da última avaliação realizada)
-                $ultimaQuantidade = $avaliacao->qntFeedback->sortByDesc('quantidade_avaliacao')->first();
-                $definicaoContrato = $ultimaQuantidade && !empty($ultimaQuantidade->definicao_contrato)
-                    ? $ultimaQuantidade->definicao_contrato
-                    : null;
+                $status = $avaliacaoCompleta ? 'COMPLETA' : $resultado['status'];
+                $diasAtraso = $avaliacaoCompleta ? 0 : $resultado['dias_atraso'];
+                $diasParaVencer = $avaliacaoCompleta ? 0 : $resultado['dias_para_vencer'];
+                $observacao = $avaliacaoCompleta ? 'Avaliação completa' : $resultado['observacao'];
 
                 return [
                     'feedback_id' => $avaliacao->feedback_id,
@@ -253,15 +247,17 @@ class AvaliacaoNoventaService
         $resultado = $this->verificarVencimento($avaliacao, $dataAtual);
 
         $qntAvaliacoes = (int) ($avaliacao->qnt_feedback_count ?? 0);
-        $avaliacaoStatusLabel = $qntAvaliacoes === 0
-            ? 'Nenhuma avaliação realizada'
-            : ($qntAvaliacoes === 1 ? '1ª avaliação realizada' : '2ª avaliação realizada');
+        $avaliacaoStatusLabel = $this->rotuloQuantidadeAvaliacoes($qntAvaliacoes);
+        $definicaoContrato = $this->obterUltimaDefinicaoContrato($avaliacao);
 
         $centro = $avaliacao->FeedbackCurriculo->Admissao->CentroCusto ?? null;
         $gestor = $centro ? $centro->Gestor : null;
 
+        $avaliacaoCompleta = ($resultado['status'] ?? null) === 'COMPLETA'
+            || $this->avaliacaoEstaCompleta($qntAvaliacoes, $avaliacao, $definicaoContrato);
+
         $tokenData = [];
-        if ($qntAvaliacoes < self::MAX_AVALIACOES_PERMITIDAS &&
+        if (!$avaliacaoCompleta &&
             $avaliacao->token_avaliacao &&
             $avaliacao->token_expiracao &&
             Carbon::parse($avaliacao->token_expiracao)->isFuture() &&
@@ -274,28 +270,23 @@ class AvaliacaoNoventaService
         }
 
         if (!$resultado) {
-            // Prazo não vigente: não entrou na janela de 30 dias, já passou, ou fora dos 180 dias — exibir card com "Fora do prazo"
-            $prazo = $avaliacao->prazo_dia_inicial ?: $avaliacao->prazo_dia_final ?: '—';
-            $status = $qntAvaliacoes >= self::MAX_AVALIACOES_PERMITIDAS ? 'COMPLETA' : 'FORA DO PRAZO';
+            // Prazo não vigente: sem data cadastrada ou fora do acompanhamento
+            $prazo = $this->prazoPendenteParaExibicao($avaliacao, $qntAvaliacoes) ?: '—';
+            $status = $avaliacaoCompleta ? 'COMPLETA' : 'FORA DO PRAZO';
             $resultado = [
                 'prazo' => $prazo,
                 'status' => $status,
                 'dias_atraso' => 0,
                 'dias_para_vencer' => 0,
-                'observacao' => $qntAvaliacoes >= self::MAX_AVALIACOES_PERMITIDAS ? 'Avaliação completa' : 'Fora do período de acompanhamento (prazo não vigente)',
+                'observacao' => $avaliacaoCompleta
+                    ? 'Avaliação completa'
+                    : 'Fora do período de acompanhamento (prazo não vigente)',
             ];
         }
 
-        $status = $qntAvaliacoes >= self::MAX_AVALIACOES_PERMITIDAS
-            ? 'COMPLETA'
-            : $resultado['status'];
-        $diasAtraso = $qntAvaliacoes >= self::MAX_AVALIACOES_PERMITIDAS ? 0 : $resultado['dias_atraso'];
-        $diasParaVencer = $qntAvaliacoes >= self::MAX_AVALIACOES_PERMITIDAS ? 0 : $resultado['dias_para_vencer'];
-
-        $ultimaQuantidade = $avaliacao->qntFeedback->sortByDesc('quantidade_avaliacao')->first();
-        $definicaoContrato = $ultimaQuantidade && !empty($ultimaQuantidade->definicao_contrato)
-            ? $ultimaQuantidade->definicao_contrato
-            : null;
+        $status = $avaliacaoCompleta ? 'COMPLETA' : $resultado['status'];
+        $diasAtraso = $avaliacaoCompleta ? 0 : $resultado['dias_atraso'];
+        $diasParaVencer = $avaliacaoCompleta ? 0 : $resultado['dias_para_vencer'];
 
         return [
             'feedback_id' => $avaliacao->feedback_id,
@@ -692,68 +683,148 @@ class AvaliacaoNoventaService
 
     private function verificarVencimento(AvaliacaoNoventaVencimento $avaliacao, string $dataAtual): ?array
     {
-        $dataAtualCarbon = Carbon::createFromFormat('d/m/Y', $dataAtual);
-        $dataLimite30Dias = $dataAtualCarbon->copy()->addDays(self::DIAS_ANTECEDENCIA);
+        $dataAtualCarbon = Carbon::createFromFormat('d/m/Y', $dataAtual)->startOfDay();
+        $qntAvaliacoes = (int) ($avaliacao->qnt_feedback_count ?? 0);
+        $definicaoContrato = $this->obterUltimaDefinicaoContrato($avaliacao);
 
-        if ($avaliacao->prazo_dia_inicial) {
-            $prazoInicial = Carbon::createFromFormat('d/m/Y', $avaliacao->prazo_dia_inicial);
-            if ($prazoInicial->lte($dataLimite30Dias)) {
-                $diasAtraso = 0;
-                $diasParaVencer = 0;
-                $status = '';
-
-                if ($prazoInicial->lt($dataAtualCarbon)) {
-                    $diasAtraso = $dataAtualCarbon->diffInDays($prazoInicial);
-                    $status = 'VENCIDO';
-                } elseif ($prazoInicial->equalTo($dataAtualCarbon)) {
-                    $status = 'VENCE HOJE';
-                } else {
-                    $diasParaVencer = $prazoInicial->diffInDays($dataAtualCarbon);
-                    $status = 'A VENCER';
-                }
-
-                $observacao = $this->gerarObservacaoCompleta($diasAtraso, $diasParaVencer, 'primeira');
-
-                return [
-                    'prazo' => $avaliacao->prazo_dia_inicial,
-                    'status' => $status,
-                    'dias_atraso' => $diasAtraso,
-                    'dias_para_vencer' => $diasParaVencer,
-                    'observacao' => $observacao,
-                ];
-            }
+        if ($this->avaliacaoEstaCompleta($qntAvaliacoes, $avaliacao, $definicaoContrato)) {
+            return $this->resultadoAvaliacaoCompleta($avaliacao, $qntAvaliacoes);
         }
 
-        if ($avaliacao->prazo_dia_final) {
-            $prazoFinal = Carbon::createFromFormat('d/m/Y', $avaliacao->prazo_dia_final);
-            if ($prazoFinal->lte($dataLimite30Dias)) {
-                $diasAtraso = 0;
-                $diasParaVencer = 0;
-                $status = '';
-
-                if ($prazoFinal->lt($dataAtualCarbon)) {
-                    $diasAtraso = $dataAtualCarbon->diffInDays($prazoFinal);
-                    $status = 'VENCIDO';
-                } elseif ($prazoFinal->equalTo($dataAtualCarbon)) {
-                    $status = 'VENCE HOJE';
-                } else {
-                    $diasParaVencer = $prazoFinal->diffInDays($dataAtualCarbon);
-                    $status = 'A VENCER';
-                }
-
-                $observacao = $this->gerarObservacaoCompleta($diasAtraso, $diasParaVencer, 'segunda');
-
-                return [
-                    'prazo' => $avaliacao->prazo_dia_final,
-                    'status' => $status,
-                    'dias_atraso' => $diasAtraso,
-                    'dias_para_vencer' => $diasParaVencer,
-                    'observacao' => $observacao,
-                ];
+        // Com a 1ª avaliação feita (e contrato prorrogado), a data vigente é a da 2ª.
+        if ($qntAvaliacoes >= 1) {
+            if (empty($avaliacao->prazo_dia_final)) {
+                return $this->resultadoAvaliacaoCompleta($avaliacao, $qntAvaliacoes);
             }
+
+            return $this->montarResultadoPrazo(
+                $avaliacao->prazo_dia_final,
+                $dataAtualCarbon,
+                'segunda'
+            );
+        }
+
+        // Sem avaliações: acompanha a 1ª; se não houver, usa a 2ª.
+        if (!empty($avaliacao->prazo_dia_inicial)) {
+            return $this->montarResultadoPrazo(
+                $avaliacao->prazo_dia_inicial,
+                $dataAtualCarbon,
+                'primeira'
+            );
+        }
+
+        if (!empty($avaliacao->prazo_dia_final)) {
+            return $this->montarResultadoPrazo(
+                $avaliacao->prazo_dia_final,
+                $dataAtualCarbon,
+                'segunda'
+            );
         }
 
         return null;
+    }
+
+    private function montarResultadoPrazo(string $prazoBr, Carbon $dataAtualCarbon, string $tipoAvaliacao): array
+    {
+        $prazo = Carbon::createFromFormat('d/m/Y', $prazoBr)->startOfDay();
+        $diasAtraso = 0;
+        $diasParaVencer = 0;
+
+        if ($prazo->lt($dataAtualCarbon)) {
+            $diasAtraso = (int) $dataAtualCarbon->diffInDays($prazo);
+            $status = 'VENCIDO';
+        } elseif ($prazo->equalTo($dataAtualCarbon)) {
+            $status = 'VENCE HOJE';
+        } else {
+            $diasParaVencer = (int) $prazo->diffInDays($dataAtualCarbon);
+            $status = 'A VENCER';
+        }
+
+        // Carbon 3 pode devolver diferença assinada; status usa valor absoluto.
+        $diasAtraso = abs($diasAtraso);
+        $diasParaVencer = abs($diasParaVencer);
+
+        return [
+            'prazo' => $prazoBr,
+            'status' => $status,
+            'dias_atraso' => $diasAtraso,
+            'dias_para_vencer' => $diasParaVencer,
+            'observacao' => $this->gerarObservacaoCompleta($diasAtraso, $diasParaVencer, $tipoAvaliacao),
+        ];
+    }
+
+    private function resultadoAvaliacaoCompleta(AvaliacaoNoventaVencimento $avaliacao, int $qntAvaliacoes): array
+    {
+        $prazo = $qntAvaliacoes >= 1 && !empty($avaliacao->prazo_dia_final)
+            ? $avaliacao->prazo_dia_final
+            : ($avaliacao->prazo_dia_inicial ?: $avaliacao->prazo_dia_final ?: '—');
+
+        return [
+            'prazo' => $prazo,
+            'status' => 'COMPLETA',
+            'dias_atraso' => 0,
+            'dias_para_vencer' => 0,
+            'observacao' => 'Avaliação completa',
+        ];
+    }
+
+    private function avaliacaoEstaCompleta(int $qntAvaliacoes, AvaliacaoNoventaVencimento $avaliacao, ?string $definicaoContrato): bool
+    {
+        if ($qntAvaliacoes >= self::MAX_AVALIACOES_PERMITIDAS) {
+            return true;
+        }
+
+        // 1ª avaliação com "finaliza" encerra o ciclo; sem prazo final também não há 2ª.
+        if ($qntAvaliacoes >= 1) {
+            if ($definicaoContrato === 'finaliza') {
+                return true;
+            }
+
+            if (empty($avaliacao->prazo_dia_final)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function obterUltimaDefinicaoContrato(AvaliacaoNoventaVencimento $avaliacao): ?string
+    {
+        if (!$avaliacao->relationLoaded('qntFeedback')) {
+            $avaliacao->load('qntFeedback');
+        }
+
+        $ultimaQuantidade = $avaliacao->qntFeedback
+            ->sortByDesc('quantidade_avaliacao')
+            ->first();
+
+        if (!$ultimaQuantidade || empty($ultimaQuantidade->definicao_contrato)) {
+            return null;
+        }
+
+        return (string) $ultimaQuantidade->definicao_contrato;
+    }
+
+    private function rotuloQuantidadeAvaliacoes(int $qntAvaliacoes): string
+    {
+        if ($qntAvaliacoes <= 0) {
+            return 'Nenhuma avaliação realizada';
+        }
+
+        if ($qntAvaliacoes === 1) {
+            return '1ª avaliação realizada';
+        }
+
+        return '2ª avaliação realizada';
+    }
+
+    private function prazoPendenteParaExibicao(AvaliacaoNoventaVencimento $avaliacao, int $qntAvaliacoes): ?string
+    {
+        if ($qntAvaliacoes >= 1) {
+            return $avaliacao->prazo_dia_final ?: $avaliacao->prazo_dia_inicial;
+        }
+
+        return $avaliacao->prazo_dia_inicial ?: $avaliacao->prazo_dia_final;
     }
 
     private function gerarObservacaoCompleta(int $diasAtraso, int $diasParaVencer, string $tipoAvaliacao): string
@@ -908,20 +979,39 @@ class AvaliacaoNoventaService
     public function marcarAvaliacaoRealizada(string $token): bool
     {
         try {
-            $vencimento = AvaliacaoNoventaVencimento::where('token_avaliacao', $token)->first();
+            $vencimento = AvaliacaoNoventaVencimento::where('token_avaliacao', $token)
+                ->with('qntFeedback')
+                ->withCount('qntFeedback')
+                ->first();
 
-            if ($vencimento) {
-                $vencimento->update(['avaliacao_realizada' => true]);
-
-                Log::info('Avaliação marcada como realizada via token', [
-                    'feedback_id' => $vencimento->feedback_id,
-                    'token' => substr($token, 0, 10) . '...'
-                ]);
-
-                return true;
+            if (!$vencimento) {
+                return false;
             }
 
-            return false;
+            $qntAvaliacoes = (int) ($vencimento->qnt_feedback_count ?? $vencimento->qntFeedback->count());
+            $definicaoContrato = $this->obterUltimaDefinicaoContrato($vencimento);
+            $completa = $this->avaliacaoEstaCompleta($qntAvaliacoes, $vencimento, $definicaoContrato);
+
+            // Se ainda falta a 2ª avaliação, libera o flag e invalida o token usado
+            // para o RH gerar um novo link apontando para o próximo prazo.
+            if ($completa) {
+                $vencimento->update(['avaliacao_realizada' => true]);
+            } else {
+                $vencimento->update([
+                    'avaliacao_realizada' => false,
+                    'token_avaliacao' => null,
+                    'token_expiracao' => null,
+                ]);
+            }
+
+            Log::info('Avaliação marcada como realizada via token', [
+                'feedback_id' => $vencimento->feedback_id,
+                'token' => substr($token, 0, 10) . '...',
+                'completa' => $completa,
+                'qnt_avaliacoes' => $qntAvaliacoes,
+            ]);
+
+            return true;
         } catch (\Exception $e) {
             Log::error('Erro ao marcar avaliação como realizada', [
                 'token' => substr($token, 0, 10) . '...',
