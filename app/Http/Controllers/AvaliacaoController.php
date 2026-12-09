@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Avaliacao\AvaliarUpdateAvaliacaoRequest;
+use App\Http\Requests\Avaliacao\ReabrirAvaliacaoRequest;
 use App\Http\Requests\Avaliacao\SalvaAvaliacaoFinalRequest;
 use App\Http\Requests\Avaliacao\StoreAvaliacaoRequest;
 use App\Http\Requests\Avaliacao\UpdateAvaliacaoRequest;
@@ -10,6 +11,7 @@ use App\Jobs\JobExportaAvaliacoesCsv;
 use App\Models\Avaliacao;
 use App\Models\AvaliacaoAvaliadoresTipos;
 use App\Models\AvaliacaoFeedback;
+use App\Models\AvaliacaoProrrogacao;
 use App\Models\AvaliacaoResposta;
 use App\Models\AvaliacaoResultado;
 use App\Models\AvaliacaoTipo;
@@ -18,6 +20,7 @@ use App\Models\FeedbackCurriculo;
 use App\Models\Sistema;
 use App\Models\User;
 use App\Services\Avaliacoes\AvaliacaoNotificacaoService;
+use App\Services\Avaliacoes\AvaliacaoProrrogacaoService;
 use App\Support\AvaliacaoDesempenhoPdfViewData;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
@@ -122,6 +125,17 @@ class AvaliacaoController extends Controller
         $dados = $request->input();
         $dados['mostrar_notas_avaliador_final'] = (bool)($dados['mostrar_notas_avaliador_final'] ?? false);
 
+        // Encerrada só volta a Aberta pelo fluxo Reabrir / Prorrogar (com histórico).
+        if ($avaliacao->status === Avaliacao::STATUS_ENCERRADA) {
+            $novoStatus = $dados['status'] ?? null;
+            if ($novoStatus !== null && $novoStatus !== Avaliacao::STATUS_ENCERRADA) {
+                return response()->json([
+                    'msg' => 'Avaliação encerrada não pode ter o status alterado manualmente. Use Reabrir / Prorrogar.',
+                ], 422);
+            }
+            $dados['status'] = Avaliacao::STATUS_ENCERRADA;
+        }
+
         try {
             DB::beginTransaction();
 
@@ -147,7 +161,10 @@ class AvaliacaoController extends Controller
     {
 
         $resultado = Avaliacao::with('AvaliacaoTipo')
-            ->orderBy('data_inicio_prazo');
+            ->withCount('Prorrogacoes')
+            ->with('UltimaProrrogacao.User:id,nome,login')
+            ->orderByDesc('data_inicio_prazo')
+            ->orderByDesc('id');
         if ($request->filled('campoBusca')) {
             $resultado->where(function ($query) use ($request) {
                 $query->where('titulo', 'like', "%$request->campoBusca%")
@@ -163,7 +180,30 @@ class AvaliacaoController extends Controller
         }
 
         if ($request->filled('status')) {
-            $resultado->where("status", $request->status);
+            if ($request->status === Avaliacao::FILTRO_PRORROGADA) {
+                // DBA: whereHas → EXISTS; índice idx_av_prorrog_empresa_avaliacao cobre o semi-join.
+                $resultado->whereHas('Prorrogacoes');
+            } else {
+                $resultado->where('status', $request->status);
+            }
+        }
+
+        if ($request->filled('andamento')) {
+            // DBA: whereHas → EXISTS na FK avaliacao_id; filtros não são exclusivos entre si.
+            if ($request->andamento === Avaliacao::FILTRO_JA_TEVE_AVALIACAO) {
+                $resultado->whereHas('AvaliacaoFeedbacks', function ($q) {
+                    $q->where('origem_feedback', AvaliacaoFeedback::ORIGEM_AVALIADOR)
+                        ->whereIn('status', [
+                            AvaliacaoFeedback::STATUS_CONCLUIDA,
+                            AvaliacaoFeedback::STATUS_FINAL,
+                        ]);
+                });
+            } elseif ($request->andamento === Avaliacao::FILTRO_FALTA_AVALIAR) {
+                $resultado->whereHas('AvaliacaoFeedbacks', function ($q) {
+                    $q->where('origem_feedback', AvaliacaoFeedback::ORIGEM_AVALIADOR)
+                        ->where('status', AvaliacaoFeedback::STATUS_AGUARDANDO);
+                });
+            }
         }
 
         if ($request->filled('tipo_pj')) {
@@ -175,13 +215,41 @@ class AvaliacaoController extends Controller
     }
 
     /**
+     * Contagens da listagem e do export CSV.
+     * DBA: withCount correlacionado; associados = DISTINCT funcionario_id.
+     */
+    public function aplicarContagensListagem($query)
+    {
+        return $query->withCount([
+            'AvaliacaoFeedbacks as associados_count' => function ($q) {
+                $q->select(DB::raw('count(distinct funcionario_id)'));
+            },
+            'AvaliacaoFeedbacks as avaliadores_count' => function ($q) {
+                $q->where('origem_feedback', AvaliacaoFeedback::ORIGEM_AVALIADOR);
+            },
+            'AvaliacaoFeedbacks as avaliados_count' => function ($q) {
+                $q->where('origem_feedback', AvaliacaoFeedback::ORIGEM_AVALIADOR)
+                    ->whereIn('status', [
+                        AvaliacaoFeedback::STATUS_CONCLUIDA,
+                        AvaliacaoFeedback::STATUS_FINAL,
+                    ]);
+            },
+            'AvaliacaoFeedbacks as pendentes_count' => function ($q) {
+                $q->where('origem_feedback', AvaliacaoFeedback::ORIGEM_AVALIADOR)
+                    ->where('status', AvaliacaoFeedback::STATUS_AGUARDANDO);
+            },
+        ]);
+    }
+
+    /**
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
     public function atualizar(Request $request)
     {
         $this->authorize('cadastro_avaliacao');
-        $resultado = $this->filtro($request)->paginate($request->porPag ?: 20);
+        $resultado = $this->aplicarContagensListagem($this->filtro($request))
+            ->paginate($request->porPag ?: 20);
         $avaliacoes_tipos = AvaliacaoTipo::whereAtivo(true)->where('tipo_pj', $request->tipo_pj)->get();
         $lista_tipos_avaliadores = AvaliacaoAvaliadoresTipos::whereAtivo(true)->where('tipo_pj', $request->tipo_pj)->get();
 
@@ -208,9 +276,44 @@ class AvaliacaoController extends Controller
                 'avaliacoes_tipos' => $avaliacoes_tipos,
                 'lista_tipos_avaliadores' => $lista_tipos_avaliadores,
                 'lista_status' => Avaliacao::LISTA_STATUS,
+                'lista_status_filtro' => Avaliacao::LISTA_STATUS_FILTRO,
+                'lista_andamento_filtro' => Avaliacao::LISTA_ANDAMENTO_FILTRO,
                 'lista_avaliacoes_por_ano' => $filtroListaAvaliacaoPorAnoComTipoPj
             ]
         ]);
+    }
+
+    public function reabrir(ReabrirAvaliacaoRequest $request, Avaliacao $avaliacao, AvaliacaoProrrogacaoService $service)
+    {
+        $this->authorize('cadastro_avaliacao_update');
+
+        try {
+            $historico = $service->reabrirProrrogar($avaliacao, auth()->user(), $request->validated());
+
+            return response()->json([
+                'msg' => 'Avaliação reaberta/prorrogada com sucesso.',
+                'historico' => $historico,
+                'avaliacao' => $avaliacao->fresh(['AvaliacaoTipo'])->loadCount('Prorrogacoes'),
+            ]);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['msg' => $e->getMessage()], 422);
+        } catch (\Exception $e) {
+            \Log::error('Erro ao reabrir avaliação: ' . $e->getMessage());
+
+            return response()->json(['msg' => 'Houve um erro ao reabrir a avaliação.'], 400);
+        }
+    }
+
+    public function historicoProrrogacoes(Avaliacao $avaliacao)
+    {
+        $this->authorize('cadastro_avaliacao');
+
+        $itens = AvaliacaoProrrogacao::where('avaliacao_id', $avaliacao->id)
+            ->with('User:id,nome,login')
+            ->orderByDesc('id')
+            ->get();
+
+        return response()->json(['itens' => $itens]);
     }
 
     public function export(Request $request)

@@ -675,6 +675,8 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
                 Route::post('avaliacao/atualizar', [\App\Http\Controllers\AvaliacaoController::class, 'atualizar'])->name('avaliacao.atualizar')->middleware('can:cadastro_avaliacao');
                 Route::post('avaliacao/export', [\App\Http\Controllers\AvaliacaoController::class, 'export'])->name('avaliacao.export')->middleware('can:cadastro_avaliacao'); // manter essa rota antes do resource
                 Route::put('avaliacao/{avaliacao}/ativa-desativa', [\App\Http\Controllers\AvaliacaoController::class, 'ativaDesativa'])->name('avaliacao.ativaDesativa')->middleware('can:cadastro_avaliacao');
+                Route::post('avaliacao/{avaliacao}/reabrir', [\App\Http\Controllers\AvaliacaoController::class, 'reabrir'])->name('avaliacao.reabrir')->middleware('can:cadastro_avaliacao_update');
+                Route::get('avaliacao/{avaliacao}/prorrogacoes', [\App\Http\Controllers\AvaliacaoController::class, 'historicoProrrogacoes'])->name('avaliacao.prorrogacoes')->middleware('can:cadastro_avaliacao');
                 Route::resource('avaliacao', \App\Http\Controllers\AvaliacaoController::class)->middleware('can:cadastro_avaliacao');
             });
 
@@ -699,7 +701,15 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
                 Route::get('avaliar', [\App\Http\Controllers\AvaliacaoController::class, 'avaliarIndex'])->name('avaliarIndex')->middleware('can:avaliacoes_listar');
             });
 
-            Route::group(['as' => 'pj.', 'prefix' => 'peformance'], function () {
+            // Compatibilidade: URL antiga com typo "peformance"
+            Route::any('peformance/{any?}', function (?string $any = null) {
+                $target = '/g/cadastro/performance' . ($any ? '/' . $any : '');
+                $qs = request()->getQueryString();
+
+                return redirect($qs ? "{$target}?{$qs}" : $target, 301);
+            })->where('any', '.*');
+
+            Route::group(['as' => 'pj.', 'prefix' => 'performance'], function () {
                 Route::group(['as' => 'avaliadortipo.'], function () {
                     Route::put('avaliadortipo/{avaliadortipo}/ativa-desativa', [\App\Http\Controllers\AvaliadorTipoController::class, 'ativaDesativa'])->name('AvaliadorTipoAtivaDesativa')->middleware('can:cadastro_avaliador_tipo');
                     Route::post('avaliadortipo/atualizar', [\App\Http\Controllers\AvaliadorTipoController::class, 'atualizar'])->name('AvaliadorTipoAtualizar')->middleware('can:cadastro_avaliador_tipo');
@@ -724,6 +734,8 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
                 Route::group(['as' => 'avaliacao.'], function () {
                     Route::post('avaliacao/atualizar', [\App\Http\Controllers\AvaliacaoController::class, 'atualizar'])->name('avaliacao.atualizar')->middleware('can:cadastro_avaliacao');
                     Route::put('avaliacao/{avaliacao}/ativa-desativa', [\App\Http\Controllers\AvaliacaoController::class, 'ativaDesativa'])->name('avaliacao.ativaDesativa')->middleware('can:cadastro_avaliacao');
+                    Route::post('avaliacao/{avaliacao}/reabrir', [\App\Http\Controllers\AvaliacaoController::class, 'reabrir'])->name('avaliacao.reabrir')->middleware('can:cadastro_avaliacao_update');
+                    Route::get('avaliacao/{avaliacao}/prorrogacoes', [\App\Http\Controllers\AvaliacaoController::class, 'historicoProrrogacoes'])->name('avaliacao.prorrogacoes')->middleware('can:cadastro_avaliacao');
                     Route::get('avaliacao', [\App\Http\Controllers\AvaliacaoController::class, 'indexPj'])->name('avaliacao.index')->middleware('can:cadastro_avaliacao');
                     Route::resource('avaliacao', \App\Http\Controllers\AvaliacaoController::class)->middleware('can:cadastro_avaliacao')->except('index');
                 });
