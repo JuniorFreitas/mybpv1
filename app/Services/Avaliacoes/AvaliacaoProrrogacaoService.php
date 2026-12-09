@@ -46,6 +46,13 @@ class AvaliacaoProrrogacaoService
         }
 
         return DB::transaction(function () use ($avaliacao, $usuario, $motivo, $novaDataFim, $novaDataFimInsert) {
+            $atual = Avaliacao::query()->whereKey($avaliacao->id)->lockForUpdate()->firstOrFail();
+            $avaliacao->setRawAttributes($atual->getAttributes(), true);
+
+            if (! in_array($avaliacao->status, [Avaliacao::STATUS_ENCERRADA, Avaliacao::STATUS_AGUARDANDO_INICIO], true)) {
+                throw new InvalidArgumentException('Só é possível reabrir avaliações Encerrada ou Aguardando Início.');
+            }
+
             $statusAnterior = $avaliacao->status;
             $prazoAnterior = $avaliacao->getRawOriginal('data_fim_prazo');
 
