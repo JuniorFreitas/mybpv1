@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Avaliacao\UpdateAvaliadorRequest;
-use App\Models\Admissao;
 use App\Models\Avaliacao;
 use App\Models\AvaliacaoFeedback;
 use App\Models\User;
@@ -291,15 +290,13 @@ class AvaliadorController extends Controller
 
         $fluxo = $this->fluxoAvaliacao($request);
 
+        $empresaId = (int) auth()->user()->empresa_id;
+
         $resultado = User::select(['id', 'nome', 'login', 'tipo', 'ativo'])
             ->TiposGerenciais()
-            ->whereEmpresaId(auth()->user()->empresa_id)
+            ->whereEmpresaId($empresaId)
             ->whereAtivo(true)
-            ->where(function ($query) use ($request) {
-                $query->whereHas('Curriculo.FeedBack.Admissao', function ($q) use ($request) {
-                    $q->where('status', Admissao::STATUS_ADMISSAO_ADMITIDO);
-                })->orWhereDoesntHave('Curriculo.FeedBack.Admissao');
-            })
+            ->elegivelAvaliacaoPorAdmissao($empresaId)
             ->with('Curriculo.FeedBack.Admissao')
             ->with('Avaliadores', function ($query) use ($request) {
                 $query->where('avaliacao_id', $request->avaliacao_id)
