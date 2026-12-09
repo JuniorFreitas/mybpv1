@@ -15,7 +15,7 @@ class ReabrirAvaliacaoRequest extends FormRequest
     {
         return [
             'motivo' => ['required', 'string', 'min:10', 'max:2000'],
-            'data_fim_prazo' => ['required', 'string'],
+            'data_fim_prazo' => ['required', 'string', 'date_format:d/m/Y'],
         ];
     }
 
