@@ -124,6 +124,7 @@ class HistoricoController extends Controller
             ->whereHas('FeedbackCurriculo', function ($q) use ($empresaId) {
                 $q->where('empresa_id', $empresaId);
             })
+            ->with('qntFeedback')
             ->withCount('qntFeedback')
             ->first();
 
@@ -134,7 +135,8 @@ class HistoricoController extends Controller
             ], 404);
         }
 
-        if (($vencimento->qnt_feedback_count ?? 0) >= AvaliacaoNoventaService::MAX_AVALIACOES_PERMITIDAS) {
+        $qntAvaliacoes = (int) ($vencimento->qnt_feedback_count ?? $vencimento->qntFeedback->count());
+        if ($this->avaliacaoNoventaService->cicloEstaCompleto($vencimento, $qntAvaliacoes)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Avaliação já completa. Não é possível gerar novo link.'

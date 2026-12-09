@@ -459,27 +459,40 @@
                             </div>
                             <div class="card-details-row card-details-fixas">
                                 <div class="detail-item">
+                                    <i class="fas fa-flag"></i>
+                                    <span class="detail-label">Etapa</span>
+                                    <span class="detail-value">
+                                        <span v-if="v.status === 'COMPLETA'" class="badge badge-secondary">Ciclo completo</span>
+                                        <span v-else-if="v.etapa_pendente_label" class="badge badge-warning">{{ v.etapa_pendente_label }}</span>
+                                        <span v-else class="text-muted">—</span>
+                                    </span>
+                                </div>
+                                <div class="detail-item">
+                                    <i class="fas fa-calendar-check"></i>
+                                    <span class="detail-label">{{ v.label_primeira || '1ª avaliação' }}</span>
+                                    <span class="detail-value">
+                                        {{ v.prazo_primeira || '—' }}
+                                        <small v-if="v.qnt_avaliacoes >= 1" class="text-success d-block"><i class="fas fa-check"></i> Realizada</small>
+                                        <small v-else-if="v.etapa_pendente === 'primeira'" class="text-warning d-block">Pendente</small>
+                                    </span>
+                                </div>
+                                <div class="detail-item">
                                     <i class="fas fa-calendar-alt"></i>
-                                    <span class="detail-label">Vencimento</span>
-                                    <span class="detail-value">{{ v.prazo_vencido }}</span>
+                                    <span class="detail-label">{{ v.label_segunda || '2ª avaliação' }}</span>
+                                    <span class="detail-value">
+                                        {{ v.prazo_segunda || '—' }}
+                                        <small v-if="v.qnt_avaliacoes >= 2" class="text-success d-block"><i class="fas fa-check"></i> Realizada</small>
+                                        <small v-else-if="v.etapa_pendente === 'segunda'" class="text-warning d-block">Pendente</small>
+                                    </span>
                                 </div>
                                 <div class="detail-item">
                                     <i class="fas fa-hourglass-half"></i>
-                                    <span class="detail-label">Dias</span>
+                                    <span class="detail-label">Dias (etapa atual)</span>
                                     <span class="detail-value">
                                         <span v-if="v.status === 'A VENCER'" class="badge badge-info">{{ v.dias_para_vencer }} dias</span>
                                         <span v-else-if="v.status === 'VENCE HOJE'" class="badge badge-warning">Hoje</span>
                                         <span v-else-if="v.status === 'COMPLETA'" class="badge badge-secondary">—</span>
                                         <span v-else class="badge badge-danger">{{ v.dias_atraso }} dias atrás</span>
-                                    </span>
-                                </div>
-                                <div class="detail-item">
-                                    <i class="fas fa-clipboard-check"></i>
-                                    <span class="detail-label">Avaliações</span>
-                                    <span class="detail-value">
-                                        <span v-if="v.qnt_avaliacoes === 0" class="badge badge-secondary"><i class="fas fa-times"></i> Nenhuma</span>
-                                        <span v-else-if="v.qnt_avaliacoes === 1" class="badge badge-primary"><i class="fas fa-check"></i> 1 Avaliação</span>
-                                        <span v-else class="badge badge-success"><i class="fas fa-check-double"></i> {{ v.qnt_avaliacoes }} Avaliações</span>
                                     </span>
                                 </div>
                                 <div class="detail-item">

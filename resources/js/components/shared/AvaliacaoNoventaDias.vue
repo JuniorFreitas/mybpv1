@@ -120,48 +120,50 @@
                         </div>
                         <div class="card-details-row card-details-fixas">
                             <div class="detail-item">
+                                <i class="fas fa-flag"></i>
+                                <span class="detail-label">Etapa</span>
+                                <span class="detail-value">
+                                    <span v-if="itemAvaliacaoExperiencia.status === 'COMPLETA'" class="badge badge-secondary">Ciclo completo</span>
+                                    <span v-else-if="itemAvaliacaoExperiencia.etapa_pendente_label" class="badge badge-warning">{{ itemAvaliacaoExperiencia.etapa_pendente_label }}</span>
+                                    <span v-else class="text-muted">—</span>
+                                </span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-calendar-check"></i>
+                                <span class="detail-label">{{ itemAvaliacaoExperiencia.label_primeira || '1ª avaliação' }}</span>
+                                <span class="detail-value">
+                                    {{ itemAvaliacaoExperiencia.prazo_primeira || '—' }}
+                                    <small v-if="itemAvaliacaoExperiencia.qnt_avaliacoes >= 1" class="text-success d-block"><i class="fas fa-check"></i> Realizada</small>
+                                    <small v-else-if="itemAvaliacaoExperiencia.etapa_pendente === 'primeira'" class="text-warning d-block">Pendente</small>
+                                </span>
+                            </div>
+                            <div class="detail-item">
                                 <i class="fas fa-calendar-alt"></i>
-                                <span class="detail-label">Vencimento</span>
-                                <span class="detail-value">{{ itemAvaliacaoExperiencia.prazo_vencido }}</span>
+                                <span class="detail-label">{{ itemAvaliacaoExperiencia.label_segunda || '2ª avaliação' }}</span>
+                                <span class="detail-value">
+                                    {{ itemAvaliacaoExperiencia.prazo_segunda || '—' }}
+                                    <small v-if="itemAvaliacaoExperiencia.qnt_avaliacoes >= 2" class="text-success d-block"><i class="fas fa-check"></i> Realizada</small>
+                                    <small v-else-if="itemAvaliacaoExperiencia.etapa_pendente === 'segunda'" class="text-warning d-block">Pendente</small>
+                                    <small v-else-if="!itemAvaliacaoExperiencia.prazo_segunda && itemAvaliacaoExperiencia.qnt_avaliacoes >= 1" class="text-muted d-block">Sem 2º prazo</small>
+                                </span>
                             </div>
                             <div class="detail-item">
                                 <i class="fas fa-hourglass-half"></i>
-                                <span class="detail-label">Dias</span>
+                                <span class="detail-label">Dias (etapa atual)</span>
                                 <span class="detail-value">
                                     <span v-if="itemAvaliacaoExperiencia.status === 'FORA DO PRAZO'" class="badge badge-secondary">Fora do prazo</span>
-                                    <span v-else-if="itemAvaliacaoExperiencia.status === 'A VENCER'" class="badge badge-info"
-                                        >{{ itemAvaliacaoExperiencia.dias_para_vencer }} dias</span
-                                    >
+                                    <span v-else-if="itemAvaliacaoExperiencia.status === 'A VENCER'" class="badge badge-info">{{ itemAvaliacaoExperiencia.dias_para_vencer }} dias</span>
                                     <span v-else-if="itemAvaliacaoExperiencia.status === 'VENCE HOJE'" class="badge badge-warning">Hoje</span>
                                     <span v-else-if="itemAvaliacaoExperiencia.status === 'COMPLETA'" class="badge badge-secondary">—</span>
                                     <span v-else class="badge badge-danger">{{ itemAvaliacaoExperiencia.dias_atraso }} dias atrás</span>
                                 </span>
                             </div>
                             <div class="detail-item">
-                                <i class="fas fa-clipboard-check"></i>
-                                <span class="detail-label">Avaliações</span>
-                                <span class="detail-value">
-                                    <span v-if="itemAvaliacaoExperiencia.qnt_avaliacoes === 0" class="badge badge-secondary"
-                                        ><i class="fas fa-times"></i> Nenhuma</span
-                                    >
-                                    <span v-else-if="itemAvaliacaoExperiencia.qnt_avaliacoes === 1" class="badge badge-primary"
-                                        ><i class="fas fa-check"></i> 1 Avaliação</span
-                                    >
-                                    <span v-else class="badge badge-success"
-                                        ><i class="fas fa-check-double"></i> {{ itemAvaliacaoExperiencia.qnt_avaliacoes }} Avaliações</span
-                                    >
-                                </span>
-                            </div>
-                            <div class="detail-item">
                                 <i class="fas fa-gavel"></i>
                                 <span class="detail-label">Definição</span>
                                 <span class="detail-value">
-                                    <span v-if="itemAvaliacaoExperiencia.definicao_contrato === 'prorroga'" class="badge badge-success"
-                                        ><i class="fas fa-check-circle"></i> Prorroga o contrato</span
-                                    >
-                                    <span v-else-if="itemAvaliacaoExperiencia.definicao_contrato === 'finaliza'" class="badge badge-danger"
-                                        ><i class="fas fa-times-circle"></i> Finaliza o contrato</span
-                                    >
+                                    <span v-if="itemAvaliacaoExperiencia.definicao_contrato === 'prorroga'" class="badge badge-success"><i class="fas fa-check-circle"></i> Prorroga o contrato</span>
+                                    <span v-else-if="itemAvaliacaoExperiencia.definicao_contrato === 'finaliza'" class="badge badge-danger"><i class="fas fa-times-circle"></i> Finaliza o contrato</span>
                                     <span v-else class="text-muted">—</span>
                                 </span>
                             </div>
@@ -231,7 +233,7 @@
                     </thead>
                     <tbody>
                         <tr v-for="(item, index) in tabelaNoventaAvaliacao" :key="index">
-                            <td class="text-center">{{ item.quantidade_avaliacao }}ª</td>
+                            <td class="text-center">{{ rotuloAvaliacaoRealizada(item.quantidade_avaliacao) }}</td>
                             <td class="text-center">{{ item.created_at }}</td>
                             <td class="text-center">
                                 <button class="btn btn-outline-default" @click="gerarPdfAvaliacao(item)"><i class="fas fa-file-pdf"></i> GERAR PDF</button>
@@ -393,6 +395,16 @@ export default {
         },
         ehAvaliacaoCompletaItem(item) {
             return item && (item.status === 'COMPLETA' || item.qnt_avaliacoes >= 2)
+        },
+        rotuloAvaliacaoRealizada(quantidade) {
+            const qnt = Number(quantidade || 0)
+            if (qnt === 1) {
+                return (this.itemAvaliacaoExperiencia && this.itemAvaliacaoExperiencia.label_primeira) || '1ª avaliação'
+            }
+            if (qnt === 2) {
+                return (this.itemAvaliacaoExperiencia && this.itemAvaliacaoExperiencia.label_segunda) || '2ª avaliação'
+            }
+            return `${qnt}ª`
         },
 
         /**

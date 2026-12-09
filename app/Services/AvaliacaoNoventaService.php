@@ -36,7 +36,7 @@ class AvaliacaoNoventaService
             ->with([
                 'FeedbackCurriculo:id,curriculo_id,empresa_id',
                 'FeedbackCurriculo.Curriculo:id,nome',
-                'FeedbackCurriculo.Admissao:id,feedback_id,status,centro_custo_id,cargo,funcao,data_admissao',
+                'FeedbackCurriculo.Admissao:id,feedback_id,status,centro_custo_id,cargo,funcao,data_admissao,prazo_experiencia',
                 'FeedbackCurriculo.Admissao.CentroCusto:id,gestor_id,label',
                 'FeedbackCurriculo.Admissao.CentroCusto.Gestor:id,nome,login',
                 'qntFeedback',
@@ -191,7 +191,9 @@ class AvaliacaoNoventaService
                 $diasParaVencer = $avaliacaoCompleta ? 0 : $resultado['dias_para_vencer'];
                 $observacao = $avaliacaoCompleta ? 'Avaliação completa' : $resultado['observacao'];
 
-                return [
+                $etapas = $this->montarCamposEtapasExperiencia($avaliacao, $qntAvaliacoes, $avaliacaoCompleta);
+
+                return array_merge([
                     'feedback_id' => $avaliacao->feedback_id,
                     'colaborador' => $avaliacao->FeedbackCurriculo->Curriculo->nome ?? 'Nome não disponível',
                     'cargo' => $avaliacao->FeedbackCurriculo->Admissao->cargo ?? null,
@@ -210,7 +212,7 @@ class AvaliacaoNoventaService
                     'definicao_contrato' => $definicaoContrato,
                     'token' => $tokenData['token'] ?? null,
                     'link_avaliacao' => $tokenData['url'] ?? null,
-                ];
+                ], $etapas);
             })
             ->filter()
             ->values();
@@ -227,7 +229,7 @@ class AvaliacaoNoventaService
             ->with([
                 'FeedbackCurriculo:id,curriculo_id,empresa_id',
                 'FeedbackCurriculo.Curriculo:id,nome',
-                'FeedbackCurriculo.Admissao:id,feedback_id,status,centro_custo_id,cargo,funcao,data_admissao',
+                'FeedbackCurriculo.Admissao:id,feedback_id,status,centro_custo_id,cargo,funcao,data_admissao,prazo_experiencia',
                 'FeedbackCurriculo.Admissao.CentroCusto:id,gestor_id,label',
                 'FeedbackCurriculo.Admissao.CentroCusto.Gestor:id,nome,login',
                 'qntFeedback',
@@ -288,7 +290,9 @@ class AvaliacaoNoventaService
         $diasAtraso = $avaliacaoCompleta ? 0 : $resultado['dias_atraso'];
         $diasParaVencer = $avaliacaoCompleta ? 0 : $resultado['dias_para_vencer'];
 
-        return [
+        $etapas = $this->montarCamposEtapasExperiencia($avaliacao, $qntAvaliacoes, $avaliacaoCompleta);
+
+        return array_merge([
             'feedback_id' => $avaliacao->feedback_id,
             'colaborador' => $avaliacao->FeedbackCurriculo->Curriculo->nome ?? 'Nome não disponível',
             'cargo' => $avaliacao->FeedbackCurriculo->Admissao->cargo ?? null,
@@ -307,7 +311,7 @@ class AvaliacaoNoventaService
             'definicao_contrato' => $definicaoContrato,
             'token' => $tokenData['token'] ?? null,
             'link_avaliacao' => $tokenData['url'] ?? null,
-        ];
+        ], $etapas);
     }
 
     /**
@@ -353,6 +357,13 @@ class AvaliacaoNoventaService
             'definicao_contrato' => null,
             'token' => null,
             'link_avaliacao' => null,
+            'prazo_experiencia' => $admissao->prazo_experiencia ?? null,
+            'prazo_primeira' => null,
+            'prazo_segunda' => null,
+            'label_primeira' => '1ª avaliação',
+            'label_segunda' => '2ª avaliação',
+            'etapa_pendente' => null,
+            'etapa_pendente_label' => null,
         ];
     }
 
@@ -788,6 +799,14 @@ class AvaliacaoNoventaService
         return false;
     }
 
+    public function cicloEstaCompleto(AvaliacaoNoventaVencimento $avaliacao, ?int $qntAvaliacoes = null): bool
+    {
+        $quantidade = $qntAvaliacoes ?? (int) ($avaliacao->qnt_feedback_count ?? 0);
+        $definicaoContrato = $this->obterUltimaDefinicaoContrato($avaliacao);
+
+        return $this->avaliacaoEstaCompleta($quantidade, $avaliacao, $definicaoContrato);
+    }
+
     private function obterUltimaDefinicaoContrato(AvaliacaoNoventaVencimento $avaliacao): ?string
     {
         if (!$avaliacao->relationLoaded('qntFeedback')) {
@@ -816,6 +835,60 @@ class AvaliacaoNoventaService
         }
 
         return '2ª avaliação realizada';
+    }
+
+    private function montarCamposEtapasExperiencia(
+        AvaliacaoNoventaVencimento $avaliacao,
+        int $qntAvaliacoes,
+        bool $avaliacaoCompleta
+    ): array {
+        $prazoExperiencia = $avaliacao->FeedbackCurriculo->Admissao->prazo_experiencia ?? null;
+        [$diasPrimeira, $diasSegunda] = $this->diasEtapasPrazoExperiencia($prazoExperiencia);
+
+        $labelPrimeira = $diasPrimeira
+            ? "1ª avaliação ({$diasPrimeira} dias)"
+            : '1ª avaliação';
+        $labelSegunda = ($diasPrimeira && $diasSegunda)
+            ? '2ª avaliação (' . ($diasPrimeira + $diasSegunda) . ' dias)'
+            : '2ª avaliação';
+
+        $etapaPendente = null;
+        $etapaLabel = null;
+        if (!$avaliacaoCompleta) {
+            if ($qntAvaliacoes <= 0) {
+                $etapaPendente = 'primeira';
+                $etapaLabel = $labelPrimeira;
+            } elseif (!empty($avaliacao->prazo_dia_final)) {
+                $etapaPendente = 'segunda';
+                $etapaLabel = $labelSegunda;
+            }
+        }
+
+        return [
+            'prazo_experiencia' => $prazoExperiencia,
+            'prazo_primeira' => $avaliacao->prazo_dia_inicial ?: null,
+            'prazo_segunda' => $avaliacao->prazo_dia_final ?: null,
+            'label_primeira' => $labelPrimeira,
+            'label_segunda' => $labelSegunda,
+            'etapa_pendente' => $etapaPendente,
+            'etapa_pendente_label' => $etapaLabel,
+        ];
+    }
+
+    /**
+     * @return array{0: ?int, 1: ?int}
+     */
+    private function diasEtapasPrazoExperiencia(?string $prazoExperiencia): array
+    {
+        if (!$prazoExperiencia || !str_contains($prazoExperiencia, '+')) {
+            return [null, null];
+        }
+
+        [$primeira, $segunda] = array_pad(explode('+', $prazoExperiencia, 2), 2, null);
+        $diasPrimeira = is_numeric($primeira) ? (int) $primeira : null;
+        $diasSegunda = is_numeric($segunda) ? (int) $segunda : null;
+
+        return [$diasPrimeira, $diasSegunda];
     }
 
     private function prazoPendenteParaExibicao(AvaliacaoNoventaVencimento $avaliacao, int $qntAvaliacoes): ?string
@@ -877,9 +950,22 @@ class AvaliacaoNoventaService
         $expiracao = Carbon::now()->addDays($diasValidade);
 
     // Em contextos fora de request (ex.: queue), escopos globais de empresa podem depender de auth(); desabilita-os
-    $vencimento = AvaliacaoNoventaVencimento::withoutGlobalScopes()->where('feedback_id', $feedbackId)->first();
+    $vencimento = AvaliacaoNoventaVencimento::withoutGlobalScopes()
+        ->where('feedback_id', $feedbackId)
+        ->with('qntFeedback')
+        ->withCount('qntFeedback')
+        ->first();
 
         if ($vencimento) {
+            $qntAvaliacoes = (int) ($vencimento->qnt_feedback_count ?? $vencimento->qntFeedback->count());
+            if ($this->cicloEstaCompleto($vencimento, $qntAvaliacoes)) {
+                Log::info('gerarTokenAvaliacao: ciclo já completo, bloqueando geração', [
+                    'feedback_id' => $feedbackId,
+                    'qnt_avaliacoes' => $qntAvaliacoes,
+                ]);
+                return null;
+            }
+
             $vencimento->update([
                 'token_avaliacao' => $token,
                 'token_expiracao' => $expiracao,
@@ -913,6 +999,8 @@ class AvaliacaoNoventaService
     public function validarTokenAvaliacao(string $token, $empresaId = null): ?array
     {
         $vencimento = AvaliacaoNoventaVencimento::where('token_avaliacao', $token)
+            ->with('qntFeedback')
+            ->withCount('qntFeedback')
             ->with([
                 'FeedbackCurriculo:id,curriculo_id,empresa_id',
                 'FeedbackCurriculo.Curriculo:id,nome',
@@ -953,13 +1041,12 @@ class AvaliacaoNoventaService
             ];
         }
 
-        // Verifica se já atingiu limite de avaliações (2)
-        $qntAvaliacoes = $vencimento->qntFeedback()->count();
-        if ($qntAvaliacoes >= self::MAX_AVALIACOES_PERMITIDAS) {
+        $qntAvaliacoes = (int) ($vencimento->qnt_feedback_count ?? $vencimento->qntFeedback->count());
+        if ($this->cicloEstaCompleto($vencimento, $qntAvaliacoes)) {
             return [
                 'valid' => false,
                 'vencimento' => $vencimento,
-                'mensagem' => 'Limite de avaliações atingido para este colaborador.'
+                'mensagem' => 'Ciclo de avaliação já foi concluído para este colaborador.'
             ];
         }
 
@@ -1030,9 +1117,21 @@ class AvaliacaoNoventaService
      */
     public function regenerarToken(int $feedbackId, int $diasValidade = 60): ?array
     {
-        $vencimento = AvaliacaoNoventaVencimento::where('feedback_id', $feedbackId)->first();
+        $vencimento = AvaliacaoNoventaVencimento::where('feedback_id', $feedbackId)
+            ->with('qntFeedback')
+            ->withCount('qntFeedback')
+            ->first();
 
         if (!$vencimento) {
+            return null;
+        }
+
+        $qntAvaliacoes = (int) ($vencimento->qnt_feedback_count ?? $vencimento->qntFeedback->count());
+        if ($this->cicloEstaCompleto($vencimento, $qntAvaliacoes)) {
+            Log::info('regenerarToken: ciclo já completo, bloqueando regeneração', [
+                'feedback_id' => $feedbackId,
+                'qnt_avaliacoes' => $qntAvaliacoes,
+            ]);
             return null;
         }
 
