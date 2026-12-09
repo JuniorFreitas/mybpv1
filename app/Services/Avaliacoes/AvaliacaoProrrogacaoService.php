@@ -45,6 +45,11 @@ class AvaliacaoProrrogacaoService
             throw new InvalidArgumentException('A nova data fim deve ser hoje ou uma data futura.');
         }
 
+        $inicioPrazo = $avaliacao->getRawOriginal('data_inicio_prazo');
+        if ($inicioPrazo && $novaDataFimCarbon->lt(\Carbon\Carbon::parse($inicioPrazo)->startOfDay())) {
+            throw new InvalidArgumentException('A nova data fim não pode ser anterior à data início.');
+        }
+
         return DB::transaction(function () use ($avaliacao, $usuario, $motivo, $novaDataFim, $novaDataFimInsert) {
             $atual = Avaliacao::query()->whereKey($avaliacao->id)->lockForUpdate()->firstOrFail();
             $avaliacao->setRawAttributes($atual->getAttributes(), true);
