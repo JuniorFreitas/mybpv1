@@ -706,7 +706,7 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
                 $target = '/g/cadastro/avaliacoes/performance' . ($any ? '/' . $any : '');
                 $qs = request()->getQueryString();
 
-                return redirect($qs ? "{$target}?{$qs}" : $target, 301);
+                return redirect($qs ? "{$target}?{$qs}" : $target, 308);
             })->where('any', '.*');
 
             Route::group(['as' => 'pj.', 'prefix' => 'performance'], function () {
