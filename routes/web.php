@@ -703,7 +703,7 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
 
             // Compatibilidade: URL antiga com typo "peformance"
             Route::any('peformance/{any?}', function (?string $any = null) {
-                $target = '/g/cadastro/performance' . ($any ? '/' . $any : '');
+                $target = '/g/cadastro/avaliacoes/performance' . ($any ? '/' . $any : '');
                 $qs = request()->getQueryString();
 
                 return redirect($qs ? "{$target}?{$qs}" : $target, 301);
