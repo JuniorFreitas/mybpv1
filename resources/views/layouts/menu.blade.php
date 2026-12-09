@@ -343,7 +343,7 @@
                 @can('cadastro_avaliacoes')
                     <li id="avaliacoes">
                         <a href="javascript://" class="has-arrow waves-effect" parent="cadastro">
-                            Peformance</a>
+                            Performance</a>
                         <ul aria-expanded="false">
                             @can('cadastro_avaliador_tipo')
                                 <li>

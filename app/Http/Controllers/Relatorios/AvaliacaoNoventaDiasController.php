@@ -323,12 +323,13 @@ class AvaliacaoNoventaDiasController extends Controller
         $usuario = auth()->user();
         $empresaId = $usuario->empresa_id;
 
-        // Valida se pertence à empresa e se ainda não está completo (2 avaliações)
+        // Valida se pertence à empresa e se o ciclo ainda não está completo.
         $vencimento = AvaliacaoNoventaVencimento::query()
             ->where('feedback_id', $feedbackId)
             ->whereHas('FeedbackCurriculo', function ($q) use ($empresaId) {
                 $q->where('empresa_id', $empresaId);
             })
+            ->with('qntFeedback')
             ->withCount('qntFeedback')
             ->first();
 
@@ -344,7 +345,8 @@ class AvaliacaoNoventaDiasController extends Controller
             ], 404);
         }
 
-        if (($vencimento->qnt_feedback_count ?? 0) >= AvaliacaoNoventaService::MAX_AVALIACOES_PERMITIDAS) {
+        $qntAvaliacoes = (int) ($vencimento->qnt_feedback_count ?? $vencimento->qntFeedback->count());
+        if ($this->avaliacaoService->cicloEstaCompleto($vencimento, $qntAvaliacoes)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Avaliação já completa. Não é possível gerar novo link.'
@@ -380,16 +382,18 @@ class AvaliacaoNoventaDiasController extends Controller
             ], 400);
         }
 
-        // Valida que pertencem à empresa e que ainda não estão completos (2 avaliações)
+        // Valida que pertencem à empresa e que ainda não estão completos.
         $validos = AvaliacaoNoventaVencimento::query()
             ->whereIn('feedback_id', $feedbackIds)
             ->whereHas('FeedbackCurriculo', function ($q) use ($empresaId) {
                 $q->where('empresa_id', $empresaId);
             })
+            ->with('qntFeedback')
             ->withCount('qntFeedback')
             ->get()
             ->filter(function ($v) {
-                return ($v->qnt_feedback_count ?? 0) < AvaliacaoNoventaService::MAX_AVALIACOES_PERMITIDAS;
+                $qntAvaliacoes = (int) ($v->qnt_feedback_count ?? $v->qntFeedback->count());
+                return !$this->avaliacaoService->cicloEstaCompleto($v, $qntAvaliacoes);
             })
             ->pluck('feedback_id')
             ->values()

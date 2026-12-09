@@ -233,20 +233,22 @@ class AutoCompletesController extends Controller
         }
         $quantidade = 10;
 
-        return User::select(['id', 'nome', 'login', 'tipo', 'ativo'])
+        $empresaId = (int) auth()->user()->empresa_id;
+
+        // LIKE antes do EXISTS: reduz loops do EXISTS (ex.: ~3141 → candidatos do nome).
+        $query = User::select(['id', 'nome', 'login', 'tipo', 'ativo'])
             ->TiposGerenciais()
-            ->whereEmpresaId(auth()->user()->empresa_id)
-            ->whereNotIn('id', $request->funcionariosSelecionados)
+            ->whereEmpresaId($empresaId)
             ->whereAtivo(true)
-            ->where(function ($query) use ($request) {
-                $query->whereHas('Curriculo.FeedBack.Admissao', function ($q) use ($request) {
-                    $q->where('status', Admissao::STATUS_ADMISSAO_ADMITIDO);
-                })->orWhereDoesntHave('Curriculo.FeedBack.Admissao')
-                    ->orWhereHas('Fornecedor', function ($q) use ($request) {
-                        $q->where('ativo', true);
-                    });
-            })
             ->where('nome', 'like', '%' . $busca . '%')
+            ->elegivelAvaliacaoPorAdmissao($empresaId, true);
+
+        $excluir = $request->input('funcionariosSelecionados', []);
+        if (is_array($excluir) && $excluir !== []) {
+            $query->whereNotIn('id', $excluir);
+        }
+
+        return $query
             ->take($quantidade)
             ->get()
             ->map(function ($item) {

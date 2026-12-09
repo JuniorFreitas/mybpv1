@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use MasterTag\DataHora;
@@ -654,6 +655,61 @@ class User extends Authenticatable
     {
         return $query->whereIn('tipo', User::TIPOS_USUARIOS_GERENCIAIS)->where('ativo', true)
             ->whereNull('deleted_at');
+    }
+
+    /**
+     * Elegível para avaliações: admissão ADMITIDO, ou sem admissão.
+     * Usa EXISTS enxuto (evita whereHas aninhado + ORDER BY do ScopeOrderFeedback).
+     * Demitido continua excluído.
+     *
+     * @param  Builder  $query
+     * @param  int  $empresaId
+     * @param  bool  $incluirFornecedorAtivo  Inclui fornecedor ativo (autocomplete de avaliadores).
+     */
+    public function scopeElegivelAvaliacaoPorAdmissao($query, int $empresaId, bool $incluirFornecedorAtivo = false)
+    {
+        return $query->where(function ($q) use ($empresaId, $incluirFornecedorAtivo) {
+            $q->whereExists(function ($sub) use ($empresaId) {
+                $sub->select(DB::raw('1'))
+                    ->from('curriculos as c')
+                    ->join('feedback_curriculos as fc', function ($join) use ($empresaId) {
+                        $join->on('fc.curriculo_id', '=', 'c.id')
+                            ->where('fc.empresa_id', '=', $empresaId)
+                            ->whereNull('fc.deleted_at');
+                    })
+                    ->join('admissoes as a', function ($join) {
+                        $join->on('a.feedback_id', '=', 'fc.id')
+                            ->whereNull('a.deleted_at');
+                    })
+                    ->whereColumn('c.id', 'users.id')
+                    ->whereNull('c.deleted_at')
+                    ->where('a.status', Admissao::STATUS_ADMISSAO_ADMITIDO);
+            })->orWhereNotExists(function ($sub) use ($empresaId) {
+                $sub->select(DB::raw('1'))
+                    ->from('curriculos as c')
+                    ->join('feedback_curriculos as fc', function ($join) use ($empresaId) {
+                        $join->on('fc.curriculo_id', '=', 'c.id')
+                            ->where('fc.empresa_id', '=', $empresaId)
+                            ->whereNull('fc.deleted_at');
+                    })
+                    ->join('admissoes as a', function ($join) {
+                        $join->on('a.feedback_id', '=', 'fc.id')
+                            ->whereNull('a.deleted_at');
+                    })
+                    ->whereColumn('c.id', 'users.id')
+                    ->whereNull('c.deleted_at');
+            });
+
+            if ($incluirFornecedorAtivo) {
+                $q->orWhereExists(function ($sub) use ($empresaId) {
+                    $sub->select(DB::raw('1'))
+                        ->from('fornecedores as f')
+                        ->whereColumn('f.id', 'users.id')
+                        ->where('f.empresa_id', $empresaId)
+                        ->where('f.ativo', true);
+                });
+            }
+        });
     }
 
     public function scopeUsuariosPrivilegioRh($queryBuilder)

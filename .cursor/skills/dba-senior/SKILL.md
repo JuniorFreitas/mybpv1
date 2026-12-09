@@ -1,7 +1,7 @@
 ---
 name: dba-senior
 description: >-
-  Senior DBA audit for MyBP (Laravel + MySQL 5.7): schema/index analysis, live DDL
+  Senior DBA audit for MyBP (Laravel + MySQL 8): schema/index analysis, live DDL
   dump and drift detection, SQL injection and N+1 scan, EXPLAIN guidance, Eloquent vs
   Query Builder recommendations, and dashboard.html + findings.csv with DDL suggestions.
   Use when the user asks for DBA, database performance, indexes, EXPLAIN, migrations,

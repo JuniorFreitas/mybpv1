@@ -130,6 +130,11 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
             'Ano Avaliação',
             'Data Início',
             'Data Fim',
+            'Associados',
+            'Avaliadores',
+            'Avaliaram',
+            'Faltam',
+            'Prorrogações',
             'Auto Avaliação',
             // 'Tipo PJ',
             'Ativo',
@@ -242,11 +247,15 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
             $request = new \Illuminate\Http\Request($this->filtros);
             
             // Aplicar filtros usando o método existente (que respeita TenantTrait)
-            $query = $avaliacaoController->filtro($request);
+            $query = $avaliacaoController->aplicarContagensListagem(
+                $avaliacaoController->filtro($request)
+            );
 
             // Adicionar relacionamentos necessários para exportação completa
+            // (reaplica UltimaProrrogacao: with() substitui o eager load do filtro)
             $query->with([
                 'AvaliacaoTipo',
+                'UltimaProrrogacao',
                 'AvaliacaoFeedbacks' => function ($q) {
                     $q->with([
                         'Funcionario',
@@ -282,7 +291,12 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
             $this->formatStatus($avaliacao->status),
             $avaliacao->ano_avaliacao,
             $avaliacao->data_inicio_prazo ? (new DataHora($avaliacao->data_inicio_prazo))->dataCompleta() : 'N/A',
-            $avaliacao->data_fim_prazo ? (new DataHora($avaliacao->data_fim_prazo))->dataCompleta() : 'N/A',
+            $avaliacao->dataFimExibida() ?: 'N/A',
+            (int) ($avaliacao->associados_count ?? 0),
+            (int) ($avaliacao->avaliadores_count ?? 0),
+            (int) ($avaliacao->avaliados_count ?? 0),
+            (int) ($avaliacao->pendentes_count ?? 0),
+            (int) ($avaliacao->prorrogacoes_count ?? 0),
             // Auto Avaliação: Sim apenas se feedback for do próprio funcionário
             ($feedback && $feedback->origem_feedback === 'Funcionario' && $feedback->Funcionario && $feedback->Avaliador && $feedback->Funcionario->id === $feedback->Avaliador->id) ? 'Sim' : 'Não',
             // $this->formatTipoPj($avaliacao->tipo_pj),

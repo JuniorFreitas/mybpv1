@@ -268,7 +268,7 @@ Faça nesta ordem. Um item de baixo usa os de cima.
 | 12 | Cadastro › Vagas Abertas | Cargo, e opcionalmente projeto, prova e cidade. |
 | 13 | Cadastro › Projetos | Capacidade e vagas, se o contrato usar projeto. |
 | 14 | Cadastro › Provas | Se a vaga tiver prova. |
-| 15 | Cadastro › Avaliações e Peformance | Tipos de avaliador, tipos de avaliação, competências e só então o ciclo. |
+| 15 | Cadastro › Avaliações e Performance | Tipos de avaliador, tipos de avaliação, competências e só então o ciclo. |
 | 16 | Cadastro › Tipos de Dossiê e Documentos da Pré-admissão | Se o contrato usar dossiê e pré-admissão. |
 | 17 | Cadastro › Empresa Temporária | Se houver temporários. |
 

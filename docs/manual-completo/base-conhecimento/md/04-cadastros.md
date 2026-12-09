@@ -183,8 +183,8 @@ Provas aplicadas aos candidatos e vinculadas às vagas abertas. Listagem com bus
 
 ## 4.15 Avaliações
 Caminho no menu: Cadastro › Avaliações
-Caminho no menu: Cadastro › Peformance
-Os grupos **Avaliações** e **Peformance** têm exatamente as mesmas quatro telas e são usados para ciclos diferentes de avaliação. Em ambos, a montagem segue esta ordem:
+Caminho no menu: Cadastro › Performance
+Os grupos **Avaliações** e **Performance** têm exatamente as mesmas quatro telas e são usados para ciclos diferentes de avaliação. Em ambos, a montagem segue esta ordem:
 1. Tipos de Avaliadores*→*2. Tipos de Avaliações*→*3. Competências*→*4. Avaliações
 
 ### Tipos de Avaliadores

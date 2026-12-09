@@ -6,6 +6,77 @@
             </template>
         </modal>
 
+        <modal
+            ref="modalReabrir"
+            id="janelaReabrirAvaliacao"
+            :titulo="tituloReabrir"
+            :fechar="!preloadReabrir"
+            :mostrar-botao-fechar-no-rodape="false"
+            size="m"
+        >
+            <template v-slot:conteudo>
+                <preload v-show="preloadReabrir"></preload>
+                <div v-if="!preloadReabrir && avaliacaoReabrir">
+                    <div class="alert alert-info mb-3">
+                        Reabertura/prorrogação de <strong>{{ avaliacaoReabrir.titulo }}</strong>.
+                        O status voltará para <strong>Aberta</strong> e o histórico será registrado.
+                    </div>
+                    <div class="form-group">
+                        <date-picker formsm label="Nova data fim *" v-model="formReabrir.data_fim_prazo"></date-picker>
+                    </div>
+                    <div class="form-group">
+                        <label>Motivo *</label>
+                        <textarea
+                            v-model="formReabrir.motivo"
+                            class="form-control form-control-sm"
+                            rows="4"
+                            maxlength="2000"
+                            placeholder="Descreva o motivo da reabertura/prorrogação (mín. 10 caracteres)"
+                        ></textarea>
+                    </div>
+                </div>
+            </template>
+            <template v-slot:rodape>
+                <button type="button" class="btn btn-sm btn-secondary" :disabled="preloadReabrir" @click="fecharModalReabrir">Cancelar</button>
+                <button type="button" class="btn btn-sm btn-primary" :disabled="preloadReabrir" @click="salvarReabrir">
+                    <i class="fa fa-save"></i> Reabrir / Prorrogar
+                </button>
+            </template>
+        </modal>
+
+        <modal ref="modalHistoricoProrrogacao" id="janelaHistoricoProrrogacao" :titulo="tituloHistorico" :fechar="!preloadHistorico" size="g">
+            <template v-slot:conteudo>
+                <preload v-show="preloadHistorico"></preload>
+                <div v-if="!preloadHistorico">
+                    <div v-if="!historicoProrrogacoes.length" class="alert alert-secondary mb-0">Nenhuma prorrogação registrada.</div>
+                    <div v-else class="table-responsive">
+                        <table class="table table-bordered table-sm bg-white mb-0">
+                            <thead>
+                                <tr class="bg-default">
+                                    <th>Quando</th>
+                                    <th>Quem</th>
+                                    <th>Status</th>
+                                    <th>Prazo anterior</th>
+                                    <th>Novo prazo</th>
+                                    <th>Motivo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="item in historicoProrrogacoes" :key="item.id">
+                                    <td>{{ item.created_at_br || item.created_at }}</td>
+                                    <td>{{ (item.user && item.user.nome) || (item.User && item.User.nome) || '—' }}</td>
+                                    <td>{{ item.status_anterior }} → {{ item.status_novo }}</td>
+                                    <td>{{ item.data_fim_prazo_anterior_br || '—' }}</td>
+                                    <td>{{ item.data_fim_prazo_nova_br || '—' }}</td>
+                                    <td>{{ item.motivo }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </template>
+        </modal>
+
         <modal ref="modalCadastrar" id="janelaCadastrar" :titulo="titulo_janela" :fechar="!preload" size="g">
             <template v-slot:conteudo>
                 <preload v-show="preload"></preload>
@@ -54,12 +125,16 @@
                                     <select
                                         class="form-control form-control-sm validacampo"
                                         v-model="form.status"
+                                        :disabled="statusEncerradaBloqueada"
                                         @change.prevent="valida_campo_vazio($event.target, 1)"
                                         @blur.prevent="valida_campo_vazio($event.target, 1)"
                                     >
                                         <option value="">Selecione ...</option>
                                         <option v-for="(item, index) in lista_status" :key="index" :value="item">{{ item }}</option>
                                     </select>
+                                    <small v-if="statusEncerradaBloqueada" class="form-text text-muted">
+                                        Avaliação encerrada: use <strong>Reabrir / Prorrogar</strong> para voltar a Aberta.
+                                    </small>
                                 </div>
                             </div>
                             <div class="col-lg-3">
@@ -242,8 +317,20 @@
                         <label>Status</label>
                         <select class="form-control form-control-sm" @change.prevent="atualizar()" v-model="controle.dados.status">
                             <option value="">Sem filtro</option>
-                            <option v-for="(item, key) in lista_status" :key="item || key" :value="item">
-                                {{ item }}
+                            <option v-for="(item, key) in lista_status_filtro" :key="item || key" :value="item">
+                                {{ item === 'Prorrogada' ? 'Prorrogadas' : item }}
+                            </option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <div class="form-group">
+                        <label>Andamento</label>
+                        <select class="form-control form-control-sm" @change.prevent="atualizar()" v-model="controle.dados.andamento">
+                            <option value="">Sem filtro</option>
+                            <option v-for="(label, value) in lista_andamento_filtro" :key="value" :value="value">
+                                {{ label }}
                             </option>
                         </select>
                     </div>
@@ -283,8 +370,8 @@
                             <td class="text-center">Ano</td>
                             <td class="text-center">Título</td>
                             <td class="text-center">Tipo Avaliação</td>
-                            <td class="text-center">Data Início</td>
-                            <td class="text-center">Data Fim</td>
+                            <td class="text-center">Período</td>
+                            <td class="text-center">Progresso</td>
                             <td class="text-center">Status</td>
                             <td class="text-center">Ativo</td>
                             <td class="text-center">Ação</td>
@@ -295,9 +382,65 @@
                             <td class="text-center">{{ item.ano_avaliacao }}</td>
                             <td class="text-center">{{ item.titulo }}</td>
                             <td class="text-center">{{ item.avaliacao_tipo.nome }}</td>
-                            <td class="text-center">{{ item.data_inicio_prazo }}</td>
-                            <td class="text-center">{{ item.data_fim_prazo }}</td>
-                            <td class="text-center">{{ item.status }}</td>
+                            <td class="text-center align-middle">
+                                <span class="avaliacao-periodo" :title="rotuloPeriodoAvaliacao(item)">
+                                    <span class="avaliacao-periodo__data">{{ item.data_inicio_prazo || '—' }}</span>
+                                    <span class="avaliacao-periodo__sep" aria-hidden="true">→</span>
+                                    <span class="avaliacao-periodo__data">{{ dataFimExibida(item) }}</span>
+                                </span>
+                            </td>
+                            <td class="align-middle">
+                                <div class="avaliacao-progresso" :title="rotuloProgressoAvaliacao(item)">
+                                    <div class="avaliacao-progresso__topo">
+                                        <span>
+                                            <strong>{{ qtd(item.associados_count) }}</strong>
+                                            {{ palavraQtd(item.associados_count, 'associado', 'associados') }}
+                                        </span>
+                                        <span>
+                                            <strong>{{ qtd(item.avaliadores_count) }}</strong>
+                                            {{ palavraQtd(item.avaliadores_count, 'avaliador', 'avaliadores') }}
+                                        </span>
+                                    </div>
+                                    <div
+                                        class="progress avaliacao-progresso__barra"
+                                        role="progressbar"
+                                        :aria-valuenow="pctAvaliacao(item)"
+                                        aria-valuemin="0"
+                                        aria-valuemax="100"
+                                        aria-label="Respostas dos avaliadores"
+                                        :aria-valuetext="textoValorProgresso(item)"
+                                    >
+                                        <div
+                                            class="progress-bar"
+                                            :class="classeBarraAvaliacao(item)"
+                                            :style="{ width: pctAvaliacao(item) + '%', minWidth: pctAvaliacao(item) > 0 ? '4px' : '0' }"
+                                        ></div>
+                                    </div>
+                                    <div class="avaliacao-progresso__rodape">
+                                        <span v-if="qtd(item.avaliadores_count) === 0" class="text-muted">Sem avaliadores</span>
+                                        <span v-else>
+                                            <strong>{{ qtd(item.avaliados_count) }}</strong>
+                                            {{ qtd(item.avaliados_count) === 1 ? 'avaliou' : 'avaliaram' }}
+                                        </span>
+                                        <span v-if="qtd(item.pendentes_count) > 0" class="badge badge-warning">
+                                            {{ qtd(item.pendentes_count) }} {{ palavraQtd(item.pendentes_count, 'falta', 'faltam') }}
+                                        </span>
+                                        <span v-else-if="avaliacaoConcluida(item)" class="badge badge-success">Concluído</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                <div>{{ item.status }}</div>
+                                <span
+                                    v-if="item.prorrogacoes_count > 0"
+                                    class="badge badge-warning mt-1"
+                                    :title="tituloBadgeProrrogacao(item)"
+                                    style="cursor: pointer"
+                                    @click="abrirHistoricoProrrogacoes(item)"
+                                >
+                                    Prorrogada ({{ item.prorrogacoes_count }})
+                                </span>
+                            </td>
                             <td class="text-center">
                                 <bt-ativo :rota="`cadastro/avaliacoes/avaliacao/${item.id}/ativa-desativa`" :model="item"></bt-ativo>
                             </td>
@@ -325,6 +468,26 @@
 
                                         <a class="dropdown-item" href="javascript://" title="Associar avaliadores" @click="associar(item)">
                                             Associar avaliadores
+                                        </a>
+
+                                        <a
+                                            v-if="podeReabrir(item)"
+                                            class="dropdown-item"
+                                            href="javascript://"
+                                            title="Reabrir / Prorrogar"
+                                            @click="abrirReabrir(item)"
+                                        >
+                                            Reabrir / Prorrogar
+                                        </a>
+
+                                        <a
+                                            v-if="item.prorrogacoes_count > 0"
+                                            class="dropdown-item"
+                                            href="javascript://"
+                                            title="Histórico de prorrogações"
+                                            @click="abrirHistoricoProrrogacoes(item)"
+                                        >
+                                            Histórico de prorrogações
                                         </a>
                                     </div>
                                 </div>
@@ -403,11 +566,22 @@ export default {
             titulo_janela: 'Montagem da Avaliação',
             janelaAssociar: '',
             preload: false,
+            preloadReabrir: false,
+            preloadHistorico: false,
             editando: false,
+            statusOriginalEncerrada: false,
             cadastrado: false,
             abrirAssociar: false,
             exportando: false,
             dropdownAbertoKey: null,
+            avaliacaoReabrir: null,
+            tituloReabrir: 'Reabrir / Prorrogar avaliação',
+            tituloHistorico: 'Histórico de prorrogações',
+            formReabrir: {
+                motivo: '',
+                data_fim_prazo: ''
+            },
+            historicoProrrogacoes: [],
 
             form: {
                 titulo: '',
@@ -428,6 +602,8 @@ export default {
             lista: [],
             lista_avaliacoes_tipos: [],
             lista_status: [],
+            lista_status_filtro: [],
+            lista_andamento_filtro: {},
             lista_avaliacoes_por_ano: [],
 
             lista_tipos_avaliadores: [],
@@ -445,6 +621,7 @@ export default {
                     ano_avaliacao: '',
                     tipo_avaliacao: '',
                     status: '',
+                    andamento: '',
                     tipo_pj: this.tipoPj
                 }
             }
@@ -477,6 +654,9 @@ export default {
                     this.itemIsDragging = null // Define o item arrastando como null quando o arrastar termina
                 }
             }
+        },
+        statusEncerradaBloqueada() {
+            return this.editando && this.statusOriginalEncerrada
         }
     },
     watch: {
@@ -529,10 +709,151 @@ export default {
             }, 300)
             this.abrirModalAssociar()
         },
+        podeReabrir(item) {
+            return item && (item.status === 'Encerrada' || item.status === 'Aguardando Inicio')
+        },
+        qtd(valor) {
+            return Number(valor) || 0
+        },
+        palavraQtd(valor, singular, plural) {
+            return this.qtd(valor) === 1 ? singular : plural
+        },
+        pctAvaliacao(item) {
+            const feitos = this.qtd(item && item.avaliados_count)
+            const total = this.qtd(item && item.avaliadores_count)
+            if (total <= 0) return 0
+            return Math.min(100, Math.round((feitos / total) * 100))
+        },
+        avaliacaoConcluida(item) {
+            const total = this.qtd(item && item.avaliadores_count)
+            return total > 0 && this.qtd(item.avaliados_count) >= total && this.qtd(item.pendentes_count) === 0
+        },
+        classeBarraAvaliacao(item) {
+            const total = this.qtd(item && item.avaliadores_count)
+            if (total <= 0) return 'bg-secondary'
+            const pct = this.pctAvaliacao(item)
+            if (this.avaliacaoConcluida(item)) return 'bg-success'
+            if (pct >= 50) return 'bg-info'
+            if (pct > 0) return 'bg-warning'
+            return 'bg-secondary'
+        },
+        textoValorProgresso(item) {
+            const total = this.qtd(item && item.avaliadores_count)
+            const feitos = this.qtd(item && item.avaliados_count)
+            if (total === 0) return 'Sem avaliadores'
+            return `${feitos} de ${total}`
+        },
+        rotuloProgressoAvaliacao(item) {
+            const associados = this.qtd(item && item.associados_count)
+            const avaliadores = this.qtd(item && item.avaliadores_count)
+            const avaliados = this.qtd(item && item.avaliados_count)
+            const pendentes = this.qtd(item && item.pendentes_count)
+            const base = `${associados} ${this.palavraQtd(associados, 'associado', 'associados')}, ${avaliadores} ${this.palavraQtd(avaliadores, 'avaliador', 'avaliadores')}`
+            if (avaliadores === 0) {
+                return `${base}. Sem avaliadores.`
+            }
+            const feitos = `${avaliados} ${avaliados === 1 ? 'avaliou' : 'avaliaram'}`
+            const faltam = `${pendentes} ${this.palavraQtd(pendentes, 'falta', 'faltam')}`
+            return `${base}. ${feitos}, ${faltam}.`
+        },
+        dataFimExibida(item) {
+            const ultima = item.ultima_prorrogacao || item.UltimaProrrogacao
+            if (ultima && (ultima.data_fim_prazo_nova_br || ultima.data_fim_prazo_nova)) {
+                return ultima.data_fim_prazo_nova_br || ultima.data_fim_prazo_nova
+            }
+            return item.data_fim_prazo || '—'
+        },
+        rotuloPeriodoAvaliacao(item) {
+            const inicio = (item && item.data_inicio_prazo) || '—'
+            const fim = this.dataFimExibida(item)
+            const prorrogacoes = this.qtd(item && item.prorrogacoes_count)
+            if (prorrogacoes > 0) {
+                return `Início ${inicio} · Fim ${fim} (prorrogada ${prorrogacoes}x)`
+            }
+            return `Início ${inicio} · Fim ${fim}`
+        },
+        tituloBadgeProrrogacao(item) {
+            const ultima = item.ultima_prorrogacao || item.UltimaProrrogacao
+            if (!ultima) {
+                return `${item.prorrogacoes_count} prorrogação(ões)`
+            }
+            const quem = (ultima.user && ultima.user.nome) || (ultima.User && ultima.User.nome) || '—'
+            return `Última: ${ultima.created_at_br || ''} por ${quem}`
+        },
+        abrirReabrir(item) {
+            this.avaliacaoReabrir = item
+            this.tituloReabrir = `Reabrir / Prorrogar — ${item.titulo}`
+            this.formReabrir = {
+                motivo: '',
+                data_fim_prazo: ''
+            }
+            this.preloadReabrir = false
+            this.$nextTick(() => {
+                if (this.$refs.modalReabrir && typeof this.$refs.modalReabrir.abrirModal === 'function') {
+                    this.$refs.modalReabrir.abrirModal()
+                }
+            })
+        },
+        fecharModalReabrir() {
+            if (this.$refs.modalReabrir && typeof this.$refs.modalReabrir.fecharModal === 'function') {
+                this.$refs.modalReabrir.fecharModal()
+            }
+        },
+        salvarReabrir() {
+            if (!this.avaliacaoReabrir) {
+                return
+            }
+            if (!this.formReabrir.data_fim_prazo) {
+                mostraErro('', 'Informe a nova data fim.')
+                return
+            }
+            if (!this.formReabrir.motivo || String(this.formReabrir.motivo).trim().length < 10) {
+                mostraErro('', 'Informe o motivo com pelo menos 10 caracteres.')
+                return
+            }
+
+            this.preloadReabrir = true
+            axios
+                .post(`${URL_ADMIN}/cadastro/avaliacoes/avaliacao/${this.avaliacaoReabrir.id}/reabrir`, this.formReabrir)
+                .then((res) => {
+                    mostraSucesso('', (res.data && res.data.msg) || 'Avaliação reaberta/prorrogada com sucesso')
+                    this.fecharModalReabrir()
+                    this.atualizar()
+                })
+                .catch((error) => {
+                    const msg = error?.response?.data?.msg || 'Não foi possível reabrir a avaliação.'
+                    mostraErro('', msg)
+                })
+                .finally(() => {
+                    this.preloadReabrir = false
+                })
+        },
+        abrirHistoricoProrrogacoes(item) {
+            this.tituloHistorico = `Prorrogações — ${item.titulo}`
+            this.historicoProrrogacoes = []
+            this.preloadHistorico = true
+            this.$nextTick(() => {
+                if (this.$refs.modalHistoricoProrrogacao && typeof this.$refs.modalHistoricoProrrogacao.abrirModal === 'function') {
+                    this.$refs.modalHistoricoProrrogacao.abrirModal()
+                }
+            })
+            axios
+                .get(`${URL_ADMIN}/cadastro/avaliacoes/avaliacao/${item.id}/prorrogacoes`)
+                .then((res) => {
+                    this.historicoProrrogacoes = (res.data && res.data.itens) || []
+                })
+                .catch(() => {
+                    mostraErro('', 'Não foi possível carregar o histórico.')
+                })
+                .finally(() => {
+                    this.preloadHistorico = false
+                })
+        },
         formNovo() {
             this.form = _.cloneDeep(this.formDefault) //copia
             this.titulo_janela = 'Montagem da Avaliação'
             this.editando = false
+            this.statusOriginalEncerrada = false
             this.cadastrado = false
             this.preload = false
             this.form.ano_avaliacao = new Date().getFullYear()
@@ -569,6 +890,7 @@ export default {
         alterarForm(avaliacao) {
             this.cadastrado = false
             this.editando = true
+            this.statusOriginalEncerrada = avaliacao && avaliacao.status === 'Encerrada'
             this.titulo_janela = `Alterando Avaliação ${avaliacao.id}`
             this.preload = true
 
@@ -582,6 +904,7 @@ export default {
                 .then((response) => {
                     Object.assign(this.form, response.data)
                     this.editando = true
+                    this.statusOriginalEncerrada = response.data.status === 'Encerrada'
                     setupCampo()
                     this.preload = false
                 })
@@ -611,7 +934,11 @@ export default {
                     this.atualizado = true
                     this.atualizar()
                 })
-                .catch((error) => (this.preload = false))
+                .catch((error) => {
+                    const msg = error?.response?.data?.msg || 'Não foi possível alterar a avaliação.'
+                    mostraErro('', msg)
+                    this.preload = false
+                })
         },
 
         addTipoAvaliadorFluxo(obj) {
@@ -663,6 +990,11 @@ export default {
 
             this.lista_avaliacoes_por_ano = dados.lista_avaliacoes_por_ano
             this.lista_status = dados.lista_status
+            this.lista_status_filtro = dados.lista_status_filtro || [...(dados.lista_status || []), 'Prorrogada']
+            this.lista_andamento_filtro = dados.lista_andamento_filtro || {
+                ja_teve_avaliacao: 'Já teve avaliação',
+                falta_avaliar: 'Falta avaliar'
+            }
             this.controle.carregando = false
         },
         carregando() {
@@ -747,5 +1079,66 @@ export default {
 
 .dragging {
     background-color: red; /* Cor de fundo quando o item está sendo arrastado */
+}
+
+.avaliacao-periodo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    white-space: nowrap;
+    font-size: 0.8125rem;
+    color: #212529;
+}
+
+.avaliacao-periodo__data {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.avaliacao-periodo__sep {
+    color: #adb5bd;
+    font-weight: 400;
+}
+
+.avaliacao-progresso {
+    min-width: 11.5rem;
+    text-align: left;
+    line-height: 1.25;
+}
+
+.avaliacao-progresso__topo,
+.avaliacao-progresso__rodape {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    color: #6c757d;
+    white-space: nowrap;
+}
+
+.avaliacao-progresso__topo strong,
+.avaliacao-progresso__rodape strong {
+    color: #212529;
+    font-weight: 600;
+}
+
+.avaliacao-progresso__barra {
+    height: 0.4rem;
+    margin: 0.28rem 0;
+    background-color: #e9ecef;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.avaliacao-progresso__barra .progress-bar {
+    border-radius: 999px;
+}
+
+.avaliacao-progresso__rodape .badge {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.2;
 }
 </style>

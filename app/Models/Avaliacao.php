@@ -110,10 +110,29 @@ class Avaliacao extends Model
     const STATUS_ABERTA = 'Aberta';
     const STATUS_ENCERRADA = 'Encerrada';
 
+    /** Filtro de listagem (não é status persistido). */
+    const FILTRO_PRORROGADA = 'Prorrogada';
+
+    /** Filtros de andamento dos feedbacks (origem Avaliador). */
+    const FILTRO_JA_TEVE_AVALIACAO = 'ja_teve_avaliacao';
+    const FILTRO_FALTA_AVALIAR = 'falta_avaliar';
+
     const LISTA_STATUS = [
         self::STATUS_AGUARDANDO_INICIO,
         self::STATUS_ABERTA,
         self::STATUS_ENCERRADA
+    ];
+
+    const LISTA_STATUS_FILTRO = [
+        self::STATUS_AGUARDANDO_INICIO,
+        self::STATUS_ABERTA,
+        self::STATUS_ENCERRADA,
+        self::FILTRO_PRORROGADA,
+    ];
+
+    const LISTA_ANDAMENTO_FILTRO = [
+        self::FILTRO_JA_TEVE_AVALIACAO => 'Já teve avaliação',
+        self::FILTRO_FALTA_AVALIAR => 'Falta avaliar',
     ];
 
 
@@ -125,6 +144,32 @@ class Avaliacao extends Model
     public function AvaliacaoFeedbacks()
     {
         return $this->hasMany(AvaliacaoFeedback::class, 'avaliacao_id', 'id');
+    }
+
+    public function Prorrogacoes()
+    {
+        return $this->hasMany(AvaliacaoProrrogacao::class, 'avaliacao_id', 'id')->orderByDesc('id');
+    }
+
+    public function UltimaProrrogacao()
+    {
+        return $this->hasOne(AvaliacaoProrrogacao::class, 'avaliacao_id', 'id')->latestOfMany();
+    }
+
+    /**
+     * Data fim exibida na listagem/exportação: prioriza a última prorrogação.
+     */
+    public function dataFimExibida(): ?string
+    {
+        $ultima = $this->relationLoaded('UltimaProrrogacao')
+            ? $this->UltimaProrrogacao
+            : $this->UltimaProrrogacao()->first();
+
+        if ($ultima && ! empty($ultima->data_fim_prazo_nova_br)) {
+            return $ultima->data_fim_prazo_nova_br;
+        }
+
+        return $this->data_fim_prazo ?: null;
     }
 
     //Acessor ->data_inicio
