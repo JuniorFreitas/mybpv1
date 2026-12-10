@@ -41,6 +41,8 @@ return [
          'disco-exportacao' => array_merge($default,
             [
                 'root' => env('FILESYSTEM_DRIVER') == 'local' ? storage_path('app/g/arquivos/disco-exportacao') : 'arquivos/disco-exportacao',
+                // Privado: download só via URL temporária assinada (HomeController@downloadArquivo)
+                'visibility' => 'private',
             ]
         ),
 

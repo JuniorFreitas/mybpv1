@@ -133,7 +133,10 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
 
     Route::get('dashboard', [\App\Http\Controllers\HomeController::class, 'dashboard'])->name('dashboard');
     Route::post('downloads', [\App\Http\Controllers\HomeController::class, 'downloads'])->name('downloads');
-    Route::get('downloads/exportacao/{arquivo}', [\App\Http\Controllers\HomeController::class, 'downloadArquivo'])->name('downloadArquivo');
+    Route::get('downloads/exportacao/{arquivo}', [\App\Http\Controllers\HomeController::class, 'downloadArquivo'])
+        ->middleware('signed')
+        ->where('arquivo', '[^/]+')
+        ->name('downloadArquivo');
     Route::put('concordarTermos', [\App\Http\Controllers\HomeController::class, 'concordarTermos'])->name('concordarTermos');
     Route::get('nps/deve-exibir', [\App\Http\Controllers\NpsController::class, 'deveExibir'])->name('nps.deve-exibir');
     Route::get('usuario/telefone/deve-atualizar', [\App\Http\Controllers\UserController::class, 'telefoneDeveAtualizar'])->name('usuario.telefone.deve-atualizar');

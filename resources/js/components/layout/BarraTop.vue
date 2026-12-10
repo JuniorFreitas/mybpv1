@@ -71,9 +71,10 @@
                                     <td>{{ download.data_hora_criacao }}</td>
                                     <td>
                                         <a
-                                            :href="URL_ADMIN + '/downloads/exportacao/' + download.arquivo"
+                                            :href="download.url_download"
                                             class="btn btn-primary"
-                                            :download="download.arquivo"
+                                            :class="{ disabled: !download.url_download }"
+                                            @click="!download.url_download && $event.preventDefault()"
                                         >
                                             <i class="fa fa-download"></i>
                                             Download

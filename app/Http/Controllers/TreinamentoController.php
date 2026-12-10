@@ -1750,30 +1750,31 @@ class TreinamentoController extends Controller
             // Verificar se já existe um export em andamento
             if (Cache::get($cacheKey)) {
                 $cacheData = Cache::get($cacheKey);
-
-                // Verifica diferentes status
                 $status = $cacheData['status'] ?? 'processing';
                 $attempts = $cacheData['attempt'] ?? 1;
                 $maxTries = $cacheData['max_tries'] ?? 3;
 
-                $message = match ($status) {
-                    'processing' => "Exportação em andamento (tentativa {$attempts}/{$maxTries}). Aguarde a conclusão.",
-                    'retrying' => "Exportação tentando novamente (tentativa {$attempts}/{$maxTries}). Aguarde.",
-                    'completed' => "Exportação já foi concluído. Verifique suas notificações.",
-                    'failed' => "Última Exportação falhou após {$maxTries} tentativas. Você pode tentar novamente.",
-                    default => "Já existe uma Exportação em andamento. Aguarde a conclusão."
-                };
+                // Falha/conclusão não deve bloquear nova tentativa
+                if (in_array($status, ['failed', 'completed'], true)) {
+                    Cache::forget($cacheKey);
+                } else {
+                    $message = match ($status) {
+                        'processing' => "Exportação em andamento (tentativa {$attempts}/{$maxTries}). Aguarde a conclusão.",
+                        'retrying' => "Exportação tentando novamente (tentativa {$attempts}/{$maxTries}). Aguarde.",
+                        default => "Já existe uma Exportação em andamento. Aguarde a conclusão."
+                    };
 
-                return response()->json([
-                    'msg' => $message,
-                    'status' => $status,
-                    'initiated_at' => $cacheData['initiated_at'] ?? null,
-                    'attempts' => $attempts,
-                    'max_tries' => $maxTries,
-                    'last_error' => $cacheData['last_error'] ?? null
-                ], 200); // 409 Conflict apenas se ainda processando
+                    return response()->json([
+                        'msg' => $message,
+                        'status' => $status,
+                        'initiated_at' => $cacheData['initiated_at'] ?? null,
+                        'attempts' => $attempts,
+                        'max_tries' => $maxTries,
+                        'last_error' => $cacheData['last_error'] ?? null
+                    ], 200);
+                }
             }
-            $nameArquivo = "treinamentos-exportado" . rand(1000, 9999) . "_" . date('YmdHis') . ".xlsx";
+            $nameArquivo = "treinamentos-exportado" . rand(1000, 9999) . "_" . date('YmdHis') . ".csv";
             $expiresAt = now()->addMinutes(15);
 
             // Armazenar no cache com tempo de expiração definido

@@ -181,6 +181,13 @@ fi
 
 if [ "${ENABLE_NGINX:-true}" = "true" ]; then
     log " -----> Info: Starting NGINX..."
+    # Volume local: reaplica conf do repositório (X-Accel export) sem rebuild da imagem
+    if [ -f "${APP_PATH}/.deploy/nginx/default.conf" ]; then
+        if [ "$IS_ROOT" -eq 1 ] || [ -w /etc/nginx/conf.d/default.conf ] 2>/dev/null; then
+            cp "${APP_PATH}/.deploy/nginx/default.conf" /etc/nginx/conf.d/default.conf || true
+            log " -----> Info: nginx default.conf atualizado a partir de .deploy/nginx"
+        fi
+    fi
     rm -f /var/cache/nginx/nginx.pid
     nginx -t
     /usr/sbin/nginx -g 'daemon off;' &
