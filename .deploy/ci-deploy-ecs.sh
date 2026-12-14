@@ -120,13 +120,31 @@ fi
 
 echo "Nova task definition: ${NEW_TASK_DEF}"
 
-# EC2 cluster costuma não ter memória para +1 task com minHealthy=100%.
-# 50% permite derrubar 1 task e subir a nova (rolling com 2 desired).
+# Cluster EC2 (t4g.small) não tem CPU livre para +1 task MyBP (800).
+# maximumPercent=200 tenta subir a nova antes de derrubar a antiga → "insufficient CPU"
+# e o circuit breaker faz rollback. Em prod: stop-before-start (max 100 / min 50).
+# AZ Rebalancing não permite maximumPercent<=100 — desliga antes do rolling.
+DEPLOY_MAX_PERCENT=200
+DEPLOY_MIN_HEALTHY=50
+if [[ "$ENV_NAME" == "prod" ]]; then
+    DEPLOY_MAX_PERCENT=100
+    DEPLOY_MIN_HEALTHY=50
+    echo "Desabilitando Availability Zone Rebalancing (necessário para maxPercent=100)..."
+    aws ecs update-service \
+        --cluster "${CLUSTER_NAME}" \
+        --service "${SERVICE_NAME}" \
+        --availability-zone-rebalancing DISABLED \
+        --region "${AWS_REGION}" \
+        --query 'service.availabilityZoneRebalancing' \
+        --output text >/dev/null
+fi
+
 aws ecs update-service \
     --cluster "${CLUSTER_NAME}" \
     --service "${SERVICE_NAME}" \
     --task-definition "${NEW_TASK_DEF}" \
-    --deployment-configuration "maximumPercent=200,minimumHealthyPercent=50" \
+    --deployment-configuration "maximumPercent=${DEPLOY_MAX_PERCENT},minimumHealthyPercent=${DEPLOY_MIN_HEALTHY}" \
+    --force-new-deployment \
     --region "${AWS_REGION}" \
     --query 'service.{serviceName:serviceName,status:status,taskDefinition:taskDefinition}' \
     --output table
