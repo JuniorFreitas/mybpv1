@@ -246,6 +246,16 @@ class DossieController extends Controller
             abort(404, 'Registro não encontrado para geração do modelo.');
         }
 
+        $empresaIdAuth = (int) (auth()->user()->empresa_id ?? 0);
+        if ($empresaIdAuth <= 0 || (int) $colaborador->empresa_id !== $empresaIdAuth) {
+            abort(404, 'Registro não encontrado para geração do modelo.');
+        }
+
+        $tipoDossie = $this->dossieTipoService->porTipoModelo($tipo_modelo, (int) $colaborador->empresa_id);
+        if (!$tipoDossie || (!(bool) $tipoDossie->tem_modelo && !(bool) $tipoDossie->modelo_arquivo_id)) {
+            abort(404, 'Modelo de dossiê não disponível para esta empresa.');
+        }
+
         $cliente = Cliente::whereId($colaborador->Curriculo->User->empresa_id)->first();
         if (!$cliente) {
             abort(404, 'Empresa do colaborador não encontrada.');

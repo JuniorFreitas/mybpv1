@@ -30,6 +30,8 @@ class DossiePdfService
         'pdf.historico.dossie.comunicadoplanosaude',
         'pdf.historico.dossie.declaracaocienciaplanosaude',
         'pdf.historico.dossie.declaracaonr1',
+        'pdf.historico.dossie.aditivoilscampo',
+        'pdf.historico.dossie.aditivoise',
     ];
 
     /** Views longas com rodapé de paginação (em vez do texto de geração). */
@@ -37,6 +39,8 @@ class DossiePdfService
         'pdf.historico.dossie.default.contratos.contratotrabalhoassinado',
         'pdf.historico.dossie.termoconfiabilidade',
         'pdf.historico.dossie.acordocompensacaohoras',
+        'pdf.historico.dossie.aditivoilscampo',
+        'pdf.historico.dossie.aditivoise',
     ];
 
     private const TIPOS_ADMISSAO_CONTRATO_ESPECIFICO = [
