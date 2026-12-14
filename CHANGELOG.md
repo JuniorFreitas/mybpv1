@@ -7,6 +7,16 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-13
+
+### Adicionado
+
+- Dossiê Iluminar (empresa `57861`): modelos de Aditivo ao Contrato Individual de Trabalho – Regime 5x2 para ILs Campo (07h) e ISE (08h), com PDF formal DomPDF e seeder por empresa. Referencias: `database/seeders/DossieTipoIluminarAditivosJornadaSeeder.php`, `resources/views/pdf/historico/dossie/aditivoilscampo.blade.php`, `resources/views/pdf/historico/dossie/aditivoise.blade.php`, `resources/views/pdf/historico/dossie/partials/aditivo_jornada_5x2.blade.php`, `app/Services/Dossie/DossiePdfService.php`.
+
+### Security
+
+- Download de modelo do dossiê valida empresa do usuário autenticado e disponibilidade do `tipo_modelo` para o tenant do colaborador. Referencias: `app/Http/Controllers/DossieController.php`.
+
 ## [2.2.0] - 2026-11-26
 
 ### Adicionado
