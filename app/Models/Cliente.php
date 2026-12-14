@@ -9,6 +9,7 @@ use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
 use App\Models\Concerns\HasActivitylogOptions;
+use App\Support\EnderecoCompleto;
 
 /**
  * App\Models\Cliente
@@ -235,19 +236,15 @@ class Cliente extends Model
 
     public function getEnderecoCompletoAttribute()
     {
-        $endereco = $this->logradouro;
-        $bairro = $this->bairro;
-        $cep = $this->cep;
-        $numero = $this->numero ? $this->numero : 'S/N';
-        $complemento = $this->complemento;
-
-        if ($complemento) {
-            $endereco_completo = "{$endereco}, {$complemento}, {$numero}, {$bairro}, {$cep}, {$this->municipio}-{$this->uf}";
-        } else {
-            $endereco_completo = "{$endereco}, {$numero}, {$bairro}, {$cep}, {$this->municipio}-{$this->uf}";
-        }
-
-        return $endereco_completo;
+        return EnderecoCompleto::montar(
+            $this->logradouro,
+            $this->numero,
+            $this->complemento,
+            $this->bairro,
+            $this->cep,
+            $this->municipio,
+            $this->uf
+        );
     }
 
 
@@ -519,15 +516,17 @@ class Cliente extends Model
      */
     private function prepararEndereco($dadosDaFilial): string
     {
-        $numero = $dadosDaFilial->end_numero ?: 'S/N';
-        $complemento = $dadosDaFilial->complemento;
-        $enderecoCompleto = "{$dadosDaFilial->logradouro}, {$numero}, {$dadosDaFilial->bairro}, {$dadosDaFilial->cep}, {$dadosDaFilial->municipio}-{$dadosDaFilial->uf}";
+        $numero = $dadosDaFilial->end_numero ?? $dadosDaFilial->numero ?? null;
 
-        if ($complemento) {
-            $enderecoCompleto = "{$dadosDaFilial->logradouro}, {$complemento}, {$numero}, {$dadosDaFilial->bairro}, {$dadosDaFilial->cep}, {$dadosDaFilial->municipio}-{$dadosDaFilial->uf}";
-        }
-
-        return $enderecoCompleto;
+        return EnderecoCompleto::montar(
+            $dadosDaFilial->logradouro ?? null,
+            $numero,
+            $dadosDaFilial->complemento ?? null,
+            $dadosDaFilial->bairro ?? null,
+            $dadosDaFilial->cep ?? null,
+            $dadosDaFilial->municipio ?? null,
+            $dadosDaFilial->uf ?? null
+        );
     }
 
 
@@ -567,6 +566,25 @@ class Cliente extends Model
                     'login' => $model->email,
                     'ativo' => $model->ativo
                 ]);
+            }
+        });
+
+        static::updated(function (Cliente $cliente) {
+            $camposEmpresaPdf = [
+                'razao_social',
+                'nome_fantasia',
+                'cnpj',
+                'logradouro',
+                'numero',
+                'complemento',
+                'bairro',
+                'cep',
+                'municipio',
+                'uf',
+            ];
+
+            if ($cliente->wasChanged($camposEmpresaPdf)) {
+                cache()->forget('getEmpresa_' . $cliente->id);
             }
         });
 

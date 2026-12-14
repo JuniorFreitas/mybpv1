@@ -8,6 +8,7 @@ use App\Models\ClienteConfig;
 use App\Models\EmpresaWhatsappConfig;
 use App\Models\EmpresaWhatsappTemplate;
 use App\Models\UsuarioWhatsappPreferencia;
+use App\Support\EnderecoCompleto;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
@@ -401,18 +402,15 @@ class WhatsappConfigService
             return self::FALLBACK;
         }
 
-        $numero = trim((string) ($cliente->numero ?? '')) ?: 'S/N';
-        $complemento = trim((string) ($cliente->complemento ?? ''));
-        $bairro = trim((string) ($cliente->bairro ?? ''));
-        $cep = trim((string) ($cliente->cep ?? ''));
-        $municipio = trim((string) ($cliente->municipio ?? ''));
-        $uf = trim((string) ($cliente->uf ?? ''));
-
-        if ($complemento !== '') {
-            return "{$logradouro}, {$complemento}, {$numero}, {$bairro}, {$cep}, {$municipio}-{$uf}";
-        }
-
-        return "{$logradouro}, {$numero}, {$bairro}, {$cep}, {$municipio}-{$uf}";
+        return EnderecoCompleto::montar(
+            $logradouro,
+            $cliente->numero ?? null,
+            $cliente->complemento ?? null,
+            $cliente->bairro ?? null,
+            $cliente->cep ?? null,
+            $cliente->municipio ?? null,
+            $cliente->uf ?? null
+        );
     }
 
     private const FALLBACK = 'Não informado';

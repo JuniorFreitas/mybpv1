@@ -7,6 +7,13 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-14
+
+### Corrigido
+
+- Endereço da empresa nos documentos de admissão não duplica mais o logradouro quando o complemento já traz a mesma rua (caso RR Coimbra). Referencias: `app/Support/EnderecoCompleto.php`, `app/Models/Cliente.php`, `app/Models/ClienteFilial.php`, `app/Domain/Whatsapp/Services/WhatsappConfigService.php`, `tests/Unit/Support/EnderecoCompletoTest.php`.
+- Cache `getEmpresa_{id}` é invalidado ao alterar razão social, CNPJ ou endereço do cliente. Referencias: `app/Models/Cliente.php`.
+
 ## [2.3.0] - 2026-12-13
 
 ### Adicionado
