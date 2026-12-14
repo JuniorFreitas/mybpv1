@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
 use App\Models\Concerns\HasActivitylogOptions;
+use App\Support\EnderecoCompleto;
 
 /**
  * App\Models\ClienteFilial
@@ -71,19 +72,17 @@ class ClienteFilial extends Model
 
     public function getEnderecoCompletoAttribute()
     {
-        $endereco = $this->dados->logradouro;
-        $bairro = $this->dados->bairro;
-        $cep = $this->dados->cep;
-        $numero = $this->dados->numero ?? 'S/N';
-        $complemento = $this->dados->complemento;
+        $dados = $this->dados;
 
-        if ($complemento) {
-            $endereco_completo = "{$endereco}, {$complemento}, {$numero}, {$bairro}, {$cep}, {$this->dados->municipio}-{$this->dados->uf}";
-        } else {
-            $endereco_completo = "{$endereco}, {$numero}, {$bairro}, {$cep}, {$this->dados->municipio}-{$this->dados->uf}";
-        }
-
-        return $endereco_completo;
+        return EnderecoCompleto::montar(
+            $dados->logradouro ?? null,
+            $dados->numero ?? ($dados->end_numero ?? null),
+            $dados->complemento ?? null,
+            $dados->bairro ?? null,
+            $dados->cep ?? null,
+            $dados->municipio ?? null,
+            $dados->uf ?? null
+        );
     }
 
     /**
