@@ -51,14 +51,13 @@ class PublicoListaVagasTest extends TestCase
         $this->assertNotContains('Auxiliar Outra Empresa', $nomes);
     }
 
-    public function testSemAuthESemEmpresaIdRetorna400(): void
+    public function testSemAuthRetorna401(): void
     {
         $this->getJson('/publico/lista-vagas')
-            ->assertStatus(400)
-            ->assertJsonFragment(['message' => 'empresa_id é obrigatório']);
+            ->assertStatus(401);
     }
 
-    public function testComEmpresaIdNaQueryFiltraEmpresaInformada(): void
+    public function testClienteNaoPodeForcarEmpresaIdDeOutroTenant(): void
     {
         $this->seedCliente(10, true);
         $this->seedCliente(20, true);
@@ -68,10 +67,27 @@ class PublicoListaVagasTest extends TestCase
             'ativo' => true,
             'empresa_id' => 20,
         ]);
+        Vaga::withoutGlobalScopes()->create([
+            'nome' => 'Vaga Empresa 10',
+            'ativo' => true,
+            'empresa_id' => 10,
+        ]);
 
-        $this->getJson('/publico/lista-vagas?empresa_id=20')
-            ->assertOk()
-            ->assertJsonFragment(['nome' => 'Vaga Empresa 20']);
+        $user = new User([
+            'nome' => 'Usuário Empresa 10',
+            'tipo' => 'ADMINISTRADOR',
+            'ativo' => true,
+            'temp' => false,
+            'empresa_id' => 10,
+        ]);
+        $this->actingAs($user);
+
+        $response = $this->getJson('/publico/lista-vagas?empresa_id=20');
+
+        $response->assertOk();
+        $nomes = collect($response->json('vagas'))->pluck('nome')->all();
+        $this->assertContains('Vaga Empresa 10', $nomes);
+        $this->assertNotContains('Vaga Empresa 20', $nomes);
     }
 
     private function seedCliente(int $id, bool $ativo): void

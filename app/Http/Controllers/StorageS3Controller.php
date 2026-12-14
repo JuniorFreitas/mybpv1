@@ -38,29 +38,21 @@ class StorageS3Controller extends Controller
 
     public function anexoShow(Request $request, $arquivo)
     {
-        $arquivo = Arquivo::sanitizarPathStorage($arquivo);
-        $model = Arquivo::findByArquivo($arquivo);
-        if (!$model || $model->disco !== Arquivo::S3) {
+        [$path, $model] = $this->arquivoS3DoUsuario($arquivo);
+
+        if (!Storage::disk(Arquivo::S3)->exists($path)) {
             return response('', 404);
         }
 
-        if (!Storage::disk(Arquivo::S3)->exists($arquivo)) {
-            return response('', 404);
-        }
-
-        return Storage::disk(Arquivo::S3)->response($arquivo);
+        return Storage::disk(Arquivo::S3)->response($path);
     }
 
     public function anexoDelete(Request $request, $arquivo)
     {
-        $arquivo = Arquivo::sanitizarPathStorage($arquivo);
-        $model = Arquivo::findByArquivo($arquivo);
-        if (!$model || $model->disco !== Arquivo::S3) {
-            return response('', 404);
-        }
+        [$path, $model] = $this->arquivoS3DoUsuario($arquivo);
 
         if ($model->temporario) {
-            Arquivo::apagar($arquivo);
+            Arquivo::apagar($path);
             return response('', 200);
         }
 
@@ -69,18 +61,33 @@ class StorageS3Controller extends Controller
 
     public function download(Request $request, $arquivo)
     {
-        $arquivo = Arquivo::sanitizarPathStorage($arquivo);
-        $model = Arquivo::findByArquivo($arquivo);
-        if (!$model || $model->disco !== Arquivo::S3) {
+        [$path, $model] = $this->arquivoS3DoUsuario($arquivo);
+
+        if (!Storage::disk(Arquivo::S3)->exists($path)) {
             return response('', 404);
         }
 
-        if (!Storage::disk(Arquivo::S3)->exists($arquivo)) {
-            return response('', 404);
-        }
+        $nome = ($model->nome ?: pathinfo($path, PATHINFO_FILENAME)) . ($model->extensao ?: '');
 
-        $nome = ($model->nome ?: pathinfo($arquivo, PATHINFO_FILENAME)) . ($model->extensao ?: '');
+        return Storage::disk(Arquivo::S3)->download($path, $nome);
+    }
 
-        return Storage::disk(Arquivo::S3)->download($arquivo, $nome);
+    /**
+     * Download/show/delete só do arquivo enviado pelo próprio usuário autenticado.
+     *
+     * @return array{0: string, 1: Arquivo}
+     */
+    private function arquivoS3DoUsuario(string $arquivo): array
+    {
+        $path = Arquivo::sanitizarPathStorage($arquivo);
+        $model = Arquivo::findByArquivo($path);
+        abort_unless(
+            $model
+            && $model->disco === Arquivo::S3
+            && (int) $model->quem_enviou === (int) auth()->id(),
+            404
+        );
+
+        return [$path, $model];
     }
 }

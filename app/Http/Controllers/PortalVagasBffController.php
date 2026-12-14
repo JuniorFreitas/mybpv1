@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Api\VagaAbertaController;
 use App\Models\Cliente;
+use App\Models\Sistema;
+use App\Models\User;
 use App\Models\VagasAbertas;
 use Illuminate\Support\Facades\Cache;
 use App\Contracts\IntegracaoSpa\EmpresaIntegracaoSpaQuery;
@@ -34,7 +36,29 @@ class PortalVagasBffController extends Controller
         $this->garantirEmpresaAtiva($empresa_id);
         $request->merge(['empresa_id' => $empresa_id]);
 
-        return app(VagaAbertaController::class)->buscaCurriculo($request);
+        $resposta = app(VagaAbertaController::class)->buscaCurriculo($request);
+        if ($resposta->getStatusCode() !== 200) {
+            return $resposta;
+        }
+
+        $payload = $resposta->getData(true);
+        if (!empty($payload['curriculo']['id'])) {
+            // Prova de identidade na sessão: cadastra/atualiza só o currículo autenticado.
+            $request->session()->put('portal_vagas', [
+                'empresa_id' => $empresa_id,
+                'curriculo_id' => (int) $payload['curriculo']['id'],
+            ]);
+
+            // Reduz superfície BOLA: documentos oficiais/filiação fora do BFF público.
+            foreach ([
+                'rg', 'rg_format', 'rg_data_emissao', 'orgao_expeditor', 'carteira_trabalho',
+                'cnh', 'filiacao_pai', 'filiacao_mae', 'cid',
+            ] as $campo) {
+                unset($payload['curriculo'][$campo]);
+            }
+        }
+
+        return response()->json($payload, 200);
     }
 
     public function buscaCpf(Request $request, int $empresa_id)
@@ -49,6 +73,28 @@ class PortalVagasBffController extends Controller
     {
         $this->garantirEmpresaAtiva($empresa_id);
         $request->merge(['empresa_id' => $empresa_id]);
+
+        // Update real do portal é por CPF (id do body pode ser 0) — exige sessão pós buscaCurriculo.
+        $cpf = Sistema::transformCpfCnpj((string) $request->input('cpf', ''));
+        if ($cpf !== '') {
+            $existente = User::query()
+                ->where('empresa_id', $empresa_id)
+                ->whereHas('Curriculo', static function ($q) use ($cpf) {
+                    $q->withoutGlobalScopes()->where('cpf', $cpf);
+                })
+                ->first(['id']);
+
+            if ($existente) {
+                $sessao = $request->session()->get('portal_vagas');
+                abort_unless(
+                    is_array($sessao)
+                    && (int) ($sessao['empresa_id'] ?? 0) === $empresa_id
+                    && (int) ($sessao['curriculo_id'] ?? 0) === (int) $existente->id,
+                    403,
+                    'Sessão inválida para atualizar este currículo.'
+                );
+            }
+        }
 
         return app(VagaAbertaController::class)->store($request);
     }

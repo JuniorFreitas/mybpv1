@@ -6,6 +6,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
 
+/**
+ * Escopo legado — fail-closed como App\Tenant\Scopes\ScopeEmpresa.
+ * Preferir TenantTrait / App\Tenant\Scopes\ScopeEmpresa em models novos.
+ */
 class ScopeEmpresa implements Scope
 {
     /**
@@ -17,14 +21,24 @@ class ScopeEmpresa implements Scope
      */
     public function apply(Builder $builder, Model $model)
     {
-        if ($model->hasCast('empresa_id')) { // pro nao aceitar Nome de classe statico, exemplo:  Curriculo:get();
-            if(auth()->user()){
-                return $builder->where('empresa_id', auth()->user()->empresa_id);
+        $user = auth()->user();
+
+        if (!$user) {
+            if (app()->runningInConsole()) {
+                return;
             }
-        } else {
-            return $builder->whereHas('Pessoa', function ($query) {
-                $query->whereEmpresaId(auth()->user()->empresa_id);
-            });
+
+            $builder->whereRaw('0 = 1');
+            return;
         }
+
+        if ($model->hasCast('empresa_id')) {
+            $builder->where('empresa_id', $user->empresa_id);
+            return;
+        }
+
+        $builder->whereHas('Pessoa', function ($query) use ($user) {
+            $query->whereEmpresaId($user->empresa_id);
+        });
     }
 }

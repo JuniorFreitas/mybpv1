@@ -131,6 +131,39 @@ class AnexoPreAdmissaoAcessoService
     }
 
     /**
+     * Só vincula anexo temporário com chave válida, enviado nesta sessão (candidato)
+     * ou pelo usuário autenticado (RH).
+     */
+    public function podeVincular(Request $request, int $arquivoId, ?string $chave, int $curriculoId): bool
+    {
+        $chave = is_string($chave) ? trim($chave) : '';
+        if ($chave === '' || $arquivoId <= 0 || $curriculoId <= 0) {
+            return false;
+        }
+
+        $arquivo = Arquivo::query()
+            ->whereKey($arquivoId)
+            ->where('chave', $chave)
+            ->where('temporario', true)
+            ->where('disco', Arquivo::DISCO_DOCUMENTOS_PRE_ADMISSAO)
+            ->first(['id', 'quem_enviou']);
+
+        if (!$arquivo) {
+            return false;
+        }
+
+        if (auth()->check()) {
+            return (int) $arquivo->quem_enviou === (int) auth()->id()
+                || $this->usuarioPodeAcessar(auth()->user(), $arquivo);
+        }
+
+        $dados = $this->dados($request);
+
+        return in_array($curriculoId, $dados['curriculos'], true)
+            && in_array($arquivoId, $dados['arquivos'], true);
+    }
+
+    /**
      * @return array{curriculos: int[], arquivos: int[]}
      */
     protected function dados(Request $request): array
