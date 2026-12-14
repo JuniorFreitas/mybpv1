@@ -10,6 +10,30 @@ Route::get('/health', function () {
     ]);
 })->name('health');
 
+/**
+ * Login local-only para smoke multi-tenant (Playwright / Cursor Browser).
+ * Bloqueado fora de APP_ENV=local + APP_DEBUG=true.
+ */
+Route::get('/__local/smoke-login/{userId}', function (int $userId) {
+    abort_unless(app()->environment('local') && (bool) config('app.debug'), 404);
+
+    $user = \App\Models\User::withoutGlobalScopes()->find($userId);
+    abort_if(! $user || ! $user->ativo, 404);
+
+    auth()->logout();
+    request()->session()->invalidate();
+    request()->session()->regenerateToken();
+    auth()->loginUsingId($user->id);
+    request()->session()->regenerate();
+
+    // Evita modal de termos bloquear smoke HTTP.
+    if (! $user->termos) {
+        $user->forceFill(['termos' => true])->saveQuietly();
+    }
+
+    return redirect('/g/dashboard');
+})->whereNumber('userId')->name('local.smoke-login');
+
 Route::get('/verificacao-assinatura', [\App\Http\Controllers\VerificacaoAssinaturaController::class, 'index'])->name('verificacao-assinatura');
 
 Route::view('/erro/muitas-tentativas', 'errors.429')->name('erro.429');
@@ -267,7 +291,9 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
                 Route::put('contrato/{contrato}/ativa-desativa', [\App\Http\Controllers\DocumentosLegaisContratoController::class, 'ativaDesativa'])->name('ativaDesativa')->middleware('can:administracao_documentos_legais');
                 Route::post('contrato/search', [\App\Http\Controllers\DocumentosLegaisContratoController::class, 'searchCliente'])->name('search')->middleware('can:administracao_documentos_legais');
                 Route::post('contrato/atualizar', [\App\Http\Controllers\DocumentosLegaisContratoController::class, 'atualizar'])->name('atualizar')->middleware('can:administracao_documentos_legais');
-                Route::resource('contrato', \App\Http\Controllers\DocumentosLegaisContratoController::class)->middleware('can:administracao_documentos_legais');
+                Route::resource('contrato', \App\Http\Controllers\DocumentosLegaisContratoController::class)
+                    ->except(['create', 'show'])
+                    ->middleware('can:administracao_documentos_legais');
             });
 
             Route::group(['as' => 'empresa.'], function () {
@@ -279,7 +305,9 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
                 Route::get('empresa/{documento}/pdf', [\App\Http\Controllers\DocumentosLegaisEmpresaController::class, 'getDocumentoEmpresaPdf'])->name('getDocumentoEmpresaPdf');
                 Route::put('empresa/{empresa}/ativa-desativa', [\App\Http\Controllers\DocumentosLegaisEmpresaController::class, 'ativaDesativa'])->name('ativaDesativa')->middleware('can:administracao_documentos_legais');
                 Route::post('empresa/atualizar', [\App\Http\Controllers\DocumentosLegaisEmpresaController::class, 'atualizar'])->name('atualizar')->middleware('can:administracao_documentos_legais');
-                Route::resource('empresa', \App\Http\Controllers\DocumentosLegaisEmpresaController::class)->middleware('can:administracao_documentos_legais');
+                Route::resource('empresa', \App\Http\Controllers\DocumentosLegaisEmpresaController::class)
+                    ->except(['create', 'show'])
+                    ->middleware('can:administracao_documentos_legais');
             });
 
             Route::group(['as' => 'ssma.'], function () {
@@ -292,25 +320,33 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
                 Route::put('ssma/{ssma}/ativa-desativa', [\App\Http\Controllers\DocumentosLegaisSsmaController::class, 'ativaDesativa'])->name('ativaDesativa')->middleware('can:administracao_documentos_legais');
                 Route::post('ssma/search', [\App\Http\Controllers\DocumentosLegaisSsmaController::class, 'searchCliente'])->name('search')->middleware('can:administracao_documentos_legais');
                 Route::post('ssma/atualizar', [\App\Http\Controllers\DocumentosLegaisSsmaController::class, 'atualizar'])->name('atualizar')->middleware('can:administracao_documentos_legais');
-                Route::resource('ssma', \App\Http\Controllers\DocumentosLegaisSsmaController::class)->middleware('can:administracao_documentos_legais');
+                Route::resource('ssma', \App\Http\Controllers\DocumentosLegaisSsmaController::class)
+                    ->except(['create', 'show'])
+                    ->middleware('can:administracao_documentos_legais');
             });
 
             Route::group(['as' => 'tipodocumento.'], function () {
                 Route::put('tipodocumento/{tipodocumento}/ativa-desativa', [\App\Http\Controllers\TipoDocumentoLegalController::class, 'ativaDesativa'])->name('ativaDesativa')->middleware('can:administracao_documentos_legais');
                 Route::post('tipodocumento/atualizar', [\App\Http\Controllers\TipoDocumentoLegalController::class, 'atualizar'])->name('atualizar')->middleware('can:administracao_documentos_legais');
-                Route::resource('tipodocumento', \App\Http\Controllers\TipoDocumentoLegalController::class)->middleware('can:administracao_documentos_legais');
+                Route::resource('tipodocumento', \App\Http\Controllers\TipoDocumentoLegalController::class)
+                    ->except(['create', 'show'])
+                    ->middleware('can:administracao_documentos_legais');
             });
 
             Route::group(['as' => 'tiposervico.'], function () {
                 Route::put('tiposervico/{tiposervico}/ativa-desativa', [\App\Http\Controllers\ServicoDocumentoLegalController::class, 'ativaDesativa'])->name('ativaDesativa')->middleware('can:administracao_documentos_legais');
                 Route::post('tiposervico/atualizar', [\App\Http\Controllers\ServicoDocumentoLegalController::class, 'atualizar'])->name('atualizar')->middleware('can:administracao_documentos_legais');
-                Route::resource('tiposervico', \App\Http\Controllers\ServicoDocumentoLegalController::class)->middleware('can:administracao_documentos_legais');
+                Route::resource('tiposervico', \App\Http\Controllers\ServicoDocumentoLegalController::class)
+                    ->except(['create', 'show'])
+                    ->middleware('can:administracao_documentos_legais');
             });
 
             Route::group(['as' => 'formacontrato.'], function () {
                 Route::put('formacontrato/{formacontrato}/ativa-desativa', [\App\Http\Controllers\FormaContratoDocumentoLegalController::class, 'ativaDesativa'])->name('ativaDesativa')->middleware('can:administracao_documentos_legais');
                 Route::post('formacontrato/atualizar', [\App\Http\Controllers\FormaContratoDocumentoLegalController::class, 'atualizar'])->name('atualizar')->middleware('can:administracao_documentos_legais');
-                Route::resource('formacontrato', \App\Http\Controllers\FormaContratoDocumentoLegalController::class)->middleware('can:administracao_documentos_legais');
+                Route::resource('formacontrato', \App\Http\Controllers\FormaContratoDocumentoLegalController::class)
+                    ->except(['create', 'show'])
+                    ->middleware('can:administracao_documentos_legais');
             });
         });
 
@@ -415,7 +451,9 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
         Route::group(['as' => 'aniversariantes.'], function () {
             Route::post('aniversariantes/atualizar', [\App\Http\Controllers\AniversariantesController::class, 'atualizar'])->name('atualizar')->middleware('can:administracao_aniversariantes');
             Route::post('aniversariantes/enviaEmail', [\App\Http\Controllers\AniversariantesController::class, 'enviaEmail'])->name('enviaEmail')->middleware('can:administracao_aniversariantes');
-            Route::resource('aniversariantes', \App\Http\Controllers\AniversariantesController::class)->middleware('can:administracao_aniversariantes');
+            Route::resource('aniversariantes', \App\Http\Controllers\AniversariantesController::class)
+                ->except(['create', 'show'])
+                ->middleware('can:administracao_aniversariantes');
         });
 
         // Aprovação Extra Config
@@ -558,7 +596,10 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
         Route::group(['as' => 'pcmsos.'], function () {
             Route::put('pcmso/{pcmso}/ativa-desativa', [\App\Http\Controllers\PcmsoController::class, 'ativaDesativa'])->name('ativaDesativa')->middleware('can:cadastro_empresa_pcmso_update');
             Route::post('pcmso/atualizar', [\App\Http\Controllers\PcmsoController::class, 'atualizar'])->name('atualizar')->middleware('can:cadastro_empresa_pcmso');
-            Route::resource('pcmso', \App\Http\Controllers\PcmsoController::class)->middleware('can:cadastro_empresa_pcmso');
+            // UI embutida em EmpresaExame (Vue); sem tela index/create própria.
+            Route::resource('pcmso', \App\Http\Controllers\PcmsoController::class)
+                ->except(['index', 'create', 'show'])
+                ->middleware('can:cadastro_empresa_pcmso');
         });
 
         Route::group(['as' => 'assinaturacarteira.'], function () {
@@ -567,7 +608,10 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
             Route::get('assinaturacarteira/anexoDownload/{arquivo}', [\App\Http\Controllers\CarteiraAssinaturaController::class, 'download'])->name('assinaturacarteira.anexo-download')->middleware('can:cadastro_carteira_assinatura');;
             Route::delete('assinaturacarteira/anexo/{arquivo}', [\App\Http\Controllers\CarteiraAssinaturaController::class, 'anexoDelete'])->name('assinaturacarteira.anexo-delete')->middleware('can:cadastro_carteira_assinatura');;
             Route::post('assinaturacarteira/atualizar', [\App\Http\Controllers\CarteiraAssinaturaController::class, 'atualizar'])->name('atualizar')->middleware('can:cadastro_carteira_assinatura');;
-            Route::resource('assinaturacarteira', \App\Http\Controllers\CarteiraAssinaturaController::class)->middleware('can:cadastro_carteira_assinatura');;
+            // UI embutida em TreinamentoIndustria (Vue); sem tela index/create própria.
+            Route::resource('assinaturacarteira', \App\Http\Controllers\CarteiraAssinaturaController::class)
+                ->except(['index', 'create', 'show'])
+                ->middleware('can:cadastro_carteira_assinatura');
         });
 
         Route::group(['as' => 'empresatemporaria.'], function () {
@@ -616,7 +660,9 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
         Route::group(['as' => 'areas.'], function () {
             Route::put('areas/{area}/ativa-desativa', [\App\Http\Controllers\AreaEtiquetasController::class, 'ativaDesativa'])->name('ativaDesativa')->middleware('can:cadastro_areaetiqueta');
             Route::post('areas/atualizar', [\App\Http\Controllers\AreaEtiquetasController::class, 'atualizar'])->name('atualizar')->middleware('can:cadastro_areaetiqueta');
-            Route::resource('areas', \App\Http\Controllers\AreaEtiquetasController::class)->middleware('can:cadastro_areaetiqueta');
+            Route::resource('areas', \App\Http\Controllers\AreaEtiquetasController::class)
+                ->except(['create', 'show'])
+                ->middleware('can:cadastro_areaetiqueta');
         });
 
         Route::group(['as' => 'dossietipos.'], function () {
@@ -626,7 +672,9 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
             Route::get('dossietipos/anexo/{arquivo}', [\App\Http\Controllers\DossieTipoController::class, 'anexoShow'])->name('anexo-show')->middleware('can:cadastro_dossie_tipos');
             Route::get('dossietipos/anexoDownload/{arquivo}', [\App\Http\Controllers\DossieTipoController::class, 'anexoDownload'])->name('anexo-download')->middleware('can:cadastro_dossie_tipos');
             Route::delete('dossietipos/anexo/{arquivo}', [\App\Http\Controllers\DossieTipoController::class, 'anexoDelete'])->name('anexo-delete')->middleware('can:cadastro_dossie_tipos');
-            Route::resource('dossietipos', \App\Http\Controllers\DossieTipoController::class)->middleware('can:cadastro_dossie_tipos');
+            Route::resource('dossietipos', \App\Http\Controllers\DossieTipoController::class)
+                ->except(['create', 'show'])
+                ->middleware('can:cadastro_dossie_tipos');
         });
 
         Route::group(['as' => 'documentospreadmissao.'], function () {
@@ -659,19 +707,25 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
             Route::group(['as' => 'avaliadortipo.'], function () {
                 Route::put('avaliadortipo/{avaliadortipo}/ativa-desativa', [\App\Http\Controllers\AvaliadorTipoController::class, 'ativaDesativa'])->name('AvaliadorTipoAtivaDesativa')->middleware('can:cadastro_avaliador_tipo');
                 Route::post('avaliadortipo/atualizar', [\App\Http\Controllers\AvaliadorTipoController::class, 'atualizar'])->name('AvaliadorTipoAtualizar')->middleware('can:cadastro_avaliador_tipo');
-                Route::resource('avaliadortipo', \App\Http\Controllers\AvaliadorTipoController::class)->middleware('can:cadastro_avaliador_tipo');
+                Route::resource('avaliadortipo', \App\Http\Controllers\AvaliadorTipoController::class)
+                    ->except(['create', 'show'])
+                    ->middleware('can:cadastro_avaliador_tipo');
             });
 
             Route::group(['as' => 'avaliacaotipo.'], function () {
                 Route::put('avaliacaotipo/{avaliacaotipo}/ativa-desativa', [\App\Http\Controllers\AvaliacaoTipoController::class, 'ativaDesativa'])->name('AvaliacaoTipoAtivaDesativa')->middleware('can:cadastro_avaliacao_tipo');
                 Route::post('avaliacaotipo/atualizar', [\App\Http\Controllers\AvaliacaoTipoController::class, 'atualizar'])->name('AvaliacaoTipoAtualizar')->middleware('can:cadastro_avaliacao_tipo');
-                Route::resource('avaliacaotipo', \App\Http\Controllers\AvaliacaoTipoController::class)->middleware('can:cadastro_avaliacao_tipo');
+                Route::resource('avaliacaotipo', \App\Http\Controllers\AvaliacaoTipoController::class)
+                    ->except(['create', 'show'])
+                    ->middleware('can:cadastro_avaliacao_tipo');
             });
 
             Route::group(['as' => 'avaliacaotopico.'], function () {
                 Route::post('avaliacaotopico/atualizar', [\App\Http\Controllers\AvaliacaoTopicoController::class, 'atualizar'])->name('avaliacaotopico.atualizar')->middleware('can:cadastro_avaliacao_topico');
                 Route::put('avaliacaotopico/{avaliacaotopico}/ativa-desativa', [\App\Http\Controllers\AvaliacaoTopicoController::class, 'ativaDesativa'])->name('avaliacaotopico.ativaDesativa')->middleware('can:cadastro_avaliacao_topico');
-                Route::resource('avaliacaotopico', \App\Http\Controllers\AvaliacaoTopicoController::class)->middleware('can:cadastro_avaliacao_topico');
+                Route::resource('avaliacaotopico', \App\Http\Controllers\AvaliacaoTopicoController::class)
+                    ->except(['create', 'show'])
+                    ->middleware('can:cadastro_avaliacao_topico');
             });
 
             Route::group(['as' => 'avaliacao.'], function () {
@@ -680,7 +734,9 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
                 Route::put('avaliacao/{avaliacao}/ativa-desativa', [\App\Http\Controllers\AvaliacaoController::class, 'ativaDesativa'])->name('avaliacao.ativaDesativa')->middleware('can:cadastro_avaliacao');
                 Route::post('avaliacao/{avaliacao}/reabrir', [\App\Http\Controllers\AvaliacaoController::class, 'reabrir'])->name('avaliacao.reabrir')->middleware('can:cadastro_avaliacao_update');
                 Route::get('avaliacao/{avaliacao}/prorrogacoes', [\App\Http\Controllers\AvaliacaoController::class, 'historicoProrrogacoes'])->name('avaliacao.prorrogacoes')->middleware('can:cadastro_avaliacao');
-                Route::resource('avaliacao', \App\Http\Controllers\AvaliacaoController::class)->middleware('can:cadastro_avaliacao');
+                Route::resource('avaliacao', \App\Http\Controllers\AvaliacaoController::class)
+                    ->except(['create', 'show'])
+                    ->middleware('can:cadastro_avaliacao');
             });
 
             //Configuracoes
@@ -717,21 +773,27 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
                     Route::put('avaliadortipo/{avaliadortipo}/ativa-desativa', [\App\Http\Controllers\AvaliadorTipoController::class, 'ativaDesativa'])->name('AvaliadorTipoAtivaDesativa')->middleware('can:cadastro_avaliador_tipo');
                     Route::post('avaliadortipo/atualizar', [\App\Http\Controllers\AvaliadorTipoController::class, 'atualizar'])->name('AvaliadorTipoAtualizar')->middleware('can:cadastro_avaliador_tipo');
                     Route::get('avaliadortipo', [\App\Http\Controllers\AvaliadorTipoController::class, 'indexPj'])->name('avaliadortipo.index')->middleware('can:cadastro_avaliador_tipo');
-                    Route::resource('avaliadortipo', \App\Http\Controllers\AvaliadorTipoController::class)->middleware('can:cadastro_avaliador_tipo')->except(['index']);
+                    Route::resource('avaliadortipo', \App\Http\Controllers\AvaliadorTipoController::class)
+                        ->middleware('can:cadastro_avaliador_tipo')
+                        ->except(['index', 'create', 'show']);
                 });
 
                 Route::group(['as' => 'avaliacaotipo.'], function () {
                     Route::put('avaliacaotipo/{avaliacaotipo}/ativa-desativa', [\App\Http\Controllers\AvaliacaoTipoController::class, 'ativaDesativa'])->name('AvaliacaoTipoAtivaDesativa')->middleware('can:cadastro_avaliacao_tipo');
                     Route::post('avaliacaotipo/atualizar', [\App\Http\Controllers\AvaliacaoTipoController::class, 'atualizar'])->name('AvaliacaoTipoAtualizar')->middleware('can:cadastro_avaliacao_tipo');
                     Route::get('avaliacaotipo', [\App\Http\Controllers\AvaliacaoTipoController::class, 'indexPj'])->name('avaliacaotipo.index')->middleware('can:cadastro_avaliacao_tipo');
-                    Route::resource('avaliacaotipo', \App\Http\Controllers\AvaliacaoTipoController::class)->middleware('can:cadastro_avaliacao_tipo')->except(['index']);
+                    Route::resource('avaliacaotipo', \App\Http\Controllers\AvaliacaoTipoController::class)
+                        ->middleware('can:cadastro_avaliacao_tipo')
+                        ->except(['index', 'create', 'show']);
                 });
 
                 Route::group(['as' => 'avaliacaotopico.'], function () {
                     Route::post('avaliacaotopico/atualizar', [\App\Http\Controllers\AvaliacaoTopicoController::class, 'atualizar'])->name('avaliacaotopico.atualizar')->middleware('can:cadastro_avaliacao_topico');
                     Route::put('avaliacaotopico/{avaliacaotopico}/ativa-desativa', [\App\Http\Controllers\AvaliacaoTopicoController::class, 'ativaDesativa'])->name('avaliacaotopico.ativaDesativa')->middleware('can:cadastro_avaliacao_topico');
                     Route::get('avaliacaotopico', [\App\Http\Controllers\AvaliacaoTopicoController::class, 'indexPj'])->name('avaliacaotopico.index')->middleware('can:cadastro_avaliacao_topico');
-                    Route::resource('avaliacaotopico', \App\Http\Controllers\AvaliacaoTopicoController::class)->middleware('can:cadastro_avaliacao_topico')->except(['index']);
+                    Route::resource('avaliacaotopico', \App\Http\Controllers\AvaliacaoTopicoController::class)
+                        ->middleware('can:cadastro_avaliacao_topico')
+                        ->except(['index', 'create', 'show']);
                 });
 
                 Route::group(['as' => 'avaliacao.'], function () {
@@ -740,7 +802,9 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
                     Route::post('avaliacao/{avaliacao}/reabrir', [\App\Http\Controllers\AvaliacaoController::class, 'reabrir'])->name('avaliacao.reabrir')->middleware('can:cadastro_avaliacao_update');
                     Route::get('avaliacao/{avaliacao}/prorrogacoes', [\App\Http\Controllers\AvaliacaoController::class, 'historicoProrrogacoes'])->name('avaliacao.prorrogacoes')->middleware('can:cadastro_avaliacao');
                     Route::get('avaliacao', [\App\Http\Controllers\AvaliacaoController::class, 'indexPj'])->name('avaliacao.index')->middleware('can:cadastro_avaliacao');
-                    Route::resource('avaliacao', \App\Http\Controllers\AvaliacaoController::class)->middleware('can:cadastro_avaliacao')->except('index');
+                    Route::resource('avaliacao', \App\Http\Controllers\AvaliacaoController::class)
+                        ->middleware('can:cadastro_avaliacao')
+                        ->except(['index', 'create', 'show']);
                 });
 
                 //Configuracoes
@@ -800,7 +864,8 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
                 Route::put('demissao-prevista/{demissaoPrevista}/aprovarextra', [\App\Http\Controllers\DemissaoPrevistaController::class, 'aprovarExtra'])->name('aprovarExtra');
                 Route::put('demissao-prevista/{demissaoPrevista}/aprovarrh', [\App\Http\Controllers\DemissaoPrevistaController::class, 'aprovarRH'])->name('aprovarRH');
                 Route::post('demissao-prevista/export', [\App\Http\Controllers\DemissaoPrevistaController::class, 'export'])->name('demissao-prevista.excel');
-                Route::resource('demissao-prevista', \App\Http\Controllers\DemissaoPrevistaController::class, ['parameters' => ['demissao-prevista' => 'demissao_prevista']]);
+                Route::resource('demissao-prevista', \App\Http\Controllers\DemissaoPrevistaController::class, ['parameters' => ['demissao-prevista' => 'demissao_prevista']])
+                    ->except(['create', 'show']);
             });
 
             Route::group(['as' => 'solicitacao_ferias.'], function () {
@@ -811,7 +876,8 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
                 Route::post('ferias-prevista/atualizar', [\App\Http\Controllers\FeriasPrevistaController::class, 'atualizar'])->name('atualizar');
                 Route::put('ferias-prevista/{ferias}/aprovarrh', [\App\Http\Controllers\FeriasPrevistaController::class, 'aprovarRH'])->name('aprovarRH');
                 Route::delete('ferias-prevista/{ferias}', [\App\Http\Controllers\FeriasPrevistaController::class, 'destroy'])->name('ferias-prevista-delete');
-                Route::resource('ferias-prevista', \App\Http\Controllers\FeriasPrevistaController::class, ['parameters' => ['ferias-prevista' => 'ferias']]);
+                Route::resource('ferias-prevista', \App\Http\Controllers\FeriasPrevistaController::class, ['parameters' => ['ferias-prevista' => 'ferias']])
+                    ->except(['create', 'show']);
             });
 
             Route::group(['as' => 'solicitacao_admissoes.'], function () {
@@ -822,7 +888,8 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
                 Route::put('admissoes-prevista/{admissoesPrevista}/aprovar-extra', [\App\Http\Controllers\AdmissoesPrevistaController::class, 'aprovarExtra'])->name('aprovarExtra');
                 Route::put('admissoes-prevista/{admissoesPrevista}/aprovarrh', [\App\Http\Controllers\AdmissoesPrevistaController::class, 'aprovarRH'])->name('aprovarRH');
                 Route::post('admissoes-prevista/export', [\App\Http\Controllers\AdmissoesPrevistaController::class, 'export'])->name('admissoes-prevista.excel');
-                Route::resource('admissoes-prevista', \App\Http\Controllers\AdmissoesPrevistaController::class, ['parameters' => ['admissoes-prevista' => 'admissoes_prevista']]);
+                Route::resource('admissoes-prevista', \App\Http\Controllers\AdmissoesPrevistaController::class, ['parameters' => ['admissoes-prevista' => 'admissoes_prevista']])
+                    ->except(['create', 'show']);
             });
 
             Route::group(['as' => 'solicitacao_valor-extra.'], function () {
@@ -832,7 +899,8 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
                 Route::put('valor-extra-prevista/{valorExtraPrevista}/aprovarextra', [\App\Http\Controllers\ValorExtraPrevistaController::class, 'aprovarExtra'])->name('aprovarExtra');
                 Route::put('valor-extra-prevista/{valorExtraPrevista}/aprovarrh', [\App\Http\Controllers\ValorExtraPrevistaController::class, 'aprovarRH'])->name('aprovarRH');
                 Route::post('valor-extra-prevista/export', [\App\Http\Controllers\ValorExtraPrevistaController::class, 'export'])->name('valor-extra-prevista.excel');
-                Route::resource('valor-extra-prevista', \App\Http\Controllers\ValorExtraPrevistaController::class, ['parameters' => ['valor-extra-prevista' => 'valor_extra_prevista']]);
+                Route::resource('valor-extra-prevista', \App\Http\Controllers\ValorExtraPrevistaController::class, ['parameters' => ['valor-extra-prevista' => 'valor_extra_prevista']])
+                    ->except(['create', 'show']);
             });
 
             Route::group(['as' => 'solicitacao_cargo.'], function () {
@@ -851,7 +919,8 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
                 Route::put('intermitente-fixo-prevista/{intermitenteFixoPrevista}/aprovar-extra', [\App\Http\Controllers\IntermitenteFixoPrevistaController::class, 'aprovarExtra'])->name('aprovarExtra');
                 Route::put('intermitente-fixo-prevista/{intermitenteFixoPrevista}/aprovarrh', [\App\Http\Controllers\IntermitenteFixoPrevistaController::class, 'aprovarRh'])->name('mudanca-cargo.aprovarRH');
                 Route::post('intermitente-fixo-prevista/export', [\App\Http\Controllers\IntermitenteFixoPrevistaController::class, 'export'])->name('intermitente-fixo-prevista.excel');
-                Route::resource('intermitente-fixo-prevista', \App\Http\Controllers\IntermitenteFixoPrevistaController::class, ['parameters' => ['intermitente-fixo-prevista' => 'intermitente_fixo_prevista']]);
+                Route::resource('intermitente-fixo-prevista', \App\Http\Controllers\IntermitenteFixoPrevistaController::class, ['parameters' => ['intermitente-fixo-prevista' => 'intermitente_fixo_prevista']])
+                    ->except(['create', 'show']);
             });
 
             Route::group(['as' => 'solicitacao_transferencia.'], function () {
@@ -864,7 +933,8 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
                 Route::put('transferencia-prevista/{transferenciaPrevista}/aprovar-extra', [\App\Http\Controllers\TransferenciaPrevistaController::class, 'aprovarExtra'])->name('aprovarExtra');
                 Route::put('transferencia-prevista/{transferenciaPrevista}/aprovarrh', [\App\Http\Controllers\TransferenciaPrevistaController::class, 'aprovarRH'])->name('aprovarRH');
                 Route::post('transferencia-prevista/export', [\App\Http\Controllers\TransferenciaPrevistaController::class, 'export'])->name('transferencia-prevista.excel');
-                Route::resource('transferencia-prevista', \App\Http\Controllers\TransferenciaPrevistaController::class, ['parameters' => ['transferencia-prevista' => 'transferencia_prevista']]);
+                Route::resource('transferencia-prevista', \App\Http\Controllers\TransferenciaPrevistaController::class, ['parameters' => ['transferencia-prevista' => 'transferencia_prevista']])
+                    ->except(['create', 'show']);
             });
 
             //Rota raiz
@@ -1286,7 +1356,9 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
         Route::get('cloud/{slug}/resolver-path', [\App\Http\Controllers\CloudController::class, 'resolverPath'])->name('cloud.resolverPath')->middleware('can:cloud');
         Route::get('cloud/{slug}/buscar', [\App\Http\Controllers\CloudController::class, 'buscar'])->name('cloud.buscar')->middleware('can:cloud');
         Route::get('cloud/{id}/{titulo}', [\App\Http\Controllers\CloudController::class, 'redirectLegacy'])->name('cloud.single.legacy')->middleware('can:cloud');
-        Route::resource('cloud', \App\Http\Controllers\CloudController::class)->except(['show'])->middleware('can:cloud');
+        Route::resource('cloud', \App\Http\Controllers\CloudController::class)
+            ->except(['show', 'create'])
+            ->middleware('can:cloud');
         Route::get('cloud/{slug}', [\App\Http\Controllers\CloudController::class, 'getSingle'])->name('cloud.single')->middleware('can:cloud');
 
         Route::group(['as' => 'cadastro.', 'prefix' => 'clouds'], function () {
@@ -1337,7 +1409,10 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
 
         Route::put('itenscloud/{item}/revisar', [\App\Http\Controllers\ItensCloudController::class, 'revisar']);
         Route::put('itenscloud/{item}/aprovar', [\App\Http\Controllers\ItensCloudController::class, 'aprovar']);
-        Route::resource('itenscloud', \App\Http\Controllers\ItensCloudController::class)->middleware('can:cloud');
+        // Itens do Cloud são geridos na SPA /cloud/{slug}; sem tela index/create.
+        Route::resource('itenscloud', \App\Http\Controllers\ItensCloudController::class)
+            ->except(['index', 'create', 'show'])
+            ->middleware('can:cloud');
     });
 
     // Ocorrencias
@@ -1715,7 +1790,9 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
     // Clinica Exame
     Route::group(['as' => 'acesso-clinica.'], function () {
         Route::post('acesso-clinica/atualizar', [\App\Http\Controllers\Clinica\ControleExamesController::class, 'atualizar'])->name('atualizar')->middleware('can:acesso_clinica');
-        Route::resource('acesso-clinica', \App\Http\Controllers\Clinica\ControleExamesController::class)->middleware('can:acesso_clinica');
+        Route::resource('acesso-clinica', \App\Http\Controllers\Clinica\ControleExamesController::class)
+            ->except(['create', 'show'])
+            ->middleware('can:acesso_clinica');
     });
 
     // Ajuda (assistente do manual — disponível para todos autenticados).
@@ -1757,7 +1834,7 @@ Route::group(['as' => 'documentospreadmissao.'], function () {
         Route::post('documentos-pre-admissao/solicitar-codigo', [\App\Http\Controllers\DocumentosPreAdmissaoController::class, 'solicitarCodigo'])->name('documentos.solicitarCodigo')->middleware('throttle:20,1');
         Route::post('documentos-pre-admissao/validar-codigo', [\App\Http\Controllers\DocumentosPreAdmissaoController::class, 'validarCodigo'])->name('documentos.validarCodigo')->middleware('throttle:20,1');
         Route::get('documentos/{publicId?}', [\App\Http\Controllers\DocumentosPreAdmissaoController::class, 'index'])->name('documentos.index')->whereUuid('publicId');
-        Route::put('documentos/{curriculo_id}', [\App\Http\Controllers\DocumentosPreAdmissaoController::class, 'update'])->name('documentos.update');
+        Route::put('documentos/{curriculo_id}', [\App\Http\Controllers\DocumentosPreAdmissaoController::class, 'update'])->name('documentos.update')->middleware('throttle:30,1');
 
 
         // "verificacao" antes de {publicId}: destino do QR code do comprovante de aceite

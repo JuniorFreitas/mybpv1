@@ -244,7 +244,7 @@ class DocumentosPreAdmissaoController extends Controller
      * @param \App\Models\DocumentosPreAdmissao $documentosPreAdmissao
      * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
      */
-    public function update(Request $request, DocumentosPreAdmissaoAcessoService $acesso)
+    public function update(Request $request, DocumentosPreAdmissaoAcessoService $acesso, AnexoPreAdmissaoAcessoService $anexos)
     {
         $empresa = $acesso->encontrarEmpresa((string) $request->segment(1));
         $sessao = $empresa ? $this->sessaoDoLink($request, $acesso, $empresa, null) : null;
@@ -319,7 +319,13 @@ class DocumentosPreAdmissaoController extends Controller
 
                 if (isset($doc['docs_curriculo_anexos'])) {
                     foreach ($doc['docs_curriculo_anexos'] as $anexo) {
-                        $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
+                        $arquivoId = (int) ($anexo['id'] ?? 0);
+                        $chave = $anexo['chave'] ?? null;
+                        // IDOR: não vincular arquivo só por id com chave vazia/reutilizada.
+                        if (!$anexos->podeVincular($request, $arquivoId, $chave, (int) $curriculo->id)) {
+                            continue;
+                        }
+                        $arquivo = Arquivo::whereKey($arquivoId)->where('chave', $chave)->first();
                         if ($arquivo) {
                             $arquivo->temporario = false;
                             $arquivo->chave = '';

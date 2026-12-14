@@ -23,7 +23,16 @@ class CloudController extends Controller
      */
     public function index()
     {
-        return view('g.cloud.index');
+        $this->authorize('cloud');
+
+        // A view exige $cloud; o menu já aponta para /cloud/{slug}.
+        // /g/cloud redireciona ao primeiro Cloud ativo do usuário (ou ao cadastro).
+        $cloud = auth()->user()?->CloudsAtivo?->first();
+        if ($cloud) {
+            return redirect()->route('g.cloud.cloud.single', ['slug' => $cloud->slug]);
+        }
+
+        return redirect()->route('g.cloud.cadastro.indexCadastro');
     }
 
     /**
