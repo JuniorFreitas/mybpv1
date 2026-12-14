@@ -6,14 +6,17 @@ use App\Jobs\AssinaturaDigital\JobProcessarEnvioAssinatura;
 use App\Models\Arquivo;
 use App\Models\Cliente;
 use App\Models\DocumentoParaAssinatura;
+use App\Models\DossieTipo;
 use App\Models\FeedbackCurriculo;
 use App\Models\LogHistorico;
 use App\Models\User;
+use App\Scopes\ScopeOrderFeedback;
 use App\Services\Dossie\DossiePdfService;
 use App\Services\Dossie\DossieTipoService;
 use App\Support\RuntimePublicId;
 use DB;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use MasterTag\DataHora;
 
 class DossieController extends Controller
@@ -24,14 +27,15 @@ class DossieController extends Controller
 
     public function show(Request $request, $feedback)
     {
-        $feedback_id = $feedback;
+        $feedback_id = (int) $feedback;
         $empresaId = (int) auth()->user()->empresa_id;
-        $feedback = FeedbackCurriculo::select('id', 'curriculo_id', 'empresa_id')->whereId($feedback_id)->with(
+        $feedback = $this->feedbackDaEmpresa($feedback_id, $empresaId);
+        $feedback->load(
             array_merge(
                 $this->dossieTipoService->listarRelacionamentosEager($empresaId),
                 ['Curriculo:id,nome,email,cpf', 'Curriculo.User:id,login', 'Curriculo.FotoTres']
             )
-        )->first();
+        );
 
         // Remove o prefixo 'get_documento_relacionado_' das chaves do objeto $feedback
         $formattedFeedback = [];
@@ -82,8 +86,9 @@ class DossieController extends Controller
 
     public function store(Request $request, $feedback)
     {
-        $feedback = FeedbackCurriculo::whereId($feedback)->first();
-        $empresaId = (int) ($feedback->empresa_id ?? auth()->user()->empresa_id);
+        $empresaIdAuth = (int) auth()->user()->empresa_id;
+        $feedback = $this->feedbackDaEmpresa((int) $feedback, $empresaIdAuth);
+        $empresaId = (int) $feedback->empresa_id;
         $dados = $request->input();
 
         try {
@@ -99,9 +104,14 @@ class DossieController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error EM SALVAR DOSSIE:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
-            \Log::debug($msg);
-            return response()->json(['msg' => $msg], 400);
+            \Log::warning('Erro ao salvar dossiê', [
+                'feedback_id' => $feedback->id,
+                'empresa_id' => $empresaId,
+                'user_id' => auth()->id(),
+                'exception' => $e->getMessage(),
+            ]);
+
+            return response()->json(['msg' => 'Não foi possível salvar o dossiê. Tente novamente.'], 400);
         }
     }
 
@@ -118,7 +128,7 @@ class DossieController extends Controller
         // Remove documentos marcados para exclusão
         if (isset($dados[$deleteKey])) {
             foreach ($dados[$deleteKey] as $id_anexo) {
-                $arquivo = Arquivo::find($id_anexo);
+                $arquivo = $this->arquivoDossieDoFeedback((int) $id_anexo, $feedback);
                 if ($arquivo) {
                     $arquivo->excluir();
                     LogHistorico::createLog($feedback->id, "Removeu $label");
@@ -129,11 +139,15 @@ class DossieController extends Controller
         // Adiciona documentos
         if (isset($dados[$type])) {
             foreach ($dados[$type] as $anexo) {
-                Arquivo::whereId($anexo['id'])->update(['nome' => $anexo['nome']]);
-                $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
-                if ($arquivo) {
-                    $this->attachFileToFeedback($feedback, $relacionamento, $tipo, $label, $arquivo);
+                $arquivo = $this->arquivoTemporarioDoUsuario((int) ($anexo['id'] ?? 0), (string) ($anexo['chave'] ?? ''));
+                if (!$arquivo) {
+                    continue;
                 }
+                if (!empty($anexo['nome'])) {
+                    $arquivo->nome = $anexo['nome'];
+                    $arquivo->save();
+                }
+                $this->attachFileToFeedback($feedback, $relacionamento, $tipo, $label, $arquivo);
             }
         }
     }
@@ -166,11 +180,20 @@ class DossieController extends Controller
 
         if (isset($dados['foto_tresDel'])) {
             foreach ($dados['foto_tresDel'] as $id_anexo) {
-                $arquivo = Arquivo::find($id_anexo);
-                if ($arquivo) {
-                    $arquivo->excluir();
-                    LogHistorico::createLog($feedback->id, 'Removeu FOTO 3X4');
+                $arquivo = Arquivo::query()
+                    ->whereKey((int) $id_anexo)
+                    ->where('disco', Arquivo::DISCO_FOTOCURRICULO)
+                    ->first();
+                if (!$arquivo) {
+                    continue;
                 }
+                $vinculado = $curriculo->FotoTres()->where('arquivos.id', $arquivo->id)->exists();
+                $temporarioProprio = $arquivo->temporario && (int) $arquivo->quem_enviou === (int) auth()->id();
+                if (!$vinculado && !$temporarioProprio) {
+                    continue;
+                }
+                $arquivo->excluir();
+                LogHistorico::createLog($feedback->id, 'Removeu FOTO 3X4');
             }
         }
 
@@ -179,12 +202,17 @@ class DossieController extends Controller
         }
 
         foreach ($dados['foto_tres'] as $anexo) {
-            if (!empty($anexo['id'])) {
-                Arquivo::whereId($anexo['id'])->update(['nome' => $anexo['nome'] ?? '']);
-            }
-            $arquivo = Arquivo::whereChave($anexo['chave'] ?? '')->whereId($anexo['id'])->first();
+            $arquivo = $this->arquivoTemporarioDoUsuario(
+                (int) ($anexo['id'] ?? 0),
+                (string) ($anexo['chave'] ?? ''),
+                Arquivo::DISCO_FOTOCURRICULO
+            );
             if (!$arquivo) {
                 continue;
+            }
+            if (!empty($anexo['nome'])) {
+                $arquivo->nome = $anexo['nome'];
+                $arquivo->save();
             }
             if ($curriculo->FotoTres()->where('arquivos.id', $arquivo->id)->exists()) {
                 continue;
@@ -210,18 +238,27 @@ class DossieController extends Controller
 
     public function anexoShow(Request $request, $arquivo)
     {
-        return Arquivo::anexoShow(Arquivo::DISCO_DOSSIE, $arquivo);
+        $model = $this->autorizarArquivoDossie((string) $arquivo);
+
+        return Arquivo::anexoShow(
+            $model->disco ?: Arquivo::DISCO_DOSSIE,
+            Arquivo::sanitizarPathStorage((string) $arquivo)
+        );
     }
 
     public function anexoDelete(Request $request, $arquivo)
     {
-        return Arquivo::anexoDelete(Arquivo::DISCO_DOSSIE, $arquivo);
+        $model = $this->autorizarArquivoDossie((string) $arquivo, true);
+
+        return Arquivo::anexoDelete($model->disco ?: Arquivo::DISCO_DOSSIE, Arquivo::sanitizarPathStorage((string) $arquivo));
     }
 
     //anexo ou foto
     public function download(Request $request, $arquivo)
     {
-        return Arquivo::anexoDownload(Arquivo::DISCO_DOSSIE, $arquivo);
+        $model = $this->autorizarArquivoDossie((string) $arquivo);
+
+        return Arquivo::anexoDownload($model->disco ?: Arquivo::DISCO_DOSSIE, Arquivo::sanitizarPathStorage((string) $arquivo));
     }
 
 //    DOWNLOAD MODELOS DE IMPRESSÃO COM OS DADOS DOS FUNCIONÁRIOS
@@ -234,20 +271,15 @@ class DossieController extends Controller
             abort(404);
         }
 
-        $colaborador = FeedbackCurriculo::with([
-                'Curriculo.User',
-                'Admissao.DadosAdmissoes',
-                'VagaAberta.VagaSelecionada',
-            ])
-            ->whereId($feedbackId)
-            ->first();
-
-        if (!$colaborador || !$colaborador->Curriculo?->User || !$colaborador->Admissao) {
-            abort(404, 'Registro não encontrado para geração do modelo.');
-        }
-
         $empresaIdAuth = (int) (auth()->user()->empresa_id ?? 0);
-        if ($empresaIdAuth <= 0 || (int) $colaborador->empresa_id !== $empresaIdAuth) {
+        $colaborador = $this->feedbackDaEmpresa($feedbackId, $empresaIdAuth);
+        $colaborador->load([
+            'Curriculo.User',
+            'Admissao.DadosAdmissoes',
+            'VagaAberta.VagaSelecionada',
+        ]);
+
+        if (!$colaborador->Curriculo?->User || !$colaborador->Admissao) {
             abort(404, 'Registro não encontrado para geração do modelo.');
         }
 
@@ -263,6 +295,8 @@ class DossieController extends Controller
 
         $arquivoModelo = $this->dossieTipoService->modeloArquivo($tipo_modelo, (int) $colaborador->empresa_id);
         if ($arquivoModelo && $arquivoModelo->file) {
+            $this->autorizarArquivoModeloTipo($arquivoModelo, (int) $colaborador->empresa_id);
+
             return Arquivo::anexoDownload($arquivoModelo->disco ?: Arquivo::DISCO_DOSSIE, $arquivoModelo->file);
         }
 
@@ -293,11 +327,19 @@ class DossieController extends Controller
             'signatarios.*.email' => 'required|email',
             'signatarios.*.nome' => 'required|string|max:255',
             'signatarios.*.cpf' => 'nullable|string|max:14',
-            'signatarios.*.user_id' => 'nullable|exists:users,id',
+            'signatarios.*.user_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id')->where(fn ($q) => $q->where('empresa_id', $empresaIdAuth)),
+            ],
         ]);
 
-        $colaborador = FeedbackCurriculo::with(['Curriculo', 'Admissao'])->whereCurriculoId($request->curriculo_id)->whereId($request->feedback_id)->first();
-        if (!$colaborador || $colaborador->empresa_id != $empresaIdAuth) {
+        $colaborador = FeedbackCurriculo::with(['Curriculo', 'Admissao'])
+            ->whereCurriculoId($request->curriculo_id)
+            ->whereId($request->feedback_id)
+            ->where('empresa_id', $empresaIdAuth)
+            ->first();
+        if (!$colaborador) {
             return response()->json(['success' => false, 'message' => 'Registro não encontrado.'], 404);
         }
         if (!$colaborador->Admissao) {
@@ -332,5 +374,127 @@ class DossieController extends Controller
             'success' => true,
             'message' => 'Solicitação recebida. O documento será processado e enviado para assinatura.',
         ], 202);
+    }
+
+    private function feedbackDaEmpresa(int $feedbackId, int $empresaIdAuth): FeedbackCurriculo
+    {
+        if ($empresaIdAuth <= 0 || $feedbackId <= 0) {
+            abort(404, 'Registro não encontrado.');
+        }
+
+        $feedback = FeedbackCurriculo::withoutGlobalScope(ScopeOrderFeedback::class)
+            ->whereKey($feedbackId)
+            ->where('empresa_id', $empresaIdAuth)
+            ->first();
+
+        if (!$feedback) {
+            abort(404, 'Registro não encontrado.');
+        }
+
+        return $feedback;
+    }
+
+    /**
+     * Autoriza anexo do disco dossiê: temporário só do uploader; permanente via pivot dossie da empresa
+     * ou modelo vinculado a tipo acessível à empresa.
+     */
+    private function autorizarArquivoDossie(string $arquivo, bool $somenteTemporario = false): Arquivo
+    {
+        $user = auth()->user();
+        if (!$user) {
+            abort(401);
+        }
+
+        $path = Arquivo::sanitizarPathStorage($arquivo);
+        $model = Arquivo::query()
+            ->where('disco', Arquivo::DISCO_DOSSIE)
+            ->where(function ($query) use ($path) {
+                $query->where('file', $path)->orWhere('thumb', $path);
+            })
+            ->first();
+
+        if (!$model) {
+            abort(404);
+        }
+
+        if ($model->temporario) {
+            if ((int) $model->quem_enviou === (int) $user->id) {
+                return $model;
+            }
+            abort(404);
+        }
+
+        if ($somenteTemporario) {
+            abort(404);
+        }
+
+        $autorizado = DB::table('dossie as d')
+            ->join('feedback_curriculos as f', 'f.id', '=', 'd.feedback_id')
+            ->where('d.arquivo_id', $model->id)
+            ->where('f.empresa_id', $user->empresa_id)
+            ->whereNull('f.deleted_at')
+            ->exists();
+
+        if (!$autorizado) {
+            $autorizado = DossieTipo::query()
+                ->where('modelo_arquivo_id', $model->id)
+                ->where(function ($query) use ($user) {
+                    $query->whereNull('empresa_id')->orWhere('empresa_id', $user->empresa_id);
+                })
+                ->exists();
+        }
+
+        if (!$autorizado) {
+            abort(404);
+        }
+
+        return $model;
+    }
+
+    private function autorizarArquivoModeloTipo(Arquivo $arquivo, int $empresaId): void
+    {
+        $ok = DossieTipo::query()
+            ->where('modelo_arquivo_id', $arquivo->id)
+            ->where(function ($query) use ($empresaId) {
+                $query->whereNull('empresa_id')->orWhere('empresa_id', $empresaId);
+            })
+            ->exists();
+
+        if (!$ok) {
+            abort(404, 'Modelo de dossiê não disponível para esta empresa.');
+        }
+    }
+
+    private function arquivoDossieDoFeedback(int $arquivoId, FeedbackCurriculo $feedback): ?Arquivo
+    {
+        if ($arquivoId <= 0) {
+            return null;
+        }
+
+        $vinculado = DB::table('dossie')
+            ->where('arquivo_id', $arquivoId)
+            ->where('feedback_id', $feedback->id)
+            ->exists();
+
+        if (!$vinculado) {
+            return null;
+        }
+
+        return Arquivo::query()->whereKey($arquivoId)->where('disco', Arquivo::DISCO_DOSSIE)->first();
+    }
+
+    private function arquivoTemporarioDoUsuario(int $arquivoId, string $chave, string $disco = Arquivo::DISCO_DOSSIE): ?Arquivo
+    {
+        if ($arquivoId <= 0 || $chave === '') {
+            return null;
+        }
+
+        return Arquivo::query()
+            ->whereKey($arquivoId)
+            ->where('chave', $chave)
+            ->where('disco', $disco)
+            ->where('temporario', true)
+            ->where('quem_enviou', auth()->id())
+            ->first();
     }
 }

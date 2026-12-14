@@ -30,8 +30,8 @@ class DossiePdfService
         'pdf.historico.dossie.comunicadoplanosaude',
         'pdf.historico.dossie.declaracaocienciaplanosaude',
         'pdf.historico.dossie.declaracaonr1',
-        'pdf.historico.dossie.aditivoilscampo',
-        'pdf.historico.dossie.aditivoise',
+        'pdf.historico.dossie.customizado.iluminar.aditivoilscampo',
+        'pdf.historico.dossie.customizado.iluminar.aditivoise',
     ];
 
     /** Views longas com rodapé de paginação (em vez do texto de geração). */
@@ -39,8 +39,18 @@ class DossiePdfService
         'pdf.historico.dossie.default.contratos.contratotrabalhoassinado',
         'pdf.historico.dossie.termoconfiabilidade',
         'pdf.historico.dossie.acordocompensacaohoras',
-        'pdf.historico.dossie.aditivoilscampo',
-        'pdf.historico.dossie.aditivoise',
+        'pdf.historico.dossie.customizado.iluminar.aditivoilscampo',
+        'pdf.historico.dossie.customizado.iluminar.aditivoise',
+    ];
+
+    /**
+     * Modelos Blade exclusivos por apelido de cliente (não reutilizáveis por outros tenants).
+     *
+     * @var array<string, string>
+     */
+    public const MODELOS_RESERVADOS_POR_APELIDO = [
+        'aditivoilscampo' => 'iluminar',
+        'aditivoise' => 'iluminar',
     ];
 
     private const TIPOS_ADMISSAO_CONTRATO_ESPECIFICO = [
@@ -54,6 +64,8 @@ class DossiePdfService
      */
     public function gerar(FeedbackCurriculo $colaborador, Cliente $cliente, string $tipoModelo, string $solicitanteNome): PDF
     {
+        $this->assertModeloPermitidoParaCliente($tipoModelo, $cliente);
+
         $dados = $this->montarDados($colaborador, $solicitanteNome);
         [$view, $viewData] = $this->resolverView($tipoModelo, $colaborador, $cliente, $dados);
 
@@ -100,6 +112,8 @@ class DossiePdfService
         $viewData = compact('dados', 'cliente');
 
         if ($tipoModelo !== self::MODELO_CONTRATO_TRABALHO) {
+            $this->assertTipoModeloSeguro($tipoModelo);
+
             $viewCustomizada = "pdf.historico.dossie.customizado.{$cliente->apelido}.{$tipoModelo}";
             if ($cliente->apelido && view()->exists($viewCustomizada)) {
                 return [$viewCustomizada, $viewData];
@@ -125,5 +139,27 @@ class DossiePdfService
         }
 
         return ['pdf.historico.dossie.default.contratos.' . $tipoModelo, $viewData];
+    }
+
+    public function assertModeloPermitidoParaCliente(string $tipoModelo, Cliente $cliente): void
+    {
+        $this->assertTipoModeloSeguro($tipoModelo);
+
+        $apelidoReservado = self::MODELOS_RESERVADOS_POR_APELIDO[$tipoModelo] ?? null;
+        if ($apelidoReservado === null) {
+            return;
+        }
+
+        $apelidoCliente = Str::lower(trim((string) ($cliente->apelido ?? '')));
+        if ($apelidoCliente !== Str::lower($apelidoReservado)) {
+            abort(404, 'Modelo de dossiê não disponível para esta empresa.');
+        }
+    }
+
+    public function assertTipoModeloSeguro(string $tipoModelo): void
+    {
+        if ($tipoModelo === '' || !preg_match('/^[a-zA-Z0-9_]+$/', $tipoModelo)) {
+            abort(404, 'Modelo de dossiê não disponível para esta empresa.');
+        }
     }
 }

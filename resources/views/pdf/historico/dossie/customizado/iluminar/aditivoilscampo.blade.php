@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
-    <title>Aditivo ao Contrato Individual de Trabalho – ISE</title>
+    <title>Aditivo ao Contrato Individual de Trabalho – ILs Campo</title>
     <style>
         @include('pdf.partials.documento_formal_styles')
         @page {
@@ -49,19 +49,19 @@
 @php
     $horarios = [
         'etapa1' => [
-            'entrada' => '08h00',
-            'saida' => '17h24',
+            'entrada' => '07h00',
+            'saida' => '16h24',
             'intervalo_inicio' => '12h00',
             'intervalo_fim' => '13h00',
             'total_diario' => '8h24',
-            'faixa' => '08h às 17h24',
+            'faixa' => '07h às 16h24',
         ],
         'etapa2' => [
-            'entrada' => '08h00',
-            'saida' => '17h00',
+            'entrada' => '07h00',
+            'saida' => '16h00',
         ],
     ];
 @endphp
-@include('pdf.historico.dossie.partials.aditivo_jornada_5x2', compact('dados', 'cliente', 'horarios'))
+@include('pdf.historico.dossie.customizado.iluminar.partials.aditivo_jornada_5x2', compact('dados', 'cliente', 'horarios'))
 </body>
 </html>

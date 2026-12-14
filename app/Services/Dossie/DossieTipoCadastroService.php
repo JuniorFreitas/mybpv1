@@ -67,6 +67,7 @@ class DossieTipoCadastroService
             $this->assertIdentificadoresUnicos($payload['tipo'], $payload['chave'], $empresaId);
             $this->aplicarRestricaoAssinaturaDigital($payload, $empresaId, criar: true);
             $this->preencherIdentificadoresDeModelo($payload);
+            $this->assertModeloNaoReservado($payload['tipo_modelo'] ?? null, $empresaId);
 
             $tipo = DossieTipo::create(array_merge($payload, [
                 'empresa_id' => $empresaId,
@@ -96,6 +97,7 @@ class DossieTipoCadastroService
             $this->preencherIdentificadoresDeModelo($payload);
             unset($payload['chave']);
             $this->aplicarRestricaoAssinaturaDigital($payload, $empresaId, criar: false);
+            $this->assertModeloNaoReservado($payload['tipo_modelo'] ?? null, (int) ($empresaId ?? 0));
 
             $alvo->fill($payload);
             $alvo->save();
@@ -403,8 +405,23 @@ class DossieTipoCadastroService
         if (is_array($anexos) && $anexos !== []) {
             $anexo = $anexos[0];
             $arquivoId = (int) ($anexo['id'] ?? 0);
+            $chave = (string) ($anexo['chave'] ?? '');
             if ($arquivoId) {
-                $arquivo = Arquivo::query()->where('id', $arquivoId)->first();
+                $arquivo = Arquivo::query()
+                    ->whereKey($arquivoId)
+                    ->where('disco', Arquivo::DISCO_DOSSIE)
+                    ->where(function ($query) use ($tipo, $chave) {
+                        $query->where(function ($q) use ($chave) {
+                            $q->where('temporario', true)
+                                ->where('quem_enviou', auth()->id())
+                                ->when($chave !== '', fn ($qq) => $qq->where('chave', $chave));
+                        });
+                        if ($tipo->modelo_arquivo_id) {
+                            $query->orWhereKey((int) $tipo->modelo_arquivo_id);
+                        }
+                    })
+                    ->first();
+
                 if ($arquivo) {
                     $arquivo->temporario = false;
                     $arquivo->chave = '';
@@ -435,9 +452,27 @@ class DossieTipoCadastroService
             $payload['tipo_modelo'] = str_replace('_', '', $chave);
         }
 
+        $payload['tipo_modelo'] = $this->sanitizarIdentificadorModelo((string) $payload['tipo_modelo']);
+
         if (!empty($payload['permite_assinatura']) && empty($payload['tipo_documento'])) {
             $payload['tipo_documento'] = $chave;
         }
+
+        if (!empty($payload['tipo_documento'])) {
+            $payload['tipo_documento'] = $this->sanitizarIdentificadorModelo((string) $payload['tipo_documento'], permitirUnderscore: true);
+        }
+    }
+
+    private function sanitizarIdentificadorModelo(string $valor, bool $permitirUnderscore = true): string
+    {
+        $pattern = $permitirUnderscore ? '/[^a-zA-Z0-9_]/' : '/[^a-zA-Z0-9]/';
+        $limpo = preg_replace($pattern, '', $valor) ?? '';
+
+        if ($limpo === '' || str_contains($limpo, '.')) {
+            throw new DomainException('Identificador de modelo inválido.');
+        }
+
+        return $limpo;
     }
 
     public function temModeloSistema(DossieTipo $tipo): bool
@@ -450,8 +485,37 @@ class DossieTipoCadastroService
             return false;
         }
 
-        return view()->exists('pdf.historico.dossie.' . $tipo->tipo_modelo)
-            || view()->exists('pdf.historico.dossie.default.contratos.' . $tipo->tipo_modelo);
+        if (view()->exists('pdf.historico.dossie.' . $tipo->tipo_modelo)
+            || view()->exists('pdf.historico.dossie.default.contratos.' . $tipo->tipo_modelo)) {
+            return true;
+        }
+
+        $apelido = DossiePdfService::MODELOS_RESERVADOS_POR_APELIDO[$tipo->tipo_modelo] ?? null;
+        if ($apelido) {
+            return view()->exists("pdf.historico.dossie.customizado.{$apelido}.{$tipo->tipo_modelo}");
+        }
+
+        return false;
+    }
+
+    public function assertModeloNaoReservado(?string $tipoModelo, int $empresaId): void
+    {
+        if (!$tipoModelo) {
+            return;
+        }
+
+        $apelidoReservado = DossiePdfService::MODELOS_RESERVADOS_POR_APELIDO[$tipoModelo] ?? null;
+        if ($apelidoReservado === null) {
+            return;
+        }
+
+        $apelidoEmpresa = Str::lower(trim((string) (
+            DB::table('clientes')->where('id', $empresaId)->value('apelido') ?? ''
+        )));
+
+        if ($apelidoEmpresa !== Str::lower($apelidoReservado)) {
+            throw new DomainException('Este modelo de documento é exclusivo de outro cliente.');
+        }
     }
 
     public function assertAssinaturaTemModelo(DossieTipo $tipo): void
