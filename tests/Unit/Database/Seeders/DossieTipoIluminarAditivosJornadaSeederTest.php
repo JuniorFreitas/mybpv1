@@ -62,12 +62,14 @@ class DossieTipoIluminarAditivosJornadaSeederTest extends TestCase
 
     public function test_views_dos_modelos_existem_com_horarios_distintos(): void
     {
-        $this->assertTrue(View::exists('pdf.historico.dossie.aditivoilscampo'));
-        $this->assertTrue(View::exists('pdf.historico.dossie.aditivoise'));
-        $this->assertTrue(View::exists('pdf.historico.dossie.partials.aditivo_jornada_5x2'));
+        $this->assertTrue(View::exists('pdf.historico.dossie.customizado.iluminar.aditivoilscampo'));
+        $this->assertTrue(View::exists('pdf.historico.dossie.customizado.iluminar.aditivoise'));
+        $this->assertTrue(View::exists('pdf.historico.dossie.customizado.iluminar.partials.aditivo_jornada_5x2'));
+        $this->assertFalse(View::exists('pdf.historico.dossie.aditivoilscampo'));
+        $this->assertFalse(View::exists('pdf.historico.dossie.aditivoise'));
 
-        $ils = file_get_contents(resource_path('views/pdf/historico/dossie/aditivoilscampo.blade.php'));
-        $ise = file_get_contents(resource_path('views/pdf/historico/dossie/aditivoise.blade.php'));
+        $ils = file_get_contents(resource_path('views/pdf/historico/dossie/customizado/iluminar/aditivoilscampo.blade.php'));
+        $ise = file_get_contents(resource_path('views/pdf/historico/dossie/customizado/iluminar/aditivoise.blade.php'));
 
         $this->assertNotFalse($ils);
         $this->assertNotFalse($ise);

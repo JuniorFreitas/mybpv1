@@ -20,8 +20,8 @@ class UpdateDossieTipoRequest extends FormRequest
     {
         return [
             'label' => 'required|string|max:255',
-            'tipo_modelo' => 'nullable|string|max:100',
-            'tipo_documento' => 'nullable|string|max:100',
+            'tipo_modelo' => ['nullable', 'string', 'max:100', 'regex:/^[a-zA-Z0-9_]+$/'],
+            'tipo_documento' => ['nullable', 'string', 'max:100', 'regex:/^[a-zA-Z0-9_]+$/'],
             'tem_modelo' => 'nullable|boolean',
             'permite_assinatura' => 'required|boolean',
             'ordem' => 'nullable|integer|min:0',
