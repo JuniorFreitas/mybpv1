@@ -16,6 +16,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 ### Security
 
 - Download de modelo do dossiê valida empresa do usuário autenticado e disponibilidade do `tipo_modelo` para o tenant do colaborador. Referencias: `app/Http/Controllers/DossieController.php`.
+- Hardening do dossiê: guard explícito de `empresa_id` em `show`/`store`, ownership de anexos (uploader/pivot), middleware `can:admissao_historico_aba_dossie`, modelos Iluminar reservados por apelido e resposta de erro sem disclosure. Referencias: `app/Http/Controllers/DossieController.php`, `routes/web.php`, `app/Services/Dossie/DossiePdfService.php`, `app/Services/Dossie/DossieTipoCadastroService.php`.
 
 ## [2.2.0] - 2026-11-26
 
