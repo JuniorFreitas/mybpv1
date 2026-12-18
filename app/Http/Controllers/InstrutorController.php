@@ -48,16 +48,10 @@ class InstrutorController extends Controller
 
             $resposta = Instrutor::create($dados);
 
-            foreach ($dados['anexos'] as $item) {
-                $resposta->Anexos()->attach($item['id']);
-                $resposta->Anexos()->where('id', $item['id'])
-                    ->where('temporario', true)
-                    ->where('chave', $item['chave'])
-                    ->update([
-                        'temporario' => false,
-                        'chave' => '',
-                        'nome' => $item['nome']
-                    ]); // tira dos temporarioorarios
+            foreach (($dados['anexos'] ?? []) as $item) {
+                if (is_array($item)) {
+                    Arquivo::anexarTemporarioDoUsuario($resposta, $item);
+                }
             }
 
 

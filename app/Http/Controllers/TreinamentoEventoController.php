@@ -109,6 +109,7 @@ class TreinamentoEventoController extends Controller
      */
     public function edit(Clientes $cliente_id, TreinamentoEvento $treinamento)
     {
+        abort_unless((int) $treinamento->empresa_id === (int) auth()->user()->empresa_id, 404);
         $treinamento->load('Cliente', 'TreinamentoSgi', 'PessoasEvento', 'Anexos');
 
         if ($treinamento->InstrutoresEvento) {
@@ -141,8 +142,10 @@ class TreinamentoEventoController extends Controller
      */
     public function update(UpdateTreinamentoEventoRequest $request, Clientes $cliente_id, TreinamentoEvento $treinamento)
     {
+        abort_unless((int) $treinamento->empresa_id === (int) auth()->user()->empresa_id, 404);
         $evento = $treinamento;
         $dados = $request->validated() + $request->input();
+        unset($dados['empresa_id']);
 
         try {
             //todo Verifica se ja existe a pessoa se existir so da um increment
@@ -154,10 +157,9 @@ class TreinamentoEventoController extends Controller
             $evento->InstrutoresEvento()->detach();
             $evento->PessoasEvento()->detach();
 
-            if (isset($dados['anexosDel'])) {
+            if (isset($dados['anexosDel']) && is_array($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    Arquivo::excluirAnexoDoRegistro($evento, (int) $id_anexo);
                 }
             }
             // inseri uma nova foto de anexo
@@ -236,8 +238,11 @@ class TreinamentoEventoController extends Controller
 
     public function buscaCPF(Request $request)
     {
-        $curriculo = Curriculo::whereCpf($request->cpf);
-        $pessoaEvento = PessoaEmpresa::whereCpf($request->cpf);
+        $empresaId = (int) auth()->user()->empresa_id;
+        $curriculo = Curriculo::whereCpf($request->cpf)
+            ->whereHas('FeedBack', fn ($q) => $q->where('empresa_id', $empresaId));
+        $pessoaEvento = PessoaEmpresa::whereCpf($request->cpf)
+            ->where('empresa_id', $empresaId);
         if ($curriculo->count() > 0) {
             $curriculo = $curriculo->first();
             $dados = [
@@ -266,6 +271,7 @@ class TreinamentoEventoController extends Controller
     //PDF
     public function listaPresencaPdf($cliente_id, TreinamentoEvento $treinamento)
     {
+        abort_unless((int) $treinamento->empresa_id === (int) auth()->user()->empresa_id, 404);
         $treinamento->load('Cliente', 'TreinamentoSgi', 'PessoasEvento');
 
         if ($treinamento->InstrutoresEvento) {

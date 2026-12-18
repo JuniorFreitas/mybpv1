@@ -47,50 +47,61 @@ class WeeklyReportHtml
         ) ?? $html;
 
         $clean = strip_tags($html, self::ALLOWED_TAGS);
-        $clean = preg_replace('/\son\w+\s*=\s*("|\')[^"\']*\1/i', '', $clean) ?? $clean;
+
+        // Reconstrói todas as tags de abertura descartando qualquer atributo não autorizado
+        // (bloqueia event handlers sem aspas, separador '/' e esquemas não-http(s)/mailto).
         $clean = preg_replace_callback(
-            '/<a\b([^>]*)>/i',
-            static function (array $matches) {
-                $attrs = $matches[1] ?? '';
-                $href = '';
-                if (preg_match('/href\s*=\s*("|\')([^"\']+)\1/i', $attrs, $hrefMatch)) {
-                    $href = trim($hrefMatch[2]);
-                }
-                if ($href === '' || preg_match('/^\s*javascript:/i', $href)) {
-                    return '<a>';
+            '/<([a-z0-9]+)(?:[\s\/]([^>]*))?>/i',
+            static function (array $matches): string {
+                $tag = strtolower($matches[1]);
+                $attrs = $matches[2] ?? '';
+
+                if ($tag === 'a') {
+                    $href = '';
+                    if (preg_match('/(?:^|[\s\/])href\s*=\s*("|\')([^"\']+)\1/i', $attrs, $hrefMatch)) {
+                        $candidate = trim(html_entity_decode($hrefMatch[2], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                        $normalized = preg_replace('/[\x00-\x20]+/', '', $candidate) ?? '';
+                        if (preg_match('#^(https?://|mailto:)#i', $normalized)) {
+                            $href = $candidate;
+                        }
+                    }
+                    if ($href === '') {
+                        return '<a>';
+                    }
+
+                    return '<a href="' . htmlspecialchars($href, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" target="_blank" rel="noopener noreferrer">';
                 }
 
-                return '<a href="' . htmlspecialchars($href, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" target="_blank" rel="noopener noreferrer">';
-            },
-            $clean
-        ) ?? $clean;
+                if ($tag === 'img') {
+                    $src = '';
+                    if (preg_match('/(?:^|[\s\/])src\s*=\s*("|\')([^"\']+)\1/i', $attrs, $srcMatch)) {
+                        $src = trim($srcMatch[2]);
+                    }
+                    if (!self::isAllowedImageSrc($src)) {
+                        return '';
+                    }
 
-        $clean = preg_replace_callback(
-            '/<img\b([^>]*)>/i',
-            static function (array $matches) {
-                $attrs = $matches[1] ?? '';
-                $src = '';
-                if (preg_match('/src\s*=\s*("|\')([^"\']+)\1/i', $attrs, $srcMatch)) {
-                    $src = trim($srcMatch[2]);
+                    $alt = '';
+                    if (preg_match('/(?:^|[\s\/])alt\s*=\s*("|\')([^"\']*)\1/i', $attrs, $altMatch)) {
+                        $alt = $altMatch[2];
+                    }
+
+                    return '<img src="' . htmlspecialchars($src, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                        . '" alt="' . htmlspecialchars($alt, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                        . '" class="img-fluid">';
                 }
-                if (!self::isAllowedImageSrc($src)) {
+
+                if ($tag === 'span') {
                     return '';
                 }
 
-                $alt = '';
-                if (preg_match('/alt\s*=\s*("|\')([^"\']*)\1/i', $attrs, $altMatch)) {
-                    $alt = $altMatch[2];
-                }
-
-                return '<img src="' . htmlspecialchars($src, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-                    . '" alt="' . htmlspecialchars($alt, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-                    . '" class="img-fluid">';
+                return '<' . $tag . '>';
             },
             $clean
         ) ?? $clean;
 
-        // Remover spans genéricos (atributos já foram stripados); menções voltam pelos tokens
-        $clean = preg_replace('/<\/?span\b[^>]*>/i', '', $clean) ?? $clean;
+        // Remover fechamentos de spans genéricos; menções voltam pelos tokens
+        $clean = preg_replace('/<\/span>/i', '', $clean) ?? $clean;
 
         foreach ($mentions as $token => $span) {
             $clean = str_replace($token, $span, $clean);

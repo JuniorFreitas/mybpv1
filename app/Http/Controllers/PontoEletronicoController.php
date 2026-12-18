@@ -50,13 +50,25 @@ class PontoEletronicoController extends Controller {
                 }
 
                 $hoje = new DataHora();
-                $image_parts = explode(";base64,", $request->foto);
-                $image_type_aux = explode("image/", $image_parts[0]);
-                $image_type = $image_type_aux[1];
+                $foto = (string) $request->foto;
+                if (!preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,(.+)$/s', $foto, $matches)) {
+                    return response()->json(['msg' => 'Formato de imagem inválido. Permitidos: JPG, PNG ou WEBP.'], 422);
+                }
 
-                $image_base64 = base64_decode($image_parts[1]);
+                $image_type = strtolower($matches[1]) === 'jpeg' ? 'jpg' : strtolower($matches[1]);
+                $image_base64 = base64_decode($matches[2], true);
+                if ($image_base64 === false || strlen($image_base64) === 0 || strlen($image_base64) > 5 * 1024 * 1024) {
+                    return response()->json(['msg' => 'Imagem inválida ou acima do limite permitido.'], 422);
+                }
+
+                $finfo = new \finfo(FILEINFO_MIME_TYPE);
+                $mimeReal = (string) $finfo->buffer($image_base64);
+                if (!in_array($mimeReal, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                    return response()->json(['msg' => 'Conteúdo da imagem inválido.'], 422);
+                }
+
                 $nome = \Str::random(40) . ".$image_type";
-                \Storage::disk(Arquivo::DISCO_PONTO_ELETRONICO)->put($nome,$image_base64);
+                \Storage::disk(Arquivo::DISCO_PONTO_ELETRONICO)->put($nome, $image_base64);
                 $ponto = PontoEletronico::periodoAberto($hoje->dataInsert()); // pegar o ponto com periodo ainda aberto
                 if(!$ponto){
                     // se nao tem ponto aberto, verificar se tem pelo menos alum ponto aberto hoje
@@ -303,26 +315,21 @@ class PontoEletronicoController extends Controller {
 
     public function fotoShow(Request $request, $arquivo)
     {
+        $arquivoLimpo = Arquivo::sanitizarPathStorage($arquivo);
+        $model = Arquivo::where('disco', Arquivo::DISCO_PONTO_ELETRONICO)
+            ->where(function ($q) use ($arquivoLimpo) {
+                $q->where('file', $arquivoLimpo)->orWhere('thumb', $arquivoLimpo);
+            })
+            ->first();
 
-        /*$path = Arquivo::buscaPath($arquivo);
-        if ($path == false) {
-            return response("", 404);
-        } else {
-            return \Storage::disk($disco)->response($arquivo);
-            $conteudo = Arquivo::buscaConteudo($arquivo);
-            header("Content-type: " . Arquivo::getMimeType($path));
-            header('Content-Length: ' . filesize($path));
-            echo $conteudo;
-        }*/
-
-
-        $path = Arquivo::buscaPath($arquivo);
-        if ($path == false) {
-            return response("", 404);
-        } else {
-            $disco = Arquivo::nomeDisco($arquivo);
-
-            return \Storage::disk($disco)->response($arquivo);
+        if (!$model || !auth()->check() || !$model->pertenceAEmpresa((int) auth()->user()->empresa_id)) {
+            return response('', 404);
         }
+
+        if (!\Storage::disk(Arquivo::DISCO_PONTO_ELETRONICO)->exists($arquivoLimpo)) {
+            return response('', 404);
+        }
+
+        return \Storage::disk(Arquivo::DISCO_PONTO_ELETRONICO)->response($arquivoLimpo);
     }
 }

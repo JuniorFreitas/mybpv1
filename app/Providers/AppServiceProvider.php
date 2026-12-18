@@ -73,6 +73,24 @@ class AppServiceProvider extends ServiceProvider
         \App\Models\Arquivo::observe(\App\Observers\ArquivoLogotipoIntegracaoSpaEmpresasAtivasCacheObserver::class);
         \App\Models\VagasAbertas::observe(\App\Observers\VagasAbertasIntegracaoSpaPaginaCacheObserver::class);
 
+        // Isolamento de contexto de autenticação entre jobs em workers persistentes (Horizon/Queue):
+        // evita vazamento de tenant quando jobs chamam Auth::loginUsingId() sem Auth::logout().
+        \Illuminate\Support\Facades\Queue::before(function ($event) {
+            if (($event->connectionName ?? null) !== 'sync') {
+                \Illuminate\Support\Facades\Auth::forgetGuards();
+            }
+        });
+        \Illuminate\Support\Facades\Queue::after(function ($event) {
+            if (($event->connectionName ?? null) !== 'sync') {
+                \Illuminate\Support\Facades\Auth::forgetGuards();
+            }
+        });
+        \Illuminate\Support\Facades\Queue::failing(function ($event) {
+            if (($event->connectionName ?? null) !== 'sync') {
+                \Illuminate\Support\Facades\Auth::forgetGuards();
+            }
+        });
+
         \Route::resourceVerbs([
             'create' => 'novo',
             'edit' => 'editar',

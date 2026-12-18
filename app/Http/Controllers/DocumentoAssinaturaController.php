@@ -34,19 +34,42 @@ class DocumentoAssinaturaController extends Controller
     }
 
     /**
-     * Visualiza PDF privado do disco de assinatura digital (URL assinada).
+     * Visualiza PDF privado do disco de assinatura digital (URL assinada + isolamento por empresa).
      */
     public function anexoShow(string $arquivo)
     {
+        $this->autorizarArquivoAssinatura($arquivo);
+
         return Arquivo::anexoShow(Arquivo::DISCO_DOCUMENTO_ASSINATURA, $arquivo);
     }
 
     /**
-     * Download do PDF privado do disco de assinatura digital (URL assinada).
+     * Download do PDF privado do disco de assinatura digital (URL assinada + isolamento por empresa).
      */
     public function anexoDownload(string $arquivo)
     {
+        $this->autorizarArquivoAssinatura($arquivo);
+
         return Arquivo::anexoDownload(Arquivo::DISCO_DOCUMENTO_ASSINATURA, $arquivo);
+    }
+
+    private function autorizarArquivoAssinatura(string $arquivo): void
+    {
+        $arquivoLimpo = Arquivo::sanitizarPathStorage($arquivo);
+        $model = Arquivo::where('disco', Arquivo::DISCO_DOCUMENTO_ASSINATURA)
+            ->where(function ($q) use ($arquivoLimpo) {
+                $q->where('file', $arquivoLimpo)->orWhere('thumb', $arquivoLimpo);
+            })
+            ->first();
+
+        if (!$model || !auth()->check()) {
+            abort(404);
+        }
+
+        $empresaId = (int) auth()->user()->empresa_id;
+        if ($empresaId !== \App\Models\User::MYBP_EMPRESA_ID && !$model->pertenceAEmpresa($empresaId)) {
+            abort(403, 'Acesso negado ao documento.');
+        }
     }
 
     /**

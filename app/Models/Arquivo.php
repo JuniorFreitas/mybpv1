@@ -889,12 +889,85 @@ class Arquivo extends Model
 
     }
 
+    public function pertenceAEmpresa(int $empresaId): bool
+    {
+        if ($this->quem_enviou !== null) {
+            $donoEmpresaId = User::withoutGlobalScopes()
+                ->whereKey($this->quem_enviou)
+                ->value('empresa_id');
+
+            if ($donoEmpresaId !== null) {
+                return (int) $donoEmpresaId === $empresaId;
+            }
+        }
+
+        if ($this->disco === self::DISCO_DOCUMENTO_ASSINATURA) {
+            return \App\Models\DocumentoParaAssinatura::withoutGlobalScopes()
+                ->where('empresa_id', $empresaId)
+                ->where(function ($q) {
+                    $q->where('arquivo_id', $this->id)
+                        ->orWhere('arquivo_assinado_id', $this->id);
+                })
+                ->exists();
+        }
+
+        return false;
+    }
+
+    public static function excluirAnexoDoRegistro(Model $registro, int $idAnexo, string $relacao = 'Anexos'): bool
+    {
+        $arquivo = $registro->{$relacao}()->where('arquivos.id', $idAnexo)->first();
+        if (!$arquivo) {
+            return false;
+        }
+
+        $registro->{$relacao}()->detach($arquivo->id);
+
+        return (bool) $arquivo->excluir();
+    }
+
+    public static function anexarTemporarioDoUsuario(Model $registro, array $item, string $relacao = 'Anexos'): ?self
+    {
+        $id = isset($item['id']) ? (int) $item['id'] : 0;
+        $chave = (string) ($item['chave'] ?? '');
+        if ($id <= 0 || $chave === '' || !auth()->check()) {
+            return null;
+        }
+
+        $arquivo = self::where('id', $id)
+            ->where('temporario', true)
+            ->where('chave', $chave)
+            ->where('quem_enviou', auth()->id())
+            ->first();
+
+        if (!$arquivo) {
+            return null;
+        }
+
+        $arquivo->temporario = false;
+        $arquivo->chave = '';
+        if (isset($item['nome']) && is_string($item['nome']) && $item['nome'] !== '') {
+            $arquivo->nome = $item['nome'];
+        }
+        $arquivo->save();
+
+        $registro->{$relacao}()->syncWithoutDetaching([$arquivo->id]);
+
+        return $arquivo;
+    }
+
     /**
      * @return bool
      * @throws \Exception
      */
     public function excluir()
     {
+        if (auth()->check() && (int) auth()->user()->empresa_id !== User::MYBP_EMPRESA_ID && $this->quem_enviou !== null) {
+            if (!$this->pertenceAEmpresa((int) auth()->user()->empresa_id)) {
+                return false;
+            }
+        }
+
         $disco = Storage::disk($this->disco);
         if ($disco->exists($this->file)) {
             if ($this->imagem) {
@@ -1067,6 +1140,7 @@ class Arquivo extends Model
      */
     public static function anexoThumb($disco, $arquivo)
     {
+        $arquivo = self::sanitizarPathStorage($arquivo);
         if (Storage::disk($disco)->exists($arquivo)) {
             return \Storage::disk($disco)->response($arquivo);
         }
@@ -1115,12 +1189,20 @@ class Arquivo extends Model
      */
     public static function anexoDelete($disco, $arquivo)
     {
-        $model = Arquivo::whereFile($arquivo)
-            ->whereDisco($disco)
-            ->orWhere('thumb', $arquivo)
-            ->first(['id', 'nome', 'file', 'imagem', 'thumb', 'extensao', 'temporario']);
+        $arquivo = self::sanitizarPathStorage($arquivo);
+
+        $model = Arquivo::query()
+            ->where('disco', $disco)
+            ->where(function ($q) use ($arquivo) {
+                $q->where('file', $arquivo)
+                    ->orWhere('thumb', $arquivo);
+            })
+            ->first(['id', 'nome', 'file', 'imagem', 'thumb', 'extensao', 'temporario', 'quem_enviou']);
 
         if ($model && $model->temporario) {
+            if (auth()->check() && $model->quem_enviou !== null && (int) $model->quem_enviou !== (int) auth()->id()) {
+                return response('', 403);
+            }
             $discoStorage = Storage::disk($disco);
             if ($discoStorage->exists($arquivo)) {
                 if ($model->imagem) {
@@ -1244,9 +1326,16 @@ class Arquivo extends Model
     public static function apagaAnexo($id_anexo)
     {
         $arquivo = self::find($id_anexo);
-        if ($arquivo) {
-            $arquivo->excluir();
+        if (!$arquivo) {
+            return false;
         }
+        if (auth()->check() && (int) auth()->user()->empresa_id !== User::MYBP_EMPRESA_ID) {
+            if (!$arquivo->pertenceAEmpresa((int) auth()->user()->empresa_id)) {
+                return false;
+            }
+        }
+
+        return (bool) $arquivo->excluir();
     }
 
 }

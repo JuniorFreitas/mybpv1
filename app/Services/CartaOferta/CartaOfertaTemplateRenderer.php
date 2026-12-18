@@ -88,26 +88,35 @@ class CartaOfertaTemplateRenderer
             $allowed .= "<{$tag}>";
         }
 
-        // Preserva style seguro (ex.: text-align) antes do strip_tags remover atributos
-        $placeholders = [];
-        $withMarkers = preg_replace_callback(
-            '/\sstyle=("|\')(.*?)\1/i',
-            function ($m) use (&$placeholders) {
-                $safe = $this->filtrarEstilosSeguros($m[2] ?? '');
-                if ($safe === '') {
+        // Remove tags não permitidas e reconstrói todas as tags de abertura descartando
+        // qualquer atributo não autorizado (bloqueia event handlers, style não-aspas e url()).
+        $stripped = strip_tags($html, $allowed);
+
+        return preg_replace_callback(
+            '/<([a-z0-9]+)(?:[\s\/]([^>]*))?>/i',
+            function (array $matches): string {
+                $tag = strtolower($matches[1]);
+                if (!in_array($tag, $this->allowedTags, true)) {
                     return '';
                 }
-                $token = '___STYLE_' . count($placeholders) . '___';
-                $placeholders[$token] = ' style="' . $safe . '"';
 
-                return ' ' . $token;
+                $attrs = $matches[2] ?? '';
+                $safeStyle = '';
+                if ($attrs !== '' && preg_match('/(?:^|[\s\/])style\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $attrs, $styleMatch)) {
+                    $rawStyle = $styleMatch[1] !== '' ? $styleMatch[1] : ($styleMatch[2] ?? '');
+                    $safeStyle = $this->filtrarEstilosSeguros($rawStyle);
+                }
+
+                if ($tag === 'br' || $tag === 'hr') {
+                    return "<{$tag}>";
+                }
+
+                return $safeStyle !== ''
+                    ? "<{$tag} style=\"{$safeStyle}\">"
+                    : "<{$tag}>";
             },
-            $html
-        ) ?? $html;
-
-        $stripped = strip_tags($withMarkers, $allowed);
-
-        return str_replace(array_keys($placeholders), array_values($placeholders), $stripped);
+            $stripped
+        ) ?? $stripped;
     }
 
     protected function filtrarEstilosSeguros(string $style): string

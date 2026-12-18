@@ -86,16 +86,9 @@ class OcorrenciaController extends Controller
 
             if ($request->filled('anexos')) {
                 foreach ($dados['anexos'] as $item) {
-                    $resposta->Anexos()->attach($item['id']);
-                    $resposta->Anexos()->where('id', $item['id'])
-                        ->where('temporario', true)
-                        ->where('chave', $item['chave'])
-                        ->update([
-                            'temporario' => false,
-                            'chave' => '',
-                            'nome' => $item['nome']
-                        ]); // tira dos temporarioorarios
-
+                    if (is_array($item)) {
+                        Arquivo::anexarTemporarioDoUsuario($resposta, $item);
+                    }
                 }
             }
 
@@ -130,15 +123,9 @@ class OcorrenciaController extends Controller
             $resposta = RespostaOcorrencia::create($dados);
             if ($request->filled('anexos')) {
                 foreach ($dados['anexos'] as $item) {
-                    $resposta->Anexos()->attach($item['id']);
-                    $resposta->Anexos()->where('id', $item['id'])
-                        ->where('temporario', true)
-                        ->where('chave', $item['chave'])
-                        ->update([
-                            'temporario' => false,
-                            'chave' => '',
-                            'nome' => $item['nome']
-                        ]); // tira dos temporarioorarios
+                    if (is_array($item)) {
+                        Arquivo::anexarTemporarioDoUsuario($resposta, $item);
+                    }
                 }
             }
             DB::commit();
@@ -382,7 +369,19 @@ class OcorrenciaController extends Controller
     //anexo ou foto
     public function download(Request $request, $arquivo)
     {
-        return Arquivo::anexoDownload([Arquivo::DISCO_CLOUD], $arquivo);
+        $arquivoLimpo = Arquivo::sanitizarPathStorage($arquivo);
+        $model = Arquivo::where('disco', Arquivo::DISCO_OCORRENCIA)
+            ->where(function ($q) use ($arquivoLimpo) {
+                $q->where('file', $arquivoLimpo)->orWhere('thumb', $arquivoLimpo);
+            })
+            ->first();
+
+        abort_unless(
+            $model && auth()->check() && $model->pertenceAEmpresa((int) auth()->user()->empresa_id),
+            404
+        );
+
+        return Arquivo::anexoDownload(Arquivo::DISCO_OCORRENCIA, $arquivoLimpo);
     }
 
     public function cadastroTag(StoreOcorrenciaTagRequest $request)

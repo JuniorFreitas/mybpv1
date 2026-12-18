@@ -1114,37 +1114,43 @@ class AvaliacaoController extends Controller
         try {
             DB::beginTransaction();
 
-            if (isset($dados['planos_acoes_delete'])) {
+            if (isset($dados['planos_acoes_delete']) && is_array($dados['planos_acoes_delete'])) {
                 foreach ($dados['planos_acoes_delete'] as $lin) {
-                    AvaliacaoResultado::find($lin)->delete();
+                    AvaliacaoResultado::where('id', (int) $lin)
+                        ->where('avaliacao_feedback_id', $avaliacaoFeedback->id)
+                        ->delete();
                 }
             }
 
-            foreach ($dados['planos_acoes'] as $item) {
+            foreach (($dados['planos_acoes'] ?? []) as $item) {
+                $planoSanitizado = is_string($item['plano_de_acao'] ?? null)
+                    ? \App\Support\SafeHtmlSanitizer::sanitize($item['plano_de_acao'])
+                    : ($item['plano_de_acao'] ?? null);
+
                 if (isset($item['nova'])) {
                     //criar
                     $aval = AvaliacaoResultado::create([
-                        'avaliacao_feedback_id' => $dados['avaliacao_feedback_id'],
+                        'avaliacao_feedback_id' => $avaliacaoFeedback->id,
                         'topico_id' => $item['topico_id'],
-                        'plano_de_acao' => $item['plano_de_acao'],
+                        'plano_de_acao' => $planoSanitizado,
                         'inicio' => $item['inicio'],
                         'termino' => $item['termino'],
                         'responsavel' => $item['responsavel'],
                         'status' => AvaliacaoResultado::STATUS_DEFINIDO,
-                        'gestor_id' => $dados['gestor_id'],
+                        'gestor_id' => auth()->id(),
                     ]);
-
-
                 } else {
-                    //atualizar
-                    $aval = AvaliacaoResultado::find($item['id'])->update([
-                        'topico_id' => $item['topico_id'],
-                        'plano_de_acao' => $item['plano_de_acao'],
-                        'responsavel' => $item['responsavel'],
-                        'inicio' => $item['inicio'],
-                        'termino' => $item['termino'],
-                        'status' => AvaliacaoResultado::STATUS_DEFINIDO,
-                    ]);
+                    //atualizar somente planos vinculados ao feedback da rota
+                    AvaliacaoResultado::where('id', (int) ($item['id'] ?? 0))
+                        ->where('avaliacao_feedback_id', $avaliacaoFeedback->id)
+                        ->update([
+                            'topico_id' => $item['topico_id'],
+                            'plano_de_acao' => $planoSanitizado,
+                            'responsavel' => $item['responsavel'],
+                            'inicio' => $item['inicio'],
+                            'termino' => $item['termino'],
+                            'status' => AvaliacaoResultado::STATUS_DEFINIDO,
+                        ]);
                 }
             }
 

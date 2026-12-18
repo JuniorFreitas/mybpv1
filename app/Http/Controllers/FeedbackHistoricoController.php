@@ -40,6 +40,13 @@ class FeedbackHistoricoController extends Controller
     {
         $this->authorize('admissao_historico');
         $dados = $request->all();
+        if (isset($dados['descricao']) && is_string($dados['descricao'])) {
+            $dados['descricao'] = \App\Support\SafeHtmlSanitizer::sanitize($dados['descricao']);
+        }
+        if (isset($dados['compromisso']) && is_string($dados['compromisso'])) {
+            $dados['compromisso'] = \App\Support\SafeHtmlSanitizer::sanitize($dados['compromisso']);
+        }
+        unset($dados['empresa_id']);
 
         try {
             DB::beginTransaction();
@@ -52,7 +59,7 @@ class FeedbackHistoricoController extends Controller
             DB::rollback();
             $msg = "error STORE FEEDBACK HISTORICO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
             \Log::debug($msg);
-            return response()->json(['msg' => $msg], 400);
+            return response()->json(['msg' => 'Houve um erro ao salvar o histórico de feedback.'], 400);
         }
     }
 

@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "policy_name": "MyBPIN Security Quality Gate",
+  "updated_at": "2026-12-14",
+  "fail_on": {
+    "severities": ["P0", "P1"],
+    "exploitability": ["Confirmada"],
+    "statuses": ["open"]
+  },
+  "require_security_tests_pass": true,
+  "require_frontend_bundle_safe": true,
+  "exception_rules": {
+    "max_duration_days": 90,
+    "required_fields": ["vulnerability_id", "justification", "owner", "expires_at"]
+  },
+  "exceptions": [
+    {
+      "vulnerability_id": "VULN-015",
+      "justification": "Discos S3 legados com visibility=public exigem migração coordenada de templates Vue/URLs diretas para URLs assinadas e ajuste de ACL/Block Public Access na AWS sem quebra funcional.",
+      "owner": "Engenharia Plataforma / DevSecOps",
+      "expires_at": "2027-01-31"
+    },
+    {
+      "vulnerability_id": "VULN-016",
+      "justification": "Purga de planilhas/CSVs históricos de clientes já rastreados no Git exige reescrita coordenada do histórico (git filter-repo) e notificação do time.",
+      "owner": "Engenharia Plataforma / DPO",
+      "expires_at": "2027-01-15"
+    },
+    {
+      "vulnerability_id": "VULN-017",
+      "justification": "Substituição da senha inicial Sistema::SenhaCpf() por link de definição de senha altera o fluxo de onboarding de colaboradores e requer aprovação de produto/RH.",
+      "owner": "Produto RH / Engenharia",
+      "expires_at": "2027-02-15"
+    },
+    {
+      "vulnerability_id": "VULN-018",
+      "justification": "Atualização de dependências Composer/NPM (predis/predis, laravel/framework, nesbot/carbon, guzzlehttp/guzzle, cross-spawn) requer execução coordenada de composer update/npm audit fix e regressão em staging.",
+      "owner": "Engenharia Plataforma",
+      "expires_at": "2027-01-15"
+    },
+    {
+      "vulnerability_id": "VULN-019",
+      "justification": "Restrição da AWS OIDC Trust Policy (.deploy/iam-oidc-trust-policy.json) e separação da ECS taskRoleArn da ecsTaskExecutionRole exigem provisionamento coordenado no console/IAM da AWS.",
+      "owner": "Infraestrutura / Cloud AWS",
+      "expires_at": "2027-01-31"
+    }
+  ]
+}

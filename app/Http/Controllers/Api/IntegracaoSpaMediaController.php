@@ -52,11 +52,17 @@ class IntegracaoSpaMediaController extends Controller
         }
 
         $mime = $this->mimePorExtensao($arquivo->extensao);
-
-        return $disk->response($path, $arquivo->nome, [
+        $headers = [
             'Content-Type' => $mime,
             'Cache-Control' => 'private, max-age=300',
-        ]);
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+
+        if ($mime === 'image/svg+xml') {
+            $headers['Content-Security-Policy'] = "default-src 'none'; sandbox";
+        }
+
+        return $disk->response($path, $arquivo->nome, $headers);
     }
 
     private function mimePorExtensao(?string $extensao): string

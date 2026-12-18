@@ -9,15 +9,15 @@ class LogTelegram extends TelegramBotHandler
 {
     protected function write(LogRecord $record): void
     {
-        $userAutenticado = "USUÁRIO - Não autenticado";
+        $userAutenticado = 'USUÁRIO - Não autenticado';
         if (auth()->check()) {
-            $userAutenticado = 'USUÁRIO - ' . auth()->user()->nome . ' - Empresa ' . auth()->user()->Empresa->razao_social;
+            $userAutenticado = 'USUÁRIO ID - ' . (int) auth()->id() . ' - Empresa ID ' . (int) auth()->user()->empresa_id;
         }
 
         $mensagem = config('app.name') . " | [{$record->level->getName()}] - data: {$record->datetime->format('d/m/Y H:i:s')} - mensagem: {$record->message}";
         if (isset($record->context['exception'])) {
             $mensagem .= " - Arquivo: {$record->context['exception']->getFile()} - Linha: {$record->context['exception']->getLine()}\n";
-            $mensagem .= \Request::fullUrl() . "\n";
+            $mensagem .= \Request::url() . "\n";
             $mensagem .= $userAutenticado;
         }
         parent::write($record->with(formatted: $mensagem));

@@ -10,6 +10,7 @@ use App\Services\Whatsapp\WhatsappUsuarioNotificacaoService;
 use App\Http\Requests\WhatsappConfigRequest;
 use App\Http\Requests\WhatsappTemplateRequest;
 use App\Models\ClienteConfig;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -260,7 +261,11 @@ class WhatsappConfigController extends Controller
 
     private function resolveEmpresaId(Request $request): int
     {
-        if ($request->filled('empresa_id') && auth()->user()->can('administracao_clientes')) {
+        if (
+            $request->filled('empresa_id')
+            && (int) auth()->user()->empresa_id === User::MYBP_EMPRESA_ID
+            && auth()->user()->can('administracao_clientes')
+        ) {
             return (int) $request->input('empresa_id');
         }
 

@@ -466,13 +466,13 @@ class CloudController extends Controller
     //CLOUD CADASTRO
     public function indexCadastro()
     {
-//        $this->authorize('cloud_cadastro');
+        $this->authorize('cloud_cadastro');
         return view('g.cloud.cadastro.index');
     }
 
     public function listarClouds(Request $request)
     {
-//        $this->authorize('cloud_cadastro');
+        $this->authorize('cloud_cadastro');
         $resultado = Cloud::query()
             ->withCount('Usuarios')
             ->orderBy('nome');
@@ -494,7 +494,7 @@ class CloudController extends Controller
 
     public function storeCloud(StoreCloudCadastroRequest $request)
     {
-//        $this->authorize('cloud_cadastro_insert');
+        $this->authorize('cloud_cadastro_insert');
         $dados = $request->validated();
 
         try {
@@ -518,6 +518,7 @@ class CloudController extends Controller
 
     public function edit(Request $request, Cloud $cloud)
     {
+        $this->authorize('cloud_cadastro');
         $adminIds = $this->grupoAdmin()->pluck('id');
         $userIds = $cloud->Usuarios()->pluck('users.id');
 
@@ -563,6 +564,7 @@ class CloudController extends Controller
 
     public function usuariosDoGrupo(GrupoCloud $grupocloud)
     {
+        $this->authorize('cloud_cadastro');
         if ((int) $grupocloud->empresa_id !== (int) auth()->user()->empresa_id) {
             return response()->json(['msg' => 'Sem permissão'], 403);
         }
@@ -612,7 +614,7 @@ class CloudController extends Controller
 
     public function updateCloud(UpdateCloudCadastroRequest $request, Cloud $cloud)
     {
-//        $this->authorize('cloud_cadastro_update');
+        $this->authorize('cloud_cadastro_update');
         $dados = $request->validated();
 
         try {
@@ -621,12 +623,18 @@ class CloudController extends Controller
 
             $cloud->Usuarios()->detach();
 
-            $usuariosIds = collect($request->input('usuarios', []))
+            $usuariosSolicitados = collect($request->input('usuarios', []))
                 ->pluck('id')
                 ->filter()
                 ->map(fn ($id) => (int) $id)
                 ->unique()
                 ->values();
+
+            $usuariosIds = $usuariosSolicitados->isNotEmpty()
+                ? User::where('empresa_id', auth()->user()->empresa_id)
+                    ->whereIn('id', $usuariosSolicitados)
+                    ->pluck('id')
+                : collect();
 
             if ($usuariosIds->isNotEmpty()) {
                 $cloud->Usuarios()->attach($usuariosIds);

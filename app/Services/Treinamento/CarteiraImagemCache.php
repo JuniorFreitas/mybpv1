@@ -37,8 +37,27 @@ class CarteiraImagemCache
      */
     public static function imagemPublicaParaBase64(string $pathRelativo): ?string
     {
+        $pathRelativo = str_replace(["\0", '\\'], ['', '/'], $pathRelativo);
         $pathRelativo = ltrim($pathRelativo, '/');
-        $fullPath = public_path($pathRelativo);
+        if ($pathRelativo === '' || str_contains($pathRelativo, '..')) {
+            return null;
+        }
+
+        $baseDir = realpath(public_path('images/carteira'));
+        $fullPath = realpath(public_path($pathRelativo));
+
+        if ($baseDir === false || $fullPath === false) {
+            return null;
+        }
+
+        if (!str_starts_with($fullPath, $baseDir . DIRECTORY_SEPARATOR)) {
+            return null;
+        }
+
+        $ext = strtolower(pathinfo($fullPath, PATHINFO_EXTENSION));
+        if (!in_array($ext, ['png', 'jpg', 'jpeg', 'webp', 'gif'], true)) {
+            return null;
+        }
 
         if (!is_file($fullPath) || !is_readable($fullPath)) {
             return null;

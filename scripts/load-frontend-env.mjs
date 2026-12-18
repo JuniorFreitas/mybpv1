@@ -28,6 +28,7 @@ const BLOCKED_SUBSTRINGS = [
     'SECRET',
     'PASSWORD',
     'PRIVATE_KEY',
+    'API_KEY',
     'AWS_ACCESS',
     'AWS_SECRET',
     'DB_',
@@ -37,7 +38,13 @@ const BLOCKED_SUBSTRINGS = [
     'APP_KEY',
     'JWT_',
     'TOKEN_SECRET',
-    'X_API_TOKEN'
+    'X_API_TOKEN',
+    'SGI_',
+    'ZAPDYNAMUS',
+    'ZAPME',
+    'GEMINI',
+    'BOT_ID',
+    'SUPERVISORD'
 ]
 
 function isBlockedKey(key) {

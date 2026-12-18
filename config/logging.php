@@ -61,7 +61,7 @@ return [
 
         'telegram' => [
             'driver' => 'monolog',
-            'level' => 'debug',
+            'level' => env('LOG_TELEGRAM_LEVEL', 'error'),
             'handler' => \App\Services\Log\LogTelegram::class, // Classe que fica ouvindo
             'with' => [
                 'channel' => env('CHAT_ID'), //paramentro da classe TelegramBotHandler

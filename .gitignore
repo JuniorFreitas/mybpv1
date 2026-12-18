@@ -54,3 +54,13 @@ docs/security/audits/
 
 storage/evidencias
 /storage/app/accel-export
+
+# Prevenção contra vazamento de dumps/planilhas/chaves sensíveis
+/admissao_cih*.csv
+/public/*.xlsx
+/public/*.xls
+/public/*.csv
+*.pem
+*.p12
+*.pfx
+

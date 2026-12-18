@@ -29,36 +29,35 @@ services:
       - ./.deploy/storage/logs:/usr/share/nginx/html/storage/logs
 
     ports:
-      - "8000:80"
-      - "6001:6001"
+      - "127.0.0.1:8000:80"
+      - "127.0.0.1:6001:6001"
     networks:
       - mastertag
 
   mysql:
     platform: linux/x86_64
-    image: mysql:5.7
+    image: mysql:8.0
     container_name: mysql
     restart: unless-stopped
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     environment:
-      - MYSQL_ROOT_PASSWORD=${DB_PASSWORD}
+      - MYSQL_ROOT_PASSWORD=${DB_PASSWORD:?DB_PASSWORD obrigatório}
       - MYSQL_DATABASE=${DB_DATABASE}
-      - MYSQL_ALLOW_EMPTY_PASSWORD=yes
     volumes:
       - ./.deploy/storage/mysql:/var/lib/mysql
     networks:
       - mastertag
 
   redis:
-    image: redis:latest
+    image: redis:7.4-alpine
     container_name: redis
     restart: unless-stopped
-    command: --appendonly yes --requirepass ${REDIS_PASSWORD}
+    command: --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD obrigatório}
     volumes:
       - ./.deploy/storage/redis:/data
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     environment:
       REDIS_PORT: 6379
     networks:

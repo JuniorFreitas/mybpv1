@@ -236,6 +236,13 @@ class CihController extends Controller
                     'cih_id' => $cih->id
                 ];
             } else {
+                if (!auth()->user()->can('privilegio_aprovar_por_rh') && !auth()->user()->can('privilegio_gestao_rh')) {
+                    DB::rollBack();
+                    return response()->json([
+                        'msg' => 'Sem permissão para aprovação pelo RH.',
+                    ], 403);
+                }
+
                 $cih->update([
                     'user_rh_id' => auth()->id(),
                     'data_aprovacao_rh' => (new DataHora())->dataHoraInsert(),

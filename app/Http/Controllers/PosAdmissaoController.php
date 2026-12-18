@@ -101,6 +101,7 @@ class PosAdmissaoController extends Controller
         }
 
         $dados = Demissao::query()
+            ->whereHas('Feedback', fn ($q) => $q->where('empresa_id', auth()->user()->empresa_id))
             ->select([
                 'id',
                 'feedback_id',
@@ -182,7 +183,9 @@ class PosAdmissaoController extends Controller
      */
     public function edit($id)
     {
-        $admissao = Admissao::whereFeedbackId($id)->first();
+        $admissao = Admissao::whereFeedbackId($id)
+            ->whereHas('Feedback', fn ($q) => $q->where('empresa_id', auth()->user()->empresa_id))
+            ->firstOrFail();
 
         $admissao->load('Feedback.Curriculo', 'Demissao', 'Feedback.Empresa', 'Feedback.VagaSelecionada', 'Feedback.MotivoRescisao', 'Feedback.TipoAviso', 'Feedback.ClassificacaoRescisao', 'Feedback.EntrevistaDesligamento');
         $admissao->motivo = !is_null($admissao->Feedback->MotivoRescisao) ? $admissao->Feedback->MotivoRescisao->motivo_id : "";
@@ -220,6 +223,10 @@ class PosAdmissaoController extends Controller
      */
     public function update(Request $request, Admissao $admissao)
     {
+        abort_unless(
+            $admissao->Feedback && (int) $admissao->Feedback->empresa_id === (int) auth()->user()->empresa_id,
+            404
+        );
         $dados = $request->input();
         $usuario_avaliando = auth()->id();
         $data_avaliacao = (new DataHora())->dataHoraInsert();
@@ -286,7 +293,9 @@ class PosAdmissaoController extends Controller
     {
         $dados = $request->input();
         $deubaixa = $dados['deu_baixa_epi'] == 'true' ? true : false;
-        $admissao = Admissao::find($request->id);
+        $admissao = Admissao::whereKey($request->id)
+            ->whereHas('Feedback', fn ($q) => $q->where('empresa_id', auth()->user()->empresa_id))
+            ->firstOrFail();
 
         try {
             DB::beginTransaction();

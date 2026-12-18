@@ -36,6 +36,12 @@ class AlterarSenhaController extends Controller
             'temp' => false // Remove a flag de senha temporária
         ]);
 
+        // Revoga tokens Sanctum anteriores e regenera a sessão web
+        $usuario->tokens()->delete();
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
+        }
+
         return response()->json([
             'msg' => 'Senha alterada com sucesso!'
         ], 201);

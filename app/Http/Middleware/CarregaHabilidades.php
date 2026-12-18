@@ -39,6 +39,17 @@ class CarregaHabilidades
 
     private function verificaSeGrupoEstaAtivo()
     {
-        return (bool)Papel::whereId(auth()->user()->grupo_id)->where('ativo', true)->first();
+        $user = auth()->user();
+        $papel = Papel::whereId($user->grupo_id)->where('ativo', true)->first();
+
+        if (!$papel) {
+            return false;
+        }
+
+        if ($papel->empresa_id !== null && (int) $papel->empresa_id !== (int) $user->empresa_id) {
+            return false;
+        }
+
+        return true;
     }
 }

@@ -511,7 +511,10 @@ class ClientesController extends Controller
             }
 
             if (isset($dados['cliente_config']) && !empty($dados['cliente_config']['id'])) {
-                $config = ClienteConfig::find($dados['cliente_config']['id']);
+                $config = ClienteConfig::where('id', (int) $dados['cliente_config']['id'])
+                    ->where('cliente_id', $cliente->id)
+                    ->first();
+                abort_unless($config !== null, 403, 'Configuração não pertence ao cliente informado.');
                 $dadosClienteConfig = [
                     'verifica_mes_vencimento' => $dados['cliente_config']['verifica_mes_vencimento'],
                     'envia_whatsapp' => $dados['cliente_config']['envia_whatsapp'],

@@ -7,6 +7,34 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [2.3.3] - 2026-12-17
+
+### Security
+
+- Auditoria DevTeam (VULN-001 a VULN-014 e VULN-020) remediada, com teste de regressão em `tests/Feature/Security/DevTeamSecurityAuditRemediationTest.php`:
+  - Autorização Sanctum endurecida (token transitório não concede habilidades indevidas) e RBAC de papéis/usuários/habilidades isolado por empresa. Referencias: `app/Support/SanctumAbilityGuard.php`, `app/Http/Middleware/ApiToken.php`, `app/Http/Middleware/CarregaHabilidades.php`, `app/Http/Controllers/PapeisController.php`, `app/Http/Controllers/UserController.php`, `app/Http/Controllers/CloudController.php`, `app/Http/Controllers/WhatsappConfigController.php`.
+  - Arquivos privados (Cloud, Assinatura Digital, Ponto Eletrônico, anexos) com leitura e exclusão restritas à empresa do usuário. Referencias: `app/Http/Controllers/OcorrenciaController.php`, `app/Http/Controllers/PontoEletronicoController.php`, `app/Http/Controllers/DocumentoAssinaturaController.php`, `app/Models/Arquivo.php`.
+  - Movimentação e requisição de vaga com guarda de payload contra autoaprovação por mass assignment, aprovação em lote autorizada e bloqueio de bypass de RH no CIH. Referencias: `app/Support/MovimentacaoPayloadGuard.php`, `app/Http/Controllers/RequisicaoVagaController.php`, `app/Http/Controllers/CihController.php`.
+  - Sanitizadores HTML endurecidos contra XSS e configuração do DomPDF com hosts remotos restritos (SSRF). Referencias: `app/Support/SafeHtmlSanitizer.php`, `app/Support/WeeklyReportHtml.php`, `config/dompdf.php`.
+  - Planilha de férias removida de `public/` e bloqueada por `.gitignore`; `.dockerignore` reforçado. Referencias: `public/importacao_ferias_pillar.xlsx`, `.gitignore`, `.dockerignore`.
+  - Command Injection em workflows do GitHub Actions corrigida. Referencias: `.github/workflows/deploy-prod.yml`, `.github/workflows/deploy-homol.yml`, `.github/actions/aws-auth/action.yml`.
+  - Upload de ponto eletrônico restrito a tipos seguros (bloqueio de SVG/HTML). Referencias: `app/Http/Controllers/PontoEletronicoController.php`.
+  - IDOR cross-tenant corrigido em módulos centrais de RH (pós-admissão, parecer RH, filiais, configuração de cliente, eventos de treinamento, pesquisa de clima, avaliação pública e resultados). Referencias: `app/Http/Controllers/PosAdmissaoController.php`, `app/Http/Controllers/ParecerRhController.php`, `app/Http/Controllers/FilialController.php`, `app/Http/Controllers/TreinamentoEventoController.php`, `app/Http/Controllers/PesquisaClimaController.php`, `app/Http/Controllers/AvaliacaoPublicaController.php`.
+  - Login de API com MFA, reCAPTCHA, lockout e expiração de senha aplicados, e tokens de API não mais salvos em texto plano. Referencias: `app/Http/Controllers/Api/LoginController.php`, `app/Http/Controllers/Api/UsuarioController.php`, `app/Http/Controllers/Api/IntegraSgiMybpController.php`.
+  - Contexto de autenticação e tenant isolado entre jobs em workers persistentes. Referencias: `app/Http/Middleware/CarregaHabilidades.php`, `app/Models/User.php`, `config/session.php`.
+  - Path traversal e SSRF com token SGI corrigidos em cache de imagens e carta oferta. Referencias: `app/Services/Treinamento/CarteiraImagemCache.php`, `app/Http/Controllers/CartaOfertaGerencialController.php`.
+  - Sobrescrita de senha existente na reintegração SGI removida. Referencias: `app/Http/Controllers/Api/IntegraSgiMybpController.php`, `app/Models/Sistema.php`.
+  - Hardening de cabeçalhos, sessão, logs, Reverb, throttle e scopes de API. Referencias: `config/session.php`, `config/sanctum.php`, `config/logging.php`, `config/reverb.php`, `bootstrap/app.php`, `routes/api.php`, `.deploy/nginx/default.conf`, `docker-compose.yml`.
+- Pendências de segurança ainda abertas (VULN-015 a VULN-019, VULN-021 e VULN-022) registradas em `security/VULNERABILITIES.json` e `security/REMEDIATION.md`, incluindo buckets S3 públicos, dados pessoais no histórico Git, senhas iniciais determinísticas, dependências vulneráveis e políticas IAM.
+
+### Corrigido
+
+- Ajustes de build e scripts de frontend para não copiar `public/` para `public/js/`. Referencias: `scripts/build-legacy-globals.mjs`, `scripts/load-frontend-env.mjs`, `scripts/assert-frontend-bundle-safe.mjs`.
+
+### Changed
+
+- Auditoria de segurança reutilizável com modos QUICK, FULL, DEEP, FIX, VERIFY e CI, relatórios, baseline e quality gate. Referencias: `security/scripts/security-audit.sh`, `security/policies/quality-gate.json`, `security/config/audit-config.json`, `security/SECURITY-AUDIT.md`, `security/THREAT-MODEL.md`.
+
 ## [2.3.2] - 2026-12-14
 
 ### Security

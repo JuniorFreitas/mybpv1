@@ -458,11 +458,17 @@
                 open(link, '_blank');
             },
             divPdf(nome, tipo) {
+                const escapeHtml = (str) => String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
                 this.tabela = true;
                 let divContents = $("#print").html();
                 let tabela = $("#tabelaCabecalio").html();
                 let printWindow = window.open();
-                printWindow.document.write(`<html><head><title>controle_de_usuários - ${nome} - ${tipo} </title>`);
+                printWindow.document.write(`<html><head><title>controle_de_usuários - ${escapeHtml(nome)} - ${escapeHtml(tipo)} </title>`);
                 printWindow.document.write('</head><body>');
                 printWindow.document.write(tabela);
                 printWindow.document.write(divContents);

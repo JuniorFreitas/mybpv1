@@ -7,11 +7,15 @@ use App\Http\Requests\Api\StoreUsuarioApiRequest;
 use App\Http\Requests\Api\UpdateUsuarioApiRequest;
 use App\Models\Sistema;
 use App\Models\User;
+use App\Support\SanctumAbilityGuard;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use MasterTag\DataHora;
 
 class UsuarioController extends Controller
 {
+    private const CAMPOS_ORDENACAO = ['id', 'nome', 'login', 'email', 'ativo', 'created_at', 'updated_at'];
+
     private function escopoEmpresa()
     {
         return User::where('empresa_id', auth()->user()->empresa_id);
@@ -19,8 +23,15 @@ class UsuarioController extends Controller
 
     private function filtro(Request $request)
     {
+        $ordemCampo = in_array($request->ordemCampo, self::CAMPOS_ORDENACAO, true)
+            ? $request->ordemCampo
+            : 'nome';
+        $ordem = in_array(strtolower((string) $request->ordem), ['asc', 'desc'], true)
+            ? strtolower((string) $request->ordem)
+            : 'asc';
+
         $resultado = $this->escopoEmpresa()
-            ->orderBy($request->ordemCampo ?: 'nome', $request->ordem ?: 'Asc');
+            ->orderBy($ordemCampo, $ordem);
 
         if ($request->filtroPeriodo) {
             $periodo = explode(' até ', $request->periodo);
@@ -63,8 +74,10 @@ class UsuarioController extends Controller
         try {
             $dados = $request->validated();
             $dados['empresa_id'] = auth()->user()->empresa_id;
-            $dados['grupo_id'] = $request->input('papel_id', $request->input('grupo_id'));
-            unset($dados['password_confirmation']);
+            if (array_key_exists('papel_id', $dados)) {
+                $dados['grupo_id'] = $dados['papel_id'];
+            }
+            unset($dados['papel_id'], $dados['password_confirmation'], $dados['api_token']);
             if (isset($dados['password'])) {
                 $dados['password'] = bcrypt($dados['password']);
             }
@@ -72,7 +85,8 @@ class UsuarioController extends Controller
 
             return response()->json($user, 201);
         } catch (\Exception $e) {
-            return response()->json(['msg' => $e->getMessage(), 'error' => true], 400);
+            Log::warning('Erro ao criar usuário via API.', ['error' => $e->getMessage()]);
+            return response()->json(['msg' => 'Erro ao processar solicitação.', 'error' => true], 400);
         }
     }
 
@@ -90,7 +104,9 @@ class UsuarioController extends Controller
         try {
             $dados = $request->validated();
             unset($dados['password_confirmation'], $dados['alterar_senha']);
-            $dados['grupo_id'] = $request->input('papel_id');
+            if (array_key_exists('papel_id', $dados)) {
+                $dados['grupo_id'] = $dados['papel_id'];
+            }
             unset($dados['papel_id']);
 
             if (!$request->boolean('alterar_senha')) {
@@ -106,13 +122,14 @@ class UsuarioController extends Controller
 
             return response()->json($usuario);
         } catch (\Exception $e) {
-            return response()->json(['msg' => $e->getMessage(), 'error' => true], 400);
+            Log::warning('Erro ao atualizar usuário via API.', ['error' => $e->getMessage()]);
+            return response()->json(['msg' => 'Erro ao processar solicitação.', 'error' => true], 400);
         }
     }
 
     public function ativaDesativa(User $usuario)
     {
-        if (!auth()->user()->tokenCan('usuario_ativar_desativar')) {
+        if (!SanctumAbilityGuard::can(auth()->user(), 'usuario_ativar_desativar')) {
             return response()->json([
                 'msg' => 'Acesso negado',
                 'error' => true

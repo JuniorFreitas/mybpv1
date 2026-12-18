@@ -323,6 +323,9 @@ class User extends Authenticatable
             if (!$this->papel) {
                 return [];
             }
+            if ($this->papel->empresa_id !== null && (int) $this->papel->empresa_id !== (int) $this->empresa_id) {
+                return [];
+            }
             $habilidades = $this->papel->habilidades->pluck('nome');
             foreach ($habilidades as $habilidade) {
 

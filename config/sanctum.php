@@ -13,7 +13,13 @@ return [
     |
     */
 
-    'stateful' => explode(',', \App\Models\Sistema::stateful()),
+    'stateful' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env(
+            'SANCTUM_STATEFUL_DOMAINS',
+            env('APP_ENV', 'production') === 'production' ? '' : \App\Models\Sistema::stateful()
+        ))
+    ))),
 
     /*
     |--------------------------------------------------------------------------
@@ -38,7 +44,9 @@ return [
     |
     */
 
-    'expiration' => null,
+    'expiration' => env('SANCTUM_EXPIRATION') !== null && env('SANCTUM_EXPIRATION') !== ''
+        ? (int) env('SANCTUM_EXPIRATION')
+        : 1440,
 
     /*
     |--------------------------------------------------------------------------

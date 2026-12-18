@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0.0",
+  "baseline_date": "2026-12-14",
+  "audit_id": "MYBP-AUDIT-2026-12-14",
+  "fingerprints": [
+    {"id": "VULN-001", "fingerprint": "sanctum-transient-token-bypass-api-usuarios-habilidades", "priority": "P0", "status": "remediated"},
+    {"id": "VULN-002", "fingerprint": "rbac-escalation-papeis-user-controller-whatsapp-cloud", "priority": "P0", "status": "remediated"},
+    {"id": "VULN-003", "fingerprint": "cross-tenant-file-exfiltration-ocorrencia-ponto-assinatura", "priority": "P0", "status": "remediated"},
+    {"id": "VULN-004", "fingerprint": "cross-tenant-arbitrary-file-deletion-anexosdel", "priority": "P0", "status": "remediated"},
+    {"id": "VULN-005", "fingerprint": "approval-workflow-mass-assignment-bulk-auth-cih-bypass", "priority": "P0", "status": "remediated"},
+    {"id": "VULN-006", "fingerprint": "stored-xss-sanitizers-and-dompdf-ssrf", "priority": "P0", "status": "remediated"},
+    {"id": "VULN-007", "fingerprint": "public-hr-spreadsheet-vite-publicdir-dockerignore", "priority": "P0", "status": "remediated"},
+    {"id": "VULN-008", "fingerprint": "github-actions-command-injection-deploy-workflows", "priority": "P0", "status": "remediated"},
+    {"id": "VULN-009", "fingerprint": "unrestricted-upload-ponto-eletronico-base64", "priority": "P0", "status": "remediated"},
+    {"id": "VULN-010", "fingerprint": "core-hr-models-cross-tenant-idor", "priority": "P1", "status": "remediated"},
+    {"id": "VULN-011", "fingerprint": "api-login-mfa-lockout-plaintext-token-bypass", "priority": "P0", "status": "remediated"},
+    {"id": "VULN-012", "fingerprint": "horizon-worker-cross-tenant-auth-bleed", "priority": "P1", "status": "remediated"},
+    {"id": "VULN-013", "fingerprint": "path-traversal-carteira-and-ssrf-sgi-token", "priority": "P1", "status": "remediated"},
+    {"id": "VULN-014", "fingerprint": "hardening-configs-headers-session-telegram-reverb-throttle-orderby", "priority": "P2", "status": "remediated"},
+    {"id": "VULN-015", "fingerprint": "s3-sensitive-hr-medical-disks-public-visibility", "priority": "P0", "status": "open"},
+    {"id": "VULN-016", "fingerprint": "git-tracked-client-pii-csv-xlsx-dumps", "priority": "P0", "status": "open"},
+    {"id": "VULN-017", "fingerprint": "predictable-default-password-senhacpf", "priority": "P1", "status": "open"},
+    {"id": "VULN-018", "fingerprint": "vulnerable-composer-and-npm-dependencies", "priority": "P1", "status": "open"},
+    {"id": "VULN-019", "fingerprint": "aws-oidc-wildcard-and-ecs-task-role-reuse", "priority": "P1", "status": "open"},
+    {"id": "VULN-020", "fingerprint": "integra-sgi-password-overwrite-existing-user", "priority": "P1", "status": "remediated"},
+    {"id": "VULN-021", "fingerprint": "portal-vagas-cpf-birthdate-oracle-and-unpinned-supply-chain", "priority": "P2", "status": "open"},
+    {"id": "VULN-022", "fingerprint": "legacy-defense-in-depth-crypt-decrypt-and-public-stubs", "priority": "P3", "status": "open"}
+  ]
+}

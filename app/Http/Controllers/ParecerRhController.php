@@ -539,7 +539,10 @@ class ParecerRhController extends Controller
 
     public function getFichaPdf(Request $request)
     {
-        $parecer_rh = ParecerRh::find($request->id)->append('data_entrevista');
+        $parecer_rh = ParecerRh::whereKey($request->id)
+            ->where('empresa_id', auth()->user()->empresa_id)
+            ->firstOrFail()
+            ->append('data_entrevista');
         $dados = $parecer_rh;
         $pdf = PDF::loadView('pdf.entrevista.parecer_rh.ficha', compact('dados'));
         $pdf->setPaper('A4', 'portrait');

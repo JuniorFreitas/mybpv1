@@ -85,6 +85,11 @@ class ApiToken
             return (int) $request->input('empresa_id');
         }
 
+        $routeEmpresaId = $request->route('empresa_id');
+        if ($routeEmpresaId !== null && $routeEmpresaId !== '' && is_numeric($routeEmpresaId)) {
+            return (int) $routeEmpresaId;
+        }
+
         $apelido = $request->route('apelido') ?? $request->route('empresa_slug');
         if ($apelido) {
             $cliente = Cliente::withoutGlobalScopes()

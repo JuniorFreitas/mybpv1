@@ -475,24 +475,43 @@ class UserController extends Controller
 
     public function recuperaSenhaPost(RecuperaSenhaRequest $request)
     {
-        $recuperacao = RecuperacaoSenha::whereToken($request->token)
-            ->where('recuperado', false)
-            ->where('expiracao', '>=', (new DataHora())->dataHoraInsert())
-            ->first();
+        $usuario = null;
 
-        if ($recuperacao) {
+        DB::transaction(function () use ($request, &$usuario) {
+            $recuperacao = RecuperacaoSenha::whereToken($request->token)
+                ->where('recuperado', false)
+                ->where('expiracao', '>=', (new DataHora())->dataHoraInsert())
+                ->lockForUpdate()
+                ->first();
+
+            if (!$recuperacao) {
+                return;
+            }
+
             $recuperacao->update([
                 'ip_recuperacao' => $request->ip(),
                 'recuperacao' => (new DataHora())->dataInsert(),
                 'recuperado' => true
             ]);
 
-            $usuario = User::find($recuperacao->user_id);
-            $usuario->update([
-                'password' => bcrypt($request->novaSenha),
-                'password_changed_at' => now()
-            ]);
+            // Invalida outros tokens de recuperação ainda abertos do mesmo usuário
+            RecuperacaoSenha::where('user_id', $recuperacao->user_id)
+                ->where('recuperado', false)
+                ->where('id', '!=', $recuperacao->id)
+                ->update(['recuperado' => true]);
 
+            $usuario = User::find($recuperacao->user_id);
+            if ($usuario) {
+                $usuario->update([
+                    'password' => bcrypt($request->novaSenha),
+                    'password_changed_at' => now(),
+                    'temp' => false,
+                ]);
+                $usuario->tokens()->delete();
+            }
+        });
+
+        if ($usuario) {
             $mfa = app(\App\Services\Auth\MfaLoginService::class);
             if ($mfa->empresaExigeMfa($usuario) && !$mfa->dispositivoConfiavel($usuario, $request)) {
                 try {
@@ -513,11 +532,12 @@ class UserController extends Controller
             }
 
             \Auth::login($usuario);
+            $request->session()->regenerate();
 
             return response()->json(['msg' => 'Senha recuperada com sucesso'], 201);
-        } else {
-            return response()->json(['msg' => 'Token inválido'], 404);
         }
+
+        return response()->json(['msg' => 'Token inválido'], 404);
     }
 
     public function recuperaSenha(Request $request, $token)
@@ -548,6 +568,7 @@ class UserController extends Controller
 
         $request->session()->put('impersonator_id', $ator->id);
         \Auth::loginUsingId($alvo->id);
+        $request->session()->regenerate();
 
         activity('simular_usuario')
             ->causedBy($ator)
@@ -939,6 +960,7 @@ class UserController extends Controller
         }
 
         unset($dados['password'], $dados['api_token']);
+        $this->validarGruposPermitidosParaEmpresa($dados, (int) $dados['empresa_id']);
 
         return $dados;
     }
@@ -968,8 +990,40 @@ class UserController extends Controller
         }
 
         unset($dados['password'], $dados['api_token']);
+        $this->validarGruposPermitidosParaEmpresa($dados, (int) $dados['empresa_id']);
 
         return $dados;
+    }
+
+    /**
+     * Garante que grupo_id (Papel) e grupo_cloud_id pertençam ao tenant alvo
+     * e impede que usuários não-MyBP atribuam papéis master ou de outras empresas.
+     *
+     * @param array<string, mixed> $dados
+     */
+    private function validarGruposPermitidosParaEmpresa(array &$dados, int $empresaAlvoId): void
+    {
+        $atorEhMybp = (int) auth()->user()->empresa_id === User::MYBP_EMPRESA_ID;
+
+        if (array_key_exists('grupo_id', $dados) && $dados['grupo_id'] !== null && $dados['grupo_id'] !== '') {
+            $grupoId = (int) $dados['grupo_id'];
+            $query = Papel::where('id', $grupoId)->where('empresa_id', $empresaAlvoId);
+            if (!$atorEhMybp) {
+                $query->where('master', false);
+            }
+            abort_unless($query->exists(), 403, 'Perfil de acesso não permitido para esta empresa.');
+            $dados['grupo_id'] = $grupoId;
+        }
+
+        if (array_key_exists('grupo_cloud_id', $dados) && $dados['grupo_cloud_id'] !== null && $dados['grupo_cloud_id'] !== '') {
+            $grupoCloudId = (int) $dados['grupo_cloud_id'];
+            $existe = \App\Models\GrupoCloud::withoutGlobalScopes()
+                ->where('id', $grupoCloudId)
+                ->where('empresa_id', $empresaAlvoId)
+                ->exists();
+            abort_unless($existe, 403, 'Grupo Cloud não permitido para esta empresa.');
+            $dados['grupo_cloud_id'] = $grupoCloudId;
+        }
     }
 
     private function assertAnexoPerfilProprio(string $arquivo): Arquivo

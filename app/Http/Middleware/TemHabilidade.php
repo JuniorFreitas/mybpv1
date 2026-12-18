@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\SanctumAbilityGuard;
 use Closure;
 
 class TemHabilidade
@@ -13,12 +14,14 @@ class TemHabilidade
      * @param  \Closure  $next
      * @return mixed
      */
-    public function handle($request, Closure $next,$habilidade)
+    public function handle($request, Closure $next, $habilidade)
     {
-        // se nao tem a habilidade ou nem se quer tem o usuario, diz que nao esta autorizado
-        if(!auth()->user()->tokenCan($habilidade) || !auth()->user()) {
-            return response()->json(['msg'=>'Não autorizado', 'success' => false],403);
+        $usuario = auth()->user();
+
+        if (!$usuario || !SanctumAbilityGuard::can($usuario, (string) $habilidade)) {
+            return response()->json(['msg' => 'Não autorizado', 'success' => false], 403);
         }
+
         return $next($request);
     }
 }

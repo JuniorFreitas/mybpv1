@@ -60,7 +60,10 @@ class IntegraSgiMybpController extends Controller
             } else {
                 $novoUsuario = false;
                 $usuario = $usuario->first();
-                $usuario->update($dadosUser);
+                // Não sobrescreve a senha já definida de um usuário existente com SenhaCpf
+                $dadosAtualizacao = $dadosUser;
+                unset($dadosAtualizacao['password']);
+                $usuario->update($dadosAtualizacao);
             }
             //loga como o usuario para nao precisar de withGlobalScope
             $vagaAbertaSelecionada = VagasAbertas::find($curriculoDados['vaga_pretendida']);
@@ -285,13 +288,14 @@ class IntegraSgiMybpController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            Sistema::telegram('Erro ao integrar MyBPIN - ' . $e->getMessage());
-            Sistema::telegram(print_r(json_encode($curriculoDados, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 1));
-            Sistema::telegram(print_r(json_encode($feedbackDados, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 1));
-            Sistema::telegram(print_r(json_encode($parecerRhDados, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 1));
-            Sistema::telegram(print_r(json_encode($dados['admissao'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 1));
+            \Log::error('Erro ao integrar SGI -> MyBPIN', [
+                'empresa_id' => $empresa_id ?? null,
+                'exception' => get_class($e),
+                'code' => $e->getCode(),
+                'line' => $e->getLine(),
+            ]);
 
-            return response()->json(['msg' => $e->getMessage() . ' - ' . $e->getLine()], 400);
+            return response()->json(['msg' => 'Erro ao processar integração.'], 400);
         }
 
 

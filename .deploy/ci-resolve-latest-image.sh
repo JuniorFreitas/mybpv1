@@ -37,6 +37,10 @@ fi
 
 # Permite forçar tag (workflow_dispatch / debug)
 if [[ -n "${IMAGE_TAG:-}" ]]; then
+    if [[ ! "$IMAGE_TAG" =~ ^[A-Za-z0-9._-]{1,128}$ ]]; then
+        echo "Erro: IMAGE_TAG contém caracteres inválidos (permitido apenas A-Za-z0-9._-)." >&2
+        exit 1
+    fi
     if [[ "$ENV_NAME" == "prod" ]] && { [[ "$IMAGE_TAG" == "latest" ]] || [[ "$IMAGE_TAG" == *:latest ]]; }; then
         echo "Erro: tag 'latest' é proibida em produção." >&2
         exit 1

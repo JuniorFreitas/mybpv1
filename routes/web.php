@@ -34,7 +34,9 @@ Route::get('/__local/smoke-login/{userId}', function (int $userId) {
     return redirect('/g/dashboard');
 })->whereNumber('userId')->name('local.smoke-login');
 
-Route::get('/verificacao-assinatura', [\App\Http\Controllers\VerificacaoAssinaturaController::class, 'index'])->name('verificacao-assinatura');
+Route::get('/verificacao-assinatura', [\App\Http\Controllers\VerificacaoAssinaturaController::class, 'index'])
+    ->middleware('throttle:30,1')
+    ->name('verificacao-assinatura');
 
 Route::view('/erro/muitas-tentativas', 'errors.429')->name('erro.429');
 
@@ -93,7 +95,9 @@ Route::middleware(['auth'])->group(function () {
 
 Route::group(['prefix' => 'publico', 'as' => 'publico.'], function () {
     Route::get('controle-exames/ficha-encaminhamento/{exame}/{token}', [\App\Http\Controllers\ControleExameController::class, 'getFichaPdf'])->name('encaminhamento_exame_fichapdf');
-    Route::post('cnpjbusca', [\App\Http\Controllers\PublicoController::class, 'cnpjbusca'])->name('cnpjbusca');
+    Route::post('cnpjbusca', [\App\Http\Controllers\PublicoController::class, 'cnpjbusca'])
+        ->middleware('throttle:30,1')
+        ->name('cnpjbusca');
     Route::get('lista-vagas', [\App\Http\Controllers\PublicoController::class, 'listaVagas'])->name('lista-vagas');
     Route::get('lista-areas', [\App\Http\Controllers\PublicoController::class, 'listaAreasEtiquetas'])->name('lista-areas');
     Route::get('lista-areas/{cliente}', [\App\Http\Controllers\PublicoController::class, 'listaAreasEtiquetasCliente'])->name('lista-areas-cliente');
@@ -1815,7 +1819,9 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
 //Rotas de provas protegidas
 Route::group(['as' => 'provas.'], function () {
     //Provas
-    Route::post('provas/autenticar', [\App\Http\Controllers\SimuladoCandidatoController::class, 'autenticar'])->name('prova.autenticar');
+    Route::post('provas/autenticar', [\App\Http\Controllers\SimuladoCandidatoController::class, 'autenticar'])
+        ->middleware('throttle:15,1')
+        ->name('prova.autenticar');
     Route::post('prova/get-simulado', [\App\Http\Controllers\SimuladoCandidatoController::class, 'getSimulado'])->name('prova.atualiza');
     Route::post('prova/grava-tempo', [\App\Http\Controllers\SimuladoCandidatoController::class, 'gravaTempo'])->name('prova.gravaTempo');
     Route::post('prova/responder', [\App\Http\Controllers\SimuladoCandidatoController::class, 'responder'])->name('prova.responder');
@@ -1846,10 +1852,13 @@ Route::group(['as' => 'documentospreadmissao.'], function () {
         Route::post('carta-oferta/{publicId}/recusar', [\App\Http\Controllers\CartaOfertaController::class, 'recusar'])->name('carta-oferta.recusar')->middleware('throttle:20,1');
         Route::post('carta-oferta/{publicId}/solicitar-codigo', [\App\Http\Controllers\CartaOfertaController::class, 'solicitarCodigo'])->name('carta-oferta.solicitarCodigo')->middleware('throttle:20,1');
         Route::post('carta-oferta/{publicId}/validar-codigo', [\App\Http\Controllers\CartaOfertaController::class, 'validarCodigo'])->name('carta-oferta.validarCodigo')->middleware('throttle:20,1');
-        Route::post('carta-oferta/{publicId}/salvar', [\App\Http\Controllers\CartaOfertaController::class, 'salvarCartaOferta'])->name('carta-oferta.salvarCartaOferta');
+        Route::post('carta-oferta/{publicId}/salvar', [\App\Http\Controllers\CartaOfertaController::class, 'salvarCartaOferta'])
+            ->name('carta-oferta.salvarCartaOferta')
+            ->middleware('throttle:20,1');
 
-        Route::get('assinatura/{token}', [\App\Http\Controllers\AssinaturaPublicaController::class, 'index'])->name('assinatura.publica.index')->middleware('throttle:60,1');
+        // "verificacao" antes de {token} para evitar shadowing da rota
         Route::get('assinatura/verificacao', [\App\Http\Controllers\VerificacaoAssinaturaController::class, 'index'])->name('assinatura.verificacao')->middleware('throttle:60,1');
+        Route::get('assinatura/{token}', [\App\Http\Controllers\AssinaturaPublicaController::class, 'index'])->name('assinatura.publica.index')->middleware('throttle:60,1');
         Route::post('assinatura/{token}/validar-cpf', [\App\Http\Controllers\AssinaturaPublicaController::class, 'validarCpf'])->name('assinatura.publica.validar-cpf')->middleware('throttle:20,1');
         Route::get('assinatura/{token}/codigo', [\App\Http\Controllers\AssinaturaPublicaController::class, 'codigo'])->name('assinatura.publica.codigo')->middleware('throttle:20,1');
         Route::post('assinatura/{token}/validar-codigo', [\App\Http\Controllers\AssinaturaPublicaController::class, 'validarCodigo'])->name('assinatura.publica.validar-codigo')->middleware('throttle:20,1');
@@ -1867,7 +1876,9 @@ Route::group(['as' => 'documentospreadmissao.'], function () {
 //Rotas de pesquisa clima protegidas
 Route::group(['as' => 'pesquisaclima.'], function () {
     //Provas
-    Route::post('pesquisaclima/autenticar', [\App\Http\Controllers\PesquisaClimaController::class, 'autenticar'])->name('pesquisaclima.autenticar');
+    Route::post('pesquisaclima/autenticar', [\App\Http\Controllers\PesquisaClimaController::class, 'autenticar'])
+        ->middleware('throttle:15,1')
+        ->name('pesquisaclima.autenticar');
 
     Route::get('pesquisaclima', [\App\Http\Controllers\PesquisaClimaController::class, 'index'])->name('pesquisaclima.index');
     Route::post('pesquisaclima', [\App\Http\Controllers\PesquisaClimaController::class, 'store'])->name('pesquisaclima.store');

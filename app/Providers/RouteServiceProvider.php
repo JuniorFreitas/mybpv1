@@ -58,7 +58,9 @@ class RouteServiceProvider extends ServiceProvider
             $perMinute = (int) config('services.api_externa.token_throttle_per_minute', 10);
             $clientId = (string) $request->input('client_id', '');
 
-            return Limit::perMinute($perMinute)->by('api-externa-token:' . ($clientId !== '' ? $clientId : $request->ip()));
+            return Limit::perMinute($perMinute)->by(
+                'api-externa-token:' . ($clientId !== '' ? $clientId . '|' . $request->ip() : $request->ip())
+            );
         });
 
         RateLimiter::for('api-externa', function (Request $request) {

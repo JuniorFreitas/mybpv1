@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\StoreHabilidadeApiRequest;
 use App\Http\Requests\Api\UpdateHabilidadeApiRequest;
 use App\Models\Habilidade;
+use App\Support\SanctumAbilityGuard;
 use Illuminate\Http\Request;
 
 class HabilidadeController extends Controller
@@ -17,7 +18,10 @@ class HabilidadeController extends Controller
      */
     private function filtro(Request $request)
     {
-        $resultado = Habilidade::orderBy('nome', $request->ordem ?: 'Asc');
+        $ordem = in_array(strtolower((string) $request->ordem), ['asc', 'desc'], true)
+            ? strtolower((string) $request->ordem)
+            : 'asc';
+        $resultado = Habilidade::orderBy('nome', $ordem);
         if ($request->filled('campoBusca')) {
             $resultado->where("nome", "like", "%$request->campoBusca%")
                 ->orWhere('id', $request->campoBusca);
@@ -86,7 +90,8 @@ class HabilidadeController extends Controller
      */
     public function destroy(Habilidade $habilidade)
     {
-        if (!auth()->user()->tokenCan('habilidade_delete')) {
+        $user = auth()->user();
+        if (!SanctumAbilityGuard::isMybpPlatformUser($user) || !SanctumAbilityGuard::can($user, 'habilidade_delete')) {
             return response()->json(['msg' => 'Acesso negado', 'error' => true], 403);
         }
 

@@ -43,7 +43,7 @@ class DemissaoPrevistaController extends Controller
      */
     public function store(\App\Http\Requests\Movimentacao\StoreDemissaoPrevistaRequest $request)
     {
-        $dados = $request->all();
+        $dados = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
         $dados['valor'] = $dados['valor_format'];
         $dados['user_id'] = auth()->user()->id;
         $dados = app(DemissaoPrevistaLotacaoNormalizer::class)->aplicar($dados);
@@ -116,7 +116,7 @@ class DemissaoPrevistaController extends Controller
      */
     public function update(\App\Http\Requests\Movimentacao\UpdateDemissaoPrevistaRequest $request, DemissaoPrevista $demissaoPrevista)
     {
-        $dados = $request->all();
+        $dados = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
         $dados['valor'] = $dados['valor_format'];
         $dados = app(DemissaoPrevistaLotacaoNormalizer::class)->aplicar($dados);
 
@@ -124,10 +124,9 @@ class DemissaoPrevistaController extends Controller
             DB::beginTransaction();
             $demissaoPrevista->update($dados);
 
-            if (isset($dados['anexosDel'])) {
+            if (isset($dados['anexosDel']) && is_array($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    Arquivo::excluirAnexoDoRegistro($demissaoPrevista, (int) $id_anexo);
                 }
             }
 
@@ -579,22 +578,32 @@ class DemissaoPrevistaController extends Controller
      */
     public function atualizacaoStatus(Request $request)
     {
+        $this->authorize('privilegio_aprovar_por_gestor');
+
+        $status = \App\Support\MovimentacaoPayloadGuard::statusAprovacaoValido($request->input('status_aprovacao'));
+        if ($status === null) {
+            return response()->json(['msg' => 'Status de aprovação inválido.'], 422);
+        }
+
         try {
             DB::beginTransaction();
 
-            foreach ($request->selecionados[0] as $selecionado) {
+            foreach (($request->selecionados[0] ?? []) as $selecionado) {
 
-                $dados = DemissaoPrevista::find($selecionado);
+                $dados = DemissaoPrevista::lockForUpdate()->find($selecionado);
+                if (!$dados) {
+                    continue;
+                }
 
                 $dados->update([
                     'user_aprovacao_id' => auth()->id(),
                     'data_aprovacao' => (new DataHora())->dataHoraInsert(),
                     'obs_aprovacao' => $request->obs_aprovacao,
-                    'status_aprovacao' => $request->status_aprovacao,
+                    'status_aprovacao' => $status,
                 ]);
-
-                DB::commit();
             }
+
+            DB::commit();
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();

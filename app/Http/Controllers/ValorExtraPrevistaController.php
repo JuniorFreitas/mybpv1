@@ -31,7 +31,7 @@ class ValorExtraPrevistaController extends Controller
      */
     public function store(\App\Http\Requests\Movimentacao\StoreValorExtraPrevistaRequest $request)
     {
-        $dados = $request->all();
+        $dados = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
 
         $dados['user_id'] = auth()->user()->id;
         $dados = app(LotacaoCentroCustoNormalizer::class)->aplicar($dados);
@@ -39,10 +39,9 @@ class ValorExtraPrevistaController extends Controller
             DB::beginTransaction();
             $valorExtraPrevista = ValorExtraPrevista::create($dados);
 
-            if (isset($dados['anexosDel'])) {
+            if (isset($dados['anexosDel']) && is_array($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    Arquivo::excluirAnexoDoRegistro($valorExtraPrevista, (int) $id_anexo);
                 }
             }
 
@@ -105,16 +104,15 @@ class ValorExtraPrevistaController extends Controller
      */
     public function update(\App\Http\Requests\Movimentacao\UpdateValorExtraPrevistaRequest $request, ValorExtraPrevista $valorExtraPrevista)
     {
-        $dados = $request->all();
+        $dados = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
         $dados = app(LotacaoCentroCustoNormalizer::class)->aplicar($dados);
 
         try {
             DB::beginTransaction();
             $valorExtraPrevista->update($dados);
-            if (isset($dados['anexosDel'])) {
+            if (isset($dados['anexosDel']) && is_array($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    Arquivo::excluirAnexoDoRegistro($valorExtraPrevista, (int) $id_anexo);
                 }
             }
 
@@ -340,22 +338,32 @@ class ValorExtraPrevistaController extends Controller
 
     public function atualizacaoStatus(Request $request)
     {
+        $this->authorize('privilegio_aprovar_por_gestor');
+
+        $status = \App\Support\MovimentacaoPayloadGuard::statusAprovacaoValido($request->input('status_aprovacao'));
+        if ($status === null) {
+            return response()->json(['msg' => 'Status de aprovação inválido.'], 422);
+        }
+
         try {
             DB::beginTransaction();
 
-            foreach ($request->selecionados[0] as $selecionado) {
+            foreach (($request->selecionados[0] ?? []) as $selecionado) {
 
-                $dados = ValorExtraPrevista::find($selecionado);
+                $dados = ValorExtraPrevista::lockForUpdate()->find($selecionado);
+                if (!$dados) {
+                    continue;
+                }
 
                 $dados->update([
                     'user_aprovacao_id' => auth()->id(),
                     'data_aprovacao' => (new DataHora())->dataHoraInsert(),
                     'obs_aprovacao' => $request->obs_aprovacao,
-                    'status_aprovacao' => $request->status_aprovacao,
+                    'status_aprovacao' => $status,
                 ]);
-
-                DB::commit();
             }
+
+            DB::commit();
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();

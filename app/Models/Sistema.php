@@ -394,16 +394,26 @@ class Sistema
 
     public static function cnpjSearch($cnpj)
     {
-        $cnpj = preg_replace('/[^0-9]/', '', $cnpj);
+        $cnpj = preg_replace('/[^0-9]/', '', (string) $cnpj);
+        if (strlen($cnpj) !== 14) {
+            return null;
+        }
 
         $URL = "https://receitaws.com.br/v1/cnpj/{$cnpj}";
         $c = curl_init();
         curl_setopt($c, CURLOPT_RETURNTRANSFER, 1);
+        curl_setopt($c, CURLOPT_CONNECTTIMEOUT, 5);
+        curl_setopt($c, CURLOPT_TIMEOUT, 10);
+        curl_setopt($c, CURLOPT_SSL_VERIFYPEER, true);
         curl_setopt($c, CURLOPT_URL, $URL);
         $contents = curl_exec($c);
         curl_close($c);
 
-        return json_decode($contents, JSON_PRETTY_PRINT);
+        if (!is_string($contents) || $contents === '') {
+            return null;
+        }
+
+        return json_decode($contents, true);
     }
 
     public static function transformCpfCnpj($valor)

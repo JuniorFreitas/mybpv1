@@ -20,6 +20,7 @@ export async function buildLegacyGlobals() {
     await build({
         configFile: false,
         root,
+        publicDir: false,
         logLevel: 'error',
         envPrefix: ['VITE_'],
         plugins: [
@@ -66,6 +67,7 @@ export async function buildLegacyGlobals() {
         },
         build: {
             outDir,
+            copyPublicDir: false,
             emptyOutDir: false,
             sourcemap: false,
             minify: 'esbuild',

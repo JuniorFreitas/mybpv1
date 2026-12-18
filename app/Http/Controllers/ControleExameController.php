@@ -259,16 +259,10 @@ class ControleExameController extends Controller
                 ]);
             }
 
-            foreach ($dados['anexos'] as $item) {
-                $Examesesmt->Anexos()->attach($item['id']);
-                $Examesesmt->Anexos()->where('id', $item['id'])
-                    ->where('temporario', true)
-                    ->where('chave', $item['chave'])
-                    ->update([
-                        'temporario' => false,
-                        'chave' => '',
-                        'nome' => $item['nome']
-                    ]);
+            foreach (($dados['anexos'] ?? []) as $item) {
+                if (is_array($item)) {
+                    Arquivo::anexarTemporarioDoUsuario($Examesesmt, $item);
+                }
             }
             \DB::commit();
             return response()->json([]);
@@ -289,9 +283,9 @@ class ControleExameController extends Controller
             \DB::beginTransaction();
 
             if ($dados['exame_realizado']) {
-                if (isset($dados['anexosDel'])) {
+                if (isset($dados['anexosDel']) && is_array($dados['anexosDel'])) {
                     foreach ($dados['anexosDel'] as $id_anexo) {
-                        Arquivo::apagaAnexo($id_anexo);
+                        Arquivo::excluirAnexoDoRegistro($resultado, (int) $id_anexo);
                     }
                 }
                 if (isset($dados['anexos'])) {

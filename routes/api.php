@@ -56,7 +56,7 @@ Route::middleware('api')->get('/login', function (Request $request) {
     return response()->json(['erro' => 'Não autorizado'], 403);
 })->name("api.login.unauthorized");
 
-Route::middleware('api')
+Route::middleware(['api', 'throttle:10,1'])
     ->post('/login', [\App\Http\Controllers\Api\LoginController::class, 'login'])->name("api.login");
 
 
@@ -79,12 +79,12 @@ Route::middleware(['api', 'auth:sanctum', 'usuario.ativo'])->group(function () {
 });
 
 
-Route::group(['as' => 'v1', 'prefix' => 'v1/{empresa_slug}', 'middleware' => ['apitoken']], function () {
+Route::group(['as' => 'v1', 'prefix' => 'v1/{empresa_slug}', 'middleware' => ['apitoken:v1']], function () {
     Route::get('/', [\App\Http\Controllers\Api\IntegracaoVagaAbertaController::class, 'getVagasAbertasByEmpresa']);
     Route::get('/dadosempresa', [\App\Http\Controllers\Api\IntegracaoVagaAbertaController::class, 'getDadosEmpresa']);
 });
 
-Route::middleware(['api', 'apitoken'])->group(function () {
+Route::middleware(['api', 'apitoken:cbo'])->group(function () {
     Route::get('cbos', [CboController::class, 'index']);
     Route::get('cbos/{codigo}', [CboController::class, 'show'])->where('codigo', '[0-9]+');
 });
@@ -319,12 +319,12 @@ Route::group(['as' => 'vaga'], function () {
 
 
 Route::group(['as' => 'projetos', 'prefix' => '{empresa_slug}'], function () {
-    Route::post('projetos/lista', [\App\Http\Controllers\Api\ProjetoController::class, 'index'])->middleware('apitoken');
+    Route::post('projetos/lista', [\App\Http\Controllers\Api\ProjetoController::class, 'index'])->middleware('apitoken:v1');
 });
 
 //Integra SGI com MYBP
 Route::post('integra-sgi-mybp-aceita-carta-oferta', [\App\Http\Controllers\Api\IntegraSgiMybpController::class, 'aceiteCartaOferta'])
-    ->middleware('apitoken');
+    ->middleware('apitoken:sgi');
 
 Route::fallback(function () {
     return response()->json(['msg' => 'Não encontrado', 'success' => false], 404);

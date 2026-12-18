@@ -190,6 +190,9 @@ class AssinaturaDigitalService
         if (!$arquivo || !$arquivo->disco || !$arquivo->file) {
             throw new \RuntimeException('Arquivo não encontrado ou inválido.');
         }
+        if ($arquivo->quem_enviou !== null && !$arquivo->pertenceAEmpresa($empresaId)) {
+            throw new \RuntimeException('Arquivo não pertence à empresa informada.');
+        }
         $ext = strtolower(ltrim((string) $arquivo->extensao, '.'));
         if ($ext !== 'pdf') {
             throw new \RuntimeException('Apenas arquivos PDF podem ser enviados para assinatura.');
@@ -806,8 +809,8 @@ class AssinaturaDigitalService
     protected function obterGeolocalizacaoPorIp(string $ip): array
     {
         $ip = trim($ip);
-        if ($ip === '' || $ip === '127.0.0.1' || $ip === '::1' || str_starts_with($ip, '192.168.') || str_starts_with($ip, '10.') || str_starts_with($ip, '172.16.')) {
-            Log::debug('AssinaturaDigitalService: geolocalização ignorada (IP local/privado)', ['ip' => $ip]);
+        if ($ip === '' || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+            Log::debug('AssinaturaDigitalService: geolocalização ignorada (IP inválido, local ou privado)');
             return [];
         }
         $result = $this->obterGeolocalizacaoIpinfo($ip);

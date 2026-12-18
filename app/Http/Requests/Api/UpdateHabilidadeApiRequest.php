@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api;
 
+use App\Support\SanctumAbilityGuard;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -10,7 +11,10 @@ class UpdateHabilidadeApiRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->check() && auth()->user()->tokenCan('habilidade_update');
+        $user = auth()->user();
+
+        return SanctumAbilityGuard::isMybpPlatformUser($user)
+            && SanctumAbilityGuard::can($user, 'habilidade_update');
     }
 
     protected function failedAuthorization(): void

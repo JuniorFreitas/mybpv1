@@ -55,6 +55,8 @@ runs:
     - name: Inspect OIDC token claims
       if: ${{ steps.resolve.outputs.mode == 'oidc' }}
       shell: bash
+      env:
+        ROLE_ARN: ${{ inputs.role-arn }}
       run: |
         set -euo pipefail
         if [[ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" || -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]]; then
@@ -81,7 +83,7 @@ runs:
         echo "sub: ${SUB}"
         echo "aud: ${AUD}"
         echo "iss: ${ISS}"
-        echo "Role a assumir: ${{ inputs.role-arn }}"
+        echo "Role a assumir: ${ROLE_ARN}"
         echo "Ex.: role github-actions-mybp — trust deve permitir repo:JuniorFreitas/mybpv1:*"
         if [[ "$ISS" != "https://token.actions.githubusercontent.com" ]]; then
           echo "::warning::Issuer inesperado (${ISS}). O OIDC provider na AWS precisa usar essa URL."

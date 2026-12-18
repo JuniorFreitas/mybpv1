@@ -37,7 +37,9 @@ class AniversarianteMensagemRenderer
                 return '';
             }
 
-            return is_scalar($value) ? (string) $value : '';
+            return is_scalar($value)
+                ? htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                : '';
         }, $sanitized);
     }
 
@@ -48,6 +50,16 @@ class AniversarianteMensagemRenderer
             $allowed .= "<{$tag}>";
         }
 
-        return strip_tags($html, $allowed);
+        $stripped = strip_tags($html, $allowed);
+
+        return preg_replace_callback(
+            '/<([a-z0-9]+)(?:[\s\/][^>]*)?>/i',
+            function (array $matches): string {
+                $tag = strtolower($matches[1]);
+
+                return in_array($tag, $this->allowedTags, true) ? "<{$tag}>" : '';
+            },
+            $stripped
+        ) ?? $stripped;
     }
 }

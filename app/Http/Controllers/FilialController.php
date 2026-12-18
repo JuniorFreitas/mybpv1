@@ -16,6 +16,14 @@ use Illuminate\Http\Request;
 
 class FilialController extends Controller
 {
+    private function garantirAcessoEmpresa(int $empresaId): void
+    {
+        $user = auth()->user();
+        $ehMybpAdmin = (int) $user->empresa_id === User::MYBP_EMPRESA_ID
+            && $user->can('administracao_clientes');
+
+        abort_unless($ehMybpAdmin || (int) $user->empresa_id === $empresaId, 403);
+    }
 
     /**
      * Store a newly created resource in storage.
@@ -25,12 +33,17 @@ class FilialController extends Controller
      */
     public function store(StoreFilialRequest $request)
     {
+        $this->authorize('administracao_clientes_insert');
         $dados = $request->all();
 
         $dto = ClienteFilial::DTO();
 
         $dados = array_fill_keys((array)$dto, $dados)[""];
         unset($dados['id']);
+
+        $empresaAlvo = isset($dados['empresa_id']) ? (int) $dados['empresa_id'] : (int) auth()->user()->empresa_id;
+        $this->garantirAcessoEmpresa($empresaAlvo);
+        $dados['empresa_id'] = $empresaAlvo;
 
         try {
             DB::beginTransaction();
@@ -43,13 +56,16 @@ class FilialController extends Controller
             $msg = "error STORE Filial:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
             \Log::debug($msg);
             return response()->json([
-                'msg' => $msg,
+                'msg' => 'Erro ao cadastrar filial.',
             ], 400);
         }
     }
 
     public function edit(ClienteFilial $filial)
     {
+        $this->authorize('administracao_clientes');
+        $this->garantirAcessoEmpresa((int) $filial->empresa_id);
+
         return $filial;
     }
 
@@ -62,11 +78,15 @@ class FilialController extends Controller
      */
     public function update(UpdateFilialRequest $request, ClienteFilial $filial)
     {
+        $this->authorize('administracao_clientes_update');
+        $this->garantirAcessoEmpresa((int) $filial->empresa_id);
+
         $dados = $request->all();
 
         $dto = ClienteFilial::DTO();
 
         $dados = array_fill_keys((array)$dto, $dados)[""];
+        $dados['empresa_id'] = (int) $filial->empresa_id;
 
         try {
             DB::beginTransaction();
@@ -79,7 +99,7 @@ class FilialController extends Controller
             $msg = "error Update Filial:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
             \Log::debug($msg);
             return response()->json([
-                'msg' => $msg,
+                'msg' => 'Erro ao atualizar filial.',
             ], 400);
         }
     }
@@ -94,12 +114,17 @@ class FilialController extends Controller
     public function destroy(ClienteFilial $filial)
     {
         $this->authorize('administracao_clientes_delete');
+        $this->garantirAcessoEmpresa((int) $filial->empresa_id);
         $filial->delete();
     }
 
     public function atualizar(Request $request)
     {
-        $resultado = ClienteFilial::whereEmpresaId($request->empresa_id)->orderBy('id')->paginate(50);
+        $this->authorize('administracao_clientes');
+        $empresaAlvo = $request->filled('empresa_id') ? (int) $request->empresa_id : (int) auth()->user()->empresa_id;
+        $this->garantirAcessoEmpresa($empresaAlvo);
+
+        $resultado = ClienteFilial::whereEmpresaId($empresaAlvo)->orderBy('id')->paginate(50);
         $servicos = Servico::whereAtivo(true)->orderBy('titulo')->get();
         $areas = Area::whereAtivo(true)->get();
 
@@ -118,6 +143,9 @@ class FilialController extends Controller
 
     public function ativaDesativa(ClienteFilial $filial)
     {
+        $this->authorize('administracao_clientes_update');
+        $this->garantirAcessoEmpresa((int) $filial->empresa_id);
+
         $filial->ativo = !$filial->ativo;
         $filial->save();
         $filial->refresh();

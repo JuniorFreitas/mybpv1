@@ -108,8 +108,8 @@ class AvaliacaoPublicaController extends Controller
      */
     public function salvarAvaliacao(SalvarAvaliacaoPublicaRequest $request, string $token)
     {
-    // Valida token novamente (sem filtrar por empresa para evitar falso negativo; autorização é conferida abaixo)
-    $validacao = $this->avaliacaoService->validarTokenAvaliacao($token);
+        $user = auth()->user();
+        $validacao = $this->avaliacaoService->validarTokenAvaliacao($token, $user?->empresa_id);
 
         if (!$validacao['valid']) {
             // Log detalhado para diagnosticar causa da invalidação

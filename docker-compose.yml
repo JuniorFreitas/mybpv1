@@ -27,9 +27,9 @@ services:
       - ./.deploy/storage/logs:/usr/share/nginx/html/storage/logs
 
     ports:
-      # Host local :8000 → container :80 (mesma porta da TD/Traefik em produção)
-      - '8000:80'
-      - '6001:6001'
+      # Host local :8000 → container :80 (vinculado exclusivamente a localhost)
+      - '127.0.0.1:8000:80'
+      - '127.0.0.1:6001:6001'
     healthcheck:
       test: ["CMD-SHELL", "php -r '$$s=@fsockopen(\"127.0.0.1\",80,$$e,$$t,2); exit($$s?0:1);'"]
       interval: 30s

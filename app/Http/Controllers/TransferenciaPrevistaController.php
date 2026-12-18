@@ -37,7 +37,7 @@ class TransferenciaPrevistaController extends Controller
 
     public function store(\App\Http\Requests\Movimentacao\StoreTransferenciaPrevistaRequest $request)
     {
-        $dados = $request->all();
+        $dados = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
         $dados['user_id'] = auth()->id();
         $dados['empresa_id'] = auth()->user()->empresa_id;
         $dados['centro_custo_origem_id'] = $this->normalizarCentroCustoOrigemId($dados['centro_custo_origem_id'] ?? null);
@@ -117,7 +117,7 @@ class TransferenciaPrevistaController extends Controller
 
     public function update(\App\Http\Requests\Movimentacao\UpdateTransferenciaPrevistaRequest $request, TransferenciaPrevista $transferenciaPrevista)
     {
-        $dados = $request->all();
+        $dados = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
         $dados['user_id'] = auth()->user()->id;
         $dados['centro_custo_origem_id'] = $this->normalizarCentroCustoOrigemId($dados['centro_custo_origem_id'] ?? null);
         unset($dados['gestor_id'], $dados['gestor_destino_id'], $dados['fluxo_gestores_automatico']);
@@ -582,11 +582,18 @@ class TransferenciaPrevistaController extends Controller
 
     public function atualizacaoStatus(Request $request)
     {
+        $this->authorize('privilegio_aprovar_por_gestor');
+
+        $status = \App\Support\MovimentacaoPayloadGuard::statusAprovacaoValido($request->input('status_aprovacao'));
+        if ($status === null) {
+            return response()->json(['msg' => 'Status de aprovação inválido.'], 422);
+        }
+
         try {
             DB::beginTransaction();
 
-            foreach ($request->selecionados[0] as $selecionado) {
-                $dados = TransferenciaPrevista::find($selecionado);
+            foreach (($request->selecionados[0] ?? []) as $selecionado) {
+                $dados = TransferenciaPrevista::lockForUpdate()->find($selecionado);
                 if (!$dados) {
                     continue;
                 }
@@ -605,7 +612,7 @@ class TransferenciaPrevistaController extends Controller
                     'user_aprovacao_id' => $aprovador->id,
                     'data_aprovacao' => (new DataHora())->dataHoraInsert(),
                     'obs_aprovacao' => $obsAprovacao,
-                    'status_aprovacao' => $request->status_aprovacao,
+                    'status_aprovacao' => $status,
                 ]);
             }
 

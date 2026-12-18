@@ -1,0 +1,44 @@
+{
+  "version": "1.0.0",
+  "project": "MyBPIN",
+  "stack": {
+    "backend": "Laravel 12 (PHP 8.3/8.5)",
+    "frontend": "Vue 3 + Vite 6",
+    "database": "MySQL (prod) / SQLite :memory: (tests)",
+    "queue": "Redis + Laravel Horizon",
+    "infra": "Docker rootless + Nginx + PHP-FPM + AWS ECS/ECR/S3"
+  },
+  "modes": {
+    "QUICK": {
+      "description": "Alterações recentes, verificação de segredos, artefatos expostos em public/ e suíte de segurança PHPUnit.",
+      "checks": ["public_exposure", "secret_patterns", "frontend_bundle_safe", "security_phpunit", "quality_gate"]
+    },
+    "FULL": {
+      "description": "Auditoria completa do repositório: SCA (composer/npm), SAST estático, configs, Docker/CI e testes.",
+      "checks": ["public_exposure", "secret_patterns", "static_sast", "composer_audit", "npm_audit", "frontend_bundle_safe", "security_phpunit", "baseline_diff", "quality_gate"]
+    },
+    "DEEP": {
+      "description": "FULL + verificação estendida de modelos sem TenantTrait, raw SQL, uploads/downloads e arquitetura.",
+      "checks": ["public_exposure", "secret_patterns", "static_sast", "deep_laravel_checks", "composer_audit", "npm_audit", "frontend_bundle_safe", "security_phpunit", "baseline_diff", "quality_gate"]
+    },
+    "FIX": {
+      "description": "Lista vulnerabilidades abertas priorizadas e valida pré-condições para remediação guiada.",
+      "checks": ["list_open_findings", "security_phpunit"]
+    },
+    "VERIFY": {
+      "description": "Valida todas as correções aplicadas via PHPUnit em memória e checagens de regressão.",
+      "checks": ["public_exposure", "frontend_bundle_safe", "security_phpunit", "quality_gate"]
+    },
+    "CI": {
+      "description": "Execução não interativa para pipelines CI/CD com saída estruturada e enforcement do Quality Gate.",
+      "checks": ["public_exposure", "secret_patterns", "static_sast", "composer_audit", "frontend_bundle_safe", "security_phpunit", "baseline_diff", "quality_gate"]
+    }
+  },
+  "paths": {
+    "vulnerabilities_ledger": "security/VULNERABILITIES.json",
+    "baseline_file": "security/baselines/baseline-2026-12-14.json",
+    "quality_gate": "security/policies/quality-gate.json",
+    "reports_dir": "security/reports",
+    "security_test_suite": "tests/Feature/Security/DevTeamSecurityAuditRemediationTest.php"
+  }
+}

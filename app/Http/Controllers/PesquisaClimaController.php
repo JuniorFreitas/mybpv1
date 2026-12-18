@@ -26,12 +26,31 @@ class PesquisaClimaController extends Controller
 
     public function autenticar(Request $request)
     {
+        $login = mb_strtolower(trim((string) $request->input('login', '')));
+        $throttleKey = 'pesquisa-clima-auth:' . sha1($login . '|' . $request->ip());
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            return response()->json([
+                'msg' => 'Muitas tentativas. Aguarde antes de tentar novamente.',
+                'autenticado' => false,
+            ], 429);
+        }
+
         //faz a autenticacao
         if (Auth::attempt(['login' => $request->login, 'password' => $request->password, 'tipo' => 'Pessoa', 'ativo' => 1])) {
-            $candidato = User::whereHas('Cliente.PesquisaClimaCliente')
-                ->with('Cliente.PesquisaClimaCliente.Tipo.PesquisaClimaPergunta.Resposta', 'Feedback')->first();
+            \Illuminate\Support\Facades\RateLimiter::clear($throttleKey);
+            $request->session()->regenerate();
 
-            $feedback_id = \auth()->user()->Feedback->id;
+            $candidato = User::whereKey(auth()->id())
+                ->whereHas('Cliente.PesquisaClimaCliente')
+                ->with('Cliente.PesquisaClimaCliente.Tipo.PesquisaClimaPergunta.Resposta', 'Feedback')
+                ->first();
+
+            if (!$candidato || !$candidato->Feedback || !$candidato->Cliente) {
+                Auth::logout();
+                return response()->json(['msg' => 'Pesquisa de clima não disponível para este usuário.', 'autenticado' => false], 403);
+            }
+
+            $feedback_id = $candidato->Feedback->id;
             $cliente_id = $candidato->Cliente->id;
 
             $candidato->Cliente->PesquisaClimaCliente->Tipo->PesquisaClimaPergunta->transform(function ($item) use ($feedback_id, $cliente_id) {
@@ -43,6 +62,7 @@ class PesquisaClimaController extends Controller
 
             return response()->json(['curriculo' => $candidato, 'autenticado' => true]);
         } else {
+            \Illuminate\Support\Facades\RateLimiter::hit($throttleKey, 60);
             return response()->json(['msg' => 'Não foi possivel autenticar, CPF e/ou Data de Nascimento inválido. Ou a EMPRESA ainda não autorizou seu acesso.', 'autenticado' => false], 400);
         }
     }
@@ -67,19 +87,29 @@ class PesquisaClimaController extends Controller
     public function store(StorePesquisaClimaRequest $request)
     {
         $dados = $request->input();
+        $usuario = auth()->user();
+        $feedbackId = $usuario?->Feedback?->id;
+        $clienteId = $usuario?->empresa_id;
+
+        if (!$feedbackId || !$clienteId) {
+            return response()->json(['msg' => 'Usuário sem vínculo válido para pesquisa de clima.'], 403);
+        }
 
         try {
             DB::beginTransaction();
 
             foreach ($dados as $d) {
+                if (!is_array($d) || !isset($d['id'])) {
+                    continue;
+                }
 
                 if (empty($d['resposta'])) {
                     $array2 = [
-                        'feedback_id' => $d['feedback_id'],
-                        'cliente_id' => $d['cliente_id'],
+                        'feedback_id' => $feedbackId,
+                        'cliente_id' => $clienteId,
                         'pergunta_id' => $d['id'],
                         'resposta_id' => 143,
-                        'respostadigitada' => $d['respostacandidato'],
+                        'respostadigitada' => $d['respostacandidato'] ?? '',
                     ];
 
                     PesquisaClimaPerguntaRespostaCandidato::create($array2);
@@ -87,10 +117,10 @@ class PesquisaClimaController extends Controller
                 }
                 if (!empty($d['resposta'])) {
                     $array = [
-                        'feedback_id' => $d['feedback_id'],
-                        'cliente_id' => $d['cliente_id'],
+                        'feedback_id' => $feedbackId,
+                        'cliente_id' => $clienteId,
                         'pergunta_id' => $d['id'],
-                        'resposta_id' => $d['respostacandidato'],
+                        'resposta_id' => $d['respostacandidato'] ?? null,
                     ];
 
                     PesquisaClimaPerguntaRespostaCandidato::create($array);
@@ -103,7 +133,7 @@ class PesquisaClimaController extends Controller
             DB::rollback();
             $msg = "error STORE PESQUISA CLIMA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()}";
             \Log::debug($msg);
-            return response()->json(['msg' => $msg], 400);
+            return response()->json(['msg' => 'Houve um erro ao salvar a pesquisa de clima.'], 400);
         }
     }
 
@@ -116,6 +146,10 @@ class PesquisaClimaController extends Controller
 
     public function chart($cliente_id)
     {
+        $this->authorize('administracao_pesquisaclima');
+        $user = auth()->user();
+        $ehMybpAdmin = (int) $user->empresa_id === User::MYBP_EMPRESA_ID && $user->can('administracao_clientes');
+        abort_unless($ehMybpAdmin || (int) $cliente_id === (int) $user->empresa_id, 403);
 
         $tipo = PesquisaClimaCliente::where('cliente_id', $cliente_id)->first();
 
@@ -172,7 +206,12 @@ class PesquisaClimaController extends Controller
     {
         $this->authorize('administracao_pesquisaclima');
 
-        $resultado = PesquisaClimaCliente::with('Cliente')->get();
+        $user = auth()->user();
+        $query = PesquisaClimaCliente::with('Cliente');
+        if ((int) $user->empresa_id !== User::MYBP_EMPRESA_ID || !$user->can('administracao_clientes')) {
+            $query->where('cliente_id', $user->empresa_id);
+        }
+        $resultado = $query->get();
 
         return response()->json([
             'items' => $resultado,

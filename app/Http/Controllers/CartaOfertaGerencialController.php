@@ -417,6 +417,10 @@ class CartaOfertaGerencialController extends Controller
 
     public function requestSgi($token)
     {
+        $token = (string) $token;
+        if (!preg_match('/^[A-Za-z0-9_-]{6,128}$/', $token)) {
+            return response()->json(['msg' => 'Token inválido.'], 422);
+        }
 
         switch ((string) config('app.url')) {
             case 'https://sistema.mybp.com.br':
@@ -430,9 +434,9 @@ class CartaOfertaGerencialController extends Controller
                 break;
         }
 
-        $endpoint = "$url/api/carta-oferta/$token/integramybp";
+        $endpoint = "$url/api/carta-oferta/" . rawurlencode($token) . '/integramybp';
 
-        $client = new Client();
+        $client = new Client(['timeout' => 15, 'connect_timeout' => 5]);
         $headers = [
             'X-API-TOKEN' => (string) config('services.sgi.x_api_token', ''),
             'Content-Type' => 'application/json',

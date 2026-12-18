@@ -74,8 +74,11 @@ class RequisicaoVagaController extends Controller
         }
         try {
             DB::beginTransaction();
-            $dados['empresa_id'] = auth()->user()->empresa_id;
-            $dadosMerge = array_merge($dados, $dados['outras_informacoes'] ?? []);
+            $dadosMerge = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro(
+                array_merge($dados, $dados['outras_informacoes'] ?? [])
+            );
+            $dadosMerge['empresa_id'] = auth()->user()->empresa_id;
+            $dadosMerge['user_id'] = auth()->user()->id;
             $dadosMerge['salario_valor'] = ($dados['outras_informacoes']['salario'] ?? '') == 'exceção' ? ($dados['outras_informacoes']['salario_valor_format'] ?? null) : null;
             unset($dadosMerge['outras_informacoes']);
             $dadosMerge['custom_values'] = $this->sanitizarCustomValues(auth()->user()->empresa_id, $dados['custom_values'] ?? []);
@@ -236,7 +239,9 @@ class RequisicaoVagaController extends Controller
 
         try {
             DB::beginTransaction();
-            $dadosMerge = array_merge($dados, $dados['outras_informacoes'] ?? []);
+            $dadosMerge = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro(
+                array_merge($dados, $dados['outras_informacoes'] ?? [])
+            );
             $dadosMerge['salario_valor'] = ($dados['outras_informacoes']['salario'] ?? '') == 'exceção' ? ($dados['outras_informacoes']['salario_valor_format'] ?? null) : null;
             unset($dadosMerge['outras_informacoes']);
             $dadosMerge['custom_values'] = $this->sanitizarCustomValues($requisicaoVaga->empresa_id, $dados['custom_values'] ?? []);

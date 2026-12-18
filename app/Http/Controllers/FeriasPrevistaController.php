@@ -104,11 +104,15 @@ class FeriasPrevistaController extends Controller
             }
             $dados['centro_custo_id'] = $centroCustoId;
 
-            Admissao::find($dados['admissao_id'])->update([
+            $admissao = Admissao::whereKey($dados['admissao_id'])
+                ->whereHas('FeedbackCurriculo', fn ($q) => $q->where('empresa_id', auth()->user()->empresa_id))
+                ->firstOrFail();
+
+            $admissao->update([
                 'centro_custo_id' => $centroCustoId
             ]);
 
-            $feriasPrevista = Ferias::create($dados);
+            $feriasPrevista = Ferias::create(\App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($dados));
 
             if (isset($dados['anexos'])) {
                 foreach ($dados['anexos'] as $index => $anexo) {
@@ -232,7 +236,11 @@ class FeriasPrevistaController extends Controller
                 $centroCustoId = null;
             }
 
-            Admissao::find($dados['admissao_id'])->update([
+            $admissao = Admissao::whereKey($dados['admissao_id'])
+                ->whereHas('FeedbackCurriculo', fn ($q) => $q->where('empresa_id', auth()->user()->empresa_id))
+                ->firstOrFail();
+
+            $admissao->update([
                 'centro_custo_id' => $centroCustoId
             ]);
 
@@ -254,10 +262,9 @@ class FeriasPrevistaController extends Controller
             ]);
 
             // Remover anexos
-            if (isset($dados['anexosDel'])) {
+            if (isset($dados['anexosDel']) && is_array($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    Arquivo::excluirAnexoDoRegistro($ferias, (int) $id_anexo);
                 }
             }
 
@@ -286,9 +293,7 @@ class FeriasPrevistaController extends Controller
             DB::rollback();
             $msg = "Erro ao atualizar Solicitação de Férias:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
             \Log::debug($msg);
-            Sistema::LogFormatado($dados);
-            return $e->getTrace();
-            return response()->json(['msg' => $msg], 400);
+            return response()->json(['msg' => 'Houve um erro ao atualizar a solicitação de férias.'], 400);
         }
     }
 
@@ -326,14 +331,21 @@ class FeriasPrevistaController extends Controller
     }
 
 
-    public function aprovarGestor(Request $request)
+    public function aprovarGestor(Request $request, ?Ferias $ferias = null)
     {
+        $this->authorize('privilegio_aprovar_por_gestor');
         $dados = $request->input();
+
+        $status = \App\Support\MovimentacaoPayloadGuard::statusAprovacaoValido($dados['status_aprovacao_gestor'] ?? null);
+        if ($status === null) {
+            return response()->json(['msg' => 'Status de aprovação inválido.'], 422);
+        }
 
         try {
             DB::beginTransaction();
 
-            $ferias = Ferias::find($dados['id']);
+            $feriasId = $ferias?->id ?? ($dados['id'] ?? null);
+            $ferias = Ferias::lockForUpdate()->findOrFail($feriasId);
 
             // Busca configuração ativa de aprovação extra
             $config = AprovacaoExtraConfig::getConfigAtiva(auth()->user()->empresa_id, 'ferias');
@@ -341,14 +353,13 @@ class FeriasPrevistaController extends Controller
             $ferias->update([
                 'gestor_aprovacao_id' => auth()->id(),
                 'data_aprovacao_gestor' => (new DataHora())->dataHoraInsert(),
-                'obs_gestor' => $dados['obs_gestor'],
-                'status_aprovacao_gestor' => $dados['status_aprovacao_gestor'],
+                'obs_gestor' => $dados['obs_gestor'] ?? null,
+                'status_aprovacao_gestor' => $status,
             ]);
 
-            if (isset($dados['anexosDel'])) {
+            if (isset($dados['anexosDel']) && is_array($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    Arquivo::excluirAnexoDoRegistro($ferias, (int) $id_anexo);
                 }
             }
 
@@ -641,16 +652,26 @@ class FeriasPrevistaController extends Controller
 
     public function atualizacaoStatus(Request $request)
     {
+        $this->authorize('privilegio_aprovar_por_gestor');
+
+        $status = \App\Support\MovimentacaoPayloadGuard::statusAprovacaoValido($request->input('status_aprovacao'));
+        if ($status === null) {
+            return response()->json(['msg' => 'Status de aprovação inválido.'], 422);
+        }
+
         try {
             DB::beginTransaction();
 
-            foreach ($request->selecionados[0] as $selecionado) {
-                $feriasPrevista = Ferias::find($selecionado);
+            foreach (($request->selecionados[0] ?? []) as $selecionado) {
+                $feriasPrevista = Ferias::lockForUpdate()->find($selecionado);
+                if (!$feriasPrevista) {
+                    continue;
+                }
                 $dados = [
                     'user_aprovacao_id' => auth()->id(),
                     'data_aprovacao' => (new DataHora())->dataHoraInsert(),
                     'obs_gestor' => $request->obs_aprovacao,
-                    'status_aprovacao_gestor' => $request->status_aprovacao,
+                    'status_aprovacao_gestor' => $status,
                 ];
                 $feriasPrevista->update($dados);
             }

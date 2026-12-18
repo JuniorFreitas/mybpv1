@@ -67,6 +67,8 @@ class PapeisController extends Controller
      */
     public function show(Papel $papel)
     {
+        $this->garantirPapelDaEmpresa($papel);
+
         return response()->json($papel, 201);
     }
 
@@ -79,6 +81,7 @@ class PapeisController extends Controller
     public function edit(Papel $papel)
     {
         $this->authorize('configuracao_papel_update');
+        $this->garantirPapelDaEmpresa($papel);
         $papel->load('habilidades');
 
         $listaDeHabilidades = Papel::whereEmpresaId($papel->empresa_id)->where('master', true)->with('habilidades', function ($q) {
@@ -112,7 +115,11 @@ class PapeisController extends Controller
     public function update(\App\Http\Requests\Admin\UpdatePapelRequest $request, Papel $papel)
     {
         $this->authorize('configuracao_papel_update');
-        $papel->update($request->validated());
+        $this->garantirPapelDaEmpresa($papel);
+        $dados = $request->validated();
+        $dados['empresa_id'] = (int) auth()->user()->empresa_id;
+        $dados['master'] = false;
+        $papel->update($dados);
         $habilidades = $this->colecaoIdsHabilidadesMarcadasComObrigatorias($request);
         $papel->habilidades()->sync($habilidades->all());
         return response()->json([], 201);
@@ -127,6 +134,7 @@ class PapeisController extends Controller
     public function destroy(Papel $papel)
     {
         $this->authorize('configuracao_papel_delete');
+        $this->garantirPapelDaEmpresa($papel);
         $papel->habilidades()->detach();
         $papel->delete();
     }
@@ -168,14 +176,25 @@ class PapeisController extends Controller
     public function ativaDesativa(Papel $papel)
     {
         $this->authorize('configuracao_papel_update');
+        $this->garantirPapelDaEmpresa($papel);
         $papel->ativo = !$papel->ativo;
         $papel->save();
         $papel->refresh();
         return response()->json(['ativo' => $papel->ativo], 201);
     }
 
+    protected function garantirPapelDaEmpresa(Papel $papel): void
+    {
+        $empresaAutenticada = (int) auth()->user()->empresa_id;
+        abort_unless(
+            (int) $papel->empresa_id === $empresaAutenticada && !(bool) $papel->master,
+            404
+        );
+    }
+
     /**
-     * IDs das habilidades marcadas no payload + permissão obrigatória "usuario_alterar-senha".
+     * IDs das habilidades marcadas no payload filtradas pelo teto de habilidades
+     * do papel master da empresa + permissão obrigatória "usuario_alterar-senha".
      */
     protected function colecaoIdsHabilidadesMarcadasComObrigatorias(Request $request): Collection
     {
@@ -188,7 +207,20 @@ class PapeisController extends Controller
                 return ($habilidade['acesso'] ?? false) === true
                     || ($habilidade['acesso'] ?? '') == 'true';
             })
-            ->pluck('id');
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn ($id) => $id > 0);
+
+        $papelMaster = Papel::whereEmpresaId(auth()->user()->empresa_id)
+            ->where('master', true)
+            ->first();
+
+        if ($papelMaster) {
+            $permitidas = $papelMaster->habilidades()->pluck('habilidades.id')->map(fn ($id) => (int) $id);
+            $ids = $ids->intersect($permitidas)->values();
+        } else {
+            $ids = collect();
+        }
 
         $obrigatorioId = Habilidade::query()->where('nome', 'usuario_alterar-senha')->value('id');
         if ($obrigatorioId) {

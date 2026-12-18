@@ -18,9 +18,9 @@ final class SafeHtmlSanitizer
 
         $clean = strip_tags($html, $allowedTags);
 
-        // Remove event handlers e atributos perigosos, preservando href http(s)/mailto e target/rel seguros.
+        // Remove event handlers e atributos perigosos (incluindo separador '/'), preservando href http(s)/mailto seguros.
         $clean = preg_replace_callback(
-            '/<([a-z0-9]+)(\s[^>]*)?>/i',
+            '/<([a-z0-9]+)(?:[\s\/]([^>]*))?>/i',
             static function (array $matches): string {
                 $tag = strtolower($matches[1]);
                 $attrs = $matches[2] ?? '';
@@ -30,8 +30,8 @@ final class SafeHtmlSanitizer
 
                 if ($tag === 'a') {
                     $href = null;
-                    if (preg_match('/\shref\s*=\s*(["\'])(.*?)\1/i', $attrs, $hrefMatch)) {
-                        $candidate = trim($hrefMatch[2]);
+                    if (preg_match('/(?:^|[\s\/])href\s*=\s*(["\'])(.*?)\1/i', $attrs, $hrefMatch)) {
+                        $candidate = trim(preg_replace('/[\x00-\x20]+/', '', html_entity_decode($hrefMatch[2], ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
                         if (preg_match('#^(https?:|mailto:)#i', $candidate)) {
                             $href = htmlspecialchars($candidate, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
                         }

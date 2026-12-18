@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "DevTeam Security Auditor (MyBPIN)",
+          "version": "1.0.0",
+          "informationUri": "https://owasp.org/www-project-top-ten/",
+          "rules": [
+            {"id": "VULN-001", "name": "SanctumTransientTokenBypass", "shortDescription": {"text": "Sanctum TransientToken authorization bypass"}, "properties": {"cwe": "CWE-863", "priority": "P0"}},
+            {"id": "VULN-002", "name": "RbacPrivilegeEscalation", "shortDescription": {"text": "Cross-tenant RBAC takeover and vertical escalation"}, "properties": {"cwe": "CWE-269", "priority": "P0"}},
+            {"id": "VULN-003", "name": "CrossTenantFileExfiltration", "shortDescription": {"text": "Cross-tenant private file read & signed URL bypass"}, "properties": {"cwe": "CWE-639", "priority": "P0"}},
+            {"id": "VULN-004", "name": "CrossTenantFileDeletion", "shortDescription": {"text": "Arbitrary cross-tenant file deletion via anexosDel"}, "properties": {"cwe": "CWE-639", "priority": "P0"}},
+            {"id": "VULN-005", "name": "ApprovalWorkflowBypass", "shortDescription": {"text": "Mass-assignment self-approval and unauthenticated bulk approvals"}, "properties": {"cwe": "CWE-915", "priority": "P0"}},
+            {"id": "VULN-006", "name": "StoredXssAndDomPdfSsrf", "shortDescription": {"text": "Broken HTML sanitizers (Stored XSS) and DomPDF SSRF"}, "properties": {"cwe": "CWE-79", "priority": "P0"}},
+            {"id": "VULN-007", "name": "PublicPiiExposureAndBuildLeak", "shortDescription": {"text": "Public HR spreadsheet exposure & Vite publicDir leak"}, "properties": {"cwe": "CWE-538", "priority": "P0"}},
+            {"id": "VULN-008", "name": "GitHubActionsCommandInjection", "shortDescription": {"text": "GitHub Actions workflow shell command injection"}, "properties": {"cwe": "CWE-78", "priority": "P0"}},
+            {"id": "VULN-009", "name": "UnrestrictedBase64Upload", "shortDescription": {"text": "Unrestricted file extension upload in PontoEletronicoController"}, "properties": {"cwe": "CWE-434", "priority": "P0"}},
+            {"id": "VULN-010", "name": "CoreHrCrossTenantIdor", "shortDescription": {"text": "Cross-tenant IDOR on unscoped core HR models"}, "properties": {"cwe": "CWE-639", "priority": "P1"}},
+            {"id": "VULN-011", "name": "ApiLoginMfaBypass", "shortDescription": {"text": "MFA/lockout bypass and plaintext token storage in /api/login"}, "properties": {"cwe": "CWE-306", "priority": "P0"}},
+            {"id": "VULN-012", "name": "HorizonWorkerTenantBleed", "shortDescription": {"text": "Auth state contamination across Horizon queue jobs"}, "properties": {"cwe": "CWE-362", "priority": "P1"}},
+            {"id": "VULN-013", "name": "PathTraversalAndSgiSsrf", "shortDescription": {"text": "Path traversal in CarteiraImagemCache and SSRF in requestSgi"}, "properties": {"cwe": "CWE-22", "priority": "P1"}},
+            {"id": "VULN-014", "name": "PlatformHardeningGaps", "shortDescription": {"text": "Security headers, session, logging, Reverb, throttle & orderBy gaps"}, "properties": {"cwe": "CWE-16", "priority": "P2"}},
+            {"id": "VULN-015", "name": "PublicS3HrDisks", "shortDescription": {"text": "Sensitive HR/medical S3 disks configured with visibility=public"}, "properties": {"cwe": "CWE-284", "priority": "P0"}},
+            {"id": "VULN-016", "name": "GitTrackedClientPii", "shortDescription": {"text": "Real employee PII/CID CSV/XLSX dumps tracked in Git"}, "properties": {"cwe": "CWE-312", "priority": "P0"}},
+            {"id": "VULN-017", "name": "PredictableDefaultPassword", "shortDescription": {"text": "Predictable default password derived from CPF"}, "properties": {"cwe": "CWE-521", "priority": "P1"}},
+            {"id": "VULN-018", "name": "VulnerableDependencies", "shortDescription": {"text": "Known vulnerabilities in Composer and NPM lockfiles"}, "properties": {"cwe": "CWE-1395", "priority": "P1"}},
+            {"id": "VULN-019", "name": "AwsIamWildcardAndTaskRole", "shortDescription": {"text": "AWS OIDC wildcard sub and ECS taskRoleArn reuse"}, "properties": {"cwe": "CWE-269", "priority": "P1"}},
+            {"id": "VULN-020", "name": "SgiPasswordDowngrade", "shortDescription": {"text": "Existing user password overwritten with SenhaCpf on SGI re-sync"}, "properties": {"cwe": "CWE-521", "priority": "P1"}},
+            {"id": "VULN-021", "name": "PortalOracleAndCspPinning", "shortDescription": {"text": "Portal Vagas CPF/DOB oracle, missing CSP/TrustHosts, unpinned images"}, "properties": {"cwe": "CWE-204", "priority": "P2"}},
+            {"id": "VULN-022", "name": "LegacyDefenseInDepth", "shortDescription": {"text": "Crypt::decrypt(), legacy stub routes, GET state changes, bcrypt rounds"}, "properties": {"cwe": "CWE-502", "priority": "P3"}}
+          ]
+        }
+      },
+      "results": [
+        {"ruleId": "VULN-015", "level": "error", "message": {"text": "[OPEN - Pending Approval] 17+ HR/medical S3 disks configured with visibility=public."}, "locations": [{"physicalLocation": {"artifactLocation": {"uri": "config/filesystems.php"}, "region": {"startLine": 10}}}]},
+        {"ruleId": "VULN-016", "level": "error", "message": {"text": "[OPEN - Pending Approval] Real client employee PII/CID files tracked in Git history."}, "locations": [{"physicalLocation": {"artifactLocation": {"uri": "scripts/import_treinamento_json/efetivo_cmpc_pis_cpf.csv"}, "region": {"startLine": 1}}}]},
+        {"ruleId": "VULN-017", "level": "error", "message": {"text": "[OPEN - Pending Approval] Predictable default password (first 6 digits of CPF) for new accounts."}, "locations": [{"physicalLocation": {"artifactLocation": {"uri": "app/Models/Sistema.php"}, "region": {"startLine": 493}}}]},
+        {"ruleId": "VULN-018", "level": "warning", "message": {"text": "[OPEN - Pending Approval] Outdated Composer/NPM dependencies with security advisories (predis/predis, laravel/framework, nesbot/carbon, guzzlehttp/guzzle, cross-spawn)."}, "locations": [{"physicalLocation": {"artifactLocation": {"uri": "composer.lock"}, "region": {"startLine": 1}}}]},
+        {"ruleId": "VULN-019", "level": "warning", "message": {"text": "[OPEN - Pending Approval] AWS OIDC wildcard trust policy and ECS taskRoleArn reusing ecsTaskExecutionRole."}, "locations": [{"physicalLocation": {"artifactLocation": {"uri": ".deploy/iam-oidc-trust-policy.json"}, "region": {"startLine": 16}}}]},
+        {"ruleId": "VULN-021", "level": "warning", "message": {"text": "[OPEN] Portal de Vagas CPF/birthdate oracle; missing CSP/TrustHosts; unpinned Docker/Actions."}, "locations": [{"physicalLocation": {"artifactLocation": {"uri": "app/Http/Controllers/Api/VagaAbertaController.php"}, "region": {"startLine": 99}}}]},
+        {"ruleId": "VULN-022", "level": "note", "message": {"text": "[OPEN] Defense-in-depth backlog: Crypt::decrypt(), stub routes, GET logout/convocacao, BCRYPT_ROUNDS=10."}, "locations": [{"physicalLocation": {"artifactLocation": {"uri": "routes/web.php"}, "region": {"startLine": 102}}}]}
+      ]
+    }
+  ]
+}

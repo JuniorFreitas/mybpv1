@@ -37,7 +37,9 @@ class CurriculosSelecionadosController extends Controller
     public function modificaStatus(Request $request)
     {
         if ($request->simulado_id > 0) {
-            $simulado = SimuladoCandidato::find($request->simulado_id);
+            $simulado = SimuladoCandidato::whereKey($request->simulado_id)
+                ->whereHas('FeedbackCurriculo', fn ($q) => $q->where('empresa_id', auth()->user()->empresa_id))
+                ->firstOrFail();
 
             $simulado->status = $request->status;
             $simulado->save();

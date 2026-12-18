@@ -76,13 +76,19 @@ class UsuarioIdorTenantTest extends TestCase
                 };
             }
         };
+        DB::table('papeis')->insert([
+            ['id' => 1, 'nome' => 'Master MyBP', 'empresa_id' => User::MYBP_EMPRESA_ID, 'master' => true, 'ativo' => true],
+            ['id' => 2, 'nome' => 'Operador Tenant 10', 'empresa_id' => 10, 'master' => false, 'ativo' => true],
+            ['id' => 3, 'nome' => 'Master Tenant 10', 'empresa_id' => 10, 'master' => true, 'ativo' => true],
+        ]);
+
         $request->replace([
             'nome' => 'Alvo Atualizado',
             'login' => 'alvo@example.com',
             'ativo' => true,
             'tipo' => 'ADMINISTRADOR',
             'empresa_id' => 100,
-            'grupo_id' => 1,
+            'grupo_id' => 2,
             'password' => 'hash-atacante',
             'api_token' => 'token-vazado',
         ]);
@@ -97,7 +103,24 @@ class UsuarioIdorTenantTest extends TestCase
         $this->assertSame('Alvo Atualizado', $dados['nome']);
         $this->assertArrayNotHasKey('password', $dados);
         $this->assertArrayNotHasKey('api_token', $dados);
-        $this->assertSame(1, (int) $dados['grupo_id']);
+        $this->assertSame(2, (int) $dados['grupo_id']);
+
+        // Tentativa de escalar para grupo_id=1 (MyBP Super Admin) ou master=true deve ser bloqueada com 403
+        foreach ([1, 3] as $grupoProibido) {
+            $request->replace([
+                'nome' => 'Alvo Atualizado',
+                'login' => 'alvo@example.com',
+                'ativo' => true,
+                'tipo' => 'ADMINISTRADOR',
+                'grupo_id' => $grupoProibido,
+            ]);
+            try {
+                $method->invoke(app(UserController::class), $request, $alvo);
+                $this->fail("Esperava 403 ao tentar atribuir grupo_id={$grupoProibido}");
+            } catch (HttpException $e) {
+                $this->assertSame(403, $e->getStatusCode());
+            }
+        }
     }
 
     public function testAtivaDesativaBloqueiaCrossTenant(): void
@@ -155,7 +178,18 @@ class UsuarioIdorTenantTest extends TestCase
 
     private function garantirTabelas(): void
     {
+        Schema::dropIfExists('papeis');
         Schema::dropIfExists('users');
+
+        Schema::create('papeis', function (Blueprint $table) {
+            $table->id();
+            $table->string('nome');
+            $table->unsignedBigInteger('empresa_id')->nullable();
+            $table->boolean('master')->default(false);
+            $table->boolean('ativo')->default(true);
+            $table->timestamps();
+            $table->softDeletes();
+        });
 
         Schema::create('users', function (Blueprint $table) {
             $table->id();
