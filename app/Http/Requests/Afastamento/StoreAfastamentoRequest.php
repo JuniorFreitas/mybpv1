@@ -23,6 +23,11 @@ class StoreAfastamentoRequest extends FormRequest
             'afastamento.*.feedback_id' => ['nullable', 'integer', $this->existsNaEmpresa('feedback_curriculos')],
             'afastamento.*.motivo' => ['required'],
             'afastamento.*.periodo' => ['required'],
+            // Sem regras, validated() descarta estes campos e o store deixa de gravar o item.
+            'afastamento.*.novo' => ['nullable'],
+            'afastamento.*.observacao' => ['nullable', 'string'],
+            'afastamento.*.anexos' => ['nullable', 'array'],
+            'afastamento.*.anexosDel' => ['nullable', 'array'],
         ];
     }
 

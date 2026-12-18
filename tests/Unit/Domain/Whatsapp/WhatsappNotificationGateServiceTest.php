@@ -33,6 +33,7 @@ class WhatsappNotificationGateServiceTest extends TestCase
     #[DataProvider('tiposWhatsappProvider')]
     public function testBloqueiaQualquerTipoQuandoEmpresaSemWhatsappLiberado(
         TipoMensagemWhatsapp $tipo,
+        string $modulo,
     ): void {
         $configService = Mockery::mock(WhatsappConfigService::class);
 

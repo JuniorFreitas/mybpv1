@@ -29,9 +29,9 @@ class CentroCustoGestorResolverServiceTest extends TestCase
     {
         $this->expectException(DomainException::class);
 
-        $service = $this->getMockBuilder(CentroCustoGestorResolverService::class)
+        $service = self::getStubBuilder(CentroCustoGestorResolverService::class)
             ->onlyMethods(['getGestorPrincipal', 'getGestorSubstituto'])
-            ->getMock();
+            ->getStub();
 
         $service->method('getGestorPrincipal')->willReturn(null);
 
@@ -46,9 +46,9 @@ class CentroCustoGestorResolverServiceTest extends TestCase
         $principal->id = 999;
         $principal->setRelation('GestorSuperior', null);
 
-        $service = $this->getMockBuilder(CentroCustoGestorResolverService::class)
+        $service = self::getStubBuilder(CentroCustoGestorResolverService::class)
             ->onlyMethods(['getGestorPrincipal', 'getGestorSubstituto'])
-            ->getMock();
+            ->getStub();
 
         $service->method('getGestorPrincipal')->willReturn($principal);
         $service->method('getGestorSubstituto')->willReturn(null);
@@ -65,9 +65,9 @@ class CentroCustoGestorResolverServiceTest extends TestCase
         $substituto = new User(['ativo' => true]);
         $substituto->id = 111;
 
-        $service = $this->getMockBuilder(CentroCustoGestorResolverService::class)
+        $service = self::getStubBuilder(CentroCustoGestorResolverService::class)
             ->onlyMethods(['getGestorPrincipal', 'getGestorSubstituto'])
-            ->getMock();
+            ->getStub();
 
         $service->method('getGestorPrincipal')->willReturn($principal);
         $service->method('getGestorSubstituto')->willReturn($substituto);
@@ -84,9 +84,9 @@ class CentroCustoGestorResolverServiceTest extends TestCase
         $substituto->id = 111;
         $substituto->setRelation('GestorSuperior', null);
 
-        $service = $this->getMockBuilder(CentroCustoGestorResolverService::class)
+        $service = self::getStubBuilder(CentroCustoGestorResolverService::class)
             ->onlyMethods(['getGestorPrincipal', 'getGestorSubstituto'])
-            ->getMock();
+            ->getStub();
 
         $service->method('getGestorPrincipal')->willReturn(null);
         $service->method('getGestorSubstituto')->willReturn($substituto);
@@ -104,17 +104,17 @@ class CentroCustoGestorResolverServiceTest extends TestCase
         $substituto = new User(['ativo' => true]);
         $substituto->id = 20;
 
-        $comPrincipal = $this->getMockBuilder(CentroCustoGestorResolverService::class)
+        $comPrincipal = self::getStubBuilder(CentroCustoGestorResolverService::class)
             ->onlyMethods(['getGestorPrincipal', 'getGestorSubstituto'])
-            ->getMock();
+            ->getStub();
         $comPrincipal->method('getGestorPrincipal')->willReturn($principal);
         $comPrincipal->method('getGestorSubstituto')->willReturn($substituto);
 
         $this->assertSame(10, $comPrincipal->getGestorResponsavel(1)->id);
 
-        $soSubstituto = $this->getMockBuilder(CentroCustoGestorResolverService::class)
+        $soSubstituto = self::getStubBuilder(CentroCustoGestorResolverService::class)
             ->onlyMethods(['getGestorPrincipal', 'getGestorSubstituto'])
-            ->getMock();
+            ->getStub();
         $soSubstituto->method('getGestorPrincipal')->willReturn(null);
         $soSubstituto->method('getGestorSubstituto')->willReturn($substituto);
 

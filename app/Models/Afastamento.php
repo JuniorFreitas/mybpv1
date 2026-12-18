@@ -67,6 +67,7 @@ class Afastamento extends Model
         'data_inicio',
         'data_fim',
         'observacao',
+        'periodo',
     ];
 
     protected $casts = [
@@ -86,6 +87,18 @@ class Afastamento extends Model
         $dataFim = (new DataHora($this->data_fim))->dataCompleta();
 
         return "{$dataInicio} até {$dataFim}";
+    }
+
+    /**
+     * Recebe "dd/mm/aaaa até dd/mm/aaaa" (formato do front) e grava data_inicio/data_fim.
+     * Precisa existir para que o evento creating/updating não sobrescreva as datas com a data atual.
+     */
+    public function setPeriodoAttribute(string $valor): void
+    {
+        [$inicio, $fim] = array_map('trim', explode(' até ', $valor, 2));
+
+        $this->attributes['data_inicio'] = (new DataHora($inicio))->dataInsert();
+        $this->attributes['data_fim'] = (new DataHora($fim))->dataInsert();
     }
 
     public function Anexos()

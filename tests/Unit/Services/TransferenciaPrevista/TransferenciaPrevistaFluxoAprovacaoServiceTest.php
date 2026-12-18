@@ -196,7 +196,7 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
 
     public function test_resolver_gestor_origem_retorna_null_quando_centro_nao_tem_gestor(): void
     {
-        $resolver = $this->createMock(CentroCustoGestorResolverService::class);
+        $resolver = $this->createStub(CentroCustoGestorResolverService::class);
         $resolver->method('getGestorResponsavel')->willReturn(null);
 
         $service = new TransferenciaPrevistaFluxoAprovacaoService($resolver);
@@ -209,7 +209,7 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
         $this->expectException(DomainException::class);
         $this->expectExceptionMessage(TransferenciaPrevistaFluxoAprovacaoService::MSG_GESTOR_DESTINO_AUSENTE);
 
-        $resolver = $this->createMock(CentroCustoGestorResolverService::class);
+        $resolver = $this->createStub(CentroCustoGestorResolverService::class);
         $resolver->method('getGestorResponsavel')->willReturn(null);
 
         $service = new TransferenciaPrevistaFluxoAprovacaoService($resolver);
@@ -221,7 +221,7 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
         $principal = new User();
         $principal->id = 30;
 
-        $resolver = $this->createMock(CentroCustoGestorResolverService::class);
+        $resolver = $this->createStub(CentroCustoGestorResolverService::class);
         $resolver->method('getGestorResponsavel')->willReturn($principal);
         $resolver->method('resolverAprovador')->willThrowException(new DomainException('autoaprovação'));
 
@@ -238,7 +238,7 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
         $principal = new User();
         $principal->id = 30;
 
-        $resolver = $this->createMock(CentroCustoGestorResolverService::class);
+        $resolver = $this->createStub(CentroCustoGestorResolverService::class);
         $resolver->method('getGestorResponsavel')->willReturn($principal);
         $resolver->method('resolverAprovador')->willThrowException(new DomainException('autoaprovação'));
 
@@ -254,7 +254,7 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
         $substituto = new User();
         $substituto->id = 77;
 
-        $resolver = $this->createMock(CentroCustoGestorResolverService::class);
+        $resolver = $this->createStub(CentroCustoGestorResolverService::class);
         $resolver->method('getGestorResponsavel')->willReturn($substituto);
         $resolver->method('resolverAprovador')->willReturn($substituto);
 
