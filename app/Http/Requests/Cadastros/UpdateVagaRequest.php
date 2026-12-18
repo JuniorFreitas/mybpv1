@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Cadastros;
 
 use App\Http\Requests\Concerns\ValidatesTenantOwned;
+use App\Models\Vaga;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -28,11 +29,12 @@ class UpdateVagaRequest extends FormRequest
     public function rules(): array
     {
         $vaga = $this->route('vaga');
+        $vagaId = $vaga instanceof Vaga ? $vaga->id : $vaga;
 
         return [
             'nome' => [
                 'required',
-                Rule::unique('vagas')->ignore($vaga?->id)->where(function ($query) {
+                Rule::unique('vagas')->ignore($vagaId)->where(function ($query) {
                     return $this->aplicarSoftDeleteSeExistir(
                         $query->whereNome($this->input('nome'))->whereEmpresaId(auth()->user()->empresa_id),
                         'vagas'

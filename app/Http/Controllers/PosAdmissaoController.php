@@ -457,16 +457,9 @@ class PosAdmissaoController extends Controller
         $tipoRescisoes = TipoAviso::whereAtivo(true)->get();
         $classificacoesRescisoes = ClassificacaoRescisao::whereAtivo(true)->orderBy('classe')->get();
         $formulario = Formulario::whereEmpresaId(auth()->user()->empresa_id)->whereTitulo('Formulario CheckList Pos Admissão')->first();
-        $formulario->load('Setores.Alternativas');
+        $formulario?->load('Setores.Alternativas');
 
-        $ids_form = array();
-        foreach ($formulario->Setores as $f) {
-            foreach ($f->alternativas as $a) {
-                $ids_form[$a->id] = false;
-            }
-        }
-
-        $formulario_vazio = collect($ids_form);
+        $formulario_vazio = $this->montarFormularioChecklistVazio($formulario);
 
         $resultado = $resultado->paginate($request->pages);
 
@@ -773,5 +766,17 @@ class PosAdmissaoController extends Controller
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
 
+    }
+
+    private function montarFormularioChecklistVazio(?Formulario $formulario): \Illuminate\Support\Collection
+    {
+        $idsForm = [];
+        foreach ($formulario?->Setores ?? [] as $setor) {
+            foreach ($setor->alternativas ?? [] as $alternativa) {
+                $idsForm[$alternativa->id] = false;
+            }
+        }
+
+        return collect($idsForm);
     }
 }

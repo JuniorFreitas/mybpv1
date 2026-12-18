@@ -7,6 +7,24 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [2.3.4] - 2026-12-18
+
+### Security
+
+- Dependências PHP atualizadas para versões corrigidas. `composer audit` passou de 46 avisos para nenhum: `laravel/framework` 12.77.0, `symfony/*` 7.4.27, `guzzlehttp/guzzle` 7.19.1, `nesbot/carbon` 3.16.0, `setasign/fpdi` 2.6.12, `aws/aws-sdk-php` 3.415.2, `league/csv` 9.31.1 e `masterminds/html5` 2.13.0. Referencias: `composer.json`, `composer.lock`.
+- Testes de regressão de segurança adicionados: `testemunhal` rejeita requisições sem autenticação (403) e o Assistente do Manual rejeita falas do assistente enviadas pelo cliente (422). Referencias: `tests/Feature/Security/TestemunhalTextoXssTest.php`, `tests/Feature/Ai/AssistenteManualTest.php`.
+
+### Fixed
+
+- Atualização de pós-admissão não retorna mais erro 500 quando a empresa não possui o formulário "CheckList Pos Admissão". Referencias: `app/Http/Controllers/PosAdmissaoController.php`.
+- Atualização de vaga com CBO inválido retorna erro de validação (400) em vez de erro 500, pois o parâmetro da rota é aceito como model ou id. Referencias: `app/Http/Requests/Cadastros/UpdateVagaRequest.php`.
+- Comando `mybp:importar-admissoes` valida a existência do arquivo antes de consultar o usuário responsável. Referencias: `app/Console/Commands/ImportarAdmissoesCommand.php`.
+
+### Changed
+
+- `predis/predis` migrado para `^3.0`. A aplicação usa o cliente `phpredis` (`REDIS_CLIENT`), então não há chamadas diretas ao Predis. Referencias: `composer.json`.
+- Suíte de testes ajustada: 13 falhas pré-existentes corrigidas (schema com soft delete, domínio de e-mail MyBPIN, histórico somente de usuário, autenticação do testemunhal e habilidade `weekly_report`). Suíte com 935 testes passando. Referencias: `tests/Feature/PadraoTreinamentoMigracaoTest.php`, `tests/Feature/WeeklyReportMultitenantTest.php`, `tests/Unit/Listeners/SuppressConfiguredMailRecipientsTest.php`, `tests/Unit/Services/Aniversariante/AniversarianteEnvioDiaServiceTest.php`.
+
 ## [2.3.3] - 2026-12-17
 
 ### Security

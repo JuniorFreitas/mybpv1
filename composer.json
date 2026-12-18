@@ -2,7 +2,7 @@
     "name": "laravel/laravel",
     "type": "project",
     "description": "MyBPIN - Sistema de Gestão de RH",
-    "version": "2.3.3",
+    "version": "2.3.4",
     "keywords": [
         "framework",
         "laravel",
@@ -27,7 +27,7 @@
         "league/csv": "^9.25",
         "league/flysystem-aws-s3-v3": "^3.0",
         "maatwebsite/excel": "^4.0",
-        "predis/predis": "^1.1",
+        "predis/predis": "^3.0",
         "pusher/pusher-php-server": "^7.2",
         "endroid/qr-code": "^5.0",
         "setasign/fpdf": "^1.8",

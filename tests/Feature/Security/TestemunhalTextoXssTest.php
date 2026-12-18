@@ -3,6 +3,7 @@
 namespace Tests\Feature\Security;
 
 use App\Models\Testemunhal;
+use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -24,8 +25,22 @@ class TestemunhalTextoXssTest extends TestCase
         $this->withoutMiddleware();
     }
 
+    public function test_seguranca_sem_autenticacao_retorna_403(): void
+    {
+        $this->postJson('/g/testemunhal', [
+            'nome' => 'Depoente Teste',
+            'ativo' => 'true',
+            'anexo' => [['id' => 999999, 'chave' => 'inexistente']],
+            'texto' => '<p>Ótimo</p>',
+        ])->assertForbidden();
+
+        $this->assertSame(0, Testemunhal::count());
+    }
+
     public function test_seguranca_payload_xss_no_texto_nao_preserva_atributos_perigosos(): void
     {
+        $this->actingAs($this->usuario());
+
         $this->postJson('/g/testemunhal', [
             'nome' => 'Depoente Teste',
             'ativo' => 'true',
@@ -40,6 +55,8 @@ class TestemunhalTextoXssTest extends TestCase
 
     public function test_regressao_formatacao_legitima_do_texto_e_preservada(): void
     {
+        $this->actingAs($this->usuario());
+
         $this->postJson('/g/testemunhal', [
             'nome' => 'Depoente Teste',
             'ativo' => 'true',
@@ -50,6 +67,11 @@ class TestemunhalTextoXssTest extends TestCase
         $testemunhal = Testemunhal::latest('id')->first();
         $this->assertStringContainsString('<strong>excelente</strong>', $testemunhal->texto);
         $this->assertStringContainsString('Atendimento', $testemunhal->texto);
+    }
+
+    private function usuario(): User
+    {
+        return (new User)->forceFill(['id' => 1, 'nome' => 'Usuário Teste', 'empresa_id' => 10, 'ativo' => true]);
     }
 
     private function garantirTabelas(): void
