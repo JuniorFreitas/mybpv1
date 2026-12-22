@@ -3,12 +3,11 @@
 namespace App\Jobs\RequisicaoVaga;
 
 use App\Mail\RequisicaoVagas\CriadaMail;
-use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobRequisicaoVagaStore implements ShouldQueue
 {
@@ -20,9 +19,10 @@ class JobRequisicaoVagaStore implements ShouldQueue
      * @return void
      */
     public $mail;
+
     public $tries = 3;
 
-    public function __construct($requisicao,$userPara)
+    public function __construct($requisicao, $userPara)
     {
         $this->mail = [
             'nome_de' => auth()->user()->nome,
@@ -32,7 +32,7 @@ class JobRequisicaoVagaStore implements ShouldQueue
             'requisicao_id' => $requisicao->id,
             'prioridade' => $requisicao->prioridade,
             'cargo' => $requisicao->OutrasInformacoes->Cargo->nome,
-            'empresa_id' => auth()->user()->empresa_id
+            'empresa_id' => auth()->user()->empresa_id,
         ];
 
     }

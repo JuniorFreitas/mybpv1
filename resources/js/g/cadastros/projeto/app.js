@@ -2,7 +2,17 @@ import { createApp } from 'vue'
 import { registerGlobals } from '../../../registerGlobals'
 import ComboboxAutoComplete from '../../../components/ComboboxAutoComplete'
 import FiltroListagem from '../../../components/ui/FiltroListagem'
-import { lerFiltrosDaUrl, lerPaginacaoDaUrl, sincronizarFiltrosNaUrl, criarWatchQueryParams, montarExtrasPaginacao, aplicarPaginaInicialListagem, buscarListagem, temFiltrosPreenchidos, limparFiltrosListagem } from '../../../utils/listagemQueryParams'
+import {
+    lerFiltrosDaUrl,
+    lerPaginacaoDaUrl,
+    sincronizarFiltrosNaUrl,
+    criarWatchQueryParams,
+    montarExtrasPaginacao,
+    aplicarPaginaInicialListagem,
+    buscarListagem,
+    temFiltrosPreenchidos,
+    limparFiltrosListagem
+} from '../../../utils/listagemQueryParams'
 
 const CAMPOS_FILTRO_URL = ['campoBusca', 'campoDisponibilidade', 'campoVinculoVagas']
 const PAGES_DEFAULT = 100
@@ -107,11 +117,7 @@ const app = createApp({
             lerFiltrosDaUrl(this.controle.dados, CAMPOS_FILTRO_URL)
         },
         syncUrlFiltros() {
-            sincronizarFiltrosNaUrl(
-                this.controle.dados,
-                CAMPOS_FILTRO_URL,
-                montarExtrasPaginacao(this, { pagesDefault: PAGES_DEFAULT })
-            )
+            sincronizarFiltrosNaUrl(this.controle.dados, CAMPOS_FILTRO_URL, montarExtrasPaginacao(this, { pagesDefault: PAGES_DEFAULT }))
         },
         onSubmitFiltro() {
             this.atualizar()
@@ -193,9 +199,7 @@ const app = createApp({
             return item?.vaga_aberta?.titulo || 'Vaga não informada'
         },
         cargoVagaProjeto(item) {
-            return item?.vaga_aberta?.vaga?.nome
-                || item?.vaga_aberta?.Vaga?.nome
-                || 'Cargo não informado'
+            return item?.vaga_aberta?.vaga?.nome || item?.vaga_aberta?.Vaga?.nome || 'Cargo não informado'
         },
         localVagaProjeto(item) {
             const vagaAberta = item?.vaga_aberta
@@ -243,18 +247,20 @@ const app = createApp({
                 titulo: obj.titulo,
                 empresa_id: obj.empresa_id,
                 municipio_id: obj.municipio_id ?? municipio?.id ?? null,
-                municipio_label: obj.municipio_label || (municipio?.nome && municipio?.uf
-                    ? `${municipio.nome} - ${municipio.uf}`
-                    : null),
-                municipio: municipio ? {
-                    id: municipio.id,
-                    nome: municipio.nome,
-                    uf: municipio.uf
-                } : null,
-                vaga: cargo ? {
-                    id: cargo.id,
-                    nome: cargo.nome
-                } : null
+                municipio_label: obj.municipio_label || (municipio?.nome && municipio?.uf ? `${municipio.nome} - ${municipio.uf}` : null),
+                municipio: municipio
+                    ? {
+                          id: municipio.id,
+                          nome: municipio.nome,
+                          uf: municipio.uf
+                      }
+                    : null,
+                vaga: cargo
+                    ? {
+                          id: cargo.id,
+                          nome: cargo.nome
+                      }
+                    : null
             }
         },
         vagaLinhaExistente(item) {
@@ -264,9 +270,7 @@ const app = createApp({
             const preenchidas = Number(item?.qnt_preenchida || 0)
 
             if (preenchidas > 0) {
-                const label = preenchidas === 1
-                    ? '1 vaga já contratada'
-                    : `${preenchidas} vagas já contratadas`
+                const label = preenchidas === 1 ? '1 vaga já contratada' : `${preenchidas} vagas já contratadas`
 
                 return `${label} neste vínculo. A reserva mínima é ${preenchidas}.`
             }
@@ -292,9 +296,7 @@ const app = createApp({
             return Math.min(100, Math.round((Number(projeto?.preenchidas || 0) / total) * 100))
         },
         classeStatusProjeto(projeto) {
-            return projeto?.tem_vagas_restantes
-                ? 'mybp-projeto-status mybp-projeto-status--ativo'
-                : 'mybp-projeto-status mybp-projeto-status--esgotado'
+            return projeto?.tem_vagas_restantes ? 'mybp-projeto-status mybp-projeto-status--ativo' : 'mybp-projeto-status mybp-projeto-status--esgotado'
         },
         quantidadeMinimaVagaLinha(item) {
             const preenchidas = Number(item?.qnt_preenchida || 0)
@@ -395,10 +397,7 @@ const app = createApp({
             const msg = error?.response?.data?.msg || `Erro ao ${acao} projeto.`
 
             if (erros && typeof erros === 'object') {
-                const detalhes = Object.values(erros)
-                    .flat()
-                    .filter(Boolean)
-                    .join(' ')
+                const detalhes = Object.values(erros).flat().filter(Boolean).join(' ')
                 mostraErro('', detalhes || msg)
                 return
             }

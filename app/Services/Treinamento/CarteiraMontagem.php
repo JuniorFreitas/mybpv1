@@ -47,11 +47,11 @@ class CarteiraMontagem
     }
 
     /**
-     * @param array<string, mixed>|null $admissao
+     * @param  array<string, mixed>|null  $admissao
      */
     public static function valor(string $identificador, ?array $admissao): ?string
     {
-        if (!$admissao) {
+        if (! $admissao) {
             return null;
         }
 
@@ -76,16 +76,16 @@ class CarteiraMontagem
 
         $blade = preg_replace('/\.blade\.php$/', '', $blade) ?? $blade;
 
-        if (!preg_match('/^[a-z0-9_]+$/', $blade)) {
+        if (! preg_match('/^[a-z0-9_]+$/', $blade)) {
             throw ValidationException::withMessages([
                 'blade' => 'Informe só o nome do arquivo (letras, números e _). Ex.: cart_treinamento_coimbra',
             ]);
         }
 
-        $view = self::NAMESPACE_VIEW . $blade;
-        if (!View::exists($view)) {
+        $view = self::NAMESPACE_VIEW.$blade;
+        if (! View::exists($view)) {
             throw ValidationException::withMessages([
-                'blade' => 'Arquivo não encontrado em resources/views/pdf/treinamento/carteira/' . $blade . '.blade.php',
+                'blade' => 'Arquivo não encontrado em resources/views/pdf/treinamento/carteira/'.$blade.'.blade.php',
             ]);
         }
 
@@ -105,8 +105,8 @@ class CarteiraMontagem
     /**
      * Completa o config usado no PDF com rótulo, valor e view resolvida.
      *
-     * @param array<string, mixed> $config
-     * @param array<string, mixed>|null $admissao
+     * @param  array<string, mixed>  $config
+     * @param  array<string, mixed>|null  $admissao
      * @return array<string, mixed>
      */
     public static function aplicarNoConfig(array $config, ?array $admissao): array
@@ -130,7 +130,7 @@ class CarteiraMontagem
     /**
      * Agrupa itens consecutivos que usam a mesma view, preservando a ordem da seleção.
      *
-     * @param array<int, array<string, mixed>> $treinamentos
+     * @param  array<int, array<string, mixed>>  $treinamentos
      * @return array<int, array{view: string, itens: array<int, array<string, mixed>>}>
      */
     public static function agruparPorView(array $treinamentos, string $chaveView, string $viewPadrao): array
@@ -144,6 +144,7 @@ class CarteiraMontagem
             $ultimo = count($grupos) - 1;
             if ($ultimo >= 0 && $grupos[$ultimo]['view'] === $view) {
                 $grupos[$ultimo]['itens'][] = $item;
+
                 continue;
             }
             $grupos[] = ['view' => $view, 'itens' => [$item]];
@@ -163,7 +164,7 @@ class CarteiraMontagem
             return View::exists($blade) ? $blade : $viewPadrao;
         }
 
-        $view = self::NAMESPACE_VIEW . $blade;
+        $view = self::NAMESPACE_VIEW.$blade;
 
         return View::exists($view) ? $view : $viewPadrao;
     }

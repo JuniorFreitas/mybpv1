@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class QuadroMembro extends Model
 {
     public const PAPEL_DONO = 'dono';
+
     public const PAPEL_MEMBRO = 'membro';
 
     protected $table = 'quadros_membros';

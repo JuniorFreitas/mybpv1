@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\Afastamento
@@ -19,14 +23,15 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string $data_inicio
  * @property string $data_fim
  * @property string|null $observacao
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Anexos
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, Arquivo> $Anexos
  * @property-read int|null $anexos_count
- * @property-read \App\Models\FeedbackCurriculo|null $Feedback
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read FeedbackCurriculo|null $Feedback
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $periodo
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Afastamento newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Afastamento newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Afastamento query()
@@ -39,6 +44,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|Afastamento whereMotivo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Afastamento whereObservacao($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Afastamento whereUpdatedAt($value)
+ *
  * @mixin \Eloquent
  */
 class Afastamento extends Model
@@ -46,8 +52,11 @@ class Afastamento extends Model
     use HasFactory, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'afastamento';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -57,8 +66,10 @@ class Afastamento extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
+
+    protected $table = 'afastamentos';
 
     protected $fillable = [
         'feedback_id',
@@ -72,11 +83,11 @@ class Afastamento extends Model
 
     protected $casts = [
         'feedback_id' => 'int',
-        'cadastrado_id' =>'int',
+        'cadastrado_id' => 'int',
         'motivo' => 'string',
         'data_inicio' => 'string',
         'data_fim' => 'string',
-        'observacao' =>'string',
+        'observacao' => 'string',
     ];
 
     protected $appends = ['periodo'];
@@ -87,6 +98,16 @@ class Afastamento extends Model
         $dataFim = (new DataHora($this->data_fim))->dataCompleta();
 
         return "{$dataInicio} até {$dataFim}";
+    }
+
+    public function getDataInicioBrAttribute(): ?string
+    {
+        return empty($this->data_inicio) ? null : (new DataHora($this->data_inicio))->dataCompleta();
+    }
+
+    public function getDataFimBrAttribute(): ?string
+    {
+        return empty($this->data_fim) ? null : (new DataHora($this->data_fim))->dataCompleta();
     }
 
     /**
@@ -101,11 +122,13 @@ class Afastamento extends Model
         $this->attributes['data_fim'] = (new DataHora($fim))->dataInsert();
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function Anexos()
     {
         return $this->belongsToMany(Arquivo::class, 'afastamento_anexos', 'afastamento_id', 'arquivo_id');
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function Feedback()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
@@ -114,18 +137,26 @@ class Afastamento extends Model
     protected static function booted()
     {
         static::creating(function ($model) {
-            $periodo = explode(' até ', $model['periodo']);
-            $model->cadastrado_id = auth()->check() ? auth()->id() : $model->cadastrado_id;
-            $model->data_inicio = (new DataHora($periodo[0]))->dataInsert();
-            $model->data_fim = (new DataHora($periodo[1]))->dataInsert();
+            if (empty($model->cadastrado_id) && auth()->check()) {
+                $model->cadastrado_id = auth()->id();
+            }
+            if ((empty($model->attributes['data_inicio']) || empty($model->attributes['data_fim'])) && ! empty($model['periodo'])) {
+                $periodo = explode(' até ', (string) $model['periodo']);
+                if (count($periodo) === 2) {
+                    $model->data_inicio = (new DataHora(trim($periodo[0])))->dataInsert();
+                    $model->data_fim = (new DataHora(trim($periodo[1])))->dataInsert();
+                }
+            }
         });
 
         static::updating(function ($model) {
-            $periodo = explode(' até ', $model['periodo']);
-            $model->data_inicio = (new DataHora($periodo[0]))->dataInsert();
-            $model->data_fim = (new DataHora($periodo[1]))->dataInsert();
+            if ((empty($model->attributes['data_inicio']) || empty($model->attributes['data_fim'])) && ! empty($model['periodo'])) {
+                $periodo = explode(' até ', (string) $model['periodo']);
+                if (count($periodo) === 2) {
+                    $model->data_inicio = (new DataHora(trim($periodo[0])))->dataInsert();
+                    $model->data_fim = (new DataHora(trim($periodo[1])))->dataInsert();
+                }
+            }
         });
-
     }
-
 }

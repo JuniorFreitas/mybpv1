@@ -15,7 +15,7 @@ class ResolvedorVagaAreaCentroCustoTest extends TestCase
 
     public function testResolveCodVagaVazioRetornaErro(): void
     {
-        $resolvedor = new ResolvedorVagaAreaCentroCusto();
+        $resolvedor = new ResolvedorVagaAreaCentroCusto;
         $resultado = $resolvedor->resolverVaga($this->empresaId, '');
         $this->assertNull($resultado['id']);
         $this->assertSame('Código ou nome da vaga é obrigatório.', $resultado['erro']);
@@ -27,6 +27,7 @@ class ResolvedorVagaAreaCentroCustoTest extends TestCase
             function (int $empresaId, string $valor) {
                 $this->assertSame(1, $empresaId);
                 $this->assertSame('42', $valor);
+
                 return ['id' => 42, 'erro' => null];
             },
             null,
@@ -44,6 +45,7 @@ class ResolvedorVagaAreaCentroCustoTest extends TestCase
             function (int $empresaId, string $valor) {
                 $this->assertSame(1, $empresaId);
                 $this->assertSame('2340', $valor);
+
                 return ['id' => 2340, 'erro' => null];
             },
             null,
@@ -59,6 +61,7 @@ class ResolvedorVagaAreaCentroCustoTest extends TestCase
         $resolvedor = new ResolvedorVagaAreaCentroCusto(
             function (int $empresaId, string $valor) {
                 $this->assertSame('Motorista', $valor);
+
                 return ['id' => 10, 'erro' => null];
             },
             null,
@@ -85,7 +88,7 @@ class ResolvedorVagaAreaCentroCustoTest extends TestCase
 
     public function testResolveCodAreaVazioRetornaNullSemErro(): void
     {
-        $resolvedor = new ResolvedorVagaAreaCentroCusto();
+        $resolvedor = new ResolvedorVagaAreaCentroCusto;
         $resultado = $resolvedor->resolverArea($this->empresaId, '');
         $this->assertNull($resultado['id']);
         $this->assertNull($resultado['erro']);
@@ -97,6 +100,7 @@ class ResolvedorVagaAreaCentroCustoTest extends TestCase
             null,
             function (int $empresaId, string $valor) {
                 $this->assertSame('5', $valor);
+
                 return ['id' => 5, 'erro' => null];
             },
             null
@@ -112,6 +116,7 @@ class ResolvedorVagaAreaCentroCustoTest extends TestCase
             null,
             function (int $empresaId, string $valor) {
                 $this->assertSame('Administrativo', $valor);
+
                 return ['id' => 3, 'erro' => null];
             },
             null
@@ -123,7 +128,7 @@ class ResolvedorVagaAreaCentroCustoTest extends TestCase
 
     public function testResolveCentroCustoVazioRetornaErro(): void
     {
-        $resolvedor = new ResolvedorVagaAreaCentroCusto();
+        $resolvedor = new ResolvedorVagaAreaCentroCusto;
         $resultado = $resolvedor->resolverCentroCusto($this->empresaId, '');
         $this->assertNull($resultado['id']);
         $this->assertSame('Centro de custo é obrigatório.', $resultado['erro']);
@@ -131,7 +136,7 @@ class ResolvedorVagaAreaCentroCustoTest extends TestCase
 
     public function testResolveCentroCustoNullRetornaErro(): void
     {
-        $resolvedor = new ResolvedorVagaAreaCentroCusto();
+        $resolvedor = new ResolvedorVagaAreaCentroCusto;
         $resultado = $resolvedor->resolverCentroCusto($this->empresaId, null);
         $this->assertNull($resultado['id']);
         $this->assertSame('Centro de custo é obrigatório.', $resultado['erro']);
@@ -144,6 +149,7 @@ class ResolvedorVagaAreaCentroCustoTest extends TestCase
             null,
             function (int $empresaId, string $valor) {
                 $this->assertSame('7', $valor);
+
                 return ['id' => 7, 'erro' => null];
             }
         );
@@ -159,6 +165,7 @@ class ResolvedorVagaAreaCentroCustoTest extends TestCase
             null,
             function (int $empresaId, string $valor) {
                 $this->assertSame('Obras', $valor);
+
                 return ['id' => 2, 'erro' => null];
             }
         );
@@ -174,6 +181,7 @@ class ResolvedorVagaAreaCentroCustoTest extends TestCase
             null,
             function (int $empresaId, string $valor) {
                 $this->assertSame('1', $valor);
+
                 return ['id' => 1, 'erro' => null];
             }
         );
@@ -184,7 +192,7 @@ class ResolvedorVagaAreaCentroCustoTest extends TestCase
 
     public function testEstruturaRetornoPossuiIdEErro(): void
     {
-        $resolvedor = new ResolvedorVagaAreaCentroCusto();
+        $resolvedor = new ResolvedorVagaAreaCentroCusto;
         $resultado = $resolvedor->resolverCentroCusto($this->empresaId, '');
         $this->assertArrayHasKey('id', $resultado);
         $this->assertArrayHasKey('erro', $resultado);

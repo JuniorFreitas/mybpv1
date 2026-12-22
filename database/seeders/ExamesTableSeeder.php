@@ -4,8 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\ExameRiscoTipo;
 use App\Models\ExameTipo;
-use App\Models\OcorrenciaJornada;
-use App\Scopes\ScopeEmpresa;
 use DB;
 use Illuminate\Database\Seeder;
 
@@ -31,7 +29,6 @@ class ExamesTableSeeder extends Seeder
         $listaRiscoTipo[] = ['label' => 'Biológico', 'ativo' => true];
         $listaRiscoTipo[] = ['label' => 'Ergonômico', 'ativo' => true];
 
-
         try {
             DB::beginTransaction();
             foreach ($listaTipoExame as $tipoexame) {
@@ -47,5 +44,4 @@ class ExamesTableSeeder extends Seeder
             dd($e->getMessage(), $e->getCode(), $e->getLine(), $e->getTraceAsString());
         }
     }
-
 }

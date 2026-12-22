@@ -5,8 +5,8 @@ namespace App\Services\Movimentacao;
 use App\Classes\ZapNotificacao;
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
 use App\Domain\Whatsapp\Services\WhatsappMessageFactory;
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
-use App\Domain\Whatsapp\Services\WhatsappUsuarioTelefoneResolver;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
+use App\Infrastructure\Whatsapp\WhatsappUsuarioTelefoneResolver;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
 
@@ -15,8 +15,7 @@ class MovimentacaoWhatsappNotificationService
     public function __construct(
         private readonly WhatsappNotificationGateService $gate,
         private readonly WhatsappUsuarioTelefoneResolver $telefoneResolver,
-    ) {
-    }
+    ) {}
 
     public function enviarNotificacaoAprovacao(
         int $empresaId,
@@ -26,7 +25,7 @@ class MovimentacaoWhatsappNotificationService
         string $url,
         string $nomeAprovacaoExtra = 'Aprovação Extra'
     ): void {
-        if (!config('whatsapp_templates.movimentacao_notificacoes_habilitadas', false)) {
+        if (! config('whatsapp_templates.movimentacao_notificacoes_habilitadas', false)) {
             Log::info('WhatsApp não enviado: notificações de movimentação desabilitadas', [
                 'empresa_id' => $empresaId,
                 'modulo' => TipoMensagemWhatsapp::MovimentacaoAprovacao->modulo(),
@@ -36,7 +35,7 @@ class MovimentacaoWhatsappNotificationService
             return;
         }
 
-        if (!$this->gate->podeEnviar(TipoMensagemWhatsapp::MovimentacaoAprovacao, $empresaId)) {
+        if (! $this->gate->podeEnviar(TipoMensagemWhatsapp::MovimentacaoAprovacao, $empresaId)) {
             Log::info('WhatsApp não enviado: módulo desabilitado ou empresa sem permissão', [
                 'empresa_id' => $empresaId,
                 'modulo' => TipoMensagemWhatsapp::MovimentacaoAprovacao->modulo(),
@@ -57,7 +56,7 @@ class MovimentacaoWhatsappNotificationService
                 ->where('ativo', true)
                 ->first();
 
-            if (!$usuario) {
+            if (! $usuario) {
                 continue;
             }
 
@@ -66,7 +65,7 @@ class MovimentacaoWhatsappNotificationService
                 continue;
             }
 
-            if (!$this->gate->podeEnviar(
+            if (! $this->gate->podeEnviar(
                 TipoMensagemWhatsapp::MovimentacaoAprovacao,
                 $empresaId,
                 $usuario->id,
@@ -86,7 +85,7 @@ class MovimentacaoWhatsappNotificationService
                 ]
             );
 
-            (new ZapNotificacao())->enviar([
+            (new ZapNotificacao)->enviar([
                 'enviado_id' => $usuario->id,
                 'telefone' => $telefone,
                 'mensagem' => $mensagem,

@@ -6,14 +6,16 @@ use App\Http\Requests\Site\StoreTestemunhalRequest;
 use App\Http\Requests\Site\UpdateTestemunhalRequest;
 use App\Models\Arquivo;
 use App\Models\Testemunhal;
+use App\Support\SafeHtmlSanitizer;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class TestemunhalController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -23,7 +25,7 @@ class TestemunhalController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -33,15 +35,15 @@ class TestemunhalController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
     public function store(StoreTestemunhalRequest $request)
     {
         $dados = $request->all();
 
         $dados['texto'] = html_entity_decode($dados['texto']);
-        $dados['texto'] = \App\Support\SafeHtmlSanitizer::sanitize($dados['texto']);
+        $dados['texto'] = SafeHtmlSanitizer::sanitize($dados['texto']);
 
         $testemunhal = Testemunhal::create($dados);
         foreach ($dados['anexo'] as $index => $anexo) {
@@ -58,21 +60,9 @@ class TestemunhalController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\Testemunhal $testemunhal
-     * @return \Illuminate\Http\Response
-     */
-    public function show(Testemunhal $testemunhal)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\Testemunhal $testemunhal
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function edit(Testemunhal $testemunhal)
     {
@@ -82,9 +72,8 @@ class TestemunhalController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\Testemunhal $testemunhal
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
     public function update(UpdateTestemunhalRequest $request, Testemunhal $testemunhal)
     {
@@ -92,14 +81,14 @@ class TestemunhalController extends Controller
 
         if (isset($dados['anexoDel'])) {
             foreach ($dados['anexoDel'] as $id_anexo) {
-                $arquivo = Arquivo::find($id_anexo);
+                $arquivo = Arquivo::findOrFail($id_anexo);
                 $arquivo->excluir();
             }
         }
 
         if (isset($dados['anexo'])) {
             foreach ($dados['anexo'] as $index => $anexo) {
-                //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
+                // Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
                 if ($anexo['chave'] == null) {
                     Arquivo::whereId($anexo['id'])->update([
                         'nome' => $anexo['nome'],
@@ -118,14 +107,14 @@ class TestemunhalController extends Controller
         }
 
         $testemunhal->update($dados);
+
         return response()->json([], 201);
     }
 
     /**
      * Remove the specified resource from storage.
      *
-     * @param \App\Models\Testemunhal $testemunhal
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function destroy(Testemunhal $testemunhal)
     {
@@ -142,7 +131,7 @@ class TestemunhalController extends Controller
         $resultado = Testemunhal::with('Anexo');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('titulo', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('titulo', 'like', '%'.$request->campoBusca.'%');
         }
 
         $resultado = $resultado->paginate($request->pages);
@@ -151,7 +140,7 @@ class TestemunhalController extends Controller
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
-            'dados' => $resultado->items()
+            'dados' => $resultado->items(),
         ]);
 
     }
@@ -172,7 +161,7 @@ class TestemunhalController extends Controller
         return Arquivo::anexoDelete(Arquivo::DISCO_PUBLICO, $arquivo);
     }
 
-    //anexo ou foto
+    // anexo ou foto
     public function download(Request $request, $arquivo)
     {
         return Arquivo::anexoDownload(Arquivo::DISCO_PUBLICO, $arquivo);

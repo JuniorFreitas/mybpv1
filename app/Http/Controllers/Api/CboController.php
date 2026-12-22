@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Cbo;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -79,7 +80,7 @@ class CboController extends Controller
             'familia' => $row->familia,
             'descricao_sumaria' => $row->descricao_sumaria,
             'fonte' => $row->fonte,
-            'data_importacao' => $ts ? \Carbon\Carbon::parse($ts)->format('Y-m-d H:i:s') : null,
+            'data_importacao' => $ts ? Carbon::parse($ts)->format('Y-m-d H:i:s') : null,
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services\Notificacao;
 
+use App\Models\NotificacaoGrupo;
 use App\Models\NotificacaoTipo;
 use App\Services\Notificacao\NotificacaoGrupoService;
 use Illuminate\Database\Schema\Blueprint;
@@ -117,7 +118,7 @@ class NotificacaoGrupoServiceTest extends TestCase
             'user_id' => $userId,
         ]);
         $this->assertNull(
-            \App\Models\NotificacaoGrupo::query()->withoutGlobalScopes()->whereNull('deleted_at')->find($grupo->id)
+            NotificacaoGrupo::query()->withoutGlobalScopes()->whereNull('deleted_at')->find($grupo->id)
         );
     }
 

@@ -40,10 +40,10 @@ class UpdateUsuarioApiRequest extends FormRequest
 
         return [
             'nome' => 'required|max:255',
-            'email' => 'required|email|unique:users,email,' . $usuarioId,
+            'email' => 'required|email|unique:users,email,'.$usuarioId,
             'tipo' => 'required',
             'papel_id' => ['nullable', 'integer', $papelRule],
-            'telefone' => 'required|max:14|unique:users,telefone,' . $usuarioId,
+            'telefone' => 'required|max:14|unique:users,telefone,'.$usuarioId,
             'alterar_senha' => 'boolean',
             'password' => 'sometimes|min:6|required_with:password_confirmation|same:password_confirmation',
             'password_confirmation' => 'sometimes|min:6',

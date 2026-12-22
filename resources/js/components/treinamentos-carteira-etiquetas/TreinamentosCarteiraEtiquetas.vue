@@ -4,10 +4,12 @@
         <div class="row">
             <div class="col-sm-6" v-for="item in listaColunasTreinamentos">
                 <div class="custom-control custom-switch mb-2">
-                    <input type="checkbox" @click="item.checked = !item.checked"
+                    <input
+type="checkbox" @click="item.checked = !item.checked"
                         v-model="item.checked"
                         class="custom-control-input" :id="item.id">
-                    <label class="custom-control-label"
+                    <label
+class="custom-control-label"
                         :for="item.id">{{item.label}}</label>
                 </div>
             </div>
@@ -15,12 +17,14 @@
     </template>
     <template #rodape>
         <div v-if="listaColunasTreinamentos && listaColunasTreinamentos.length">
-            <button class="btn btn-sm mr-1 btn-primary"
+            <button
+class="btn btn-sm mr-1 btn-primary"
                 :disabled="listaColunasTreinamentos.length === listaColunasTreinamentos.filter(item => item.checked).length"
                 @click.prevent="marcarDesmarcarTodosTreinamentosColuna(true)">
                 Selecionar todos
             </button>
-            <button class="btn btn-sm mr-1 btn-primary"
+            <button
+class="btn btn-sm mr-1 btn-primary"
                 :disabled="listaColunasTreinamentos.filter(item => item.checked).length === 0"
                 @click.prevent="marcarDesmarcarTodosTreinamentosColuna(false)">
                 Desmarcar todos
@@ -57,7 +61,7 @@
 <modal ref="janelaTreinamento" id="janelaTreinamento" :titulo="tituloJanela" :size="95">
     <template #conteudo>
         <p class=" mt-2 text-center" v-if="preload">
-            <i class="fa fa-spinner fa-pulse"></i> Aguarde ...
+            <i class="fa fa-spinner fa-pulse"/> Aguarde ...
         </p>
 
         <div v-if="!preload && (!cadastrado && !atualizado)" class="mybp-modal-form mybp-filtros-compactos">
@@ -86,14 +90,14 @@
                         class="treino-modal-perfil__foto treino-modal-perfil__foto--loading"
                         aria-hidden="true"
                     >
-                        <i class="fa fa-spinner fa-spin"></i>
+                        <i class="fa fa-spinner fa-spin"/>
                     </div>
                     <div
                         v-else-if="!(form.dadosFuncionario && form.dadosFuncionario.foto_3x4_thumb)"
                         class="treino-modal-perfil__foto treino-modal-perfil__foto--vazia"
                         aria-hidden="true"
                     >
-                        <i class="fa fa-user"></i>
+                        <i class="fa fa-user"/>
                     </div>
                 </div>
 
@@ -141,7 +145,7 @@
             </aside>
 
             <div class="alert alert-warning" v-if="form.alertaSemCargoVinculo">
-                <i class="fa fa-exclamation-triangle"></i>
+                <i class="fa fa-exclamation-triangle"/>
                 Não foi possível validar vínculo de treinamentos por cargo porque o colaborador está sem cargo definido.
             </div>
 
@@ -180,7 +184,8 @@
                 <legend>Treinamentos</legend>
                 <div class="row">
 
-    <div class="col-12 mb-2"
+    <div
+class="col-12 mb-2"
         v-if="form.listaVencimentos && form.listaVencimentos.length > 0">
         <div class="row">
 
@@ -233,10 +238,11 @@
         <div class="row">
             <div class="col-md-8 mb-2 mb-md-0">
                 <div class="input-group input-group">
-                    <input type="text" class="form-control" placeholder="Buscar treinamento..."
+                    <input
+type="text" class="form-control" placeholder="Buscar treinamento..."
                         v-model="trainingSearchQuery">
                     <div class="input-group-append">
-                        <span class="input-group-text"><i class="fa fa-search"></i></span>
+                        <span class="input-group-text"><i class="fa fa-search"/></span>
                     </div>
                 </div>
             </div>
@@ -251,9 +257,11 @@
     </div>
 
     <!-- Accordion de treinamentos -->
-    <div class="accordion" id="accordionTreinamentos"
+    <div
+class="accordion" id="accordionTreinamentos"
         v-if="treinamentosFiltrados.length > 0">
-        <div v-for="(treinamento, index) in treinamentosFiltrados"
+        <div
+v-for="(treinamento, index) in treinamentosFiltrados"
             :key="index"
             class="card mb-3"
             :class="{
@@ -262,7 +270,8 @@
                              'border-left-danger': getTreinamentoStatus(treinamento) === 'vencido' && treinamento.fez_treinamento,
                              'border-left-secondary': !treinamento.fez_treinamento
                          }">
-            <div class="card-header d-flex justify-content-between align-items-center"
+            <div
+class="card-header d-flex justify-content-between align-items-center"
                 :class="{
                                  'bg-success-light': getTreinamentoStatus(treinamento) === 'ativo' && treinamento.fez_treinamento,
                                  'bg-warning-light': getTreinamentoStatus(treinamento) === 'avencer' && treinamento.fez_treinamento,
@@ -270,12 +279,14 @@
                                  'bg-light': !treinamento.fez_treinamento
                              }">
                 <h5 class="mb-0">
-                    <button class="btn btn-link text-dark"
+                    <button
+class="btn btn-link text-dark"
                         type="button"
                         @click="togglePanel(index)"
                         style="text-decoration: none; text-align: left;">
-                        <i class="fa"
-                            :class="openPanels.includes(index) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
+                        <i
+class="fa"
+                            :class="openPanels.includes(index) ? 'fa-chevron-down' : 'fa-chevron-right'"/>
                         {{ treinamento.label }}
                         <span v-if="treinamento.nao_vinculado_ao_cargo" class="text-danger">
                             (treinamento sem vínculo com o cargo)
@@ -285,7 +296,8 @@
                         </span>
                     </button>
                 </h5>
-                <span class="badge"
+                <span
+class="badge"
                     :class="{
                                       'badge-success': getTreinamentoStatus(treinamento) === 'ativo' && treinamento.fez_treinamento,
                                       'badge-warning': getTreinamentoStatus(treinamento) === 'avencer' && treinamento.fez_treinamento,
@@ -299,19 +311,22 @@
             <div class="collapse" :class="{ show: openPanels.includes(index) }">
                 <div class="card-body">
                     <fieldset :disabled="salvandoVencimentoId === treinamento.id">
-                        <div class="alert alert-warning p-2" style="font-size: 0.85rem;"
+                        <div
+class="alert alert-warning p-2" style="font-size: 0.85rem;"
                             v-if="treinamento.nao_vinculado_ao_cargo">
                             <strong>Treinamento sem vínculo com o cargo atual.</strong>
                             Este treinamento não está vinculado ao cargo do colaborador; você ainda pode atualizar os dados abaixo.
-                            <button type="button"
+                            <button
+type="button"
                                 class="btn btn-link btn-sm p-0 ml-1 align-baseline text-info"
                                 title="Como vincular treinamento ao cargo"
                                 aria-label="Como vincular treinamento ao cargo"
                                 @click.prevent="abrirModal(refsModal.MODAL_AJUDA_VINCULO_CARGO)">
-                                <i class="fa fa-info-circle fa-lg" aria-hidden="true"></i>
+                                <i class="fa fa-info-circle fa-lg" aria-hidden="true"/>
                             </button>
                         </div>
-                        <div class="alert alert-warning p-2" style="font-size: 0.85rem;"
+                        <div
+class="alert alert-warning p-2" style="font-size: 0.85rem;"
                             v-show="treinamento.descricao">
                             <strong>A quem se destina:</strong> {{ treinamento.descricao }}
                         </div>
@@ -320,7 +335,8 @@
                             <div class="col-12 col-md-4">
                                 <div class="form-group">
                                     <label>Realizou este treinamento?</label>
-                                    <select class="form-control"
+                                    <select
+class="form-control"
                                         :key="'fez-'+treinamento.id+'-'+treinamento.fez_treinamento"
                                         :value="treinamento.fez_treinamento"
                                         :disabled="(treinamento.fez_treinamento && treinamento._fez_treinamento_ja_salvo && !((privilegio_gestao_rh || treinamento_retirar_treinamento_realizado) && treinamento_permitir_desmarcar_realizado)) || salvandoVencimentoId === treinamento.id"
@@ -336,37 +352,41 @@
                         <!-- Datas de treinamento e vencimento (somente prazo fixo) -->
                         <template v-if="treinamento.prazo_fixo">
                             <div class="col-md-6 mt-2">
-                                <datepicker v-model="treinamento.data_treinamento"
+                                <datepicker
+v-model="treinamento.data_treinamento"
                                     label="Data do treinamento"
                                     :disabled="salvandoVencimentoId === treinamento.id"
                                     :max="dataHojeBr"
                                     obrigatorio
-                                    @input="calculoDataExpiracao(treinamento)"></datepicker>
+                                    @input="calculoDataExpiracao(treinamento)"/>
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group mt-2">
                                     <label>Vencimento (prazo fixo)</label>
-                                    <input class="form-control" readonly disabled
+                                    <input
+class="form-control" readonly disabled
                                         :value="treinamento.data_vencimento">
                                 </div>
                             </div>
                         </template>
                         <template v-if="!treinamento.prazo_fixo">
                             <div class="col-md-6 mt-2">
-                                <datepicker v-model="treinamento.data_treinamento"
+                                <datepicker
+v-model="treinamento.data_treinamento"
                                     label="Data do treinamento"
                                     :disabled="salvandoVencimentoId === treinamento.id"
                                     :max="dataHojeBr"
                                     obrigatorio
-                                    @input="marcarAlterado(treinamento)"></datepicker>
+                                    @input="marcarAlterado(treinamento)"/>
                             </div>
                             <div class="col-md-6 mt-2">
-                                <datepicker v-model="treinamento.data_vencimento"
+                                <datepicker
+v-model="treinamento.data_vencimento"
                                     label="Data Vencimento"
                                     :disabled="salvandoVencimentoId === treinamento.id"
                                     :min="dataHojeBr"
                                     obrigatorio
-                                    @input="marcarAlterado(treinamento)"></datepicker>
+                                    @input="marcarAlterado(treinamento)"/>
                             </div>
                         </template>
                     </div>
@@ -378,14 +398,16 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label>Número da FAT</label>
-                                    <input type="text" class="form-control"
+                                    <input
+type="text" class="form-control"
                                         v-model="treinamento.numero_fat"
                                         :disabled="salvandoVencimentoId === treinamento.id"
                                         @input="marcarAlterado(treinamento)">
                                 </div>
                             </div>
                             <div class="col-md-12" :class="{ 'is-invalid': anexoFatInvalido(treinamento) }" :style="salvandoVencimentoId === treinamento.id ? { pointerEvents: 'none', opacity: 0.7 } : {}">
-                                <upload :model="treinamento.arquivo"
+                                <upload
+:model="treinamento.arquivo"
                                     :model-delete="treinamento.arquivoDel"
                                     :url="url_anexo"
                                     :quantidade="5"
@@ -393,7 +415,7 @@
                                     :apenas-doc-pdf-img="true"
                                     :label="treinamento_fat_obrigatorio && treinamento.fez_treinamento ? 'ANEXAR FAT *' : 'ANEXAR FAT'"
                                     @onProgresso="anexoUploadAndamento=true"
-                                    @onFinalizado="onUploadFinalizado(treinamento)"></upload>
+                                    @onFinalizado="onUploadFinalizado(treinamento)"/>
                                 <small class="form-text text-muted">Word, PDF ou imagens — até 5 arquivos.</small>
                                 <div class="invalid-feedback" v-if="anexoFatInvalido(treinamento)">Anexo da FAT é obrigatório para este cliente em treinamentos realizados.</div>
                             </div>
@@ -404,13 +426,14 @@
 
                     <div class="mt-3 pt-2 border-top" v-show="(treinamento._alterado === true) && !(treinamentoMotivoDesmarcar && treinamentoMotivoDesmarcar.id === treinamento.id)">
                         <p class="text-muted small mb-2" v-if="salvandoVencimentoId === treinamento.id">
-                            <i class="fa fa-spinner fa-pulse mr-1"></i>
+                            <i class="fa fa-spinner fa-pulse mr-1"/>
                             Atualizando...
                         </p>
-                        <button type="button" class="btn btn-sm btn-primary" @click="salvar(treinamento)"
+                        <button
+type="button" class="btn btn-sm btn-primary" @click="salvar(treinamento)"
                             :disabled="salvandoVencimentoId === treinamento.id || anexoUploadAndamento || cadastrado || atualizado">
-                            <i class="fa fa-spinner fa-pulse" v-if="salvandoVencimentoId === treinamento.id"></i>
-                            <i class="fa fa-save" v-else></i>
+                            <i class="fa fa-spinner fa-pulse" v-if="salvandoVencimentoId === treinamento.id"/>
+                            <i class="fa fa-save" v-else/>
                             Salvar este treinamento
                         </button>
                     </div>
@@ -421,13 +444,15 @@
     </fieldset>
 
     <!-- Mensagem de nenhum treinamento encontrado -->
-    <div class="alert alert-info"
+    <div
+class="alert alert-info"
         v-if="form.listaVencimentos && form.listaVencimentos.length > 0 && (!treinamentosFiltrados || treinamentosFiltrados.length === 0)">
-        <i class="fa fa-info-circle"></i> Nenhum treinamento encontrado com os filtros atuais.
+        <i class="fa fa-info-circle"/> Nenhum treinamento encontrado com os filtros atuais.
     </div>
-    <div class="alert alert-warning"
+    <div
+class="alert alert-warning"
         v-if="!preload && form.padrao_treinamento_id && (!form.listaVencimentos || form.listaVencimentos.length === 0)">
-        <i class="fa fa-exclamation-triangle"></i>
+        <i class="fa fa-exclamation-triangle"/>
         Este padrão não possui treinamentos vinculados. Cadastre ou vincule treinamentos no Padrão de treinamento.
     </div>
     </div>
@@ -467,10 +492,10 @@
 <modal ref="janelaTreinamentoMassa" id="janelaTreinamentoMassa" titulo="Treinamentos" :size="95">
     <template #conteudo>
         <div class="alert alert-success text-center" v-show="cadastrado">
-            <h4><i class="icon fa fa-check"></i> Treinamento atualizado com sucesso</h4>
+            <h4><i class="icon fa fa-check"/> Treinamento atualizado com sucesso</h4>
         </div>
         <p class=" mt-2 text-center" v-if="preload">
-            <i class="fa fa-spinner fa-pulse"></i> Aguarde ...
+            <i class="fa fa-spinner fa-pulse"/> Aguarde ...
         </p>
 
         <div v-if="!preload && (!cadastrado && !atualizado)">
@@ -478,12 +503,14 @@
             <fieldset>
                 <legend>Treinamentos</legend>
                 <div class="row">
-                    <div class="col-12 col-md-6" v-for="(treinamento, index) in formMassa.listaVencimentos"
+                    <div
+class="col-12 col-md-6" v-for="(treinamento, index) in formMassa.listaVencimentos"
                         v-if="formMassa.listaVencimentos && formMassa.listaVencimentos.length > 0">
                         <fieldset>
                             <legend>{{ treinamento.label }}</legend>
 
-                            <div class="alert alert-warning p-2" style="font-size: 0.85rem;"
+                            <div
+class="alert alert-warning p-2" style="font-size: 0.85rem;"
                                 v-show="treinamento.descricao">
                                 A quem se destina: {{ treinamento.descricao }}
                             </div>
@@ -491,7 +518,8 @@
                                 <div class="col-12 col-md-6">
                                     <div class="form-group">
                                         <label for="">Realizou este treinamento?</label>
-                                        <select class="form-control" v-model="treinamento.fez_treinamento"
+                                        <select
+class="form-control" v-model="treinamento.fez_treinamento"
                                             :disabled="treinamento.fez_treinamento && treinamento._fez_treinamento_ja_salvo && !((privilegio_gestao_rh || treinamento_retirar_treinamento_realizado) && treinamento_permitir_desmarcar_realizado)">
                                             <option :value="true">Sim</option>
                                             <option :value="false">Não</option>
@@ -506,10 +534,11 @@
                                                     Vencimento: {{ treinamento.data_vencimento }}
                                                 </span>
                                             </label>
-                                            <datepicker v-model="treinamento.data_treinamento"
+                                            <datepicker
+v-model="treinamento.data_treinamento"
                                                 :max="dataHojeBr"
                                                 obrigatorio
-                                                @input="calculoDataExpiracao(treinamento)"></datepicker>
+                                                @input="calculoDataExpiracao(treinamento)"/>
                                         </template>
                                     </div>
                                     <div class="form-group">
@@ -526,9 +555,10 @@
 
     </template>
     <template #rodape>
-        <button type="button" class="btn btn-sm mr-1 btn-primary" @click="salvarMassa"
+        <button
+type="button" class="btn btn-sm mr-1 btn-primary" @click="salvarMassa"
             v-if="!preload && formMassa.listaVencimentos && formMassa.listaVencimentos.length > 0 && (!cadastrado && !atualizado)">
-            <i class="fa fa-save"></i> Salvar
+            <i class="fa fa-save"/> Salvar
         </button>
     </template>
 </modal>
@@ -536,11 +566,11 @@
 <modal ref="janelaEnviar" id="janelaEnviar" :fechar="!formEnviar.preload" :titulo="formEnviar.titulo">
     <template #conteudo>
         <span v-show="formEnviar.preload">
-            <i class="fa fa-spinner fa-pulse"></i> Enviando...
+            <i class="fa fa-spinner fa-pulse"/> Enviando...
         </span>
         <div class="alert alert-success alert-dismissible" v-show="formEnviar.enviado">
             <h4>
-                <i class="icon fa fa-check"></i>
+                <i class="icon fa fa-check"/>
                 Carteira enviada com sucesso!
             </h4>
         </div>
@@ -554,7 +584,8 @@
                 <div class="col-12">
                     <div class="form-group">
                         <label>E-mail</label>
-                        <input type="text" onblur="validaEmailVazio(this)" class="form-control"
+                        <input
+type="text" onblur="validaEmailVazio(this)" class="form-control"
                             v-model="formEnviar.email">
                     </div>
                 </div>
@@ -564,24 +595,26 @@
     </template>
     <template #rodape>
         <div v-show="!formEnviar.preload">
-            <button type="button" class="btn btn-sm mr-1 btn-primary"
+            <button
+type="button" class="btn btn-sm mr-1 btn-primary"
                 @click="enviar"
                 v-show="!formEnviar.enviado">
-                <i class="fa fa-envelope"></i> Enviar
+                <i class="fa fa-envelope"/> Enviar
             </button>
         </div>
     </template>
 </modal>
 
-<modal ref="janelaEnviarAviso" id="janelaEnviarAviso" :fechar="!formEnviarAviso.preload"
+<modal
+ref="janelaEnviarAviso" id="janelaEnviarAviso" :fechar="!formEnviarAviso.preload"
     titulo="Notificação de treinamento próximo ao vencimento">
     <template #conteudo>
         <span v-show="formEnviarAviso.preload">
-            <i class="fa fa-spinner fa-pulse"></i> Enviando...
+            <i class="fa fa-spinner fa-pulse"/> Enviando...
         </span>
         <div class="alert alert-success alert-dismissible" v-show="formEnviarAviso.enviado">
             <h4>
-                <i class="icon fa fa-check"></i>
+                <i class="icon fa fa-check"/>
                 Aviso de treinamento enviado com sucesso!
             </h4>
         </div>
@@ -594,7 +627,8 @@
                 <div class="col-12">
                     <div class="form-group">
                         <label>E-mail</label>
-                        <input type="text" onblur="validaEmailVazio(this)" class="form-control"
+                        <input
+type="text" onblur="validaEmailVazio(this)" class="form-control"
                             v-model="formEnviarAviso.email">
                     </div>
                 </div>
@@ -604,10 +638,11 @@
     </template>
     <template #rodape>
         <div v-show="!formEnviarAviso.preload">
-            <button type="button" class="btn btn-sm mr-1 btn-primary"
+            <button
+type="button" class="btn btn-sm mr-1 btn-primary"
                 @click="enviarAviso"
                 v-show="!formEnviarAviso.enviado">
-                <i class="fa fa-envelope"></i> Enviar
+                <i class="fa fa-envelope"/> Enviar
             </button>
         </div>
     </template>
@@ -819,7 +854,7 @@
                         :aria-label="`Remover ${item}`"
                         @click="removeTreinamento(ind)"
                     >
-                        <i class="fa fa-times" aria-hidden="true"></i>
+                        <i class="fa fa-times" aria-hidden="true"/>
                     </button>
                 </span>
                 <button
@@ -848,7 +883,7 @@
                         :aria-label="`Remover filtro ${chip.label}`"
                         @click="limparFiltroAtivo(chip.key)"
                     >
-                        <i class="fa fa-times" aria-hidden="true"></i>
+                        <i class="fa fa-times" aria-hidden="true"/>
                     </button>
                 </span>
             </div>
@@ -995,7 +1030,7 @@
 
     <template #acoes>
         <button type="submit" class="btn btn-sm btn-success" :disabled="controle.carregando">
-            <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-search'"></i>
+            <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-search'"/>
             Buscar
         </button>
         <button
@@ -1006,7 +1041,7 @@
             :aria-expanded="filtrosAvancadosAbertos ? 'true' : 'false'"
             @click="filtrosAvancadosAbertos = !filtrosAvancadosAbertos"
         >
-            <i class="fa" :class="filtrosAvancadosAbertos ? 'fa-chevron-up' : 'fa-sliders-h'"></i>
+            <i class="fa" :class="filtrosAvancadosAbertos ? 'fa-chevron-up' : 'fa-sliders-h'"/>
             {{ filtrosAvancadosAbertos ? 'Menos filtros' : 'Mais filtros' }}
             <span class="badge badge-light ml-1" v-if="totalFiltrosAtivosAvancados">{{ totalFiltrosAtivosAvancados }}</span>
         </button>
@@ -1020,7 +1055,7 @@
                 :disabled="!selecionados.length || preloadCarteira"
                 @click.prevent.stop="toggleDropdown('carteira')"
             >
-                <i :class="preloadCarteira ? 'fa fa-sync fa-spin' : 'fa fa-id-card'" aria-hidden="true"></i>
+                <i :class="preloadCarteira ? 'fa fa-sync fa-spin' : 'fa fa-id-card'" aria-hidden="true"/>
                 {{ preloadCarteira ? 'Gerando…' : 'Gerar carteira' }}
                 <span class="badge badge-light ml-1" v-if="selecionados.length && !preloadCarteira">{{ selecionados.length }}</span>
             </button>
@@ -1036,7 +1071,7 @@
                     :disabled="!selecionados.length || preloadCarteira"
                     @click.prevent="gerarCarteiras('treinamento')"
                 >
-                    <i class="fas fa-graduation-cap mr-2"></i>Treinamento
+                    <i class="fas fa-graduation-cap mr-2"/>Treinamento
                 </button>
                 <button
                     type="button"
@@ -1044,7 +1079,7 @@
                     :disabled="!selecionados.length || preloadCarteira"
                     @click.prevent="gerarCarteiras('bloqueio')"
                 >
-                    <i class="fas fa-ban mr-2"></i>Bloqueio
+                    <i class="fas fa-ban mr-2"/>Bloqueio
                 </button>
                 <button
                     type="button"
@@ -1052,7 +1087,7 @@
                     :disabled="!selecionados.length || preloadCarteira"
                     @click.prevent="gerarCarteiras('treinamento_bloqueio')"
                 >
-                    <i class="fas fa-list mr-2"></i>Treinamento/Bloqueio
+                    <i class="fas fa-list mr-2"/>Treinamento/Bloqueio
                 </button>
             </div>
         </div>
@@ -1062,7 +1097,7 @@
             :disabled="controle.carregando || preloadExportacao || lista.length === 0"
             @click.prevent="exportaExcel()"
         >
-            <i :class="preloadExportacao ? 'fa fa-sync fa-spin' : 'fas fa-file-excel'"></i>
+            <i :class="preloadExportacao ? 'fa fa-sync fa-spin' : 'fas fa-file-excel'"/>
             Exportar Excel
             <span class="badge badge-light ml-1" v-if="selecionados.length > 0">{{ selecionados.length }}</span>
         </button>
@@ -1072,7 +1107,7 @@
             :disabled="!selecionadosMassa.length"
             @click.pre.prevent="abrirFormMassa()"
         >
-            <i class="fa fa-plus"></i>
+            <i class="fa fa-plus"/>
             Atualizar em massa
             <span class="badge badge-light ml-1">{{ selecionadosMassa.length }}</span>
         </button>
@@ -1082,7 +1117,7 @@
             :disabled="!selecionadosMassa.length"
             @click="selecionadosMassa = []"
         >
-            <i class="fa fa-times"></i>
+            <i class="fa fa-times"/>
             Limpar seleção em massa
         </button>
     </template>
@@ -1091,7 +1126,8 @@
     <div class="row" v-if="false">
         <div class="col-12 col-sm-6 col-md-6 col-lg-3">
             <label>Buscar</label>
-            <input type="text"
+            <input
+type="text"
                 placeholder="Buscar por nome"
                 autocomplete="off"
                 class="form-control form-control-sm" :disabled="controle.carregando"
@@ -1100,7 +1136,8 @@
 
         <div class="col-12 col-sm-6 col-md-6 col-lg-3">
             <label>CPF</label>
-            <input type="text"
+            <input
+type="text"
                 placeholder="Buscar por cpf"
                 autocomplete="mastertag"
                 v-mascara:cpf
@@ -1111,12 +1148,13 @@
         <div class="col-12 col-sm-6 col-md-6 col-lg-3">
             <div class="form-group">
                 <label>Por Vaga</label>
-                <autocomplete :disabled="controle.carregando" :caminho="controle.dados.caminho_autocomplete"
+                <autocomplete
+:disabled="controle.carregando" :caminho="controle.dados.caminho_autocomplete"
                     :valido="controle.dados.campoVaga !== ''"
                     v-model="controle.dados.autocomplete_label"
                     placeholder="Por vaga"
                     @onblur="resetaCampo"
-                    @onselect="selecionaVaga"></autocomplete>
+                    @onselect="selecionaVaga"/>
             </div>
         </div>
 
@@ -1124,20 +1162,22 @@
         <div class="col-12 col-sm-6 col-md-6 col-lg-3">
             <div class="form-group">
                 <label>Por Cliente</label>
-                <autocomplete :disabled="controle.carregando"
+                <autocomplete
+:disabled="controle.carregando"
                     :caminho="controle.dados.caminho_cliente_autocomplete"
                     :valido="controle.dados.campoCliente !== ''"
                     v-model="controle.dados.autocomplete_label_cliente"
                     placeholder="Por cliente"
                     @onblur="resetaCampoCliente"
-                    @onselect="selecionaCliente"></autocomplete>
+                    @onselect="selecionaCliente"/>
             </div>
         </div>
         @endif
 
         <div class="col-12 col-sm-6 col-md-6 col-lg-3">
             <label>Áreas</label>
-            <select class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
+            <select
+class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
                 v-model="controle.dados.campoArea">
                 <option value="">Todas</option>
                 <option :value="item.id" v-for="item in listaAreas">{{ item.label }}</option>
@@ -1146,7 +1186,8 @@
 
         <div class="col-12 col-sm-6 col-md-6 col-lg-3">
             <label>Cargo</label>
-            <input type="text"
+            <input
+type="text"
                 placeholder="Buscar por cargo"
                 autocomplete="off"
                 class="form-control form-control-sm" :disabled="controle.carregando"
@@ -1155,7 +1196,8 @@
 
         <div class="col-12 col-sm-4 col-md-3 col-lg-3">
             <label>Estado</label>
-            <select class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
+            <select
+class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
                 v-model="controle.dados.campoUf">
                 <option value="">Todos</option>
                 <option value="AC">AC</option>
@@ -1190,7 +1232,8 @@
 
         <div class="col-12 col-sm-4 col-md-3">
             <label>Treinados</label>
-            <select class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
+            <select
+class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
                 v-model="controle.dados.campo_treinados">
                 <option value="">Sem filtro</option>
                 <option :value="true">Sim</option>
@@ -1200,7 +1243,8 @@
 
         <div class="col-12 col-md-3 col-sm-4 ">
             <div class="form-check" style="margin-bottom: -11px;">
-                <input type="checkbox" class="form-check-input" @change="atualizar()"
+                <input
+type="checkbox" class="form-check-input" @change="atualizar()"
                     :disabled="controle.carregando"
                     id="filtroVencimento"
                     v-model="controle.dados.campoVencimento">
@@ -1209,15 +1253,17 @@
                 </label>
             </div>
             <div class="form-group">
-                <datepicker range formsm label="" @onselect="atualizar()"
+                <datepicker
+range formsm label="" @onselect="atualizar()"
                     :disabled="controle.carregando"
-                    v-model="controle.dados.vencimento"></datepicker>
+                    v-model="controle.dados.vencimento"/>
             </div>
         </div>
 
         <div class="col-12 col-sm-4 col-md-3 col-lg-2">
             <label>NR33</label>
-            <select class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
+            <select
+class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
                 v-model="controle.dados.campoNr_trinta_tres">
                 <option value="">Sem filtro</option>
                 <option value="Realizado">Realizado</option>
@@ -1229,7 +1275,8 @@
         <div class="col-12 col-sm-4 col-md-3 col-lg-2">
 
             <label>NR35</label>
-            <select class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
+            <select
+class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
                 v-model="controle.dados.campoNr_trinta_cinco">
                 <option value="">Sem filtro</option>
                 <option value="Realizado">Realizado</option>
@@ -1240,7 +1287,8 @@
 
         <div class="col-12 col-sm-4 col-md-3 col-lg-2">
             <label>EBTV</label>
-            <select class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
+            <select
+class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
                 v-model="controle.dados.campoNr_ebtv">
                 <option value="">Sem filtro</option>
                 <option :value="true">Realizado</option>
@@ -1250,7 +1298,8 @@
 
         <div class="col-12 col-sm-4 col-md-3 col-lg-2">
             <label>Admitidos</label>
-            <select class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
+            <select
+class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
                 v-model="controle.dados.campoAdmitido">
                 <option value="">Geral</option>
                 <option :value="true">Sim</option>
@@ -1260,7 +1309,8 @@
 
         <div class="col-12 col-sm-4 col-md-3 col-lg-2">
             <label>Nº Crachá</label>
-            <select class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
+            <select
+class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
                 v-model="controle.dados.campoCracha">
                 <option value="">Geral</option>
                 <option :value="true">Sim</option>
@@ -1270,7 +1320,8 @@
 
         <div class="col-12 col-sm-4 col-md-3 col-lg-2">
             <label>Foto 3x4</label>
-            <select class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
+            <select
+class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
                 v-model="controle.dados.campoFoto">
                 <option value="">Geral</option>
                 <option :value="true">Sim</option>
@@ -1280,7 +1331,8 @@
 
         <div class="col-12 col-sm-4 col-md-3 col-lg-2">
             <label>PCD</label>
-            <select class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
+            <select
+class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
                 v-model="controle.dados.campoPcd">
                 <option value="">Geral</option>
                 <option :value="true">Sim</option>
@@ -1290,7 +1342,8 @@
 
         <div class="col-12 col-md-2">
             <label>Exibir</label>
-            <select class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
+            <select
+class="custom-select custom-select-sm" @change="atualizar" :disabled="controle.carregando"
                 v-model="controle.dados.pages">
                 <option value="20">20</option>
                 <option value="50">50</option>
@@ -1301,12 +1354,12 @@
     </div>
 
 <p class="text-center" v-if="controle.carregando">
-    <i class="fa fa-spinner fa-pulse"></i> Carregando...
+    <i class="fa fa-spinner fa-pulse"/> Carregando...
 </p>
 
 <div id="conteudo">
     <div class="alert alert-warning" v-show="!controle.carregando && lista.length==0">
-        <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+        <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
     </div>
 
     <div v-show="!controle.carregando && lista.length > 0">
@@ -1317,7 +1370,8 @@
                     <div class="col-auto">
                         <div class="d-flex align-items-center flex-wrap" style="gap: 0.5rem;">
                             <div class="custom-control custom-checkbox mb-0">
-                                <input type="checkbox" class="custom-control-input" id="checkAllMain"
+                                <input
+type="checkbox" class="custom-control-input" id="checkAllMain"
                                     :style="!emTreinamentos.length ? 'cursor: not-allowed' : 'cursor: pointer'"
                                     :disabled="!emTreinamentos.length" :checked="tudoMarcado"
                                     @click="selecionaTodos">
@@ -1329,7 +1383,7 @@
                                 v-if="selecionados.length"
                                 @click="selecionados = []"
                             >
-                                <i class="fa fa-times"></i>
+                                <i class="fa fa-times"/>
                                 Limpar seleção
                                 <span class="badge badge-light ml-1">{{ selecionados.length }}</span>
                             </button>
@@ -1360,7 +1414,7 @@
                             v-tippy
                             @click.prevent="abrirModal(refsModal.MODAL_FILTRO_COLUNAS)"
                         >
-                            <i class="fa fa-filter" aria-hidden="true"></i>
+                            <i class="fa fa-filter" aria-hidden="true"/>
                             Filtrar treinamentos
                         </button>
                     </div>
@@ -1373,7 +1427,8 @@
             <div class="col-12 mb-3" v-for="(item, key) in lista" :key="item.id">
                 <!-- Card principal do colaborador -->
                 <div class="card shadow-sm">
-                    <div class="card-header py-2 border-0"
+                    <div
+class="card-header py-2 border-0"
                         :class="{
                         'bg-danger text-white': item.admissao && ['Demitido','DEMITIDO'].includes(item.admissao.status),
                         'bg-white': item.admissao &&  !['Demitido','DEMITIDO'].includes(item.admissao.status),
@@ -1412,14 +1467,14 @@
                                         class="colab-foto-3x4 colab-foto-3x4--loading"
                                         aria-hidden="true"
                                     >
-                                        <i class="fa fa-spinner fa-spin"></i>
+                                        <i class="fa fa-spinner fa-spin"/>
                                     </div>
                                     <div
                                         v-else-if="!(item.curriculo && item.curriculo.foto_3x4_thumb)"
                                         class="colab-foto-3x4 colab-foto-3x4--vazia"
                                         aria-hidden="true"
                                     >
-                                        <i class="fa fa-user"></i>
+                                        <i class="fa fa-user"/>
                                     </div>
                                 </div>
                             </div>
@@ -1427,42 +1482,47 @@
                             <div class="col">
                                 <div class="d-flex flex-wrap align-items-center">
                                     <h5 class="mb-0 mr-2">{{item.curriculo.nome}}</h5>
-                                    <span class="badge badge-light border mr-2"
+                                    <span
+class="badge badge-light border mr-2"
                                         v-if="item.treinamento && item.treinamento.vencimentos.length">
                                         {{ item.treinamento.vencimentos.length }} treinamentos
                                     </span>
-                                    <span class="badge badge-warning text-dark"
+                                    <span
+class="badge badge-warning text-dark"
                                         v-if="item.admissao && ['Demitido','DEMITIDO'].includes(item.admissao.status)">
                                         DEMITIDO
                                     </span>
                                 </div>
                                 <div class="small text-muted colab-header-meta">
-                                    <span class="mr-3"><i class="fa fa-id-card mr-1"></i>CPF: {{item.curriculo.cpf}}</span>
-                                    <span class="mr-3"><i class="fa fa-briefcase mr-1"></i>Cargo: {{item.vaga_aberta.vaga.nome}}</span>
+                                    <span class="mr-3"><i class="fa fa-id-card mr-1"/>CPF: {{item.curriculo.cpf}}</span>
+                                    <span class="mr-3"><i class="fa fa-briefcase mr-1"/>Cargo: {{item.vaga_aberta.vaga.nome}}</span>
                                     <span class="mr-3">
-                                        <i class="fa fa-file-signature mr-1"></i>Tipo: {{ (item.admissao && item.admissao.tipo_admissao) ? item.admissao.tipo_admissao : '---' }}
+                                        <i class="fa fa-file-signature mr-1"/>Tipo: {{ (item.admissao && item.admissao.tipo_admissao) ? item.admissao.tipo_admissao : '---' }}
                                     </span>
                                     <span class="mr-3">
-                                        <i class="fa fa-flag mr-1"></i>Status: {{ (item.admissao && item.admissao.status) ? item.admissao.status : '---' }}
+                                        <i class="fa fa-flag mr-1"/>Status: {{ (item.admissao && item.admissao.status) ? item.admissao.status : '---' }}
                                     </span>
                                 </div>
                             </div>
                             <div class="col-auto">
                                 <div class="dropdown dropleft dropdown-carteira-etiquetas" :class="{ show: isDropdownOpen(`treinamento:${item.id}`) }">
-                                    <button class="btn btn-sm mr-1 btn-secondary dropdown-toggle"
+                                    <button
+class="btn btn-sm mr-1 btn-secondary dropdown-toggle"
                                         :id="`dropdownMenuLink_${item.id}`"
                                         aria-haspopup="true"
                                         :aria-expanded="isDropdownOpen(`treinamento:${item.id}`) ? 'true' : 'false'"
                                         @click.prevent.stop="toggleDropdown(`treinamento:${item.id}`)">
-                                        <i class="fas fa-ellipsis-v"></i>
+                                        <i class="fas fa-ellipsis-v"/>
                                     </button>
-                                    <div class="dropdown-menu dropdown-menu-custom"
+                                    <div
+class="dropdown-menu dropdown-menu-custom"
                                         :class="{ show: isDropdownOpen(`treinamento:${item.id}`) }"
                                         :aria-labelledby="`dropdownMenuLink_${item.id}`"
                                         @click.stop="fecharDropdown">
-                                        <a class="dropdown-item" href="javascript://" title="Atualizar treinamento"
+                                        <a
+class="dropdown-item" href="javascript://" title="Atualizar treinamento"
                                             @click.prevent="formAlterar(item.id)">
-                                            <i class="fas fa-edit fa-fw mr-1"></i> Atualizar treinamento
+                                            <i class="fas fa-edit fa-fw mr-1"/> Atualizar treinamento
                                         </a>
 
                                     </div>
@@ -1479,7 +1539,7 @@
                             >
                                 <div class="meta-item">
                                     <div class="meta-icon">
-                                        <i class="fa fa-building"></i>
+                                        <i class="fa fa-building"/>
                                     </div>
                                     <div class="meta-content">
                                         <div class="meta-label">Lotação</div>
@@ -1498,7 +1558,7 @@
                             >
                                 <div class="meta-item">
                                     <div class="meta-icon">
-                                        <i class="fa fa-sitemap"></i>
+                                        <i class="fa fa-sitemap"/>
                                     </div>
                                     <div class="meta-content">
                                         <div class="meta-label">Centro de custo</div>
@@ -1517,7 +1577,7 @@
                             >
                                 <div class="meta-item">
                                     <div class="meta-icon">
-                                        <i class="fa fa-graduation-cap"></i>
+                                        <i class="fa fa-graduation-cap"/>
                                     </div>
                                     <div class="meta-content">
                                         <div class="meta-label">Padrão de treinamento</div>
@@ -1565,8 +1625,8 @@
                                         <td>{{ v.pivot.data_treinamento }}</td>
                                         <td>{{ v.pivot.data_vencimento }}</td>
                                         <td>
-                                            <i class="fa fa-paperclip" v-show="v.pivot.arquivo_id"></i>
-                                            <i class="fa fa-minus" v-show="!v.pivot.arquivo_id"></i>
+                                            <i class="fa fa-paperclip" v-show="v.pivot.arquivo_id"/>
+                                            <i class="fa fa-minus" v-show="!v.pivot.arquivo_id"/>
                                         </td>
                                         <td>
                                             <span class="badge" :class="v.pivot.status.badge">
@@ -1592,11 +1652,12 @@
         </div>
     </div>
 
-<controle-paginacao class="d-flex justify-content-center" id="controle" ref="componente"
+<controle-paginacao
+class="d-flex justify-content-center" id="controle" ref="componente"
     :url="urlPaginacao"
     :por-pagina="controle.dados.pages"
     :dados="controle.dados"
-    v-on:carregou="carregou" v-on:carregando="carregando"></controle-paginacao>
+    @carregou="carregou" @carregando="carregando"/>
 
 <!-- Form nativo permanente: target=_blank + POST com selecionados[] (evita form dinâmico virar GET) -->
 <form

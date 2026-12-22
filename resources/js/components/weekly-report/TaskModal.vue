@@ -31,10 +31,10 @@
                     @click="canUpdate ? startEditTitle() : null"
                 >
                     <h3 class="modal-title wr-modal__title mb-0">{{ local.titulo }}</h3>
-                    <i v-if="canUpdate" class="fas fa-pen wr-modal__title-edit"></i>
+                    <i v-if="canUpdate" class="fas fa-pen wr-modal__title-edit"/>
                 </button>
                 <p class="wr-modal__lista mb-0">
-                    <i class="fas fa-columns"></i>
+                    <i class="fas fa-columns"/>
                     na lista <span class="badge badge-soft">{{ lista?.titulo }}</span>
                 </p>
             </div>
@@ -42,14 +42,14 @@
 
         <template #conteudo>
             <div v-if="!local || loading" class="wr-modal__loading text-center py-5">
-                <i class="fa fa-spinner fa-pulse fa-2x text-primary mb-2 d-block"></i>
+                <i class="fa fa-spinner fa-pulse fa-2x text-primary mb-2 d-block"/>
                 <span class="text-muted small">Carregando card...</span>
             </div>
             <div v-else class="wr-modal">
                 <div class="wr-modal__main">
                     <section class="wr-modal__section">
                         <h5 class="wr-modal__section-title">
-                            <i class="fas fa-align-left"></i> Descrição
+                            <i class="fas fa-align-left"/> Descrição
                         </h5>
                         <template v-if="canUpdate && editingDescricao">
                             <div class="wr-rich-editor">
@@ -68,7 +68,7 @@
                                     :disabled="busyDescricao"
                                     @click="saveDescricao"
                                 >
-                                    <i v-if="busyDescricao" class="fa fa-spinner fa-pulse"></i>
+                                    <i v-if="busyDescricao" class="fa fa-spinner fa-pulse"/>
                                     <template v-else>Salvar</template>
                                 </button>
                                 <button
@@ -91,8 +91,8 @@
                             <div
                                 v-if="!isEmptyHtml(local.descricao)"
                                 class="wr-richtext"
-                                v-html="local.descricao"
-                            ></div>
+                                v-html="htmlSeguro(local.descricao)"
+                            />
                             <span v-else class="wr-desc-preview__placeholder">
                                 Adicionar uma descrição mais detalhada…
                             </span>
@@ -100,14 +100,14 @@
                         <div
                             v-else
                             class="wr-modal__readonly wr-richtext"
-                            v-html="local.descricao || 'Sem descrição'"
-                        ></div>
+                            v-html="htmlSeguro(local.descricao || 'Sem descrição')"
+                        />
                     </section>
 
                     <section class="wr-modal__section">
                         <div class="wr-modal__section-head">
                             <h5 class="wr-modal__section-title mb-0">
-                                <i class="fas fa-check-square"></i> Checklists
+                                <i class="fas fa-check-square"/> Checklists
                                 <span v-if="(local.checklists || []).length" class="badge badge-soft ml-1">
                                     {{ local.checklists.length }}
                                 </span>
@@ -118,7 +118,7 @@
                                 class="btn btn-sm btn-outline-primary wr-btn-ghost"
                                 @click="startAddChecklist"
                             >
-                                <i class="fas fa-plus"></i> Checklist
+                                <i class="fas fa-plus"/> Checklist
                             </button>
                         </div>
 
@@ -133,7 +133,7 @@
                             />
                             <div class="wr-inline-form__actions">
                                 <button class="btn btn-sm btn-primary" type="submit" :disabled="!newChecklistTitulo || busyChecklist">
-                                    <i v-if="busyChecklist" class="fa fa-spinner fa-pulse"></i>
+                                    <i v-if="busyChecklist" class="fa fa-spinner fa-pulse"/>
                                     <template v-else>Criar</template>
                                 </button>
                                 <button class="btn btn-sm btn-light" type="button" @click="cancelAddChecklist">Cancelar</button>
@@ -141,7 +141,7 @@
                         </form>
 
                         <div v-if="!(local.checklists || []).length && !addingChecklist" class="wr-empty">
-                            <i class="fas fa-check-square"></i>
+                            <i class="fas fa-check-square"/>
                             <p class="mb-0">Nenhuma checklist ainda. Organize subtarefas aqui.</p>
                         </div>
 
@@ -164,7 +164,7 @@
                                     :title="ck.datahora_entrega ? 'Alterar prazo da checklist' : 'Definir prazo da checklist'"
                                     @click="toggleDueEditor('ck', ck.id)"
                                 >
-                                    <i class="far fa-clock"></i>
+                                    <i class="far fa-clock"/>
                                 </button>
                                 <button
                                     v-if="canUpdate"
@@ -174,9 +174,9 @@
                                     :disabled="deletingChecklistId === ck.id"
                                     @mousedown.prevent.stop="deleteChecklist(ck)"
                                 >
-                                    <i v-if="deletingChecklistId === ck.id" class="fa fa-spinner fa-pulse"></i>
+                                    <i v-if="deletingChecklistId === ck.id" class="fa fa-spinner fa-pulse"/>
                                     <template v-else>
-                                        <i class="fas fa-trash"></i>
+                                        <i class="fas fa-trash"/>
                                         <span class="wr-checklist__delete-label">Excluir</span>
                                     </template>
                                 </button>
@@ -215,13 +215,13 @@
                                         :disabled="!canUpdate"
                                         @click="canUpdate && toggleDueEditor('ck', ck.id)"
                                     >
-                                        <i class="far fa-clock"></i>
+                                        <i class="far fa-clock"/>
                                         {{ shortDue(ck.datahora_entrega) }}
                                     </button>
                                 </template>
                             </div>
                             <div class="progress wr-checklist__progress">
-                                <div class="progress-bar bg-primary" :style="{ width: progressPct(ck) + '%' }"></div>
+                                <div class="progress-bar bg-primary" :style="{ width: progressPct(ck) + '%' }"/>
                             </div>
                             <div v-for="item in ck.itens || []" :key="item.id" class="wr-checklist__item">
                                 <div class="custom-control custom-checkbox">
@@ -233,7 +233,7 @@
                                         :disabled="!canUpdate"
                                         @change="toggleItem(ck, item, $event.target.checked)"
                                     />
-                                    <label class="custom-control-label" :for="'ckitem-' + item.id"></label>
+                                    <label class="custom-control-label" :for="'ckitem-' + item.id"/>
                                 </div>
                                 <div class="wr-checklist__item-main">
                                     <textarea
@@ -245,7 +245,7 @@
                                         @input="autoSizeChecklistTextarea($event.target)"
                                         @focus="autoSizeChecklistTextarea($event.target)"
                                         @blur="saveItem(ck, item)"
-                                    ></textarea>
+                                    />
                                     <span
                                         v-else
                                         class="wr-checklist__item-text"
@@ -285,7 +285,7 @@
                                             :disabled="!canUpdate"
                                             @click="canUpdate && toggleDueEditor('item', item.id)"
                                         >
-                                            <i class="far fa-clock"></i>
+                                            <i class="far fa-clock"/>
                                             {{ shortDue(item.datahora_entrega) }}
                                         </button>
                                     </div>
@@ -330,7 +330,7 @@
                                     :disabled="item._pending"
                                     @click="toggleItemMemberEditor(item)"
                                 >
-                                    <i class="fas fa-user-plus"></i>
+                                    <i class="fas fa-user-plus"/>
                                 </button>
                                 <button
                                     v-if="canUpdate"
@@ -341,7 +341,7 @@
                                     :disabled="item._pending"
                                     @click="toggleDueEditor('item', item.id)"
                                 >
-                                    <i class="far fa-clock"></i>
+                                    <i class="far fa-clock"/>
                                 </button>
                                 <button
                                     v-if="canUpdate"
@@ -354,12 +354,12 @@
                                     <i
                                         v-if="deletingItemId === item.id"
                                         class="fa fa-spinner fa-pulse"
-                                    ></i>
-                                    <i v-else class="fas fa-times"></i>
+                                    />
+                                    <i v-else class="fas fa-times"/>
                                 </button>
                             </div>
                             <form v-if="canUpdate" class="wr-checklist__add" @submit.prevent="addItem(ck)">
-                                <i class="fas fa-plus text-muted"></i>
+                                <i class="fas fa-plus text-muted"/>
                                 <textarea
                                     :value="newItems[ck.id] || ''"
                                     class="form-control form-control-sm wr-checklist__item-input wr-checklist__item-input--add"
@@ -369,13 +369,13 @@
                                     @input="onNewItemInput(ck.id, $event)"
                                     @keydown.ctrl.enter.prevent="addItem(ck)"
                                     @keydown.meta.enter.prevent="addItem(ck)"
-                                ></textarea>
+                                />
                                 <button
                                     class="btn btn-sm btn-primary"
                                     type="submit"
                                     :disabled="!(newItems[ck.id] || '').trim() || addingItemCkId === ck.id"
                                 >
-                                    <i v-if="addingItemCkId === ck.id" class="fa fa-spinner fa-pulse"></i>
+                                    <i v-if="addingItemCkId === ck.id" class="fa fa-spinner fa-pulse"/>
                                     <template v-else>Add</template>
                                 </button>
                             </form>
@@ -385,7 +385,7 @@
                     <section class="wr-modal__section">
                         <div class="wr-modal__section-head">
                             <h5 class="wr-modal__section-title mb-0">
-                                <i class="fas fa-paperclip"></i> Anexos
+                                <i class="fas fa-paperclip"/> Anexos
                                 <span v-if="(local.anexos || []).length" class="badge badge-soft ml-1">
                                     {{ local.anexos.length }}
                                 </span>
@@ -403,7 +403,7 @@
                             <ul v-if="(local.anexos || []).length" class="list-unstyled wr-anexos mb-0">
                                 <li v-for="anexo in local.anexos" :key="anexo.id" class="wr-anexos__item">
                                     <a :href="anexo.urlDownload || '#'" target="_blank" rel="noopener" class="wr-anexos__link">
-                                        <i class="fas fa-file-alt"></i>
+                                        <i class="fas fa-file-alt"/>
                                         <span>{{ anexo.nome }}{{ anexo.extensao }}</span>
                                     </a>
                                     <button
@@ -413,7 +413,7 @@
                                         title="Excluir anexo"
                                         @click="deleteAnexo(anexo)"
                                     >
-                                        <i class="fas fa-trash"></i>
+                                        <i class="fas fa-trash"/>
                                     </button>
                                 </li>
                             </ul>
@@ -433,7 +433,7 @@
                                 :aria-selected="feedTab === 'comentarios'"
                                 @click="feedTab = 'comentarios'"
                             >
-                                <i class="far fa-comment-dots"></i>
+                                <i class="far fa-comment-dots"/>
                                 Comentários
                                 <span v-if="comentariosTotal" class="badge badge-soft">
                                     {{ comentariosTotal }}
@@ -447,7 +447,7 @@
                                 :aria-selected="feedTab === 'atividades'"
                                 @click="feedTab = 'atividades'"
                             >
-                                <i class="fas fa-history"></i>
+                                <i class="fas fa-history"/>
                                 Atividade
                                 <span v-if="logsTotal" class="badge badge-soft">
                                     {{ logsTotal }}
@@ -479,7 +479,7 @@
                                         class="btn btn-sm btn-primary"
                                         :disabled="!hasComentarioTexto || busyComentario"
                                     >
-                                        <i v-if="busyComentario" class="fa fa-spinner fa-pulse"></i>
+                                        <i v-if="busyComentario" class="fa fa-spinner fa-pulse"/>
                                         <template v-else>Publicar</template>
                                     </button>
                                 </div>
@@ -514,11 +514,11 @@
                                             :disabled="deletingComentarioId === c.id"
                                             @click="deleteComentario(c)"
                                         >
-                                            <i v-if="deletingComentarioId === c.id" class="fa fa-spinner fa-pulse"></i>
-                                            <i v-else class="fas fa-times"></i>
+                                            <i v-if="deletingComentarioId === c.id" class="fa fa-spinner fa-pulse"/>
+                                            <i v-else class="fas fa-times"/>
                                         </button>
                                     </div>
-                                    <div class="wr-comments__body wr-richtext" v-html="c.comentario"></div>
+                                    <div class="wr-comments__body wr-richtext" v-html="htmlSeguro(c.comentario)"/>
                                 </li>
                                 <li v-if="!(local.comentarios || []).length" class="wr-empty wr-empty--sm">
                                     Sem comentários. Use para informar bloqueios ou dependências externas.
@@ -532,7 +532,7 @@
                                     @click="loadMoreComentarios"
                                 >
                                     <span v-if="busyComentarios">
-                                        <i class="fas fa-spinner fa-spin"></i> Carregando...
+                                        <i class="fas fa-spinner fa-spin"/> Carregando...
                                     </span>
                                     <span v-else>
                                         Carregar mais
@@ -547,7 +547,7 @@
                         <div v-show="feedTab === 'atividades'" class="wr-feed-tabs__panel" role="tabpanel">
                             <ul class="wr-logs">
                                 <li v-for="log in local.logs || []" :key="log.id" class="wr-logs__item">
-                                    <div class="wr-logs__dot"></div>
+                                    <div class="wr-logs__dot"/>
                                     <div>
                                         <strong>{{ log.usuario?.nome || 'Usuário' }}</strong>
                                         {{ log.descricao }}
@@ -566,7 +566,7 @@
                                     @click="loadMoreLogs"
                                 >
                                     <span v-if="busyLogs">
-                                        <i class="fas fa-spinner fa-spin"></i> Carregando...
+                                        <i class="fas fa-spinner fa-spin"/> Carregando...
                                     </span>
                                     <span v-else>
                                         Carregar mais
@@ -615,7 +615,7 @@
                             <h6 class="wr-sidebar__title">Datas</h6>
                             <div class="wr-field">
                                 <label class="wr-field__label">
-                                    <i class="far fa-calendar-alt"></i> Início
+                                    <i class="far fa-calendar-alt"/> Início
                                 </label>
                                 <template v-if="canUpdate">
                                     <div v-if="local.datahora_inicio" class="wr-field__date">
@@ -641,7 +641,7 @@
                                         class="btn btn-sm btn-light btn-block wr-field__add-btn"
                                         @click="definirDataInicio"
                                     >
-                                        <i class="far fa-calendar-plus"></i> Definir início
+                                        <i class="far fa-calendar-plus"/> Definir início
                                     </button>
                                 </template>
                                 <div v-else class="wr-field__value">{{ local.datahora_inicio || '—' }}</div>
@@ -649,7 +649,7 @@
 
                             <div class="wr-field">
                                 <label class="wr-field__label">
-                                    <i class="far fa-clock"></i> Entrega
+                                    <i class="far fa-clock"/> Entrega
                                 </label>
                                 <template v-if="canUpdate">
                                     <div v-if="local.datahora_entrega" class="wr-field__date">
@@ -675,7 +675,7 @@
                                         class="btn btn-sm btn-light btn-block wr-field__add-btn"
                                         @click="definirDataEntrega"
                                     >
-                                        <i class="far fa-calendar-plus"></i> Definir entrega
+                                        <i class="far fa-calendar-plus"/> Definir entrega
                                     </button>
                                 </template>
                                 <div v-else class="wr-field__value">{{ local.datahora_entrega || '—' }}</div>
@@ -683,7 +683,7 @@
 
                             <div v-if="canUpdate && local.datahora_entrega" class="wr-field wr-field--flush">
                                 <label class="wr-field__label" for="wrLembrete">
-                                    <i class="far fa-bell"></i> Lembrete
+                                    <i class="far fa-bell"/> Lembrete
                                 </label>
                                 <select
                                     id="wrLembrete"
@@ -717,7 +717,7 @@
                                     @change="saveConcluido"
                                 />
                                 <span class="wr-concluido__box">
-                                    <i class="fas fa-check"></i>
+                                    <i class="fas fa-check"/>
                                 </span>
                                 <span class="wr-concluido__text">Concluído</span>
                             </label>
@@ -728,7 +728,7 @@
                                 class="btn btn-sm btn-outline-danger btn-block wr-sidebar__danger"
                                 @click="$emit('delete', local)"
                             >
-                                <i class="fas fa-trash"></i> Excluir card
+                                <i class="fas fa-trash"/> Excluir card
                             </button>
                         </section>
                     </div>
@@ -739,6 +739,7 @@
 </template>
 
 <script>
+import { htmlSeguro } from '../../utils/htmlSeguro'
 import autocomplete from '../AutoComplete'
 import datepicker from '../DatePicker'
 import upload from '../Upload'
@@ -902,6 +903,7 @@ export default {
         }
     },
     methods: {
+        htmlSeguro,
         inicial: inicialNome,
         onModalAbriu() {
             this._justOpened = true

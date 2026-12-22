@@ -9,6 +9,7 @@ use App\Http\Controllers\Concerns\GuardsWeeklyReportTenant;
 use App\Http\Requests\Operacional\StoreTarefaRequest;
 use App\Http\Requests\Operacional\UpdateTarefaAnexoRequest;
 use App\Http\Requests\Operacional\UpdateTarefaRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Jobs\Weekly_report\UpdateMembrosJob;
 use App\Models\Arquivo;
 use App\Models\ChecklistsTarefa;
@@ -64,7 +65,7 @@ class TarefasController extends Controller
         } catch (\Exception $e) {
             \DB::rollBack();
 
-            return response()->json(['msg' => $e->getMessage()], 400);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
@@ -170,7 +171,7 @@ class TarefasController extends Controller
         } catch (\Exception $e) {
             \DB::rollBack();
 
-            return response()->json(['msg' => $e->getMessage()], 400);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
@@ -200,7 +201,7 @@ class TarefasController extends Controller
             \DB::rollBack();
 
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
                 'lista' => $lista->Tarefas()->orderBy('ordem')->get(),
             ], 400);
         }
@@ -213,7 +214,7 @@ class TarefasController extends Controller
         if ($request->evento == 'moveu') {
             foreach ($request->novaLista ?? [] as $obj) {
                 $id = $obj['id'] ?? null;
-                if (!$id) {
+                if (! $id) {
                     continue;
                 }
                 $payload = array_intersect_key($obj, array_flip(['ordem', 'lista_id', 'titulo']));
@@ -226,14 +227,14 @@ class TarefasController extends Controller
             $tarefa = Tarefa::without(['Membros', 'Anexos', 'Checklists'])->find($request->tarefa_id);
             foreach ($request->novaLista ?? [] as $obj) {
                 $id = $obj['id'] ?? null;
-                if (!$id) {
+                if (! $id) {
                     continue;
                 }
                 $payload = array_intersect_key($obj, array_flip(['ordem', 'lista_id', 'titulo']));
                 if (isset($payload['lista_id']) && (int) $payload['lista_id'] !== (int) $lista->id) {
                     $payload['lista_id'] = $lista->id;
                 }
-                if (!isset($payload['lista_id'])) {
+                if (! isset($payload['lista_id'])) {
                     $payload['lista_id'] = $lista->id;
                 }
                 Tarefa::whereId($id)->update($payload);
@@ -251,7 +252,7 @@ class TarefasController extends Controller
         if ($request->evento == 'remover') {
             foreach ($request->novaLista ?? [] as $obj) {
                 $id = $obj['id'] ?? null;
-                if (!$id) {
+                if (! $id) {
                     continue;
                 }
                 $payload = array_intersect_key($obj, array_flip(['ordem', 'lista_id', 'titulo']));
@@ -274,12 +275,12 @@ class TarefasController extends Controller
             ->whereNull('deleted_at')
             ->first();
 
-        if (!$membro) {
+        if (! $membro) {
             return response()->json(['msg' => 'Membro inválido para este tenant.'], 400);
         }
 
         if ($request->acao == 'add') {
-            if (!$membro->grupo_id) {
+            if (! $membro->grupo_id) {
                 return response()->json([
                     'msg' => 'O usuário precisa pertencer a um grupo (papel) para ser adicionado.',
                 ], 400);
@@ -289,8 +290,8 @@ class TarefasController extends Controller
                 DB::beginTransaction();
 
                 // Mesmo fluxo do Compartilhar: entra no quadro + weekly_report se ainda não for membro
-                if (!$quadro->temMembro($membro)) {
-                    if (!app(GrantWeeklyReportAccess::class)->handle($membro)) {
+                if (! $quadro->temMembro($membro)) {
+                    if (! app(GrantWeeklyReportAccess::class)->handle($membro)) {
                         DB::rollBack();
 
                         return response()->json([
@@ -314,7 +315,7 @@ class TarefasController extends Controller
                 DB::rollBack();
 
                 return response()->json([
-                    'msg' => $e->getMessage() ?: 'Erro ao adicionar membro',
+                    'msg' => MensagemErroSegura::paraUsuario($e) ?: 'Erro ao adicionar membro',
                 ], 400);
             }
 
@@ -386,7 +387,7 @@ class TarefasController extends Controller
         try {
             if ($request->acao == 'add') {
                 $convertida = DataHora::converterDatePicker($request->datahora);
-                if (!$convertida) {
+                if (! $convertida) {
                     return response()->json(['msg' => 'Data/hora de início inválida'], 422);
                 }
                 $dataHora = new DataHora($convertida);
@@ -434,7 +435,7 @@ class TarefasController extends Controller
         try {
             if ($request->acao == 'add') {
                 $convertida = DataHora::converterDatePicker($request->datahora);
-                if (!$convertida) {
+                if (! $convertida) {
                     return response()->json(['msg' => 'Data/hora de entrega inválida'], 422);
                 }
                 $codigoLembrete = $request->exists('lembrete')
@@ -488,7 +489,7 @@ class TarefasController extends Controller
 
         foreach ($request->novaLista ?? [] as $obj) {
             $id = $obj['id'] ?? null;
-            if (!$id) {
+            if (! $id) {
                 continue;
             }
             $payload = array_intersect_key($obj, array_flip(['ordem', 'titulo']));
@@ -550,16 +551,16 @@ class TarefasController extends Controller
         $this->assertWeeklyHierarchy($empresa, $quadro, $lista, $tarefa);
 
         // TinyMCE envia "file"; o Upload do projeto usa "arquivo"
-        if ($request->hasFile('file') && !$request->hasFile('arquivo')) {
+        if ($request->hasFile('file') && ! $request->hasFile('arquivo')) {
             $request->files->set('arquivo', $request->file('file'));
         }
 
-        if (!$request->hasFile('arquivo') || !$request->file('arquivo')->isValid()) {
+        if (! $request->hasFile('arquivo') || ! $request->file('arquivo')->isValid()) {
             return response()->json(['msg' => 'Nenhuma imagem enviada'], 400);
         }
 
         $mimeType = $request->file('arquivo')->getMimeType();
-        if (!in_array($mimeType, Arquivo::MIMEAPENASIMAGENS, true)) {
+        if (! in_array($mimeType, Arquivo::MIMEAPENASIMAGENS, true)) {
             return response()->json([
                 'msg' => 'Apenas imagens (JPG, PNG ou GIF) são permitidas no editor',
                 'erros' => [],
@@ -594,7 +595,7 @@ class TarefasController extends Controller
                 ),
             ], 201);
         } catch (\Throwable $e) {
-            \Log::error('weekly-report uploadEditorImage: ' . $e->getMessage(), [
+            \Log::error('weekly-report uploadEditorImage: '.$e->getMessage(), [
                 'tarefa_id' => $tarefa->id,
                 'exception' => $e,
             ]);
@@ -635,7 +636,7 @@ class TarefasController extends Controller
         } catch (\Exception $e) {
             \DB::rollBack();
 
-            return response()->json(['msg' => $e->getMessage()], 400);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
@@ -647,7 +648,7 @@ class TarefasController extends Controller
         $discoStorage = Storage::disk(Arquivo::DISCO_WEEKLY_REPORT);
         $filePath = Arquivo::sanitizarPathStorage($model->file);
 
-        if (!$discoStorage->fileExists($filePath)) {
+        if (! $discoStorage->fileExists($filePath)) {
             return response('Não foi possível apagar o anexo', 400);
         }
 
@@ -702,7 +703,7 @@ class TarefasController extends Controller
             })
             ->first(['id', 'nome', 'file', 'imagem', 'thumb', 'extensao', 'temporario', 'disco']);
 
-        if (!$model) {
+        if (! $model) {
             abort(404);
         }
 
@@ -716,7 +717,7 @@ class TarefasController extends Controller
         }
 
         $ligado = $tarefa->Anexos()->where('arquivos.id', $arquivo->id)->exists();
-        if (!$ligado) {
+        if (! $ligado) {
             abort(404);
         }
     }

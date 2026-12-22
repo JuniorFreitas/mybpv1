@@ -1,14 +1,17 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
-use App\Scopes\ScopeEmpresa;
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\PlanejamentoDiario
@@ -18,13 +21,14 @@ use MasterTag\DataHora;
  * @property string $data
  * @property string|null $tarefas_agendadas
  * @property string|null $importante
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $empresa_id
  * @property mixed $0
  * @property mixed $1
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\PlanejamentoDiarioTarefas> $Tarefas
+ * @property-read Collection<int, PlanejamentoDiarioTarefas> $Tarefas
  * @property-read int|null $tarefas_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|PlanejamentoDiario newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PlanejamentoDiario newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PlanejamentoDiario query()
@@ -36,8 +40,10 @@ use MasterTag\DataHora;
  * @method static \Illuminate\Database\Eloquent\Builder|PlanejamentoDiario whereTarefasAgendadas($value)
  * @method static \Illuminate\Database\Eloquent\Builder|PlanejamentoDiario whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|PlanejamentoDiario whereUserId($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class PlanejamentoDiario extends Model
@@ -61,7 +67,7 @@ class PlanejamentoDiario extends Model
         'user_id',
         'tarefas_agendadas',
         'importante',
-        'empresa_id'
+        'empresa_id',
     ];
 
     protected $casts = [
@@ -69,18 +75,19 @@ class PlanejamentoDiario extends Model
         'importante',
         'data' => 'string',
         'user_id' => 'int',
-        'empresa_id' => 'int'
+        'empresa_id' => 'int',
     ];
 
     public function getDataAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['data']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->data
+    // Modificador ->data
     public function setDataAttribute($value)
     {
         if ($value) {
@@ -89,9 +96,21 @@ class PlanejamentoDiario extends Model
         }
     }
 
+    /** @return HasMany<PlanejamentoDiarioTarefas, $this> */
     public function Tarefas()
     {
         return $this->hasMany(PlanejamentoDiarioTarefas::class, 'planejamento_id', 'id');
     }
 
+    /** E2-17: busca por texto no que a tela mostra — tarefas agendadas, "importante" e as tarefas. */
+    public function scopeBuscaTexto(Builder $query, string $termo): Builder
+    {
+        $like = '%'.$termo.'%';
+
+        return $query->where(function (Builder $q) use ($like) {
+            $q->where('tarefas_agendadas', 'like', $like)
+                ->orWhere('importante', 'like', $like)
+                ->orWhereHas('Tarefas', fn (Builder $tarefa) => $tarefa->where('tarefa', 'like', $like));
+        });
+    }
 }

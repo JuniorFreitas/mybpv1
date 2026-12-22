@@ -72,19 +72,20 @@ class RequisicaoVagaExportFormatter
                 $headers[] = $this->cleanText($campo->label);
             }
         }
+
         return $headers;
     }
 
     public function formatRow(RequisicaoVagaMovimentacao $row): array
     {
         $customValues = $row->custom_values ?? [];
-        if (!is_array($customValues)) {
+        if (! is_array($customValues)) {
             $customValues = [];
         }
         $rowData = [
             $this->cleanText((string) $row->id),
             $this->cleanText($row->UserCadastrou->nome ?? ''),
-            $this->cleanText($row->created_at ? (new DataHora($row->created_at))->dataCompleta() . ' ' . substr((new DataHora($row->created_at))->horaCompleta(), 0, 5) : ''),
+            $this->cleanText($row->created_at ? (new DataHora($row->created_at))->dataCompleta().' '.substr((new DataHora($row->created_at))->horaCompleta(), 0, 5) : ''),
             $this->cleanText($row->Cargo->nome ?? ''),
             $this->cleanText($row->Area->label ?? ''),
             $this->cleanText($row->CentroCusto->label ?? ''),
@@ -111,13 +112,13 @@ class RequisicaoVagaExportFormatter
             $this->cleanText($row->treinamento_excecao ?? ''),
             $this->cleanText($row->status_aprovacao ?? 'aberto'),
             $this->cleanText($row->UserAprovacao->nome ?? 'aguardando'),
-            $this->cleanText($row->data_aprovacao ? (new DataHora($row->data_aprovacao))->dataCompleta() . ' ' . substr((new DataHora($row->data_aprovacao))->horaCompleta(), 0, 5) : 'aguardando'),
+            $this->cleanText($row->data_aprovacao ? (new DataHora($row->data_aprovacao))->dataCompleta().' '.substr((new DataHora($row->data_aprovacao))->horaCompleta(), 0, 5) : 'aguardando'),
             $this->cleanText($row->status_aprovacao_extra ?? ''),
             $this->cleanText($row->AprovacaoExtra->nome ?? ''),
-            $this->cleanText($row->data_aprovacao_extra ? (new DataHora($row->data_aprovacao_extra))->dataCompleta() . ' ' . substr((new DataHora($row->data_aprovacao_extra))->horaCompleta(), 0, 5) : ''),
+            $this->cleanText($row->data_aprovacao_extra ? (new DataHora($row->data_aprovacao_extra))->dataCompleta().' '.substr((new DataHora($row->data_aprovacao_extra))->horaCompleta(), 0, 5) : ''),
             $this->cleanText($row->status_aprovacao_rh ?? ''),
             $this->cleanText($row->AprovacaoRh->nome ?? ''),
-            $this->cleanText($row->data_aprovacao_rh ? (new DataHora($row->data_aprovacao_rh))->dataCompleta() . ' ' . substr((new DataHora($row->data_aprovacao_rh))->horaCompleta(), 0, 5) : ''),
+            $this->cleanText($row->data_aprovacao_rh ? (new DataHora($row->data_aprovacao_rh))->dataCompleta().' '.substr((new DataHora($row->data_aprovacao_rh))->horaCompleta(), 0, 5) : ''),
         ];
         if ($this->camposCustom && $this->camposCustom->isNotEmpty()) {
             foreach ($this->camposCustom as $campo) {
@@ -125,6 +126,7 @@ class RequisicaoVagaExportFormatter
                 $rowData[] = $this->cleanText(is_scalar($val) ? (string) $val : '');
             }
         }
+
         return $rowData;
     }
 
@@ -141,6 +143,7 @@ class RequisicaoVagaExportFormatter
             '√†' => 'ã', '√°' => 'á', '√≥' => 'ó', '√≠' => 'í',
             '√ß' => 'ç', '√£' => 'ã', '√µ' => 'õ', '√∫' => 'ú',
         ];
+
         return str_replace(array_keys($replacements), array_values($replacements), $text);
     }
 }

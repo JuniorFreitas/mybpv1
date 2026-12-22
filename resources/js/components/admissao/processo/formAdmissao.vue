@@ -1,6 +1,6 @@
 <template>
     <div>
-        <preload v-if="preload"></preload>
+        <preload v-if="preload"/>
         <div v-if="!preload" class="mybp-modal-form mybp-filtros-compactos" id="form-admissao-modal">
             <p class="mybp-campo-obrigatorio-legenda mybp-modal-legenda">
                 Campos com <span class="text-danger">*</span> são obrigatórios.
@@ -36,7 +36,7 @@
                                     :max-results="50"
                                     @opening="fecharOutrosComboboxes('fa-area')"
                                     @select="limparComboboxInvalido('fa-area')"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -55,7 +55,7 @@
                                     :max-results="50"
                                     @opening="fecharOutrosComboboxes('fa-lotacao')"
                                     @select="onSelectLotacao"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -74,7 +74,7 @@
                                     :max-results="50"
                                     @opening="fecharOutrosComboboxes('fa-cc')"
                                     @select="onSelectCentroCusto"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -125,7 +125,7 @@
                                     :max-results="30"
                                     @opening="fecharOutrosComboboxes('fa-documento')"
                                     @select="limparComboboxInvalido('fa-documento')"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -144,7 +144,7 @@
                                     :max-results="30"
                                     @opening="fecharOutrosComboboxes('fa-doc-portaria')"
                                     @select="limparComboboxInvalido('fa-doc-portaria')"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -163,7 +163,7 @@
                                     :max-results="30"
                                     @opening="fecharOutrosComboboxes('fa-tipo')"
                                     @select="limparComboboxInvalido('fa-tipo')"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -184,7 +184,7 @@
                                     :max-results="30"
                                     @opening="fecharOutrosComboboxes('fa-prazo')"
                                     @select="limparComboboxInvalido('fa-prazo')"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -201,7 +201,7 @@
                                 formsm
                                 v-model="form.data_encerramento"
                                 :disabled="visualizar || disabled"
-                            ></datepicker>
+                            />
                         </div>
                     </div>
                 </div>
@@ -225,7 +225,7 @@
                                     :max-results="30"
                                     @opening="fecharOutrosComboboxes('fa-treinamento')"
                                     @select="limparComboboxInvalido('fa-treinamento')"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -244,7 +244,7 @@
                                     :max-results="10"
                                     @opening="fecharOutrosComboboxes('fa-tipo-trein')"
                                     @select="limparComboboxInvalido('fa-tipo-trein')"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -290,7 +290,7 @@
                                     :max-results="30"
                                     @opening="fecharOutrosComboboxes('fa-status-carteira')"
                                     @select="limparComboboxInvalido('fa-status-carteira')"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -309,7 +309,7 @@
                                     :max-results="50"
                                     @opening="fecharOutrosComboboxes('fa-padrao')"
                                     @select="limparComboboxInvalido('fa-padrao')"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -328,7 +328,7 @@
                                     :max-results="30"
                                     @opening="fecharOutrosComboboxes('fa-status')"
                                     @select="limparComboboxInvalido('fa-status')"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -397,7 +397,7 @@
                                     :max-results="5"
                                     @opening="fecharOutrosComboboxes('fa-biometria')"
                                     @select="limparComboboxInvalido('fa-biometria')"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -591,7 +591,7 @@
                     :model="form.ferias_adquiridas"
                     :model-delete="form.ferias_adquiridasDelete"
                     :visualizar="visualizar || disabled"
-                ></ferias-adquiridas>
+                />
             </div>
         </div>
     </div>

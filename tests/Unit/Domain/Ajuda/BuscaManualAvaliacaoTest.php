@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Mede a busca do Assistente do Manual contra a base real, sem chamar o provedor de IA.
  *
- * tests/Fixtures/assistente-manual-perguntas.json traz perguntas no vocabulário do usuário
+ * tests/fixtures/assistente-manual-perguntas.json traz perguntas no vocabulário do usuário
  * e a seção (âncora) do manual que deveria respondê-las. Ao mexer na busca, no glossário ou
  * no manual, este teste mostra se a qualidade caiu. Inclua ali as perguntas reais que o
  * assistente errar (sem dados pessoais).
@@ -21,7 +21,7 @@ class BuscaManualAvaliacaoTest extends TestCase
 {
     private const BASE = __DIR__.'/../../../../docs/manual-completo/base-conhecimento/chunks.jsonl';
 
-    private const PERGUNTAS = __DIR__.'/../../../Fixtures/assistente-manual-perguntas.json';
+    private const PERGUNTAS = __DIR__.'/../../../fixtures/assistente-manual-perguntas.json';
 
     /** Mínimo de perguntas com a seção certa entre as 3 primeiras / em primeiro lugar. */
     private const MINIMO_TOP3 = 0.95;
@@ -84,7 +84,7 @@ class BuscaManualAvaliacaoTest extends TestCase
         $trechos = $this->trechos();
         $encontrados = $this->buscador()->buscar('como aprovar uma requisição de vaga', $trechos, 6);
 
-        $contexto = (new MontadorContextoManual())->montar($encontrados, $trechos);
+        $contexto = (new MontadorContextoManual)->montar($encontrados, $trechos);
         $ids = array_map(static fn (ManualTrecho $trecho) => $trecho->id, $contexto);
 
         $daSecao = array_filter($trechos, static fn (ManualTrecho $trecho) => $trecho->ancora === 'planejamento-2');
@@ -107,7 +107,7 @@ class BuscaManualAvaliacaoTest extends TestCase
 
     private function buscador(): BuscadorTrechosManual
     {
-        $tokenizador = new TokenizadorManual();
+        $tokenizador = new TokenizadorManual;
 
         return new BuscadorTrechosManual($tokenizador, new GlossarioRh($tokenizador));
     }

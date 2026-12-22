@@ -1,8 +1,6 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 
 class MigrateDetalhesContratacaoToRequisicaoVagasMovimentacao extends Migration
 {
@@ -14,7 +12,7 @@ class MigrateDetalhesContratacaoToRequisicaoVagasMovimentacao extends Migration
     public function up()
     {
         // Copiar dados de tipo_contratacoes para requisicao_vagas_movimentacao
-        DB::statement("
+        DB::statement('
             UPDATE requisicao_vagas_movimentacao rvm
             INNER JOIN tipo_contratacaos tc ON rvm.id = tc.requisicao_vaga_id
             SET
@@ -33,7 +31,7 @@ class MigrateDetalhesContratacaoToRequisicaoVagasMovimentacao extends Migration
                 rvm.beneficio_excecao = tc.beneficio_excecao,
                 rvm.treinamento = tc.treinamento,
                 rvm.treinamento_excecao = tc.treinamento_excecao
-        ");
+        ');
     }
 
     /**
@@ -44,7 +42,7 @@ class MigrateDetalhesContratacaoToRequisicaoVagasMovimentacao extends Migration
     public function down()
     {
         // Limpar os dados copiados
-        DB::statement("
+        DB::statement('
             UPDATE requisicao_vagas_movimentacao
             SET
                 posicao = NULL,
@@ -62,6 +60,6 @@ class MigrateDetalhesContratacaoToRequisicaoVagasMovimentacao extends Migration
                 beneficio_excecao = NULL,
                 treinamento = NULL,
                 treinamento_excecao = NULL
-        ");
+        ');
     }
 }

@@ -14,6 +14,7 @@ use Illuminate\Support\Str;
 class DossieTipoCadastroService
 {
     public const ESCOPO_GLOBAL = 'global';
+
     public const ESCOPO_EMPRESA = 'empresa';
 
     /**
@@ -113,7 +114,7 @@ class DossieTipoCadastroService
     {
         $atual = $this->localizarAcessivel($id, $empresaId);
         $alvo = $this->resolverRegistroParaEscrita($atual, $empresaId);
-        $alvo->ativo = !$alvo->ativo;
+        $alvo->ativo = ! $alvo->ativo;
         $alvo->save();
 
         return $alvo->fresh();
@@ -157,7 +158,7 @@ class DossieTipoCadastroService
     public function localizarAcessivel(int $id, ?int $empresaId): DossieTipo
     {
         $tipo = DossieTipo::query()->find($id);
-        if (!$tipo) {
+        if (! $tipo) {
             throw new DomainException('Tipo de dossiê não encontrado.');
         }
 
@@ -179,7 +180,7 @@ class DossieTipoCadastroService
      */
     protected function aplicarFiltros(Collection $items, array $filtros): Collection
     {
-        if (!empty($filtros['campoBusca'])) {
+        if (! empty($filtros['campoBusca'])) {
             $termo = mb_strtolower(trim((string) $filtros['campoBusca']));
             $items = $items->filter(function (array $item) use ($termo) {
                 if (is_numeric($termo) && (int) $item['id'] === (int) $termo) {
@@ -203,7 +204,7 @@ class DossieTipoCadastroService
             }
         }
 
-        if (!empty($filtros['campoEscopo'])) {
+        if (! empty($filtros['campoEscopo'])) {
             $escopo = (string) $filtros['campoEscopo'];
             if ($escopo === self::ESCOPO_GLOBAL || $escopo === self::ESCOPO_EMPRESA) {
                 $items = $items->filter(fn (array $item) => ($item['escopo'] ?? '') === $escopo);
@@ -388,7 +389,7 @@ class DossieTipoCadastroService
     public function persistirModelo(DossieTipo $tipo, array $dados): void
     {
         $removidos = $dados['modeloDel'] ?? [];
-        if (!is_array($removidos)) {
+        if (! is_array($removidos)) {
             $removidos = [];
         }
 
@@ -425,7 +426,7 @@ class DossieTipoCadastroService
                 if ($arquivo) {
                     $arquivo->temporario = false;
                     $arquivo->chave = '';
-                    if (!empty($anexo['nome'])) {
+                    if (! empty($anexo['nome'])) {
                         $arquivo->nome = $anexo['nome'];
                     }
                     $arquivo->save();
@@ -454,11 +455,11 @@ class DossieTipoCadastroService
 
         $payload['tipo_modelo'] = $this->sanitizarIdentificadorModelo((string) $payload['tipo_modelo']);
 
-        if (!empty($payload['permite_assinatura']) && empty($payload['tipo_documento'])) {
+        if (! empty($payload['permite_assinatura']) && empty($payload['tipo_documento'])) {
             $payload['tipo_documento'] = $chave;
         }
 
-        if (!empty($payload['tipo_documento'])) {
+        if (! empty($payload['tipo_documento'])) {
             $payload['tipo_documento'] = $this->sanitizarIdentificadorModelo((string) $payload['tipo_documento'], permitirUnderscore: true);
         }
     }
@@ -477,7 +478,7 @@ class DossieTipoCadastroService
 
     public function temModeloSistema(DossieTipo $tipo): bool
     {
-        if (!$tipo->tipo_modelo) {
+        if (! $tipo->tipo_modelo) {
             return false;
         }
 
@@ -485,8 +486,8 @@ class DossieTipoCadastroService
             return false;
         }
 
-        if (view()->exists('pdf.historico.dossie.' . $tipo->tipo_modelo)
-            || view()->exists('pdf.historico.dossie.default.contratos.' . $tipo->tipo_modelo)) {
+        if (view()->exists('pdf.historico.dossie.'.$tipo->tipo_modelo)
+            || view()->exists('pdf.historico.dossie.default.contratos.'.$tipo->tipo_modelo)) {
             return true;
         }
 
@@ -500,7 +501,7 @@ class DossieTipoCadastroService
 
     public function assertModeloNaoReservado(?string $tipoModelo, int $empresaId): void
     {
-        if (!$tipoModelo) {
+        if (! $tipoModelo) {
             return;
         }
 
@@ -520,7 +521,7 @@ class DossieTipoCadastroService
 
     public function assertAssinaturaTemModelo(DossieTipo $tipo): void
     {
-        if (!$tipo->permite_assinatura) {
+        if (! $tipo->permite_assinatura) {
             return;
         }
 

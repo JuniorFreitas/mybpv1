@@ -14,9 +14,7 @@ class VagaAbertaController extends Controller
 {
     use ResolvesApiExternaContext;
 
-    public function __construct(private readonly VagaAbertaApiService $service)
-    {
-    }
+    public function __construct(private readonly VagaAbertaApiService $service) {}
 
     public function index(Request $request): JsonResponse
     {

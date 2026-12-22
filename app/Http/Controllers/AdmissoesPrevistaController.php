@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\GaranteAprovacaoDoGestor;
+use App\Http\Requests\Movimentacao\StoreAdmissoesPrevistaRequest;
+use App\Http\Requests\Movimentacao\UpdateAdmissoesPrevistaRequest;
 use App\Jobs\Movimentacao\AdmissaoPrevista\JobAdmissaoPrevistaExportaExcel;
 use App\Jobs\Movimentacao\AdmissaoPrevista\JobNotificacaoRecursiva;
 use App\Models\Admissao;
@@ -13,12 +16,17 @@ use App\Services\AdmissoesPrevista\AdmissoesPrevistaEditPayloadMapper;
 use App\Services\AdmissoesPrevista\AdmissoesPrevistaFilterApplier;
 use App\Services\Planejamento\Movimentacao\LotacaoCentroCustoNormalizer;
 use App\Services\Planejamento\Movimentacao\LotacaoLabelResolver;
+use App\Support\MovimentacaoPayloadGuard;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use MasterTag\DataHora;
 
 class AdmissoesPrevistaController extends Controller
 {
+    use GaranteAprovacaoDoGestor;
+
     /** Listagem vive no hub de Movimentação (SPA). */
     public function index()
     {
@@ -28,12 +36,12 @@ class AdmissoesPrevistaController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
-    public function store(\App\Http\Requests\Movimentacao\StoreAdmissoesPrevistaRequest $request)
+    public function store(StoreAdmissoesPrevistaRequest $request)
     {
-        $dados = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
+        $dados = MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
         $dados['salario'] = $dados['salario_format'];
         $dados['user_id'] = auth()->user()->id;
         $dados = app(LotacaoCentroCustoNormalizer::class)->aplicar($dados);
@@ -54,11 +62,13 @@ class AdmissoesPrevistaController extends Controller
             }
             DB::commit();
             JobNotificacaoRecursiva::dispatch($admPrevista->id, $admPrevista->empresa_id);
+
             return response()->json('', 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "erro ao salvar Solicitação de Admissão:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome . " | " . auth()->user()->Empresa->razao_social;
+            $msg = "erro ao salvar Solicitação de Admissão:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome.' | '.auth()->user()->Empresa->razao_social;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -66,21 +76,20 @@ class AdmissoesPrevistaController extends Controller
     /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\AdmissoesPrevista $admissoesPrevista
-     * @return AdmissoesPrevista|\Illuminate\Http\Response
+     * @return AdmissoesPrevista|Response
      */
     public function edit(AdmissoesPrevista $admissoesPrevista)
     {
-        $mapper = new AdmissoesPrevistaEditPayloadMapper();
+        $mapper = new AdmissoesPrevistaEditPayloadMapper;
 
         $item = AdmissoesPrevista::query()
             ->select(AdmissoesPrevistaEditPayloadMapper::ADMISSAO_COLUMNS)
             ->with([
-                'GestorAprovacao:' . implode(',', AdmissoesPrevistaEditPayloadMapper::USER_COLUMNS),
-                'UserAprovacao:' . implode(',', AdmissoesPrevistaEditPayloadMapper::USER_COLUMNS),
-                'UserAprovacaoExtra:' . implode(',', AdmissoesPrevistaEditPayloadMapper::USER_COLUMNS),
-                'RhAprovacao:' . implode(',', AdmissoesPrevistaEditPayloadMapper::USER_COLUMNS),
-                'Cargo:' . implode(',', AdmissoesPrevistaEditPayloadMapper::CARGO_COLUMNS),
+                'GestorAprovacao:'.implode(',', AdmissoesPrevistaEditPayloadMapper::USER_COLUMNS),
+                'UserAprovacao:'.implode(',', AdmissoesPrevistaEditPayloadMapper::USER_COLUMNS),
+                'UserAprovacaoExtra:'.implode(',', AdmissoesPrevistaEditPayloadMapper::USER_COLUMNS),
+                'RhAprovacao:'.implode(',', AdmissoesPrevistaEditPayloadMapper::USER_COLUMNS),
+                'Cargo:'.implode(',', AdmissoesPrevistaEditPayloadMapper::CARGO_COLUMNS),
                 'Anexos' => function ($query) {
                     $query->select(AdmissoesPrevistaEditPayloadMapper::ANEXO_COLUMNS);
                 },
@@ -94,7 +103,7 @@ class AdmissoesPrevistaController extends Controller
     /**
      * Lista de tipos de contrato (mesmo do processo de admissão) para o filtro e campo "Tipo de contrato".
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function tiposContrato()
     {
@@ -104,14 +113,14 @@ class AdmissoesPrevistaController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\AdmissoesPrevista $admissoesPrevista
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @return JsonResponse
+     *
      * @throws \Throwable
      */
-    public function update(\App\Http\Requests\Movimentacao\UpdateAdmissoesPrevistaRequest $request, AdmissoesPrevista $admissoesPrevista)
+    public function update(UpdateAdmissoesPrevistaRequest $request, AdmissoesPrevista $admissoesPrevista)
     {
-        $dados = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
+        $dados = MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
         $dados['salario'] = $dados['salario_format'];
         $dados = app(LotacaoCentroCustoNormalizer::class)->aplicar($dados);
 
@@ -136,31 +145,36 @@ class AdmissoesPrevistaController extends Controller
                 }
             }
             DB::commit();
+
             return response()->json('', 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "erro ao salvar Solicitação de Admissão:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "erro ao salvar Solicitação de Admissão:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
     public function aprovar(Request $request, AdmissoesPrevista $admissoesPrevista)
     {
-        $this->authorize('privilegio_aprovar_por_gestor');
+        $this->exigirGestorOuRh();
+
         $dados = $request->input();
+        $this->garantirAprovacaoDoGestor([$admissoesPrevista]);
+
         try {
             DB::beginTransaction();
             $admissoesPrevista->update([
                 'user_aprovacao_id' => auth()->id(),
-                'data_aprovacao' => (new DataHora())->dataHoraInsert(),
+                'data_aprovacao' => (new DataHora)->dataHoraInsert(),
                 'obs_aprovacao' => $dados['obs_aprovacao'],
                 'status_aprovacao' => $dados['status_aprovacao'],
             ]);
 
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
+                    $arquivo = Arquivo::findOrFail($id_anexo);
                     $arquivo->excluir();
                 }
             }
@@ -188,8 +202,9 @@ class AdmissoesPrevistaController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error ao aprovar ADMISSÃO PREVISTA:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar ADMISSÃO PREVISTA:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -204,7 +219,7 @@ class AdmissoesPrevistaController extends Controller
                 'rh_aprovacao_id' => auth()->id(),
                 'status_aprovacao_rh' => $dados['status_aprovacao_rh'],
                 'obs_rh' => $dados['obs_rh'],
-                'data_aprovacao_rh' => (new DataHora())->dataHoraInsert(),
+                'data_aprovacao_rh' => (new DataHora)->dataHoraInsert(),
             ]);
 
             DB::commit();
@@ -218,8 +233,9 @@ class AdmissoesPrevistaController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error ao aprovar solicitação RH:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar solicitação RH:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro. Por favor, tente novamente'], 400);
         }
     }
@@ -268,19 +284,21 @@ class AdmissoesPrevistaController extends Controller
                 'pode_aprovar_extra' => $podeAprovarExtra,
                 'tem_aprovacao_extra' => $config ? true : false,
                 'nome_aprovacao_extra' => $nomeAprovacaoExtra,
-                'cc' => (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id),
-            ]
+                'cc' => (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id),
+            ],
         ]);
     }
 
     public function atualizacaoStatus(Request $request)
     {
-        $this->authorize('privilegio_aprovar_por_gestor');
+        $this->exigirGestorOuRh();
 
-        $status = \App\Support\MovimentacaoPayloadGuard::statusAprovacaoValido($request->input('status_aprovacao'));
+        $status = MovimentacaoPayloadGuard::statusAprovacaoValido($request->input('status_aprovacao'));
         if ($status === null) {
             return response()->json(['msg' => 'Status de aprovação inválido.'], 422);
         }
+
+        $this->garantirAprovacaoDoGestor(AdmissoesPrevista::whereIn('id', (array) ($request->selecionados[0] ?? []))->get());
 
         try {
             DB::beginTransaction();
@@ -288,24 +306,26 @@ class AdmissoesPrevistaController extends Controller
             foreach (($request->selecionados[0] ?? []) as $selecionado) {
 
                 $dados = AdmissoesPrevista::lockForUpdate()->find($selecionado);
-                if (!$dados) {
+                if (! $dados) {
                     continue;
                 }
 
                 $dados->update([
                     'user_aprovacao_id' => auth()->id(),
-                    'data_aprovacao' => (new DataHora())->dataHoraInsert(),
+                    'data_aprovacao' => (new DataHora)->dataHoraInsert(),
                     'obs_aprovacao' => $request->obs_aprovacao,
                     'status_aprovacao' => $status,
                 ]);
             }
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error ao aprovar solicitação em massa:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar solicitação em massa:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -365,7 +385,7 @@ class AdmissoesPrevistaController extends Controller
 
         $data = new DataHora($value);
 
-        return $data->dataCompleta() . ' às ' . $data->hora() . ':' . $data->minuto() . ':' . $data->segundo();
+        return $data->dataCompleta().' às '.$data->hora().':'.$data->minuto().':'.$data->segundo();
     }
 
     public function aprovarExtra(Request $request, AdmissoesPrevista $admissoesPrevista)
@@ -374,7 +394,7 @@ class AdmissoesPrevistaController extends Controller
 
         // Verifica se o usuário pode aprovar
         $config = AprovacaoExtraConfig::getConfigAtiva(auth()->user()->empresa_id, 'admissao');
-        if (!$config || !$config->podeAprovar(auth()->id())) {
+        if (! $config || ! $config->podeAprovar(auth()->id())) {
             return response()->json(['msg' => 'Você não tem permissão para aprovar esta etapa'], 403);
         }
 
@@ -402,8 +422,9 @@ class AdmissoesPrevistaController extends Controller
             \Log::error("Erro ao aprovar extra admissão prevista: {$e->getMessage()}", [
                 'file' => $e->getFile(),
                 'line' => $e->getLine(),
-                'user' => auth()->user()->nome
+                'user' => auth()->user()->nome,
             ]);
+
             return response()->json(['msg' => 'Houve um erro. Por favor, tente novamente'], 400);
         }
     }
@@ -411,7 +432,7 @@ class AdmissoesPrevistaController extends Controller
     // Notificações agora são gerenciadas pelo JobNotificacaoRecursiva
     // Não há mais necessidade de métodos separados de notificação
 
-    //Excel
+    // Excel
     public function export(Request $request)
     {
         $filtros = $request->all();
@@ -419,8 +440,9 @@ class AdmissoesPrevistaController extends Controller
             || auth()->user()->can('privilegio_aprovar_por_rh')
             || auth()->user()->can('privilegio_aprovar_rh');
 
-        $nomeArquivo = 'admissao_prevista_' . rand(1000, 9999) . '_' . date('YmdHis') . '.csv';
+        $nomeArquivo = 'admissao_prevista_'.rand(1000, 9999).'_'.date('YmdHis').'.csv';
         JobAdmissaoPrevistaExportaExcel::dispatch(auth()->id(), 'Planejamento - Movimentação - Admissão', $nomeArquivo, $filtros);
+
         return response()->json(['msg' => 'Estamos gerando seu arquivo, assim que finalizado você será notificado.']);
     }
 }

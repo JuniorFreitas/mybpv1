@@ -18,8 +18,7 @@ class ProcessoApiService
     public function __construct(
         private readonly AdmissaoApiAssembler $assembler,
         private readonly FluxoRhApiService $fluxo
-    ) {
-    }
+    ) {}
 
     /**
      * @param  array<string, mixed>  $filtros
@@ -164,8 +163,8 @@ class ProcessoApiService
             'public_id' => $pid,
             'exames' => $itens,
             'links' => [
-                'self' => url('/api/v3/processos/' . $pid . '/exames'),
-                'processo' => url('/api/v3/processos/' . $pid),
+                'self' => url('/api/v3/processos/'.$pid.'/exames'),
+                'processo' => url('/api/v3/processos/'.$pid),
             ],
         ];
     }
@@ -223,8 +222,8 @@ class ProcessoApiService
             'curriculo_public_id' => ApiExternaId::encode($curriculoId ?: null),
             'documentos' => $porTipo,
             'links' => [
-                'self' => url('/api/v3/processos/' . $pid . '/documentos'),
-                'processo' => url('/api/v3/processos/' . $pid),
+                'self' => url('/api/v3/processos/'.$pid.'/documentos'),
+                'processo' => url('/api/v3/processos/'.$pid),
             ],
         ];
     }
@@ -257,8 +256,8 @@ class ProcessoApiService
             'admissao_public_id' => $admissaoId ? ApiExternaId::encode((int) $admissaoId) : null,
             'ferias_adquiridas' => $itens,
             'links' => [
-                'self' => url('/api/v3/processos/' . $pid . '/ferias'),
-                'processo' => url('/api/v3/processos/' . $pid),
+                'self' => url('/api/v3/processos/'.$pid.'/ferias'),
+                'processo' => url('/api/v3/processos/'.$pid),
             ],
         ];
     }
@@ -291,9 +290,9 @@ class ProcessoApiService
             'public_id' => $pid,
             'pre_admissao' => $registro,
             'links' => [
-                'self' => url('/api/v3/processos/' . $pid . '/pre-admissao'),
-                'processo' => url('/api/v3/processos/' . $pid),
-                'documentos' => url('/api/v3/processos/' . $pid . '/documentos'),
+                'self' => url('/api/v3/processos/'.$pid.'/pre-admissao'),
+                'processo' => url('/api/v3/processos/'.$pid),
+                'documentos' => url('/api/v3/processos/'.$pid.'/documentos'),
             ],
         ];
     }
@@ -381,9 +380,9 @@ class ProcessoApiService
             $q = trim((string) $filtros['q']);
             $digits = preg_replace('/\D+/', '', $q) ?: '';
             $query->where(function ($inner) use ($q, $digits) {
-                $inner->where('c.nome', 'like', '%' . $q . '%');
+                $inner->where('c.nome', 'like', '%'.$q.'%');
                 if ($digits !== '') {
-                    $inner->orWhere('c.cpf', 'like', '%' . $digits . '%');
+                    $inner->orWhere('c.cpf', 'like', '%'.$digits.'%');
                 }
             });
         }

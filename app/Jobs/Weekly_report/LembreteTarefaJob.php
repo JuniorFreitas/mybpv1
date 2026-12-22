@@ -23,9 +23,7 @@ class LembreteTarefaJob implements ShouldQueue
 
     public $tries = 3;
 
-    public function __construct()
-    {
-    }
+    public function __construct() {}
 
     /** Compatível com schedule->call(new LembreteTarefaJob) se necessário. */
     public function __invoke()
@@ -35,7 +33,7 @@ class LembreteTarefaJob implements ShouldQueue
 
     public function handle()
     {
-        $agora = new DataHora();
+        $agora = new DataHora;
         $agora->setSegundo(0);
         $inicio = $agora->dataHoraInsert();
         $agora->setSegundo(59);
@@ -63,7 +61,7 @@ class LembreteTarefaJob implements ShouldQueue
                     ]);
                 }
 
-                if (!Sistema::validaEmail($usuario->login ?? '')) {
+                if (! Sistema::validaEmail($usuario->login ?? '')) {
                     continue;
                 }
 

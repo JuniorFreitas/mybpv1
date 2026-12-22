@@ -25,7 +25,7 @@ class ApiExternaCurriculoTest extends TestCase
         $seed = $this->seedCurriculo($empresaId);
 
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
-        $auth = ['Authorization' => 'Bearer ' . $token];
+        $auth = ['Authorization' => 'Bearer '.$token];
 
         $item = $this->withHeaders($auth)
             ->getJson('/api/v3/curriculos')
@@ -65,10 +65,10 @@ class ApiExternaCurriculoTest extends TestCase
         $seed = $this->seedCurriculo($empresaId);
         $publicId = ApiExternaId::encode($seed['curriculo_id']);
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
-        $auth = ['Authorization' => 'Bearer ' . $token];
+        $auth = ['Authorization' => 'Bearer '.$token];
 
         $detalhe = $this->withHeaders($auth)
-            ->getJson('/api/v3/curriculos/' . $publicId)
+            ->getJson('/api/v3/curriculos/'.$publicId)
             ->assertOk()
             ->json('data');
 
@@ -83,21 +83,21 @@ class ApiExternaCurriculoTest extends TestCase
         $this->assertArrayHasKey('experiencias', $detalhe['links']);
 
         $feedbacks = $this->withHeaders($auth)
-            ->getJson('/api/v3/curriculos/' . $publicId . '/feedbacks')
+            ->getJson('/api/v3/curriculos/'.$publicId.'/feedbacks')
             ->assertOk()
             ->json('data');
         $this->assertCount(1, $feedbacks);
         $this->assertStringContainsString('/processos/', $feedbacks[0]['links']['self']);
 
         $docs = $this->withHeaders($auth)
-            ->getJson('/api/v3/curriculos/' . $publicId . '/documentos')
+            ->getJson('/api/v3/curriculos/'.$publicId.'/documentos')
             ->assertOk()
             ->json('data');
         $this->assertSame('anexoscpfrg', $docs['documentos'][0]['tipo']);
         $this->assertArrayNotHasKey('file', $docs['documentos'][0]['arquivos'][0]);
 
         $exps = $this->withHeaders($auth)
-            ->getJson('/api/v3/curriculos/' . $publicId . '/experiencias')
+            ->getJson('/api/v3/curriculos/'.$publicId.'/experiencias')
             ->assertOk()
             ->json('data');
         $this->assertSame('Empresa X', $exps['experiencias'][0]['empresa']);
@@ -107,13 +107,13 @@ class ApiExternaCurriculoTest extends TestCase
         $outraEmpresa = $this->criarCredencialApiExterna(99099, [ApiExternaScopes::CURRICULOS_READ]);
         $tokenOutro = $this->bearerToken($outraEmpresa['client_id'], $outraEmpresa['client_secret']);
         $this->app['auth']->forgetGuards();
-        $this->withHeader('Authorization', 'Bearer ' . $tokenOutro)
+        $this->withHeader('Authorization', 'Bearer '.$tokenOutro)
             ->getJson('/api/v3/curriculos')
             ->assertOk()
             ->assertJsonPath('data', []);
         $this->app['auth']->forgetGuards();
-        $this->withHeader('Authorization', 'Bearer ' . $tokenOutro)
-            ->getJson('/api/v3/curriculos/' . $publicId)
+        $this->withHeader('Authorization', 'Bearer '.$tokenOutro)
+            ->getJson('/api/v3/curriculos/'.$publicId)
             ->assertStatus(404);
     }
 
@@ -194,7 +194,7 @@ class ApiExternaCurriculoTest extends TestCase
             'nome' => 'doc.pdf',
             'extensao' => 'pdf',
             'bytes' => 500,
-            'file' => 'doc-' . $empresaId . '.pdf',
+            'file' => 'doc-'.$empresaId.'.pdf',
             'disco' => 'local',
             'created_at' => now(),
             'updated_at' => now(),

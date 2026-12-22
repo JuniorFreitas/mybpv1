@@ -5,7 +5,6 @@ namespace App\Mail\Movimentacao\FeriasPrevista;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
 class CriadaMail extends Mailable
 {
@@ -23,10 +22,9 @@ class CriadaMail extends Mailable
         $this->dados = $dados;
         $this->to($this->dados['email_para'], $this->dados['nome_para']);
         $this->from('naoresponda@mybp.com.br', 'MyBPIN - SISTEMA INTEGRADO DE SOLUÇÕES EM GESTÃO');
-        $this->subject = "FÉRIAS PREVISTA - CÓD: ".$this->dados['ferias_id'];
+        $this->subject = 'FÉRIAS PREVISTA - CÓD: '.$this->dados['ferias_id'];
         $this->assunto = $this->subject;
     }
-
 
     /**
      * Build the message.

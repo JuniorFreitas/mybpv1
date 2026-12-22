@@ -30,8 +30,7 @@ final class FallbackLlmProxy implements LlmProxy
     public function __construct(
         private readonly LlmClient $client,
         private readonly GeminiModelCatalog $catalog,
-    ) {
-    }
+    ) {}
 
     public function isConfigured(): bool
     {

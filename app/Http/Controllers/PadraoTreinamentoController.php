@@ -2,21 +2,29 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\CarteiraTreinamento;
+use App\Application\Treinamento\DTOs\SalvarPadraoTreinamentoInput;
+use App\Application\Treinamento\UseCases\AtualizarPadraoTreinamentoUseCase;
+use App\Application\Treinamento\UseCases\CriarPadraoTreinamentoUseCase;
+use App\Domain\Shared\Contracts\TenantContext;
+use App\Domain\Treinamento\Exceptions\PadraoTreinamentoInvalidoException;
+use App\Domain\Treinamento\Exceptions\PadraoTreinamentoNaoEncontradoException;
+use App\Domain\Treinamento\Services\FormatadorLotacaoLabel;
 use App\Models\Cliente;
 use App\Models\ClienteFilial;
-use App\Models\EtiquetaBloqueio;
 use App\Models\PadraoTreinamento;
-use App\Models\PadraoTreinamentoLotacao;
 use App\Models\Vencimento;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class PadraoTreinamentoController extends Controller
 {
+    public function __construct(
+        private readonly TenantContext $tenantContext,
+        private readonly CriarPadraoTreinamentoUseCase $criarPadraoUseCase,
+        private readonly AtualizarPadraoTreinamentoUseCase $atualizarPadraoUseCase,
+    ) {}
+
     public function index()
     {
         return view('g.cadastros.padroestreinamento.index');
@@ -27,9 +35,12 @@ class PadraoTreinamentoController extends Controller
      */
     public function listar(Request $request): JsonResponse
     {
-        $apenasAtivos = !$request->boolean('com_inativos');
+        $empresaId = $this->tenantContext->tenantIdAtual()->valor();
+        $apenasAtivos = ! $request->boolean('com_inativos');
 
-        $query = PadraoTreinamento::query()->orderBy('nome');
+        $query = PadraoTreinamento::withoutGlobalScopes()
+            ->where('empresa_id', $empresaId)
+            ->orderBy('nome');
         if ($apenasAtivos) {
             $query->ativos();
         }
@@ -43,7 +54,11 @@ class PadraoTreinamentoController extends Controller
      */
     public function habilitadosEmpresa(Request $request): JsonResponse
     {
-        $query = PadraoTreinamento::query()->ativos()->orderBy('nome');
+        $empresaId = $this->tenantContext->tenantIdAtual()->valor();
+        $query = PadraoTreinamento::withoutGlobalScopes()
+            ->where('empresa_id', $empresaId)
+            ->ativos()
+            ->orderBy('nome');
 
         if ($request->boolean('is_matriz')) {
             $query->paraLotacao(true);
@@ -61,7 +76,7 @@ class PadraoTreinamentoController extends Controller
      */
     public function opcoesFormulario(): JsonResponse
     {
-        $empresaId = (int) auth()->user()->empresa_id;
+        $empresaId = $this->tenantContext->tenantIdAtual()->valor();
 
         $empresa = Cliente::query()
             ->where('id', $empresaId)
@@ -73,7 +88,7 @@ class PadraoTreinamentoController extends Controller
             $cnpjMatriz = (string) ($empresa->cnpj ?? '');
             $lotacoes[] = [
                 'key' => 'matriz',
-                'label' => $this->labelLotacaoCnpj($nomeMatriz, $cnpjMatriz),
+                'label' => FormatadorLotacaoLabel::formatar((string) $nomeMatriz, $cnpjMatriz),
                 'meta' => 'Matriz',
                 'is_matriz' => true,
                 'cliente_filial_id' => null,
@@ -97,7 +112,7 @@ class PadraoTreinamentoController extends Controller
             $cnpj = (string) ($dados['cnpj'] ?? '');
             $lotacoes[] = [
                 'key' => 'f:'.$filial->id,
-                'label' => $this->labelLotacaoCnpj($nome, $cnpj),
+                'label' => FormatadorLotacaoLabel::formatar((string) $nome, $cnpj),
                 'meta' => 'Filial',
                 'is_matriz' => false,
                 'cliente_filial_id' => (int) $filial->id,
@@ -106,7 +121,7 @@ class PadraoTreinamentoController extends Controller
             ];
         }
 
-        $vencimentos = Vencimento::query()
+        $vencimentos = Vencimento::withoutGlobalScopes()
             ->where('empresa_id', $empresaId)
             ->whereNotNull('label')
             ->where('label', '!=', '')
@@ -125,23 +140,11 @@ class PadraoTreinamentoController extends Controller
         ]);
     }
 
-    private function labelLotacaoCnpj(string $nome, string $cnpj): string
-    {
-        $nome = trim($nome);
-        $cnpj = trim($cnpj);
-
-        if ($nome !== '' && $cnpj !== '') {
-            return "{$nome} - {$cnpj}";
-        }
-
-        return $nome !== '' ? $nome : ($cnpj !== '' ? $cnpj : 'Não informado');
-    }
-
     public function atualizar(Request $request): JsonResponse
     {
-        $empresaId = (int) auth()->user()->empresa_id;
+        $empresaId = $this->tenantContext->tenantIdAtual()->valor();
 
-        $query = PadraoTreinamento::query()
+        $query = PadraoTreinamento::withoutGlobalScopes()
             ->where('empresa_id', $empresaId)
             ->with([
                 'CarteiraTreinamento:id,nome,slug,empresa_id',
@@ -178,217 +181,55 @@ class PadraoTreinamentoController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $empresaId = (int) auth()->user()->empresa_id;
-        $validated = $this->validarPayload($request, $empresaId);
-        $this->validarTemplates($validated, $empresaId);
-        $lotacoes = $this->normalizarLotacoes($request->input('lotacoes', []), $empresaId);
-        $vencimentoIds = $this->normalizarVencimentos($request->input('vencimento_ids', []), $empresaId);
+        $tenantId = $this->tenantContext->tenantIdAtual();
+        $validated = $this->validarFormato($request);
 
-        DB::transaction(function () use ($validated, $empresaId, $lotacoes, $vencimentoIds) {
-            $validated['empresa_id'] = $empresaId;
-            $validated['slug'] = $this->gerarSlugUnicoPadrao($validated['nome'], $empresaId);
-            $padrao = PadraoTreinamento::create($validated);
-            $this->syncLotacoes($padrao, $lotacoes);
-            $padrao->Vencimentos()->sync($vencimentoIds);
-        });
+        try {
+            $this->criarPadraoUseCase->executar($tenantId, SalvarPadraoTreinamentoInput::fromArray($validated));
+        } catch (PadraoTreinamentoInvalidoException $e) {
+            throw ValidationException::withMessages([$e->campo => $e->getMessage()]);
+        }
 
         return response()->json([], 201);
     }
 
     public function update(Request $request, int $id): JsonResponse
     {
-        $empresaId = (int) auth()->user()->empresa_id;
-        $padrao = PadraoTreinamento::query()->where('empresa_id', $empresaId)->findOrFail($id);
-        $validated = $this->validarPayload($request, $empresaId);
-        $this->validarTemplates($validated, $empresaId);
-        $lotacoes = $this->normalizarLotacoes($request->input('lotacoes', []), $empresaId);
-        $vencimentoIds = $this->normalizarVencimentos($request->input('vencimento_ids', []), $empresaId);
+        $tenantId = $this->tenantContext->tenantIdAtual();
+        $validated = $this->validarFormato($request);
 
-        DB::transaction(function () use ($padrao, $validated, $lotacoes, $vencimentoIds) {
-            unset($validated['slug']); // slug é interno — gerado só no create
-            $padrao->update($validated);
-            $this->syncLotacoes($padrao, $lotacoes);
-            $padrao->Vencimentos()->sync($vencimentoIds);
-        });
+        try {
+            $this->atualizarPadraoUseCase->executar($tenantId, $id, SalvarPadraoTreinamentoInput::fromArray($validated));
+        } catch (PadraoTreinamentoNaoEncontradoException) {
+            abort(404);
+        } catch (PadraoTreinamentoInvalidoException $e) {
+            throw ValidationException::withMessages([$e->campo => $e->getMessage()]);
+        }
 
         return response()->json([], 201);
     }
 
-    private function validarPayload(Request $request, int $empresaId): array
+    /**
+     * @return array<string, mixed>
+     */
+    private function validarFormato(Request $request): array
     {
         $validated = $request->validate([
             'nome' => 'required|string|max:255',
             'ativo' => 'boolean',
             'tem_carteira' => 'boolean',
-            'carteira_treinamento_id' => 'nullable|integer|exists:carteiras_treinamento,id',
+            'carteira_treinamento_id' => 'nullable|integer|min:1',
             'tem_etiqueta_bloqueio' => 'boolean',
-            'etiqueta_bloqueio_id' => 'nullable|integer|exists:etiquetas_bloqueio,id',
+            'etiqueta_bloqueio_id' => 'nullable|integer|min:1',
             'lotacoes' => 'required|array|min:1',
             'vencimento_ids' => 'nullable|array',
-            'vencimento_ids.*' => 'integer',
+            'vencimento_ids.*' => 'integer|min:1',
         ]);
 
         $validated['ativo'] = $request->boolean('ativo', true);
         $validated['tem_carteira'] = $request->boolean('tem_carteira');
         $validated['tem_etiqueta_bloqueio'] = $request->boolean('tem_etiqueta_bloqueio');
 
-        if ($validated['tem_carteira'] && empty($validated['carteira_treinamento_id'])) {
-            throw ValidationException::withMessages([
-                'carteira_treinamento_id' => 'Selecione a carteira quando "Usa carteira" estiver ativo.',
-            ]);
-        }
-        if (!$validated['tem_carteira']) {
-            $validated['carteira_treinamento_id'] = null;
-        }
-
-        if ($validated['tem_etiqueta_bloqueio'] && empty($validated['etiqueta_bloqueio_id'])) {
-            throw ValidationException::withMessages([
-                'etiqueta_bloqueio_id' => 'Selecione a etiqueta quando "Usa etiqueta de bloqueio" estiver ativo.',
-            ]);
-        }
-        if (!$validated['tem_etiqueta_bloqueio']) {
-            $validated['etiqueta_bloqueio_id'] = null;
-        }
-
-        unset($validated['lotacoes'], $validated['vencimento_ids']);
-
         return $validated;
-    }
-
-    private function validarTemplates(array $validated, int $empresaId): void
-    {
-        if (!empty($validated['carteira_treinamento_id'])) {
-            $ok = CarteiraTreinamento::query()
-                ->where('id', $validated['carteira_treinamento_id'])
-                ->visiveisParaEmpresa($empresaId)
-                ->exists();
-            if (!$ok) {
-                throw ValidationException::withMessages([
-                    'carteira_treinamento_id' => 'Carteira inválida para esta empresa.',
-                ]);
-            }
-        }
-
-        if (!empty($validated['etiqueta_bloqueio_id'])) {
-            $ok = EtiquetaBloqueio::query()
-                ->where('id', $validated['etiqueta_bloqueio_id'])
-                ->visiveisParaEmpresa($empresaId)
-                ->exists();
-            if (!$ok) {
-                throw ValidationException::withMessages([
-                    'etiqueta_bloqueio_id' => 'Etiqueta inválida para esta empresa.',
-                ]);
-            }
-        }
-    }
-
-    /**
-     * @param  array<int, array{is_matriz?:bool,cliente_filial_id?:int|null}>  $lotacoes
-     * @return list<array{is_matriz:bool,cliente_filial_id:int|null,lotacao_key:string}>
-     */
-    private function normalizarLotacoes(array $lotacoes, int $empresaId): array
-    {
-        if ($lotacoes === []) {
-            throw ValidationException::withMessages([
-                'lotacoes' => 'Informe ao menos uma lotação (Matriz e/ou Filial).',
-            ]);
-        }
-
-        $out = [];
-        $keys = [];
-        foreach ($lotacoes as $item) {
-            $isMatriz = filter_var($item['is_matriz'] ?? false, FILTER_VALIDATE_BOOLEAN);
-            $filialId = isset($item['cliente_filial_id']) ? (int) $item['cliente_filial_id'] : null;
-
-            if ($isMatriz) {
-                $key = PadraoTreinamentoLotacao::keyMatriz();
-                $row = ['is_matriz' => true, 'cliente_filial_id' => null, 'lotacao_key' => $key];
-            } else {
-                if (!$filialId) {
-                    throw ValidationException::withMessages([
-                        'lotacoes' => 'Filial inválida na lista de lotações.',
-                    ]);
-                }
-                $filialOk = ClienteFilial::query()
-                    ->where('id', $filialId)
-                    ->where('empresa_id', $empresaId)
-                    ->where('ativo', true)
-                    ->exists();
-                if (!$filialOk) {
-                    throw ValidationException::withMessages([
-                        'lotacoes' => "Filial {$filialId} não pertence a esta empresa.",
-                    ]);
-                }
-                $key = PadraoTreinamentoLotacao::keyFilial($filialId);
-                $row = ['is_matriz' => false, 'cliente_filial_id' => $filialId, 'lotacao_key' => $key];
-            }
-
-            if (isset($keys[$key])) {
-                continue;
-            }
-            $keys[$key] = true;
-            $out[] = $row;
-        }
-
-        return $out;
-    }
-
-    /**
-     * @param  array<int, int|string>  $ids
-     * @return list<int>
-     */
-    private function normalizarVencimentos(array $ids, int $empresaId): array
-    {
-        $ids = array_values(array_unique(array_map('intval', $ids)));
-        if ($ids === []) {
-            return [];
-        }
-
-        $validos = Vencimento::query()
-            ->where('empresa_id', $empresaId)
-            ->whereIn('id', $ids)
-            ->pluck('id')
-            ->map(fn ($id) => (int) $id)
-            ->all();
-
-        if (count($validos) !== count($ids)) {
-            throw ValidationException::withMessages([
-                'vencimento_ids' => 'Um ou mais treinamentos não pertencem a esta empresa.',
-            ]);
-        }
-
-        return $validos;
-    }
-
-    /**
-     * @param  list<array{is_matriz:bool,cliente_filial_id:int|null,lotacao_key:string}>  $lotacoes
-     */
-    private function syncLotacoes(PadraoTreinamento $padrao, array $lotacoes): void
-    {
-        $padrao->Lotacoes()->delete();
-        foreach ($lotacoes as $lotacao) {
-            $padrao->Lotacoes()->create($lotacao);
-        }
-    }
-
-    /** Slug interno (não exposto ao cliente), único por empresa. */
-    private function gerarSlugUnicoPadrao(string $nome, int $empresaId): string
-    {
-        $base = Str::limit(Str::slug($nome) ?: 'padrao', 50, '');
-        $candidate = $base;
-        $i = 2;
-
-        while (
-            PadraoTreinamento::query()
-                ->where('empresa_id', $empresaId)
-                ->where('slug', $candidate)
-                ->exists()
-        ) {
-            $suffix = '-' . $i;
-            $candidate = Str::limit($base, 50 - strlen($suffix), '') . $suffix;
-            $i++;
-        }
-
-        return $candidate;
     }
 }

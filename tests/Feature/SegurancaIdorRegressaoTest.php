@@ -204,13 +204,15 @@ class SegurancaIdorRegressaoTest extends TestCase
 
         auth()->logout();
 
-        $model = new class extends Model {
+        $model = new class extends Model
+        {
             protected $table = 'vagas';
+
             protected $casts = ['empresa_id' => 'int'];
         };
 
         $builder = $model->newQuery();
-        (new ScopeEmpresa())->apply($builder, $model);
+        (new ScopeEmpresa)->apply($builder, $model);
 
         $sql = strtolower($builder->toSql());
         $this->assertStringContainsString('0 = 1', $sql);
@@ -222,13 +224,15 @@ class SegurancaIdorRegressaoTest extends TestCase
     {
         $this->actingAs($this->criarUsuario(1, 10));
 
-        $model = new class extends Model {
+        $model = new class extends Model
+        {
             protected $table = 'vagas';
+
             protected $casts = ['empresa_id' => 'int'];
         };
 
         $builder = $model->newQuery();
-        (new ScopeEmpresa())->apply($builder, $model);
+        (new ScopeEmpresa)->apply($builder, $model);
 
         $sql = strtolower($builder->toSql());
         $this->assertStringContainsString('empresa_id', $sql);
@@ -268,7 +272,7 @@ class SegurancaIdorRegressaoTest extends TestCase
             'updated_at' => now(),
         ], $extras);
 
-        if (!DB::table('users')->where('id', $id)->exists()) {
+        if (! DB::table('users')->where('id', $id)->exists()) {
             DB::table('users')->insert($dados);
         }
 

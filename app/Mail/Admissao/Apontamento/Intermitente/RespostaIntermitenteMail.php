@@ -23,7 +23,7 @@ class RespostaIntermitenteMail extends Mailable
         $this->dados = $dados;
         $this->to($this->dados['email_gestor'], $this->dados['gestor']);
         $this->from('naoresponda@mybp.com.br', $empresa);
-        $this->subject = $empresa." - Resposta de Convocação Intermitente";
+        $this->subject = $empresa.' - Resposta de Convocação Intermitente';
         $this->assunto = $this->subject;
     }
 

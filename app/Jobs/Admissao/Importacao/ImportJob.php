@@ -2,6 +2,8 @@
 
 namespace App\Jobs\Admissao\Importacao;
 
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
+use App\Infrastructure\Shared\Queue\ComoQuemPediu;
 use App\Models\Admissao;
 use App\Models\AdmissaoAso;
 use App\Models\Curriculo;
@@ -14,18 +16,20 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Testing\Concerns\InteractsWithAuthentication;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-
 
 class ImportJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels, InteractsWithAuthentication;
 
     public $tries = 1;
+
     private $dados;
+
     private $empresa_id;
+
     private $user;
+
     public $timeout = 0;
 
     public function __construct($user, $dados, $empresa_id)
@@ -35,11 +39,17 @@ class ImportJob implements ShouldQueue
         $this->user = $user;
     }
 
-    //Comentar esse metodo se for usar com Job
-//    public function __invoke()
-//    {
-//        $this->handle();
-//    }
+    // Comentar esse metodo se for usar com Job
+    //    public function __invoke()
+    //    {
+    //        $this->handle();
+    //    }
+
+    /** Roda como quem pediu, sem `login()` no worker. */
+    public function middleware(): array
+    {
+        return [new ComoQuemPediu($this->user->id)];
+    }
 
     /**
      * Execute the job.
@@ -53,9 +63,8 @@ class ImportJob implements ShouldQueue
         ini_set('max_execution_time', '0');
 
         $dados = $this->dados;
-        $empresa_id = (int)$this->empresa_id;
+        $empresa_id = (int) $this->empresa_id;
 
-        Auth::loginUsingId($this->user->id);
         /*
         $dadosValidados = \Validator::make($dados, [
             '*.curriculo.cpf' => ['required', 'min:14',
@@ -130,8 +139,8 @@ class ImportJob implements ShouldQueue
         */
 
         try {
-//            $teste = collect($dados)->split(1000);
-//            \Log::info($teste[4]->toArray());
+            //            $teste = collect($dados)->split(1000);
+            //            \Log::info($teste[4]->toArray());
             DB::beginTransaction();
             foreach ($dados as $item) {
 
@@ -147,20 +156,19 @@ class ImportJob implements ShouldQueue
                     'ativo' => true,
                     'temp' => false,
                     'termos' => false,
-                    'empresa_id' => $empresa_id
+                    'empresa_id' => $empresa_id,
                 ];
 
-
                 if ($usuario->count() == 0) {
-                    \Log::info("Iniciando criação do Colaborador - " .$item['curriculo']['nome']);
+                    \Log::info('Iniciando criação do Colaborador - '.$item['curriculo']['nome']);
                     $usuario = User::create($dadosUser);
                 } else {
-                    \Log::info("Iniciando atualizaçaão do Colaborador - " .$item['curriculo']['nome']);
+                    \Log::info('Iniciando atualizaçaão do Colaborador - '.$item['curriculo']['nome']);
                     $usuario = $usuario->first();
                     $usuario->update($dadosUser);
                 }
 
-                //Cria ou atualiza os dados bancarios
+                // Cria ou atualiza os dados bancarios
                 $dadosConta = [
                     'banco' => $item['admissao']['banco']['nome'],
                     'agencia' => $item['admissao']['banco']['agencia'],
@@ -172,7 +180,7 @@ class ImportJob implements ShouldQueue
 
                 $usuario->BancoConta ? $usuario->BancoConta->update($dadosConta) : $usuario->BancoConta()->create($dadosConta);
 
-                //Cria ou atualiza o Curriculo
+                // Cria ou atualiza o Curriculo
                 $dadosCurriculo = [
                     'id' => $usuario->id,
                     'cpf' => $item['curriculo']['cpf'],
@@ -199,7 +207,7 @@ class ImportJob implements ShouldQueue
                     'sexo' => $item['curriculo']['sexo'],
                     'pcd' => $item['curriculo']['pcd'],
                     'cid' => $item['curriculo']['cid'],
-                    'vaga_pretendida' => $item['curriculo']['vaga_pretendida']
+                    'vaga_pretendida' => $item['curriculo']['vaga_pretendida'],
                 ];
 
                 $curriculo = Curriculo::find($usuario->id);
@@ -210,18 +218,18 @@ class ImportJob implements ShouldQueue
                     $curriculo->update($dadosCurriculo);
                 }
 
-                //Cria ou atualiza o Telefone
+                // Cria ou atualiza o Telefone
                 $dadosTel = [
                     'curriculo_id' => $curriculo->id,
                     'tipo' => $item['curriculo']['telefone']['whatsapp'],
-                    'pais' => "55",
+                    'pais' => '55',
                     'numero' => $item['curriculo']['telefone']['numero'],
                     'principal' => true,
                 ];
 
                 $telefone_id = $curriculo->Telefones()->updateOrCreate($dadosTel)->id;
 
-                //Cria ou atualiza o Feedback
+                // Cria ou atualiza o Feedback
                 $curriculo->Feedback()->updateOrCreate([
                     'curriculo_id' => $curriculo->id,
                     'selecionado' => 'sim',
@@ -231,10 +239,10 @@ class ImportJob implements ShouldQueue
                     'interesse' => true,
                     'contato_realizado' => true,
                     'telefone_id' => $telefone_id,
-                    'vagas_abertas_id' => $item['curriculo']['vaga_pretendida']
+                    'vagas_abertas_id' => $item['curriculo']['vaga_pretendida'],
                 ]);
 
-                //Criações de entrevistas
+                // Criações de entrevistas
                 $curriculo->Feedback->parecerRh()->updateOrCreate(['nota' => 9]);
                 $curriculo->Feedback->parecerRota()->updateOrCreate([]);
                 $curriculo->Feedback->parecerTecnica()->updateOrCreate([]);
@@ -243,17 +251,17 @@ class ImportJob implements ShouldQueue
                 $curriculo->Feedback->gestorRh()->updateOrCreate([]);
                 $curriculo->Feedback->entrevistaRh()->updateOrCreate([]);
 
-                //Criações de resultado integrado
+                // Criações de resultado integrado
                 $curriculo->Feedback->ResultadoIntegrado()->updateOrCreate([
                     'responsavel_envio' => 'importacao',
                     'documentos_entregue' => false,
-                    'encaminhado_exame' => (bool)$item['admissao']['encaminhado_exame'],
+                    'encaminhado_exame' => (bool) $item['admissao']['encaminhado_exame'],
                     'encaminhado_exame_data' => $item['admissao']['encaminhado_exame_data'],
-                    'encaminhado_treinamento' => (bool)$item['admissao']['encaminhado_treinamento'],
+                    'encaminhado_treinamento' => (bool) $item['admissao']['encaminhado_treinamento'],
                     'encaminhado_treinamento_data' => $item['admissao']['encaminhado_treinamento_data'],
                 ]);
 
-                //Criações de admissao
+                // Criações de admissao
                 $curriculo->Feedback->Admissao()->updateOrCreate([
                     'centro_custo_id' => $item['admissao']['centro_custo_id'],
                     'area_etiqueta_id' => $item['admissao']['area_etiqueta_id'],
@@ -273,7 +281,7 @@ class ImportJob implements ShouldQueue
                 Admissao::tipoAdmissaoAvalNoventaCriarAtualizar($curriculo->Feedback->id, $item['admissao']['tipo_admissao'], $item['admissao']['prazo_experiencia'], $item['admissao']['data_admissao'], $item['admissao']['admissao_encerramento']);
                 AdmissaoAso::criarAtualizar($curriculo->Feedback->Admissao->id, $empresa_id, $item['admissao']['data_aso']);
 
-                //DadosAdmissoes
+                // DadosAdmissoes
                 $curriculo->Feedback->Admissao->DadosAdmissoes()->updateOrCreate([
                     'ctps_numero' => $item['admissao']['ctps_numero'],
                     'ctps_serie' => $item['admissao']['ctps_serie'],
@@ -282,15 +290,17 @@ class ImportJob implements ShouldQueue
                     'titulo_eleitor_sessao' => $item['admissao']['titulo_eleitor_sessao'],
                     'titulo_eleitor_zona' => $item['admissao']['titulo_eleitor_zona'],
                 ]);
-                \Log::info("Fim Colaborador - ".$curriculo->id.' - '.$curriculo->nome);
+                \Log::info('Fim Colaborador - '.$curriculo->id.' - '.$curriculo->nome);
             }
             DB::commit();
             \Log::info('Importação realizada com sucesso');
+
             return response()->json(['msg' => 'Importação realizada com sucesso'], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            \Log::error($e->getMessage() . ' - ' . $e->getLine());
-            return response()->json(['error' => $e->getMessage() . ' - ' . $e->getLine()], 500);
+            \Log::error($e->getMessage().' - '.$e->getLine());
+
+            return response()->json(['error' => MensagemErroSegura::paraUsuario($e)], 500);
         }
     }
 }

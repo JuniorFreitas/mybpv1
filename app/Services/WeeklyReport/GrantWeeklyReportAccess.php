@@ -28,13 +28,13 @@ class GrantWeeklyReportAccess
             ->where('nome', self::HABILIDADE)
             ->value('id');
 
-        if (!$habilidadeId) {
+        if (! $habilidadeId) {
             return false;
         }
 
         // Sem ScopeEmpresa: o papel do convidado pode ser master (empresa_id null)
         $papel = Papel::withoutGlobalScopes()->find($grupoId);
-        if (!$papel) {
+        if (! $papel) {
             return false;
         }
 

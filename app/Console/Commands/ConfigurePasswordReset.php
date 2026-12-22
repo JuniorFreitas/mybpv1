@@ -49,13 +49,15 @@ class ConfigurePasswordReset extends Command
         $disable = $this->option('disable');
         $days = (int) $this->option('days');
 
-        if (!$enable && !$disable) {
+        if (! $enable && ! $disable) {
             $this->error('Você deve especificar --enable ou --disable');
+
             return 1;
         }
 
         if ($enable && $disable) {
             $this->error('Não é possível usar --enable e --disable ao mesmo tempo');
+
             return 1;
         }
 
@@ -72,17 +74,19 @@ class ConfigurePasswordReset extends Command
             $query->where('empresa_id', $empresaId);
             $this->info("Configurando usuários da empresa ID: {$empresaId}");
         } else {
-            if (!$this->confirm('Deseja configurar TODOS os usuários do sistema?')) {
+            if (! $this->confirm('Deseja configurar TODOS os usuários do sistema?')) {
                 $this->info('Operação cancelada.');
+
                 return 0;
             }
-            $this->info("Configurando todos os usuários do sistema");
+            $this->info('Configurando todos os usuários do sistema');
         }
 
         $users = $query->get();
 
         if ($users->isEmpty()) {
             $this->warn('Nenhum usuário encontrado com os critérios especificados.');
+
             return 0;
         }
 
@@ -101,7 +105,7 @@ class ConfigurePasswordReset extends Command
                 ]);
                 $updated++;
             } catch (\Exception $e) {
-                $this->error("\nErro ao atualizar usuário ID {$user->id}: " . $e->getMessage());
+                $this->error("\nErro ao atualizar usuário ID {$user->id}: ".$e->getMessage());
             }
             $progressBar->advance();
         }
@@ -111,7 +115,7 @@ class ConfigurePasswordReset extends Command
 
         $action = $requireReset ? 'habilitado' : 'desabilitado';
         $this->info("Reset de senha {$action} para {$updated} usuários com sucesso!");
-        
+
         if ($requireReset) {
             $this->info("Usuários precisarão alterar a senha a cada {$days} dias.");
         }

@@ -18,28 +18,32 @@ class AssinaturaEnviarEmailCommand extends Command
         $sync = $this->option('sync');
 
         $doc = DocumentoParaAssinatura::withoutGlobalScopes()->with('signatarios')->find($documentoId);
-        if (!$doc) {
+        if (! $doc) {
             $this->error("Documento {$documentoId} não encontrado.");
+
             return 1;
         }
 
-        $this->info("Documento #{$doc->id} - tipo: {$doc->tipo_documento} - signatários: " . $doc->signatarios->count());
+        $this->info("Documento #{$doc->id} - tipo: {$doc->tipo_documento} - signatários: ".$doc->signatarios->count());
 
         if ($sync) {
             $this->info('Executando job em modo síncrono (sem fila)...');
             try {
                 JobEnvioEmailAssinatura::dispatchSync($documentoId);
                 $this->info('Job concluído. Verifique os logs em storage/logs/laravel.log');
+
                 return 0;
             } catch (\Throwable $e) {
-                $this->error('Erro: ' . $e->getMessage());
+                $this->error('Erro: '.$e->getMessage());
                 $this->line($e->getTraceAsString());
+
                 return 1;
             }
         }
 
         JobEnvioEmailAssinatura::dispatch($documentoId);
         $this->info('Job enfileirado. Se usar fila (redis/database), execute: php artisan queue:work');
+
         return 0;
     }
 }

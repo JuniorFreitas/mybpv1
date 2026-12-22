@@ -100,7 +100,7 @@ class MedidaAdministrativaApiService
     {
         if (! empty($filtros['q'])) {
             $q = trim((string) $filtros['q']);
-            $query->where('c.nome', 'like', '%' . $q . '%');
+            $query->where('c.nome', 'like', '%'.$q.'%');
         }
 
         if (! empty($filtros['tipo'])) {
@@ -108,7 +108,7 @@ class MedidaAdministrativaApiService
         }
 
         if (! empty($filtros['causa'])) {
-            $query->where('m.causa', 'like', '%' . $filtros['causa'] . '%');
+            $query->where('m.causa', 'like', '%'.$filtros['causa'].'%');
         }
 
         if (! empty($filtros['data_solicitacao_de'])) {
@@ -145,9 +145,9 @@ class MedidaAdministrativaApiService
                 'cargo' => $row->cargo,
             ],
             'links' => [
-                'self' => url('/api/v3/medidas-administrativas/' . $pid),
-                'processo' => url('/api/v3/processos/' . $processoPid),
-                'historico' => url('/api/v3/historico/' . $processoPid),
+                'self' => url('/api/v3/medidas-administrativas/'.$pid),
+                'processo' => url('/api/v3/processos/'.$processoPid),
+                'historico' => url('/api/v3/historico/'.$processoPid),
             ],
         ];
 

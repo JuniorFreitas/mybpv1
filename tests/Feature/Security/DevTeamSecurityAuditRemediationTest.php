@@ -15,13 +15,11 @@ use App\Http\Middleware\ApiToken;
 use App\Http\Middleware\CarregaHabilidades;
 use App\Http\Middleware\TemHabilidade;
 use App\Http\Requests\Cih\AprovarCihRequest;
-use App\Http\Requests\Ponto\StorePontoEletronicoRequest;
 use App\Models\Arquivo;
 use App\Models\Cih;
 use App\Models\Papel;
 use App\Models\User;
 use App\Services\Aniversariante\AniversarianteMensagemRenderer;
-use App\Services\AssinaturaDigital\AssinaturaDigitalService;
 use App\Services\Auth\MfaLoginService;
 use App\Services\CartaOferta\CartaOfertaTemplateRenderer;
 use App\Services\Treinamento\CarteiraImagemCache;
@@ -66,14 +64,14 @@ class DevTeamSecurityAuditRemediationTest extends TestCase
         $user = $this->criarUsuario(101, 10, ['grupo_id' => 10]);
 
         // Simula sessão web stateful autenticada via EnsureFrontendRequestsAreStateful (TransientToken)
-        $user->withAccessToken(new TransientToken());
+        $user->withAccessToken(new TransientToken);
         $this->actingAs($user);
 
         // Mesmo que TransientToken::can() retorne true nativamente, SanctumAbilityGuard DEVE negar
         $this->assertTrue($user->tokenCan('usuario_update'));
         $this->assertFalse(SanctumAbilityGuard::can($user, 'usuario_update'));
 
-        $middleware = new TemHabilidade();
+        $middleware = new TemHabilidade;
         $resp = $middleware->handle(Request::create('/api/usuarios', 'GET'), fn () => response()->json(['ok' => true]), 'usuarios');
         $this->assertSame(403, $resp->getStatusCode());
     }
@@ -88,7 +86,7 @@ class DevTeamSecurityAuditRemediationTest extends TestCase
         ]);
         DB::table('papeis_habilidades')->insert(['papel_id' => 10, 'habilidade_id' => 1]);
         $user = $this->criarUsuario(102, 10, ['grupo_id' => 10]);
-        $user->withAccessToken(new TransientToken());
+        $user->withAccessToken(new TransientToken);
         $this->actingAs($user);
 
         $this->assertTrue(SanctumAbilityGuard::can($user, 'usuarios'));
@@ -164,7 +162,7 @@ class DevTeamSecurityAuditRemediationTest extends TestCase
 
         $this->assertSame([], $user->listaDeHabilidades());
 
-        $middleware = new CarregaHabilidades();
+        $middleware = new CarregaHabilidades;
         $method = new \ReflectionMethod(CarregaHabilidades::class, 'verificaSeGrupoEstaAtivo');
         $method->setAccessible(true);
         $this->assertFalse($method->invoke($middleware));
@@ -308,7 +306,8 @@ class DevTeamSecurityAuditRemediationTest extends TestCase
         Gate::define('privilegio_aprovar_por_rh', fn () => false);
         Gate::define('privilegio_gestao_rh', fn () => false);
 
-        $req = new class extends AprovarCihRequest {
+        $req = new class extends AprovarCihRequest
+        {
             public function authorize(): bool
             {
                 return true;
@@ -320,7 +319,7 @@ class DevTeamSecurityAuditRemediationTest extends TestCase
             'status' => 'aprovado',
         ]);
 
-        $cih = new Cih();
+        $cih = new Cih;
         $cih->id = 1;
         $cih->empresa_id = 10;
 
@@ -331,7 +330,7 @@ class DevTeamSecurityAuditRemediationTest extends TestCase
     public function test_vuln006_sanitizadores_html_e_config_dompdf_bloqueiam_xss_e_ssrf(): void
     {
         // 1. CartaOfertaTemplateRenderer: bloqueia event handlers e style=url() sem aspas
-        $renderer = new CartaOfertaTemplateRenderer();
+        $renderer = new CartaOfertaTemplateRenderer;
         $xssCarta = '<div tabindex="1" autofocus onfocus="alert(1)" style=background-image:url(http://169.254.169.254/)><p style="text-align: center">Olá {{nome}}</p></div>';
         $outCarta = $renderer->render($xssCarta, ['nome' => '<img src=x onerror=alert(1)>']);
         $this->assertStringNotContainsString('onfocus', $outCarta);
@@ -349,7 +348,7 @@ class DevTeamSecurityAuditRemediationTest extends TestCase
         $this->assertStringContainsString('href="https://example.com"', $outWr);
 
         // 3. AniversarianteMensagemRenderer: remove atributos e escapa variáveis
-        $anivRenderer = new AniversarianteMensagemRenderer();
+        $anivRenderer = new AniversarianteMensagemRenderer;
         $outAniv = $anivRenderer->render('<p onmouseover="alert(1)">Parabéns {{nome}}</p>', ['nome' => '<script>alert(1)</script>']);
         $this->assertStringNotContainsString('onmouseover', $outAniv);
         $this->assertStringNotContainsString('<script>', $outAniv);
@@ -381,7 +380,7 @@ class DevTeamSecurityAuditRemediationTest extends TestCase
 
         // Não precisamos de escala completa se testarmos via payload SVG diretamente na validação:
         // Criamos um teste de regex/finfo equivalente garantindo que apenas PNG/JPG/WEBP reais passam.
-        $svgPayload = 'data:image/svg+xml;base64,' . base64_encode('<svg onload="alert(1)"></svg>');
+        $svgPayload = 'data:image/svg+xml;base64,'.base64_encode('<svg onload="alert(1)"></svg>');
         $this->assertDoesNotMatchRegularExpression('/^data:image\/(jpeg|jpg|png|webp);base64,(.+)$/s', $svgPayload);
 
         // E se fingir ser image/png com conteúdo SVG, finfo rejeita!
@@ -433,7 +432,7 @@ class DevTeamSecurityAuditRemediationTest extends TestCase
         $this->assertSame(403, $respCand->getStatusCode());
 
         // 3. Rate limiting bloqueia após 5 falhas consecutivas (429)
-        RateLimiter::clear('api-login:' . sha1('brute@empresa20.com|20|127.0.0.1'));
+        RateLimiter::clear('api-login:'.sha1('brute@empresa20.com|20|127.0.0.1'));
         for ($i = 0; $i < 5; $i++) {
             $r = $controller->login(Request::create('/api/login', 'POST', [
                 'login' => 'brute@empresa20.com',
@@ -483,7 +482,7 @@ class DevTeamSecurityAuditRemediationTest extends TestCase
             ],
         ]);
 
-        $middleware = new ApiToken();
+        $middleware = new ApiToken;
 
         // Escopo insuficiente (sgi requerido, token só tem spa_read)
         $reqScope = Request::create('/api/integra-sgi-mybp-aceita-carta-oferta', 'POST');

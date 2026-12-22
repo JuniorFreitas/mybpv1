@@ -1,17 +1,18 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
-use App\Scopes\ScopeClientesEmpresa;
-use App\Models\User;
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
-use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\FeriasPrevista
@@ -20,18 +21,18 @@ use MasterTag\DataHora;
  * @property int|null $cliente_id
  * @property int $colaborador_id
  * @property int $centro_custo_id
- * @property \Illuminate\Support\Carbon $data_saida
+ * @property Carbon $data_saida
  * @property int $qnt_dias
- * @property \Illuminate\Support\Carbon $data_retorno
+ * @property Carbon $data_retorno
  * @property int $dias_saldo
  * @property int|null $user_id
  * @property string|null $solicitante
  * @property string|null $status
  * @property string|null $obs
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $user_aprovacao_id
- * @property \Illuminate\Support\Carbon|null $data_aprovacao
+ * @property Carbon|null $data_aprovacao
  * @property string|null $obs_aprovacao
  * @property string|null $status_aprovacao
  * @property bool $tem_faltas
@@ -39,30 +40,31 @@ use MasterTag\DataHora;
  * @property int|null $user_rh_id
  * @property string|null $resposta_rh
  * @property string|null $obs_rh
- * @property \Illuminate\Support\Carbon|null $data_aprovacao_rh
+ * @property Carbon|null $data_aprovacao_rh
  * @property int|null $empresa_id
  * @property int|null $gestor_id
  * @property string|null $periodo_aquisitivo
- * @property \Illuminate\Support\Carbon|null $ultima_data
+ * @property Carbon|null $ultima_data
  * @property string|null $mes
  * @property int|null $periodo_aquisitivo_id
  * @property int|null $aprovacao_extra_id
  * @property string|null $status_aprovacao_extra
  * @property string|null $obs_aprovacao_extra
- * @property \Illuminate\Support\Carbon|null $data_aprovacao_extra
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Anexos
+ * @property Carbon|null $data_aprovacao_extra
+ * @property-read Collection<int, Arquivo> $Anexos
  * @property-read int|null $anexos_count
- * @property-read \App\Models\CentroCusto|null $CentroCusto
- * @property-read \App\Models\Cliente|null $Cliente
- * @property-read \App\Models\Curriculo|null $Colaborador
+ * @property-read CentroCusto|null $CentroCusto
+ * @property-read Cliente|null $Cliente
+ * @property-read Curriculo|null $Colaborador
  * @property-read User|null $Empresa
- * @property-read \App\Models\FeedbackCurriculo|null $Feedback
+ * @property-read FeedbackCurriculo|null $Feedback
  * @property-read User|null $GestorAprovacao
- * @property-read \App\Models\PeriodoAquisitivo|null $PeriodoAquisitivo
+ * @property-read PeriodoAquisitivo|null $PeriodoAquisitivo
  * @property-read User|null $QuemAprovou
  * @property-read User|null $RhAprovacao
  * @property-read User|null $UserCadastrou
  * @property-read User|null $AprovacaoExtra
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|FeriasPrevista newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|FeriasPrevista newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|FeriasPrevista query()
@@ -96,12 +98,15 @@ use MasterTag\DataHora;
  * @method static \Illuminate\Database\Eloquent\Builder|FeriasPrevista whereUserAprovacaoId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|FeriasPrevista whereUserId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|FeriasPrevista whereUserRhId($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|FeriasPrevista whereAprovacaoExtraId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|FeriasPrevista whereDataAprovacaoExtra($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|FeriasPrevista whereObsAprovacaoExtra($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|FeriasPrevista whereStatusAprovacaoExtra($value)
+ *
  * @mixin \Eloquent
  */
 class FeriasPrevista extends Model
@@ -150,7 +155,7 @@ class FeriasPrevista extends Model
         'aprovacao_extra_id',
         'status_aprovacao_extra',
         'obs_aprovacao_extra',
-        'data_aprovacao_extra'
+        'data_aprovacao_extra',
     ];
 
     protected $casts = [
@@ -190,15 +195,16 @@ class FeriasPrevista extends Model
         'aprovacao_extra_id' => 'int',
         'status_aprovacao_extra' => 'string',
         'obs_aprovacao_extra' => 'string',
-        'data_aprovacao_extra' => 'datetime:d/m/Y à\s H:i:s'
+        'data_aprovacao_extra' => 'datetime:d/m/Y à\s H:i:s',
     ];
 
     const STATUS_APROVADO = 'aprovado';
+
     const STATUS_REPROVADO = 'reprovado';
 
     public function setDataSaidaAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_saida'] = $data->dataInsert();
         } else {
@@ -206,22 +212,25 @@ class FeriasPrevista extends Model
         }
     }
 
-    //Acessor ->data_inicio
+    // Acessor ->data_inicio
     public function getDataSaidaAttribute($value)
     {
         $data = new DataHora($this->attributes['data_saida']);
+
         return $data->dataCompleta();
     }
-    //Acessor ->data_inicio
+
+    // Acessor ->data_inicio
     public function getUltimaDataAttribute($value)
     {
         $data = new DataHora($this->attributes['ultima_data']);
+
         return $data->dataCompleta();
     }
 
     public function setDataRetornoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_retorno'] = $data->dataInsert();
         } else {
@@ -229,75 +238,89 @@ class FeriasPrevista extends Model
         }
     }
 
-    //Acessor ->data_inicio
+    // Acessor ->data_inicio
     public function getDataRetornoAttribute($value)
     {
         $data = new DataHora($this->attributes['data_retorno']);
+
         return $data->dataCompleta();
     }
 
-    //Acessor ->data_inicio
+    // Acessor ->data_inicio
     public function getDataAprovacaoAttribute($value)
     {
         $data = new DataHora($this->attributes['data_aprovacao']);
+
         return $data->dataCompleta();
     }
 
+    /** @return HasOne<Cliente, $this> */
     public function Cliente()
     {
         return $this->hasOne(Cliente::class, 'id', 'cliente_id');
     }
 
+    /** @return HasOne<Curriculo, $this> */
     public function Colaborador()
     {
         return $this->hasOne(Curriculo::class, 'id', 'colaborador_id');
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function Feedback()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'curriculo_id', 'colaborador_id');
     }
 
+    /** @return HasOne<CentroCusto, $this> */
     public function CentroCusto()
     {
         return $this->hasOne(CentroCusto::class, 'id', 'centro_custo_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function UserCadastrou()
     {
         return $this->hasOne(User::class, 'id', 'user_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function QuemAprovou()
     {
         return $this->hasOne(User::class, 'id', 'user_aprovacao_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function GestorAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'gestor_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function RhAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'user_rh_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function AprovacaoExtra()
     {
         return $this->hasOne(User::class, 'id', 'aprovacao_extra_id');
     }
 
+    /** @return HasOne<PeriodoAquisitivo, $this> */
     public function PeriodoAquisitivo()
     {
         return $this->hasOne(PeriodoAquisitivo::class, 'id', 'periodo_aquisitivo_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function Empresa()
     {
         return $this->hasOne(User::class, 'id', 'empresa_id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function Anexos()
     {
         return $this->belongsToMany(Arquivo::class, 'documento_legais_contratos_anexos', 'id', 'arquivo_id');

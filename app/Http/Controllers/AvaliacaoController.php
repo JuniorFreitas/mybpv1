@@ -2,11 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Application\Avaliacao\DTOs\ReabrirProrrogarAvaliacaoInput;
+use App\Application\Avaliacao\DTOs\SalvarAvaliacaoInput;
+use App\Application\Avaliacao\UseCases\AtualizarAvaliacaoUseCase;
+use App\Application\Avaliacao\UseCases\CriarAvaliacaoUseCase;
+use App\Application\Avaliacao\UseCases\ReabrirProrrogarAvaliacaoUseCase;
+use App\Domain\Avaliacao\Contracts\AvaliacaoRepository;
+use App\Domain\Avaliacao\Exceptions\AvaliacaoNaoEncontradaException;
+use App\Domain\Avaliacao\Exceptions\MotivoProrrogacaoInvalidoException;
+use App\Domain\Avaliacao\Exceptions\PrazoAvaliacaoInvalidoException;
+use App\Domain\Avaliacao\Exceptions\ReaberturaAvaliacaoNaoPermitidaException;
+use App\Domain\Avaliacao\Exceptions\StatusAvaliacaoEncerradaImutavelException;
+use App\Domain\Shared\Contracts\TenantContext;
 use App\Http\Requests\Avaliacao\AvaliarUpdateAvaliacaoRequest;
 use App\Http\Requests\Avaliacao\ReabrirAvaliacaoRequest;
 use App\Http\Requests\Avaliacao\SalvaAvaliacaoFinalRequest;
 use App\Http\Requests\Avaliacao\StoreAvaliacaoRequest;
 use App\Http\Requests\Avaliacao\UpdateAvaliacaoRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Jobs\JobExportaAvaliacoesCsv;
 use App\Models\Avaliacao;
 use App\Models\AvaliacaoAvaliadoresTipos;
@@ -20,22 +33,29 @@ use App\Models\FeedbackCurriculo;
 use App\Models\Sistema;
 use App\Models\User;
 use App\Services\Avaliacoes\AvaliacaoNotificacaoService;
-use App\Services\Avaliacoes\AvaliacaoProrrogacaoService;
+use App\Support\AvaliacaoDesempenhoPdfRadarSvg;
 use App\Support\AvaliacaoDesempenhoPdfViewData;
-use Illuminate\Pagination\LengthAwarePaginator;
+use App\Support\AvaliacaoPlanoAcaoImpressaoHtmlSanitizer;
+use App\Support\SafeHtmlSanitizer;
+use Barryvdh\DomPDF\PDF;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use LaravelIdea\Helper\App\Models\_IH_AvaliacaoFeedback_QB;
 use MasterTag\DataHora;
 
 class AvaliacaoController extends Controller
 {
-
     private function avaliacaoPermiteResponder(AvaliacaoFeedback $avaliacaoFeedback): bool
     {
         $avaliacao = $avaliacaoFeedback->avaliacao;
 
-        if (!$avaliacao || $avaliacao->status !== Avaliacao::STATUS_ABERTA) {
+        if (! $avaliacao || $avaliacao->status !== Avaliacao::STATUS_ABERTA) {
             return false;
         }
 
@@ -47,9 +67,9 @@ class AvaliacaoController extends Controller
 
         try {
             if (preg_match('/^\d{2}\/\d{2}\/\d{4}$/', $dataFimPrazo)) {
-                $prazo = \Carbon\Carbon::createFromFormat('d/m/Y', $dataFimPrazo)->endOfDay();
+                $prazo = Carbon::createFromFormat('d/m/Y', $dataFimPrazo)->endOfDay();
             } else {
-                $prazo = \Carbon\Carbon::parse($dataFimPrazo)->endOfDay();
+                $prazo = Carbon::parse($dataFimPrazo)->endOfDay();
             }
         } catch (\Throwable $e) {
             return false;
@@ -72,7 +92,7 @@ class AvaliacaoController extends Controller
 
     protected function temPrivilegioGestaoRh(): bool
     {
-        return (bool)in_array('privilegio_gestao_rh', auth()->user()->listaDeHabilidades());
+        return (bool) in_array('privilegio_gestao_rh', auth()->user()->listaDeHabilidades());
     }
 
     public function index(Request $request)
@@ -85,24 +105,23 @@ class AvaliacaoController extends Controller
         return view('g.cadastros.avaliacoes-pj.avaliacao.index');
     }
 
-    public function store(StoreAvaliacaoRequest $request)
+    public function store(StoreAvaliacaoRequest $request, CriarAvaliacaoUseCase $useCase, TenantContext $tenantContext)
     {
         $this->authorize('cadastro_avaliacao_insert');
-        $dados = $request->input();
-        $dados['mostrar_notas_avaliador_final'] = (bool)($dados['mostrar_notas_avaliador_final'] ?? false);
+        $input = SalvarAvaliacaoInput::fromArray($request->input());
 
         try {
-            DB::beginTransaction();
+            $useCase->executar($tenantContext->tenantIdAtual(), $input);
 
-            Avaliacao::create($dados);
-
-            DB::commit();
             return response()->json([], 201);
-        } catch (\Exception $e) {
-            DB::rollback();
-            $msg = "error STORE AVALIAÇÃO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
-            \Log::debug($msg);
-            Sistema::LogFormatado($dados);
+        } catch (PrazoAvaliacaoInvalidoException $e) {
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 422);
+        } catch (\Throwable $e) {
+            \Log::error('Erro ao cadastrar avaliação.', [
+                'exception_class' => $e::class,
+                'user_id' => auth()->id(),
+            ]);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -111,43 +130,30 @@ class AvaliacaoController extends Controller
     {
         $this->authorize('cadastro_avaliacao_update');
         $avaliacao->fluxo = is_null($avaliacao->fluxo) ? [] : $avaliacao->fluxo;
+
         return $avaliacao;
     }
 
-    public function show(Avaliacao $avaliacao)
-    {
-
-    }
-
-    public function update(UpdateAvaliacaoRequest $request, Avaliacao $avaliacao)
+    public function update(UpdateAvaliacaoRequest $request, Avaliacao $avaliacao, AtualizarAvaliacaoUseCase $useCase, TenantContext $tenantContext)
     {
         $this->authorize('cadastro_avaliacao_update');
-        $dados = $request->input();
-        $dados['mostrar_notas_avaliador_final'] = (bool)($dados['mostrar_notas_avaliador_final'] ?? false);
-
-        // Encerrada só volta a Aberta pelo fluxo Reabrir / Prorrogar (com histórico).
-        if ($avaliacao->status === Avaliacao::STATUS_ENCERRADA) {
-            $novoStatus = $dados['status'] ?? null;
-            if ($novoStatus !== null && $novoStatus !== Avaliacao::STATUS_ENCERRADA) {
-                return response()->json([
-                    'msg' => 'Avaliação encerrada não pode ter o status alterado manualmente. Use Reabrir / Prorrogar.',
-                ], 422);
-            }
-            $dados['status'] = Avaliacao::STATUS_ENCERRADA;
-        }
+        $input = SalvarAvaliacaoInput::fromArray($request->input());
 
         try {
-            DB::beginTransaction();
+            $useCase->executar($tenantContext->tenantIdAtual(), (int) $avaliacao->id, $input);
 
-            $avaliacao->update($dados);
-
-            DB::commit();
             return response()->json([], 201);
-        } catch (\Exception $e) {
-            DB::rollback();
-            $msg = "error UPDATE AVALIAÇÃO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
-            \Log::debug($msg);
-            Sistema::LogFormatado($dados);
+        } catch (AvaliacaoNaoEncontradaException $e) {
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 404);
+        } catch (StatusAvaliacaoEncerradaImutavelException|PrazoAvaliacaoInvalidoException $e) {
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 422);
+        } catch (\Throwable $e) {
+            \Log::error('Erro ao atualizar avaliação.', [
+                'exception_class' => $e::class,
+                'avaliacao_id' => $avaliacao->id,
+                'user_id' => auth()->id(),
+            ]);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -155,7 +161,7 @@ class AvaliacaoController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @return Builder
      */
     public function filtro(Request $request)
     {
@@ -172,11 +178,11 @@ class AvaliacaoController extends Controller
             });
         }
         if ($request->filled('ano_avaliacao')) {
-            $resultado->where("ano_avaliacao", $request->ano_avaliacao);
+            $resultado->where('ano_avaliacao', $request->ano_avaliacao);
         }
 
         if ($request->filled('tipo_avaliacao')) {
-            $resultado->where("avaliacao_tipo_id", $request->tipo_avaliacao);
+            $resultado->where('avaliacao_tipo_id', $request->tipo_avaliacao);
         }
 
         if ($request->filled('status')) {
@@ -210,7 +216,6 @@ class AvaliacaoController extends Controller
             $resultado->where('tipo_pj', $request->tipo_pj);
         }
 
-
         return $resultado;
     }
 
@@ -242,8 +247,7 @@ class AvaliacaoController extends Controller
     }
 
     /**
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function atualizar(Request $request)
     {
@@ -253,9 +257,9 @@ class AvaliacaoController extends Controller
         $avaliacoes_tipos = AvaliacaoTipo::whereAtivo(true)->where('tipo_pj', $request->tipo_pj)->get();
         $lista_tipos_avaliadores = AvaliacaoAvaliadoresTipos::whereAtivo(true)->where('tipo_pj', $request->tipo_pj)->get();
 
-        $listaAvaliacaoPorAno = (new Avaliacao())->listaTodasAvaliacoesAgrupadaAno(auth()->user()->empresa_id);
+        $listaAvaliacaoPorAno = (new Avaliacao)->listaTodasAvaliacoesAgrupadaAno(auth()->user()->empresa_id);
 
-        //o filtro da listaAvaliacaoPorAno deve pecorrer a collect $listaAvaliacaoPorAno e filtrar os anos que contem o tipo de pj
+        // o filtro da listaAvaliacaoPorAno deve pecorrer a collect $listaAvaliacaoPorAno e filtrar os anos que contem o tipo de pj
         $filtroListaAvaliacaoPorAnoComTipoPj = collect($listaAvaliacaoPorAno)->map(function ($avaliacoes, $ano) use ($request) {
             return collect($avaliacoes)->filter(function ($avaliacao) use ($request) {
                 return $avaliacao->tipo_pj === $request->tipo_pj;
@@ -264,8 +268,7 @@ class AvaliacaoController extends Controller
             return $avaliacoes->isNotEmpty();
         });
 
-
-//        dd($filtroListaAvaliacaoPorAnoComTipoPj);
+        //        dd($filtroListaAvaliacaoPorAnoComTipoPj);
 
         return response()->json([
             'atual' => $resultado->currentPage(),
@@ -278,37 +281,69 @@ class AvaliacaoController extends Controller
                 'lista_status' => Avaliacao::LISTA_STATUS,
                 'lista_status_filtro' => Avaliacao::LISTA_STATUS_FILTRO,
                 'lista_andamento_filtro' => Avaliacao::LISTA_ANDAMENTO_FILTRO,
-                'lista_avaliacoes_por_ano' => $filtroListaAvaliacaoPorAnoComTipoPj
-            ]
+                'lista_avaliacoes_por_ano' => $filtroListaAvaliacaoPorAnoComTipoPj,
+            ],
         ]);
     }
 
-    public function reabrir(ReabrirAvaliacaoRequest $request, Avaliacao $avaliacao, AvaliacaoProrrogacaoService $service)
+    public function reabrir(ReabrirAvaliacaoRequest $request, Avaliacao $avaliacao, ReabrirProrrogarAvaliacaoUseCase $useCase, TenantContext $tenantContext)
     {
         $this->authorize('cadastro_avaliacao_update');
 
         try {
-            $historico = $service->reabrirProrrogar($avaliacao, auth()->user(), $request->validated());
+            $tenantId = $tenantContext->tenantIdAtual();
+            $resultado = $useCase->executar(
+                $tenantId,
+                (int) $avaliacao->id,
+                (int) auth()->id(),
+                ReabrirProrrogarAvaliacaoInput::fromArray($request->validated()),
+            );
+
+            $historico = AvaliacaoProrrogacao::withoutGlobalScopes()
+                ->where('empresa_id', $tenantId->valor())
+                ->where('id', $resultado['prorrogacao_id'])
+                ->with('User:id,nome,login')
+                ->first();
+
+            $avaliacaoAtualizada = Avaliacao::withoutGlobalScopes()
+                ->where('empresa_id', $tenantId->valor())
+                ->where('id', $avaliacao->id)
+                ->with(['AvaliacaoTipo'])
+                ->withCount('Prorrogacoes')
+                ->first();
 
             return response()->json([
                 'msg' => 'Avaliação reaberta/prorrogada com sucesso.',
                 'historico' => $historico,
-                'avaliacao' => $avaliacao->fresh(['AvaliacaoTipo'])->loadCount('Prorrogacoes'),
+                'avaliacao' => $avaliacaoAtualizada,
             ]);
-        } catch (\InvalidArgumentException $e) {
-            return response()->json(['msg' => $e->getMessage()], 422);
-        } catch (\Exception $e) {
-            \Log::error('Erro ao reabrir avaliação: ' . $e->getMessage());
+        } catch (AvaliacaoNaoEncontradaException $e) {
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 404);
+        } catch (MotivoProrrogacaoInvalidoException|PrazoAvaliacaoInvalidoException|ReaberturaAvaliacaoNaoPermitidaException $e) {
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 422);
+        } catch (\Throwable $e) {
+            \Log::error('Erro ao reabrir avaliação.', [
+                'exception_class' => $e::class,
+                'avaliacao_id' => $avaliacao->id,
+                'user_id' => auth()->id(),
+            ]);
 
             return response()->json(['msg' => 'Houve um erro ao reabrir a avaliação.'], 400);
         }
     }
 
-    public function historicoProrrogacoes(Avaliacao $avaliacao)
+    public function historicoProrrogacoes(Avaliacao $avaliacao, TenantContext $tenantContext, AvaliacaoRepository $repository)
     {
         $this->authorize('cadastro_avaliacao');
 
-        $itens = AvaliacaoProrrogacao::where('avaliacao_id', $avaliacao->id)
+        $tenantId = $tenantContext->tenantIdAtual();
+        if ($repository->buscarPorIdNoTenant($tenantId, (int) $avaliacao->id) === null) {
+            return response()->json(['msg' => 'Avaliação não encontrada.'], 404);
+        }
+
+        $itens = AvaliacaoProrrogacao::withoutGlobalScopes()
+            ->where('empresa_id', $tenantId->valor())
+            ->where('avaliacao_id', $avaliacao->id)
             ->with('User:id,nome,login')
             ->orderByDesc('id')
             ->get();
@@ -319,15 +354,15 @@ class AvaliacaoController extends Controller
     public function export(Request $request)
     {
         $this->authorize('cadastro_avaliacao');
-        
-        $nameArquivo = "avaliacoes_" . rand(1000, 9999) . "_" . date('YmdHis') . ".csv";
+
+        $nameArquivo = 'avaliacoes_'.rand(1000, 9999).'_'.date('YmdHis').'.csv';
         $filtros = $request->all();
-        
-        \Log::info('Exportando avaliações - Filtros: ' . json_encode($filtros));
-        
+
+        \Log::info('Exportando avaliações - Filtros: '.json_encode($filtros));
+
         JobExportaAvaliacoesCsv::dispatch(
             auth()->id(),
-            "Cadastro - Avaliações",
+            'Cadastro - Avaliações',
             $nameArquivo,
             $filtros
         );
@@ -339,19 +374,19 @@ class AvaliacaoController extends Controller
     {
         $this->authorize('cadastro_avaliacao_active');
 
-        $avaliacao = Avaliacao::find($request->id);
-        $avaliacao->ativo = !$avaliacao->ativo;
+        $avaliacao = Avaliacao::findOrFail($request->id);
+        $avaliacao->ativo = ! $avaliacao->ativo;
         $avaliacao->save();
         $avaliacao->refresh();
+
         return response()->json(['ativo' => $avaliacao->ativo], 201);
     }
-
 
     public function atualizarAvaliar(Request $request)
     {
         $this->authorize('avaliacoes_listar');
         $queryFiltrada = $this->filtroAvaliar($request);
-        $porPagina = (int)($request->porPag ?: 20);
+        $porPagina = (int) ($request->porPag ?: 20);
         $paginaAtual = LengthAwarePaginator::resolveCurrentPage();
         $avaliacoes_tipos = AvaliacaoTipo::whereAtivo(true)->get();
         $lista_avaliacoes = Avaliacao::whereAtivo(true)->orderBy('titulo')->get();
@@ -384,11 +419,11 @@ class AvaliacaoController extends Controller
         }
 
         $gruposColaboradores = collect($resultado->items())
-            ->map(fn($item) => [
+            ->map(fn ($item) => [
                 'avaliacao_id' => $item->avaliacao_id,
                 'funcionario_id' => $item->funcionario_id,
             ])
-            ->unique(fn($item) => $item['avaliacao_id'] . '-' . $item['funcionario_id'])
+            ->unique(fn ($item) => $item['avaliacao_id'].'-'.$item['funcionario_id'])
             ->values();
 
         $feedbacksFluxoCompleto = collect();
@@ -414,11 +449,11 @@ class AvaliacaoController extends Controller
         $avaliacoesFeedbacks = collect($resultado->items());
         $feedbacksFluxoCompleto = $this->decorarFeedbacks($feedbacksFluxoCompleto);
 
-        $avaliacoes_ano = (new Avaliacao())->listaTodasAvaliacoesAgrupadaAno(auth()->user()->empresa_id);
+        $avaliacoes_ano = (new Avaliacao)->listaTodasAvaliacoesAgrupadaAno(auth()->user()->empresa_id);
 
         $listaAvaliadores = $opcoesFiltroFeedbacks
-            ->filter(fn($item) => $item->Avaliador)
-            ->map(fn($item) => [
+            ->filter(fn ($item) => $item->Avaliador)
+            ->map(fn ($item) => [
                 'id' => $item->Avaliador->id,
                 'nome' => $item->Avaliador->nome,
             ])
@@ -427,8 +462,8 @@ class AvaliacaoController extends Controller
             ->values();
 
         $listaColaboradores = $opcoesFiltroFeedbacks
-            ->filter(fn($item) => $item->Funcionario)
-            ->map(fn($item) => [
+            ->filter(fn ($item) => $item->Funcionario)
+            ->map(fn ($item) => [
                 'id' => $item->Funcionario->id,
                 'nome' => $item->Funcionario->nome,
             ])
@@ -438,14 +473,14 @@ class AvaliacaoController extends Controller
 
         $listaComo = $opcoesFiltroFeedbacks
             ->map(function ($item) {
-                if ($item->origem_feedback === AvaliacaoFeedback::ORIGEM_FUNCIONARIO && !$item->principal) {
+                if ($item->origem_feedback === AvaliacaoFeedback::ORIGEM_FUNCIONARIO && ! $item->principal) {
                     return [
                         'value' => 'autoavaliacao',
                         'label' => 'Autoavaliação',
                     ];
                 }
 
-                if (!$item->TipoAvaliador) {
+                if (! $item->TipoAvaliador) {
                     return null;
                 }
 
@@ -456,7 +491,7 @@ class AvaliacaoController extends Controller
 
                 return [
                     'value' => $item->principal ? "tipo:{$item->TipoAvaliador->id}:principal" : "tipo:{$item->TipoAvaliador->id}",
-                    'label' => $item->principal && !str_contains($label, '(Avaliador Final)') ? "{$label} (Avaliador Final)" : $label,
+                    'label' => $item->principal && ! str_contains($label, '(Avaliador Final)') ? "{$label} (Avaliador Final)" : $label,
                 ];
             })
             ->filter()
@@ -479,7 +514,7 @@ class AvaliacaoController extends Controller
                 'lista_avaliadores' => $listaAvaliadores,
                 'lista_colaboradores' => $listaColaboradores,
                 'lista_como' => $listaComo,
-            ]
+            ],
         ]);
     }
 
@@ -498,8 +533,8 @@ class AvaliacaoController extends Controller
             $item->fez_auto_avaliacao = is_null($item->avaliacao_tipo_id) && $item->status == AvaliacaoFeedback::STATUS_CONCLUIDA || $item->status == AvaliacaoFeedback::STATUS_FINAL || $totalAvaliacoesFuncConcluidas->count() > 0;
             $item->fazer_avaliacao_final = $item->principal && $item->total_avaliacoes_concluidas === $item->total_avaliacoes;
 
-            $item->pendente_autoavaliacao = $item->avaliador_id == $item->funcionario_id && !$item->fez_auto_avaliacao;
-            $item->pendente_autoavaliacao_colaborador = $item->avaliador_id != $item->funcionario_id && $item->status == 'Pendente' && !$item->fez_auto_avaliacao;
+            $item->pendente_autoavaliacao = $item->avaliador_id == $item->funcionario_id && ! $item->fez_auto_avaliacao;
+            $item->pendente_autoavaliacao_colaborador = $item->avaliador_id != $item->funcionario_id && $item->status == 'Pendente' && ! $item->fez_auto_avaliacao;
             $item->pendente_avaliacao_par = $totalAvaliacaoPar != $totalAvaliacaoParConcluida;
             $item->pendente_avaliacao_gestor = $item->total_avaliacoes - $item->total_avaliacoes_concluidas;
             $item->token = \Crypt::encrypt($item->id);
@@ -508,7 +543,7 @@ class AvaliacaoController extends Controller
 
             $item->fluxo = Avaliacao::fluxoAvaliacao($item->avaliacao_id);
 
-            if ($item->Avaliacao && !$item->Avaliacao->auto_avaliacao) {
+            if ($item->Avaliacao && ! $item->Avaliacao->auto_avaliacao) {
                 $item->total_avaliacoes = $avaliacaoFeedbackFunc->count();
                 $item->pendente_avaliacao_gestor = $item->total_avaliacoes - $item->total_avaliacoes_concluidas;
                 $item->fazer_avaliacao_final = $item->principal && $item->total_avaliacoes_concluidas === $item->total_avaliacoes && $item->status != 'Finalizada';
@@ -535,14 +570,14 @@ class AvaliacaoController extends Controller
     {
         return collect($feedbacks)->filter(function ($item) use ($legenda) {
             return match ($legenda) {
-                'autoavaliacao_pendente' => (bool)$item->pendente_autoavaliacao,
-                'autoavaliacao_realizada' => $item->origem_feedback === AvaliacaoFeedback::ORIGEM_FUNCIONARIO && !$item->principal && $item->status !== AvaliacaoFeedback::STATUS_AGUARDANDO,
-                'avaliacao_par_pendente' => (bool)$item->pendente_avaliacao_par,
-                'avaliacao_par_realizada' => $item->origem_feedback === AvaliacaoFeedback::ORIGEM_AVALIADOR && !$item->principal && $item->status !== AvaliacaoFeedback::STATUS_AGUARDANDO,
-                'avaliacao_gestor_pendente' => (bool)$item->pendente_avaliacao_gestor,
-                'avaliacao_gestor_realizada' => (bool)!$item->pendente_avaliacao_gestor && (bool)$item->principal,
+                'autoavaliacao_pendente' => (bool) $item->pendente_autoavaliacao,
+                'autoavaliacao_realizada' => $item->origem_feedback === AvaliacaoFeedback::ORIGEM_FUNCIONARIO && ! $item->principal && $item->status !== AvaliacaoFeedback::STATUS_AGUARDANDO,
+                'avaliacao_par_pendente' => (bool) $item->pendente_avaliacao_par,
+                'avaliacao_par_realizada' => $item->origem_feedback === AvaliacaoFeedback::ORIGEM_AVALIADOR && ! $item->principal && $item->status !== AvaliacaoFeedback::STATUS_AGUARDANDO,
+                'avaliacao_gestor_pendente' => (bool) $item->pendente_avaliacao_gestor,
+                'avaliacao_gestor_realizada' => (bool) ! $item->pendente_avaliacao_gestor && (bool) $item->principal,
                 'fluxo_concluido' => $item->status === AvaliacaoFeedback::STATUS_FINAL,
-                'acompanhamento_plano_acao' => $item->status === AvaliacaoFeedback::STATUS_FINAL && (bool)$item->pdi_cadastrado,
+                'acompanhamento_plano_acao' => $item->status === AvaliacaoFeedback::STATUS_FINAL && (bool) $item->pdi_cadastrado,
                 default => true,
             };
         });
@@ -550,10 +585,10 @@ class AvaliacaoController extends Controller
 
     public function getListaAvaliacoes(Request $request)
     {
-//        $this->authorize('cadastro_avaliacao');
+        //        $this->authorize('cadastro_avaliacao');
         $resultado = Avaliacao::whereAtivo(true)
             ->whereHas('AvaliacaoFeedbacks', function ($query) {
-                if (!$this->temPrivilegioGestaoRh()) {
+                if (! $this->temPrivilegioGestaoRh()) {
                     $query->where('funcionario_id', auth()->user()->id)
                         ->orWhere('avaliador_id', auth()->user()->id);
                 }
@@ -566,21 +601,20 @@ class AvaliacaoController extends Controller
         ]);
     }
 
-
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Database\Eloquent\Builder|\LaravelIdea\Helper\App\Models\_IH_AvaliacaoFeedback_QB
+     * @return Builder|_IH_AvaliacaoFeedback_QB
      */
     private function filtroAvaliar(Request $request)
     {
 
-//        $resultado = AvaliacaoFeedback::with('Avaliacao.AvaliacaoTipo', 'Funcionario:id,nome,login,temp,ativo,deleted_at', 'Avaliador:id,nome,login')
-//            ->whereHas('Funcionario', function ($query) {
-//                $query->ativoNaoExcluido();
-//            })->whereHas('Avaliador', function ($query) {
-//                $query->ativoNaoExcluido();
-//            })->whereAvaliadorId(auth()->user()->id);
+        //        $resultado = AvaliacaoFeedback::with('Avaliacao.AvaliacaoTipo', 'Funcionario:id,nome,login,temp,ativo,deleted_at', 'Avaliador:id,nome,login')
+        //            ->whereHas('Funcionario', function ($query) {
+        //                $query->ativoNaoExcluido();
+        //            })->whereHas('Avaliador', function ($query) {
+        //                $query->ativoNaoExcluido();
+        //            })->whereAvaliadorId(auth()->user()->id);
 
         $resultado = AvaliacaoFeedback::with('Avaliacao.AvaliacaoTipo', 'TipoAvaliador', 'Funcionario:id,nome,login,temp,ativo,deleted_at', 'Avaliador:id,nome,login')
             ->whereHas('Funcionario', function ($query) {
@@ -588,18 +622,18 @@ class AvaliacaoController extends Controller
             })->whereHas('Avaliador', function ($query) {
                 $query->ativoNaoExcluido();
             });
-        if (!$this->temPrivilegioGestaoRh()) {
+        if (! $this->temPrivilegioGestaoRh()) {
             $resultado->whereAvaliadorId(auth()->user()->id);
         }
 
-        $resultado->whereHas('Avaliacao', function ($query) use ($request) {
+        $resultado->whereHas('Avaliacao', function ($query) {
             $query->whereIn('status', [Avaliacao::STATUS_ABERTA, Avaliacao::STATUS_ENCERRADA])
                 ->whereAtivo(true);
         });
 
         if ($request->filled('campoBusca')) {
             $resultado->where(function ($query) use ($request) {
-                $query->where('titulo', 'like', "%$request->campoBusca%")
+                $query->whereHas('Avaliacao', fn ($avaliacao) => $avaliacao->where('titulo', 'like', "%$request->campoBusca%"))
                     ->orWhere('id', $request->campoBusca);
             });
         }
@@ -619,7 +653,7 @@ class AvaliacaoController extends Controller
             } elseif (preg_match('/^tipo:(\d+)(:principal)?$/', $request->campoComo, $matches)) {
                 $resultado->where('avaliacao_tipo_id', $matches[1]);
 
-                if (!empty($matches[2])) {
+                if (! empty($matches[2])) {
                     $resultado->where('principal', true);
                 } else {
                     $resultado->where('principal', false);
@@ -636,30 +670,29 @@ class AvaliacaoController extends Controller
                 $resultado->whereStatus($request->campoStatus);
             }
 
+            //            if ($request->filled('ano_avaliacao')) {
+            //                $resultado->whereHas('Avaliacao', function ($query) use ($request) {
+            //                    $query->where("ano_avaliacao", $request->ano_avaliacao);
+            //                });
+            //            }
 
-//            if ($request->filled('ano_avaliacao')) {
-//                $resultado->whereHas('Avaliacao', function ($query) use ($request) {
-//                    $query->where("ano_avaliacao", $request->ano_avaliacao);
-//                });
-//            }
+            //            if ($request->filled('tipo_avaliacao')) {
+            //                $resultado->whereHas('Avaliacao', function ($query) use ($request) {
+            //                    $query->where("avaliacao_tipo_id", $request->tipo_avaliacao);
+            //                });
+            //            }
 
-//            if ($request->filled('tipo_avaliacao')) {
-//                $resultado->whereHas('Avaliacao', function ($query) use ($request) {
-//                    $query->where("avaliacao_tipo_id", $request->tipo_avaliacao);
-//                });
-//            }
+            //            if ($request->filled('status')) {
+            //                $query->where("status", $request->status);
+            //            }
 
-//            if ($request->filled('status')) {
-//                $query->where("status", $request->status);
-//            }
-
-            if ($Avaliacao && !$Avaliacao->auto_avaliacao) {
+            if ($Avaliacao && ! $Avaliacao->auto_avaliacao) {
                 $resultado->where('principal', true);
             }
             $resultado->where('avaliacao_id', $request->campoAvaliacao);
         } else {
             if ($Avaliacao) {
-                if (!$Avaliacao->auto_avaliacao) {
+                if (! $Avaliacao->auto_avaliacao) {
                     $resultado->where('principal', true);
                 }
                 $resultado->where('avaliacao_id', $Avaliacao->id);
@@ -680,13 +713,13 @@ class AvaliacaoController extends Controller
     {
         $this->authorize('avaliacoes_listar');
 
-        if (!$this->temPrivilegioGestaoRh()) {
+        if (! $this->temPrivilegioGestaoRh()) {
             return response()->json(['msg' => 'Você não tem permissão para notificar pendências.'], 403);
         }
 
         $enviado = $avaliacaoNotificacaoService->notificarPendenteManual($avaliacaoFeedback, auth()->user());
 
-        if (!$enviado) {
+        if (! $enviado) {
             return response()->json(['msg' => 'Nenhuma notificação foi enviada para esta etapa.'], 422);
         }
 
@@ -697,7 +730,7 @@ class AvaliacaoController extends Controller
     {
         $this->authorize('avaliacoes_listar');
 
-        if (!$this->temPrivilegioGestaoRh()) {
+        if (! $this->temPrivilegioGestaoRh()) {
             return response()->json(['msg' => 'Você não tem permissão para notificar pendências.'], 403);
         }
 
@@ -719,7 +752,7 @@ class AvaliacaoController extends Controller
         if (! $this->avaliacaoPermiteResponder($avaliacaoFeedback)
             && ! $this->avaliacaoPermiteVisualizarEtapaConcluida($avaliacaoFeedback)) {
             return response()->json([
-                'msg' => 'Esta avaliação está encerrada ou fora do prazo para resposta.'
+                'msg' => 'Esta avaliação está encerrada ou fora do prazo para resposta.',
             ], 422);
         }
 
@@ -745,7 +778,7 @@ class AvaliacaoController extends Controller
                 $respostas[$topico->id][] = [
                     'avaliacao_feedback_id' => $avaliacaoFeedback->id,
                     'topico_id' => $subtopico->id,
-                    'nota' => $avaliacaoResposta ? $avaliacaoResposta->nota : ''
+                    'nota' => $avaliacaoResposta ? $avaliacaoResposta->nota : '',
                 ];
 
                 if ($avaliacaoFeedback->principal && $mostrarNotasAvaliadorFinal && $avaliacaoFeedbackFunc) {
@@ -755,7 +788,7 @@ class AvaliacaoController extends Controller
                     $respostasFunc[$topico->id][] = [
                         'avaliacao_feedback_id' => $avaliacaoFeedbackFunc->id,
                         'topico_id' => $subtopico->id,
-                        'nota' => $avaliacaoRespostaFunc ? $avaliacaoRespostaFunc->nota : ''
+                        'nota' => $avaliacaoRespostaFunc ? $avaliacaoRespostaFunc->nota : '',
                     ];
                 }
             }
@@ -764,7 +797,6 @@ class AvaliacaoController extends Controller
         $feedbackCurriculo = FeedbackCurriculo::select(['id', 'curriculo_id', 'empresa_id'])->whereCurriculoId($avaliacaoFeedback->funcionario_id)
             ->whereEmpresaId(auth()->user()->empresa_id)
             ->first();
-
 
         $dadosDoFuncionario = [
             'nome' => $avaliacaoFeedback->Funcionario->nome,
@@ -832,9 +864,9 @@ class AvaliacaoController extends Controller
     {
         $this->authorize('avaliacoes_avaliar');
 
-        if (!$this->avaliacaoPermiteResponder($avaliacaoFeedback)) {
+        if (! $this->avaliacaoPermiteResponder($avaliacaoFeedback)) {
             return response()->json([
-                'msg' => 'Esta avaliação está encerrada ou fora do prazo para resposta.'
+                'msg' => 'Esta avaliação está encerrada ou fora do prazo para resposta.',
             ], 422);
         }
 
@@ -852,7 +884,7 @@ class AvaliacaoController extends Controller
             $salvarAvaliacao = $avaliacaoFeedback->update([
                 'status' => AvaliacaoFeedback::STATUS_CONCLUIDA,
                 'comentario' => $dados['comentario'],
-                'fim_feedback' => (new DataHora())->dataHoraInsert()
+                'fim_feedback' => (new DataHora)->dataHoraInsert(),
             ]);
 
             if ($salvarAvaliacao) {
@@ -860,12 +892,14 @@ class AvaliacaoController extends Controller
                 $avaliacaoNotificacaoService->notificarProximaEtapaPorConclusao($avaliacaoFeedback);
             }
             DB::commit();
+
             return response()->json(['msg' => 'Avaliação concluída com sucesso']);
         } catch (\Exception $e) {
             DB::rollBack();
-            $msg = "error UPDATE AVALIAR:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error UPDATE AVALIAR:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
             Sistema::LogFormatado($dados);
+
             return response()->json(['error' => 'Ocorreu um erro'], 500);
         }
     }
@@ -874,13 +908,13 @@ class AvaliacaoController extends Controller
     {
         $this->authorize('avaliacoes_final');
 
-        $avaliacaoFeedback = AvaliacaoFeedback::find($avaliacaoFeedback);
+        $avaliacaoFeedback = AvaliacaoFeedback::findOrFail($avaliacaoFeedback);
 
-        if (!$avaliacaoFeedback->principal || $avaliacaoFeedback->avaliador_id != auth()->id() && !$this->temPrivilegioGestaoRh()) {
+        if (! $avaliacaoFeedback->principal || $avaliacaoFeedback->avaliador_id != auth()->id() && ! $this->temPrivilegioGestaoRh()) {
             return response()->json([
                 'msg' => 'Você não tem permissão para acessar essa avaliação',
                 'error' => true,
-                'status' => 401
+                'status' => 401,
             ], 401);
         }
 
@@ -909,23 +943,24 @@ class AvaliacaoController extends Controller
 
         $resultTopico = collect($resultTopico)->map(function ($item, $key) use ($avaliacoesFeedbacks) {
             $avalTopico = AvaliacaoTopico::find($key);
+
             return [
-                'topico_pai' => AvaliacaoTopico::find($avalTopico->topico_pai_id)->topico,
-                'topico_pai_id' => (int)$avalTopico->topico_pai_id,
+                'topico_pai' => AvaliacaoTopico::findOrFail($avalTopico->topico_pai_id)->topico,
+                'topico_pai_id' => (int) $avalTopico->topico_pai_id,
                 'subtopico' => $avalTopico->topico,
                 'topico_id' => $avalTopico->id,
                 'nota_total' => array_sum($item),
                 'media' => array_sum($item) / count($item),
                 'avaliadores' => $avaliacoesFeedbacks->map(function ($item) use ($key) {
                     $nome_exp = explode(' ', $item->Avaliador->nome);
-                    $nome_avaliador = $nome_exp[0] . ' ' . $nome_exp[count($nome_exp) - 1];
+                    $nome_avaliador = $nome_exp[0].' '.$nome_exp[count($nome_exp) - 1];
 
                     $tipoAvaliador = 'Avaliador';
                     if ($item->origem_feedback === AvaliacaoFeedback::ORIGEM_FUNCIONARIO) {
                         $tipoAvaliador = 'Autoavaliação';
                     } elseif ($item->TipoAvaliador && $item->TipoAvaliador->label) {
                         $tipoAvaliador = $item->TipoAvaliador->label;
-                        if ($item->principal && !str_contains($tipoAvaliador, '(Avaliador Final)')) {
+                        if ($item->principal && ! str_contains($tipoAvaliador, '(Avaliador Final)')) {
                             $tipoAvaliador .= ' (Avaliador Final)';
                         }
                     }
@@ -937,7 +972,7 @@ class AvaliacaoController extends Controller
                         'nome' => mb_strtoupper($nome_avaliador),
                         'tipo' => $tipoAvaliador,
                         'avaliacao_tipo_id' => $item->avaliacao_tipo_id,
-                        'nota' => $item->respostas->where('topico_id', $key)->first()->nota
+                        'nota' => $item->respostas->where('topico_id', $key)->first()->nota,
                     ];
                 }),
                 'media_redonda' => round(array_sum($item) / count($item)),
@@ -949,23 +984,26 @@ class AvaliacaoController extends Controller
         $topico_pai = $resultTopico->groupBy('topico_pai_id')->reduce(function ($carregar, $item) {
             $carregar[$item[0]['topico_pai']] = [
                 'nota_total' => array_sum($item->pluck('nota_total')->toArray()),
-                'media' => (float)number_format(array_sum($item->pluck('media')->toArray()) / count($item), 2),
+                'media' => (float) number_format(array_sum($item->pluck('media')->toArray()) / count($item), 2),
                 'media_redonda' => round(array_sum($item->pluck('media')->toArray()) / count($item)),
             ];
+
             return $carregar;
         }, []);
 
         $subtopico = $resultTopico->groupBy('subtopico')->reduce(function ($carregar, $item) {
             $carregar[$item[0]['subtopico']] = [
                 'nota_total' => array_sum($item->pluck('nota_total')->toArray()),
-                'media' => (float)number_format(array_sum($item->pluck('media')->toArray()) / count($item), 2),
+                'media' => (float) number_format(array_sum($item->pluck('media')->toArray()) / count($item), 2),
                 'media_redonda' => round(array_sum($item->pluck('media')->toArray()) / count($item)),
             ];
+
             return $carregar;
         }, []);
 
         $result_topico_agrupado = $resultTopico->groupBy('topico_pai_id')->reduce(function ($carregar, $item) {
             $carregar[] = $item;
+
             return $carregar;
         }, []);
 
@@ -976,18 +1014,19 @@ class AvaliacaoController extends Controller
                     'labels' => range(1, count($item)),
                     'datasets' => [
                         [
-                            'label' => "",
+                            'label' => '',
                             'backgroundColor' => 'rgba(255,255,255,0.2)',
-                            'borderColor' => "orange",
-                            'pointBackgroundColor' => "orange",
-                            'pointBorderColor' => "#fff",
-                            'pointHoverBackgroundColor' => "#fff",
-                            'pointHoverBorderColor' => "rgba(239,78,261)",
+                            'borderColor' => 'orange',
+                            'pointBackgroundColor' => 'orange',
+                            'pointBorderColor' => '#fff',
+                            'pointHoverBackgroundColor' => '#fff',
+                            'pointHoverBorderColor' => 'rgba(239,78,261)',
                             'data' => $item->pluck('media_redonda')->toArray(),
-                        ]
-                    ]
+                        ],
+                    ],
                 ],
             ];
+
             return $carregar;
         }, []);
 
@@ -1017,17 +1056,17 @@ class AvaliacaoController extends Controller
             }
         }
 
-        if (!$dadosEmpresa) {
+        if (! $dadosEmpresa) {
             $dadosEmpresa = Sistema::getEmpresa(auth()->user()->empresa_id);
         }
 
         $total_questoes = collect($result_topico_agrupado)->collapse()->count();
-        $nota_final = (float)number_format((($totalAval / count($avaliacoesFeedbacks)) / $total_questoes) / count($result_topico_agrupado), 2, '.', '.');
+        $nota_final = (float) number_format((($totalAval / count($avaliacoesFeedbacks)) / $total_questoes) / count($result_topico_agrupado), 2, '.', '.');
 
         return [
             'dados_do_funcionario' => $dadosDoFuncionario,
             'dados_empresa' => $dadosEmpresa, // Agora pode ser null se não houver dados
-            'solicitante' => User::select('nome')->find(auth()->id())->nome,
+            'solicitante' => User::select('nome')->findOrFail(auth()->id())->nome,
             'avaliador_principal' => $avaliacaoFeedback->wherePrincipal(true)->first()->Avaliador->nome,
             'status_avaliacao' => $avaliacaoFeedback->status,
             'total_aval' => $totalAval,
@@ -1063,10 +1102,10 @@ class AvaliacaoController extends Controller
 
         if (! empty($dados['planos_acoes'])) {
             foreach ($dados['planos_acoes'] as $plano) {
-                if ($plano instanceof \Illuminate\Database\Eloquent\Model) {
+                if ($plano instanceof Model) {
                     $plano->setAttribute(
                         'plano_de_acao',
-                        \App\Support\AvaliacaoPlanoAcaoImpressaoHtmlSanitizer::sanitize(
+                        AvaliacaoPlanoAcaoImpressaoHtmlSanitizer::sanitize(
                             (string) $plano->getAttribute('plano_de_acao')
                         )
                     );
@@ -1078,9 +1117,9 @@ class AvaliacaoController extends Controller
 
         $resultTopicoPorId = collect($dados['result_topico'] ?? [])->keyBy('topico_id');
         $comentariosPdf = AvaliacaoDesempenhoPdfViewData::comentariosOrdenados($dados);
-        $radarCharts = \App\Support\AvaliacaoDesempenhoPdfRadarSvg::chartsFromDados($dados);
+        $radarCharts = AvaliacaoDesempenhoPdfRadarSvg::chartsFromDados($dados);
 
-        /** @var \Barryvdh\DomPDF\PDF $pdf */
+        /** @var PDF $pdf */
         $pdf = app('dompdf.wrapper');
         $pdf->setPaper('a4', 'portrait');
         $pdf->setOption('defaultFont', 'dejavu sans');
@@ -1101,7 +1140,7 @@ class AvaliacaoController extends Controller
         }
         $slugColaborador = mb_substr($slugColaborador, 0, 80);
 
-        $nomeArquivo = 'avaliacao-desempenho-' . $slugColaborador . '-' . now()->format('Y-m-d_His') . '.pdf';
+        $nomeArquivo = 'avaliacao-desempenho-'.$slugColaborador.'-'.now()->format('Y-m-d_His').'.pdf';
 
         return $pdf->download($nomeArquivo);
     }
@@ -1124,11 +1163,11 @@ class AvaliacaoController extends Controller
 
             foreach (($dados['planos_acoes'] ?? []) as $item) {
                 $planoSanitizado = is_string($item['plano_de_acao'] ?? null)
-                    ? \App\Support\SafeHtmlSanitizer::sanitize($item['plano_de_acao'])
+                    ? SafeHtmlSanitizer::sanitize($item['plano_de_acao'])
                     : ($item['plano_de_acao'] ?? null);
 
                 if (isset($item['nova'])) {
-                    //criar
+                    // criar
                     $aval = AvaliacaoResultado::create([
                         'avaliacao_feedback_id' => $avaliacaoFeedback->id,
                         'topico_id' => $item['topico_id'],
@@ -1140,7 +1179,7 @@ class AvaliacaoController extends Controller
                         'gestor_id' => auth()->id(),
                     ]);
                 } else {
-                    //atualizar somente planos vinculados ao feedback da rota
+                    // atualizar somente planos vinculados ao feedback da rota
                     AvaliacaoResultado::where('id', (int) ($item['id'] ?? 0))
                         ->where('avaliacao_feedback_id', $avaliacaoFeedback->id)
                         ->update([
@@ -1159,16 +1198,18 @@ class AvaliacaoController extends Controller
                 ->whereStatus(AvaliacaoFeedback::STATUS_CONCLUIDA)
                 ->update([
                     'status' => AvaliacaoFeedback::STATUS_FINAL,
-                    'fim_feedback' => (new DataHora())->dataHoraInsert()
+                    'fim_feedback' => (new DataHora)->dataHoraInsert(),
                 ]);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            $msg = "error SALVAR AVALIAÇÃO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error SALVAR AVALIAÇÃO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
             Sistema::LogFormatado($dados);
+
             return response()->json(['error' => 'Ocorreu um erro'], 500);
         }
     }

@@ -2,13 +2,16 @@
 
 namespace App\Models;
 
-use App\Tenant\Traits\TenantTrait;
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\ParecerRh
@@ -74,8 +77,8 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string|null $comentarios
  * @property int|null $entrevistador
  * @property string|null $quem_entrevistou
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property string|null $destro
  * @property string $tipo_entrevista
  * @property int|null $nota_digitacao
@@ -88,16 +91,17 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string|null $obs_call
  * @property string|null $obs_horario
  * @property int|null $formulario_id
- * @property-read \App\Models\FeedbackCurriculo|null $FeedbackCurriculo
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\CertificadoNr> $Nr
+ * @property-read FeedbackCurriculo|null $FeedbackCurriculo
+ * @property-read Collection<int, CertificadoNr> $Nr
  * @property-read int|null $nr_count
- * @property-read \App\Models\User|null $QuemEntrevistou
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read User|null $QuemEntrevistou
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
- * @property-read \App\Models\EntrevistaRh|null $entrevistaRh
- * @property-read \App\Models\GestorRh|null $gestorRh
+ * @property-read EntrevistaRh|null $entrevistaRh
+ * @property-read GestorRh|null $gestorRh
  * @property-read mixed $data_entrevista
- * @property-read \App\Models\IndividualRh|null $individualRh
+ * @property-read IndividualRh|null $individualRh
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerRh newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerRh newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerRh query()
@@ -176,6 +180,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerRh whereTurnosSeisPorDois($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerRh whereTurnosSeisPorUm($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerRh whereUpdatedAt($value)
+ *
  * @mixin \Eloquent
  */
 class ParecerRh extends Model
@@ -183,8 +188,11 @@ class ParecerRh extends Model
     use HasFactory, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'parecer_rh';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -194,10 +202,11 @@ class ParecerRh extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'parecer_rh';
+
     protected $fillable = [
         'destro',
         'ex_funcionario',
@@ -271,8 +280,9 @@ class ParecerRh extends Model
         'turnos_seis_por_um',
         'horario_preferencial',
         'obs_call',
-        'obs_horario'
+        'obs_horario',
     ];
+
     protected $casts = [
         'id' => 'int',
         'feedback_id' => 'int',
@@ -352,58 +362,58 @@ class ParecerRh extends Model
 
     public function setCalcaAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $this->attributes['calca'] = $value;
         } else {
             $this->attributes['calca'] = null;
         }
     }
 
-    //Acessor ->datalido
+    // Acessor ->datalido
     public function getCalcaAttribute($value)
     {
-        return is_null($value) ? "" : $value;
+        return is_null($value) ? '' : $value;
     }
 
     public function setCamisaMeiaAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $this->attributes['camisa_meia'] = $value;
         } else {
             $this->attributes['camisa_meia'] = null;
         }
     }
 
-    //Acessor ->datalido
+    // Acessor ->datalido
     public function getCamisaMeiaAttribute($value)
     {
-        return is_null($value) ? "" : $value;
+        return is_null($value) ? '' : $value;
     }
 
     public function setCamisaProtecaoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $this->attributes['camisa_protecao'] = $value;
         } else {
             $this->attributes['camisa_protecao'] = null;
         }
     }
 
-    //Acessor ->datalido
+    // Acessor ->datalido
     public function getCamisaProtecaoAttribute($value)
     {
-        return is_null($value) ? "" : $value;
+        return is_null($value) ? '' : $value;
     }
 
-    //Acessor ->datalido
+    // Acessor ->datalido
     public function getBotaAttribute($value)
     {
-        return is_null($value) ? "" : $value;
+        return is_null($value) ? '' : $value;
     }
 
     public function setBotaAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $this->attributes['bota'] = $value;
         } else {
             $this->attributes['bota'] = null;
@@ -418,45 +428,52 @@ class ParecerRh extends Model
 
     public function setIndicacaoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $this->attributes['indicacao'] = $value;
         } else {
             $this->attributes['indicacao'] = false;
         }
     }
 
-    //Acessor ->datalido
+    // Acessor ->datalido
     public function getDataEntrevistaAttribute($value)
     {
         $data = new DataHora($this->attributes['created_at']);
-        return $data->dataCompleta() . ' ' . $data->hora() . ':' . $data->minuto() . 'h';
+
+        return $data->dataCompleta().' '.$data->hora().':'.$data->minuto().'h';
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function FeedbackCurriculo()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function QuemEntrevistou()
     {
         return $this->hasOne(User::class, 'id', 'entrevistador');
     }
 
+    /** @return HasOne<IndividualRh, $this> */
     public function individualRh()
     {
         return $this->hasOne(IndividualRh::class, 'feedback_id', 'feedback_id');
     }
 
+    /** @return HasOne<GestorRh, $this> */
     public function gestorRh()
     {
         return $this->hasOne(GestorRh::class, 'feedback_id', 'feedback_id');
     }
 
+    /** @return HasOne<EntrevistaRh, $this> */
     public function entrevistaRh()
     {
         return $this->hasOne(EntrevistaRh::class, 'feedback_id', 'feedback_id');
     }
 
+    /** @return HasMany<CertificadoNr, $this> */
     public function Nr()
     {
         return $this->hasMany(CertificadoNr::class, 'feedback_id', 'feedback_id');
@@ -471,7 +488,6 @@ class ParecerRh extends Model
         static::updating(function ($model) {
             $model->entrevistador = auth()->id();
         });
-
 
     }
 }

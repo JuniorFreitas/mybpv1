@@ -25,7 +25,7 @@ class AsoPeriodicidadeServiceTest extends TestCase
     {
         parent::setUp();
         $this->criarTabelas();
-        $this->service = new AsoPeriodicidadeService();
+        $this->service = new AsoPeriodicidadeService;
         Cache::flush();
     }
 
@@ -425,7 +425,7 @@ class AsoPeriodicidadeServiceTest extends TestCase
 
     private function criarUsuario(int $empresaId): User
     {
-        $user = new User();
+        $user = new User;
         $user->forceFill([
             'empresa_id' => $empresaId,
             'nome' => 'Tester',
@@ -438,7 +438,7 @@ class AsoPeriodicidadeServiceTest extends TestCase
 
     private function criarTipo(string $label): ExameTipo
     {
-        $tipo = new ExameTipo();
+        $tipo = new ExameTipo;
         $tipo->forceFill([
             'label' => $label,
             'ativo' => true,

@@ -279,11 +279,11 @@ class NotificacaoDestinatarioResolverTest extends TestCase
     private function garantirPapelRh(): int
     {
         $papelId = 1;
-        if (!DB::table('papeis')->where('id', $papelId)->exists()) {
+        if (! DB::table('papeis')->where('id', $papelId)->exists()) {
             DB::table('papeis')->insert(['id' => $papelId, 'nome' => 'RH', 'empresa_id' => 10, 'ativo' => 1]);
         }
         $habId = DB::table('habilidades')->where('nome', 'privilegio_gestao_rh')->value('id');
-        if (!$habId) {
+        if (! $habId) {
             $habId = DB::table('habilidades')->insertGetId([
                 'nome' => 'privilegio_gestao_rh',
                 'descricao' => 'RH',
@@ -293,7 +293,7 @@ class NotificacaoDestinatarioResolverTest extends TestCase
             ->where('papel_id', $papelId)
             ->where('habilidade_id', $habId)
             ->exists();
-        if (!$linked) {
+        if (! $linked) {
             DB::table('papeis_habilidades')->insert([
                 'papel_id' => $papelId,
                 'habilidade_id' => $habId,
@@ -320,7 +320,7 @@ class NotificacaoDestinatarioResolverTest extends TestCase
 
     private function criarUserComum(int $empresaId, string $login): int
     {
-        if (!DB::table('papeis')->where('id', 99)->exists()) {
+        if (! DB::table('papeis')->where('id', 99)->exists()) {
             DB::table('papeis')->insert(['id' => 99, 'nome' => 'Comum', 'empresa_id' => $empresaId, 'ativo' => 1]);
         }
 

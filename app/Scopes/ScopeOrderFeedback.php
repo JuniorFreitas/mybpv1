@@ -12,14 +12,13 @@ class ScopeOrderFeedback implements Scope
     /**
      * Apply the scope to a given Eloquent query builder.
      *
-     * @param \Illuminate\Database\Eloquent\Builder $builder
-     * @param \Illuminate\Database\Eloquent\Model $model
      * @return Builder
      */
     public function apply(Builder $builder, Model $model)
     {
         $builder->orderBy(Curriculo::select('nome')
             ->whereColumn('feedback_curriculos.curriculo_id', 'curriculos.id'));
+
         return $builder;
     }
 }

@@ -7,14 +7,21 @@ use App\Http\Requests\Treinamentos\UpdateTreinamentoSgiRequest;
 use App\Models\TreinamentoSgi;
 use App\Models\User;
 use DB;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class TreinamentoSgiController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View|\Illuminate\Http\Response
+     * @return Application|Factory|View|Response
      */
     public function index()
     {
@@ -24,7 +31,7 @@ class TreinamentoSgiController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -34,8 +41,8 @@ class TreinamentoSgiController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
     public function store(StoreTreinamentoSgiRequest $request)
     {
@@ -48,11 +55,13 @@ class TreinamentoSgiController extends Controller
             TreinamentoSgi::create($dados);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error STORE TREINAMENTO SGI:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error STORE TREINAMENTO SGI:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -60,8 +69,8 @@ class TreinamentoSgiController extends Controller
     /**
      * Show the form for editing the specified resource.
      *
-     * @param int $id
-     * @return TreinamentoSgi|\Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Eloquent\Model|\Illuminate\Http\Response|object
+     * @param  int  $id
+     * @return TreinamentoSgi|Builder|Model|Response|object
      */
     public function edit($id)
     {
@@ -71,9 +80,9 @@ class TreinamentoSgiController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param int $id
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @param  int  $id
+     * @return JsonResponse|Response
      */
     public function update(UpdateTreinamentoSgiRequest $request, $id)
     {
@@ -83,27 +92,28 @@ class TreinamentoSgiController extends Controller
         try {
             DB::beginTransaction();
 
-            $sgi = TreinamentoSgi::whereId($id)->first();
+            $sgi = TreinamentoSgi::whereId($id)->firstOrFail();
 
             $sgi->update($dados);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error STORE TREINAMENTO SGI:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error STORE TREINAMENTO SGI:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
-
 
     public function atualizar(Request $request)
     {
         $resultado = TreinamentoSgi::whereNotNull('nome');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('label', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('nome', 'like', '%'.$request->campoBusca.'%');
         }
 
         $resultado = $resultado->paginate($request->pages);
@@ -112,10 +122,9 @@ class TreinamentoSgiController extends Controller
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
-            'dados' =>
-                [
-                    'items' => $resultado->items()
-                ]
+            'dados' => [
+                'items' => $resultado->items(),
+            ],
         ]);
     }
 }

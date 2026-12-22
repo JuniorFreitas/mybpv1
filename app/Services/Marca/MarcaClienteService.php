@@ -31,7 +31,7 @@ class MarcaClienteService
      */
     public function dados(?Cliente $cliente): array
     {
-        if (!$cliente) {
+        if (! $cliente) {
             return ['nome' => '', 'logo_url' => null];
         }
 

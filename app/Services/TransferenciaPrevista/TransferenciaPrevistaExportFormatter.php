@@ -51,22 +51,22 @@ class TransferenciaPrevistaExportFormatter
     {
         $colaboradorNome = $row->Colaborador ? $row->Colaborador->nome : '';
         $dataHoraAprovacaoExtra = '';
-        if (!empty($row->data_aprovacao_extra)) {
-            $dataHoraAprovacaoExtra = (new DataHora($row->data_aprovacao_extra))->dataCompleta() . ' ' . substr((new DataHora($row->data_aprovacao_extra))->horaCompleta(), 0, 5);
+        if (! empty($row->data_aprovacao_extra)) {
+            $dataHoraAprovacaoExtra = (new DataHora($row->data_aprovacao_extra))->dataCompleta().' '.substr((new DataHora($row->data_aprovacao_extra))->horaCompleta(), 0, 5);
         }
         $dataAprovacaoRh = '';
-        if (!empty($row->data_aprovacao_rh)) {
-            $dataAprovacaoRh = (new DataHora($row->data_aprovacao_rh))->dataCompleta() . ' ' . substr((new DataHora($row->data_aprovacao_rh))->horaCompleta(), 0, 5);
+        if (! empty($row->data_aprovacao_rh)) {
+            $dataAprovacaoRh = (new DataHora($row->data_aprovacao_rh))->dataCompleta().' '.substr((new DataHora($row->data_aprovacao_rh))->horaCompleta(), 0, 5);
         }
 
         $dataAprovacaoGestorDestino = '';
-        if (!empty($row->data_aprovacao_gestor_destino)) {
-            $dataAprovacaoGestorDestino = (new DataHora($row->data_aprovacao_gestor_destino))->dataCompleta() . ' ' . substr((new DataHora($row->data_aprovacao_gestor_destino))->horaCompleta(), 0, 5);
+        if (! empty($row->data_aprovacao_gestor_destino)) {
+            $dataAprovacaoGestorDestino = (new DataHora($row->data_aprovacao_gestor_destino))->dataCompleta().' '.substr((new DataHora($row->data_aprovacao_gestor_destino))->horaCompleta(), 0, 5);
         }
 
         return [
             $this->cleanText($row->UserCadastrou->nome ?? ''),
-            $this->cleanText($row->created_at ? (new DataHora($row->created_at))->dataCompleta() . ' ' . substr((new DataHora($row->created_at))->horaCompleta(), 0, 5) : ''),
+            $this->cleanText($row->created_at ? (new DataHora($row->created_at))->dataCompleta().' '.substr((new DataHora($row->created_at))->horaCompleta(), 0, 5) : ''),
             $this->cleanText($colaboradorNome),
             $this->cleanText($row->CentroCustoOrigem?->label ?? ''),
             $this->cleanText($row->CentroCustoDestino->label ?? ''),
@@ -76,7 +76,7 @@ class TransferenciaPrevistaExportFormatter
             $this->cleanText($row->obs ?? ''),
             $this->cleanText($row->status_aprovacao ?: 'aberto'),
             $this->cleanText($row->QuemAprovou->nome ?? 'aguardando'),
-            $this->cleanText($row->data_aprovacao ? (new DataHora($row->data_aprovacao))->dataCompleta() . ' ' . substr((new DataHora($row->data_aprovacao))->horaCompleta(), 0, 5) : ''),
+            $this->cleanText($row->data_aprovacao ? (new DataHora($row->data_aprovacao))->dataCompleta().' '.substr((new DataHora($row->data_aprovacao))->horaCompleta(), 0, 5) : ''),
             $this->cleanText($row->obs_aprovacao ?? ''),
             $this->cleanText($row->exige_aprovacao_gestor_destino ? ($row->status_aprovacao_gestor_destino ?: 'aberto') : 'Não aplicável'),
             $this->cleanText($row->QuemAprovouGestorDestino->nome ?? ''),
@@ -105,6 +105,7 @@ class TransferenciaPrevistaExportFormatter
             '√†' => 'ã', '√°' => 'á', '√≥' => 'ó', '√≠' => 'í',
             '√ß' => 'ç', '√£' => 'ã', '√µ' => 'õ', '√∫' => 'ú',
         ];
+
         return str_replace(array_keys($replacements), array_values($replacements), $text);
     }
 }

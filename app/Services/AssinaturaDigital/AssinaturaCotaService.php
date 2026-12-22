@@ -19,7 +19,7 @@ class AssinaturaCotaService
         $agora = Carbon::now();
         $competencia = $agora;
 
-        if (!empty($referencia) && preg_match('/^\d{4}-\d{2}$/', $referencia)) {
+        if (! empty($referencia) && preg_match('/^\d{4}-\d{2}$/', $referencia)) {
             try {
                 $competencia = Carbon::createFromFormat('Y-m', $referencia)->startOfMonth();
             } catch (\Throwable $e) {
@@ -100,14 +100,14 @@ class AssinaturaCotaService
 
     public function validarFuncionalidadeHabilitadaOrFail(int $empresaId): void
     {
-        if (!$this->temColunaClienteConfig('assinatura_digital_habilitada')) {
+        if (! $this->temColunaClienteConfig('assinatura_digital_habilitada')) {
             throw new \RuntimeException('Assinatura digital não está habilitada para esta empresa.');
         }
 
         $habilitada = (bool) ClienteConfig::whereClienteId($empresaId)
             ->value('assinatura_digital_habilitada');
 
-        if (!$habilitada) {
+        if (! $habilitada) {
             throw new \RuntimeException('Assinatura digital não está habilitada para esta empresa.');
         }
     }
@@ -154,7 +154,7 @@ class AssinaturaCotaService
     public function obterEmailsDestinatariosAlerta(int $empresaId): array
     {
         $config = ClienteConfig::whereClienteId($empresaId)->first();
-        if (!$config) {
+        if (! $config) {
             return [];
         }
 
@@ -191,7 +191,7 @@ class AssinaturaCotaService
 
         return $emailsUsuarios
             ->merge($emailsGrupos)
-            ->filter(fn ($email) => !empty($email))
+            ->filter(fn ($email) => ! empty($email))
             ->unique()
             ->values()
             ->all();

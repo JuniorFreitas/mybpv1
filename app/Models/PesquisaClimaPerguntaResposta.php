@@ -1,11 +1,13 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\PesquisaClimaPerguntaResposta
@@ -14,8 +16,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $pergunta_id
  * @property string $resposta
  * @property int $ativo
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\PesquisaClimaPerguntaRespostaCandidato> $PerguntaResposta
+ * @property-read Collection<int, PesquisaClimaPerguntaRespostaCandidato> $PerguntaResposta
  * @property-read int|null $pergunta_resposta_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaPerguntaResposta newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaPerguntaResposta newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaPerguntaResposta query()
@@ -23,20 +26,22 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaPerguntaResposta whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaPerguntaResposta wherePerguntaId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaPerguntaResposta whereResposta($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class PesquisaClimaPerguntaResposta extends Model
 {
-
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logName = 'PesquisaClimaPerguntaResposta';
+
     protected $fillable = [
         'pergunta_id',
         'resposta',
-        'ativo'
+        'ativo',
     ];
 
     public function getDescriptionForEvent(string $eventName): string
@@ -51,6 +56,7 @@ class PesquisaClimaPerguntaResposta extends Model
 
     public $timestamps = false;
 
+    /** @return HasMany<PesquisaClimaPerguntaRespostaCandidato, $this> */
     public function PerguntaResposta()
     {
         return $this->hasMany(PesquisaClimaPerguntaRespostaCandidato::class, 'resposta_id', 'id');

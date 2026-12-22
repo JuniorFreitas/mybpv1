@@ -42,16 +42,16 @@ class NotificacaoAprovacaoMail extends Mailable
         $nomeAprovacaoExtra = $this->dados['nome_aprovacao_extra'] ?? 'Aprovação Extra';
 
         $assuntos = [
-            'criacao' => "Notificação — Mudança de cargo — sua aprovação como gestor",
+            'criacao' => 'Notificação — Mudança de cargo — sua aprovação como gestor',
             'pendente_aprovacao_extra' => "Notificação — Mudança de cargo — aguardando aprovação de {$nomeAprovacaoExtra}",
-            'pendente_aprovacao_rh' => "Notificação — Mudança de cargo — aguardando aprovação do RH",
-            'reprovado_gestor' => "Notificação — Mudança de cargo — reprovada pelo gestor",
+            'pendente_aprovacao_rh' => 'Notificação — Mudança de cargo — aguardando aprovação do RH',
+            'reprovado_gestor' => 'Notificação — Mudança de cargo — reprovada pelo gestor',
             'reprovado_aprovacao_extra' => "Notificação — Mudança de cargo — reprovada por {$nomeAprovacaoExtra}",
-            'reprovado_rh' => "Notificação — Mudança de cargo — reprovada pelo RH",
-            'cancelado' => "Notificação — Mudança de cargo — cancelada",
-            'aprovado_final' => "Notificação — Mudança de cargo — aprovada em todas as etapas",
+            'reprovado_rh' => 'Notificação — Mudança de cargo — reprovada pelo RH',
+            'cancelado' => 'Notificação — Mudança de cargo — cancelada',
+            'aprovado_final' => 'Notificação — Mudança de cargo — aprovada em todas as etapas',
         ];
 
-        return $assuntos[$tipo] ?? "Notificação — Mudança de cargo";
+        return $assuntos[$tipo] ?? 'Notificação — Mudança de cargo';
     }
 }

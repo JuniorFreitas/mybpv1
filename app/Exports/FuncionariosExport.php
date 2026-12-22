@@ -6,18 +6,17 @@ use App\Models\Funcionarios;
 use Illuminate\Contracts\View\View;
 use Maatwebsite\Excel\Concerns\FromView;
 
-
 class FuncionariosExport implements FromView
 {
     public function view(): View
     {
-//        $data = Funcionarios::with('clientepj', 'clientepf', 'servicos')->get();
+        //        $data = Funcionarios::with('clientepj', 'clientepf', 'servicos')->get();
         $emp = request('empresa_id');
         $cargo = request('cargo_id');
         $cliente = request('cliente_id');
-        if (!empty($emp) && empty($cargo) && empty($cliente)) {
+        if (! empty($emp) && empty($cargo) && empty($cliente)) {
             $resultado = Funcionarios::select()
-                ->with('Cargo', 'Cargo:id,titulo', 'Empresa:id,razao_social,fantasia', 'Dependentes','Banco','Escolaridade','Deficiencia')
+                ->with('Cargo', 'Cargo:id,titulo', 'Empresa:id,razao_social,fantasia', 'Dependentes', 'Banco', 'Escolaridade', 'Deficiencia')
                 ->with(['Cliente' => function ($query) {
                     $query->with('Clientepj', 'Clientepf');
                 }])
@@ -26,9 +25,9 @@ class FuncionariosExport implements FromView
         }
 
         // se empresa e cargo for preenchido
-        if (!empty($emp) && !empty($cargo) && empty($cliente)) {
+        if (! empty($emp) && ! empty($cargo) && empty($cliente)) {
             $resultado = Funcionarios::select()
-                ->with('Cargo', 'Cargo:id,titulo', 'Empresa:id,razao_social,fantasia', 'Dependentes','Banco','Escolaridade','Deficiencia')
+                ->with('Cargo', 'Cargo:id,titulo', 'Empresa:id,razao_social,fantasia', 'Dependentes', 'Banco', 'Escolaridade', 'Deficiencia')
                 ->with(['Cliente' => function ($query) {
                     $query->with('Clientepj', 'Clientepf');
                 }])
@@ -37,9 +36,9 @@ class FuncionariosExport implements FromView
         }
 
         // Se somente Cargo for preenchido
-        if (empty($emp) && !empty($cargo) && empty($cliente)) {
+        if (empty($emp) && ! empty($cargo) && empty($cliente)) {
             $resultado = Funcionarios::select()
-                ->with('Cargo', 'Cargo:id,titulo', 'Empresa:id,razao_social,fantasia', 'Dependentes','Banco','Escolaridade','Deficiencia')
+                ->with('Cargo', 'Cargo:id,titulo', 'Empresa:id,razao_social,fantasia', 'Dependentes', 'Banco', 'Escolaridade', 'Deficiencia')
                 ->with(['Cliente' => function ($query) {
                     $query->with('Clientepj', 'Clientepf');
                 }])
@@ -47,9 +46,9 @@ class FuncionariosExport implements FromView
                 ->orderBy('nome')->get();
         }
         // se cargo e cliente for preenchido
-        if (empty($emp) && !empty($cargo) && !empty($cliente)) {
+        if (empty($emp) && ! empty($cargo) && ! empty($cliente)) {
             $resultado = Funcionarios::select()
-                ->with('Cargo', 'Cargo:id,titulo', 'Empresa:id,razao_social,fantasia', 'Dependentes','Banco','Escolaridade','Deficiencia')
+                ->with('Cargo', 'Cargo:id,titulo', 'Empresa:id,razao_social,fantasia', 'Dependentes', 'Banco', 'Escolaridade', 'Deficiencia')
                 ->with(['Cliente' => function ($query) {
                     $query->with('Clientepj', 'Clientepf');
                 }])
@@ -58,9 +57,9 @@ class FuncionariosExport implements FromView
         }
 
         // Se somente Cliente for preenchido
-        if (empty($emp) && empty($cargo) && !empty($cliente)) {
+        if (empty($emp) && empty($cargo) && ! empty($cliente)) {
             $resultado = Funcionarios::select()
-                ->with('Cargo', 'Cargo:id,titulo', 'Empresa:id,razao_social,fantasia', 'Dependentes','Banco','Escolaridade','Deficiencia')
+                ->with('Cargo', 'Cargo:id,titulo', 'Empresa:id,razao_social,fantasia', 'Dependentes', 'Banco', 'Escolaridade', 'Deficiencia')
                 ->with(['Cliente' => function ($query) {
                     $query->with('Clientepj', 'Clientepf');
                 }])
@@ -68,9 +67,9 @@ class FuncionariosExport implements FromView
                 ->orderBy('nome')->get();
         }
         // Se empresa Cliente for preenchido
-        if (!empty($emp) && empty($cargo) && !empty($cliente)) {
+        if (! empty($emp) && empty($cargo) && ! empty($cliente)) {
             $resultado = Funcionarios::select()
-                ->with('Cargo', 'Cargo:id,titulo', 'Empresa:id,razao_social,fantasia', 'Dependentes','Banco','Escolaridade','Deficiencia')
+                ->with('Cargo', 'Cargo:id,titulo', 'Empresa:id,razao_social,fantasia', 'Dependentes', 'Banco', 'Escolaridade', 'Deficiencia')
                 ->with(['Cliente' => function ($query) {
                     $query->with('Clientepj', 'Clientepf');
                 }])
@@ -79,9 +78,9 @@ class FuncionariosExport implements FromView
         }
 
         // Se Cliente e Cargos for preenchido
-        if (empty($emp) && !empty($cargo) && !empty($cliente)) {
+        if (empty($emp) && ! empty($cargo) && ! empty($cliente)) {
             $resultado = Funcionarios::select()
-                ->with('Cargo', 'Cargo:id,titulo', 'Empresa:id,razao_social,fantasia', 'Dependentes','Banco','Escolaridade','Deficiencia')
+                ->with('Cargo', 'Cargo:id,titulo', 'Empresa:id,razao_social,fantasia', 'Dependentes', 'Banco', 'Escolaridade', 'Deficiencia')
                 ->with(['Cliente' => function ($query) {
                     $query->with('Clientepj', 'Clientepf');
                 }])
@@ -89,10 +88,10 @@ class FuncionariosExport implements FromView
                 ->orderBy('nome')->get();
         }
 
-        //se todos forem preenchido
-        if (!empty($emp) && !empty($cargo) && !empty($cliente)) {
+        // se todos forem preenchido
+        if (! empty($emp) && ! empty($cargo) && ! empty($cliente)) {
             $resultado = Funcionarios::select()
-                ->with('Cargo', 'Cargo:id,titulo', 'Empresa:id,razao_social,fantasia', 'Dependentes','Banco','Escolaridade','Deficiencia')
+                ->with('Cargo', 'Cargo:id,titulo', 'Empresa:id,razao_social,fantasia', 'Dependentes', 'Banco', 'Escolaridade', 'Deficiencia')
                 ->with(['Cliente' => function ($query) {
                     $query->with('Clientepj', 'Clientepf');
                 }])
@@ -103,11 +102,12 @@ class FuncionariosExport implements FromView
         // Se nao houver filtro
         if (empty($emp) && empty($cargo) && empty($cliente)) {
             $resultado = Funcionarios::select()
-                ->with('Cargo', 'Cargo:id,titulo', 'Empresa:id,razao_social,fantasia', 'Dependentes','Banco','Escolaridade','Deficiencia')
+                ->with('Cargo', 'Cargo:id,titulo', 'Empresa:id,razao_social,fantasia', 'Dependentes', 'Banco', 'Escolaridade', 'Deficiencia')
                 ->with(['Cliente' => function ($query) {
                     $query->with('Clientepj', 'Clientepf');
                 }])->orderBy('nome')->get(); // senao busca tudo
         }
-        return view('excel.funcionarioXml',compact('resultado'));
+
+        return view('excel.funcionarioXml', compact('resultado'));
     }
 }

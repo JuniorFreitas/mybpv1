@@ -43,7 +43,7 @@ class UpdateFeriasPrevistaRequestTest extends TestCase
     {
         DB::table('periodos_aquisitivos')->insert(['id' => 1, 'label' => '2025/2026']);
 
-        $request = new UpdateFeriasPrevistaRequest();
+        $request = new UpdateFeriasPrevistaRequest;
         $validator = Validator::make([
             'periodo_aquisitivo_id' => 1,
             'data_saida' => '01/12/2026',
@@ -64,7 +64,7 @@ class UpdateFeriasPrevistaRequestTest extends TestCase
     {
         DB::table('periodos_aquisitivos')->insert(['id' => 1, 'label' => '2025/2026']);
 
-        $request = new UpdateFeriasPrevistaRequest();
+        $request = new UpdateFeriasPrevistaRequest;
         $validator = Validator::make([
             'periodo_aquisitivo_id' => 1,
             'qnt_dias' => 15,

@@ -169,7 +169,7 @@
                                 :disabled="preload"
                                 @click="removerCentro(ind)"
                             >
-                                <i class="fa fa-times" aria-hidden="true"></i>
+                                <i class="fa fa-times" aria-hidden="true"/>
                             </button>
                         </span>
                         <button
@@ -185,7 +185,7 @@
             </template>
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="preload">
-                    <i :class="preload ? 'fa fa-sync fa-spin' : 'fa fa-search'"></i>
+                    <i :class="preload ? 'fa fa-sync fa-spin' : 'fa fa-search'"/>
                     Buscar
                 </button>
                 <button
@@ -194,7 +194,7 @@
                     :disabled="preload || !dados.length"
                     @click.prevent="exportarExcel()"
                 >
-                    <i class="fas fa-file-excel"></i> Exportar Excel
+                    <i class="fas fa-file-excel"/> Exportar Excel
                 </button>
             </template>
         </FiltroListagem>
@@ -215,7 +215,7 @@
                     :class="{ 'aso-tab--active': abaAtiva === 'lista' }"
                     @click="abaAtiva = 'lista'"
                 >
-                    <span class="aso-tab__icon"><i class="fas fa-list"></i></span>
+                    <span class="aso-tab__icon"><i class="fas fa-list"/></span>
                     <span class="aso-tab__text">
                         <span class="aso-tab__title">Lista</span>
                         <span class="aso-tab__desc">Detalhes por colaborador</span>
@@ -230,7 +230,7 @@
                     :class="{ 'aso-tab--active': abaAtiva === 'graficos' }"
                     @click="abaAtiva = 'graficos'"
                 >
-                    <span class="aso-tab__icon"><i class="fas fa-chart-pie"></i></span>
+                    <span class="aso-tab__icon"><i class="fas fa-chart-pie"/></span>
                     <span class="aso-tab__text">
                         <span class="aso-tab__title">Gráficos</span>
                         <span class="aso-tab__desc">Status e centros</span>
@@ -243,7 +243,7 @@
                     class="alert alert-warning mt-3 mb-0"
                     v-show="!dados.length"
                 >
-                    <i class="fa fa-exclamation-triangle"></i>
+                    <i class="fa fa-exclamation-triangle"/>
                     {{
                         temFiltrosAtivos
                             ? 'Nenhum registro encontrado com os filtros atuais'

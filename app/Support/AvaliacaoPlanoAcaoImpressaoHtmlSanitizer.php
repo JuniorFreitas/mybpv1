@@ -48,32 +48,32 @@ final class AvaliacaoPlanoAcaoImpressaoHtmlSanitizer
         }
 
         if (! preg_match('/<\s*[a-zA-Z]/', $html)) {
-            return '<p>' . nl2br(htmlspecialchars($html, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')) . '</p>';
+            return '<p>'.nl2br(htmlspecialchars($html, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')).'</p>';
         }
 
-        $wrapped = '<div id="_sroot">' . $html . '</div>';
+        $wrapped = '<div id="_sroot">'.$html.'</div>';
         $dom = new DOMDocument('1.0', 'UTF-8');
         libxml_use_internal_errors(true);
         $loaded = $dom->loadHTML(
-            '<?xml encoding="utf-8" ?>' . $wrapped,
+            '<?xml encoding="utf-8" ?>'.$wrapped,
             LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
         );
         libxml_clear_errors();
 
         if (! $loaded) {
-            return '<p>' . htmlspecialchars(strip_tags($html), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>';
+            return '<p>'.htmlspecialchars(strip_tags($html), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</p>';
         }
 
         $root = $dom->getElementById('_sroot');
         if (! $root instanceof DOMElement) {
-            return '<p>' . htmlspecialchars(strip_tags($html), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>';
+            return '<p>'.htmlspecialchars(strip_tags($html), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</p>';
         }
 
         self::removeBlocklistedTags($dom);
         $xp = new DOMXPath($dom);
 
         while (true) {
-            $node = $xp->query('//*[not(' . self::ALLOWED_XPATH . ") and not(@id='_sroot')]")->item(0);
+            $node = $xp->query('//*[not('.self::ALLOWED_XPATH.") and not(@id='_sroot')]")->item(0);
             if (! $node instanceof DOMElement) {
                 break;
             }
@@ -110,7 +110,7 @@ final class AvaliacaoPlanoAcaoImpressaoHtmlSanitizer
     {
         $xp = new DOMXPath($dom);
         foreach (array_keys(self::TAG_BLOCKLIST) as $tag) {
-            $nodes = $xp->query('//' . $tag);
+            $nodes = $xp->query('//'.$tag);
             if (! $nodes) {
                 continue;
             }
@@ -160,14 +160,15 @@ final class AvaliacaoPlanoAcaoImpressaoHtmlSanitizer
             if (preg_match('/^font-size:\s*(\S+)\s*$/i', $decl, $m)) {
                 $size = strtolower($m[1]);
                 if (in_array($size, $allowedSizes, true)) {
-                    $out['font-size'] = 'font-size: ' . $size;
+                    $out['font-size'] = 'font-size: '.$size;
                 }
+
                 continue;
             }
             if (preg_match('/^font-family:\s*(.+)$/i', $decl, $m)) {
                 $fam = self::normalizeFontFamily($m[1]);
                 if ($fam !== '') {
-                    $out['font-family'] = 'font-family: ' . $fam;
+                    $out['font-family'] = 'font-family: '.$fam;
                 }
             }
         }

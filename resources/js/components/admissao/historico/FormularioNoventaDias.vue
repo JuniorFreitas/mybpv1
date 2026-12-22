@@ -12,8 +12,7 @@
             @adicionar-avaliacao="handleAdicionarAvaliacao"
             @avaliacao-salva="handleAvaliacaoSalva"
             @erro-salvar="handleErroSalvar"
-        >
-        </avaliacao-noventa-dias>
+        />
     </div>
 </template>
 

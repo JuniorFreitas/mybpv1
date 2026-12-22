@@ -13,6 +13,7 @@ use App\Models\PessoaEmpresa;
 use App\Models\TreinamentoEvento;
 use App\Models\TreinamentoSgi;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PDF;
@@ -22,7 +23,7 @@ class TreinamentoEventoController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -32,7 +33,7 @@ class TreinamentoEventoController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -42,21 +43,21 @@ class TreinamentoEventoController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
     public function store(StoreTreinamentoEventoRequest $request)
     {
         $dados = $request->validated() + $request->input();
 
         try {
-            //todo Verifica se ja existe a pessoa se existir so da um increment
+            // todo Verifica se ja existe a pessoa se existir so da um increment
             DB::beginTransaction();
             $dados['cliente_id'] = 1;
             $evento = TreinamentoEvento::create($dados);
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
+                    $arquivo = Arquivo::findOrFail($id_anexo);
                     $arquivo->excluir();
                 }
             }
@@ -77,35 +78,25 @@ class TreinamentoEventoController extends Controller
             }
             foreach ($dados['pessoas_evento'] as $pessoa) {
                 $nota = isset($pessoa['nota']) ? $pessoa['nota'] : null;
-                $pessoaEmpresa = PessoasEmpresa::create($pessoa);
+                $pessoaEmpresa = PessoaEmpresa::create($pessoa);
                 $evento->PessoasEvento()->attach($pessoaEmpresa->id, ['nota' => $nota]);
             }
             DB::commit();
+
             return response()->json([$evento], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error STORE FREQUÊNCIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error STORE FREQUÊNCIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\TreinamentoEvento $treinamento
-     * @return \Illuminate\Http\Response
-     */
-    public function show(TreinamentoEvento $treinamento)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\TreinamentoEvento $treinamento
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function edit(Clientes $cliente_id, TreinamentoEvento $treinamento)
     {
@@ -115,6 +106,7 @@ class TreinamentoEventoController extends Controller
         if ($treinamento->InstrutoresEvento) {
             $treinamento->InstrutoresEvento->transform(function ($item) {
                 $item->instrutor_id = $item->id;
+
                 return $item;
             });
         } else {
@@ -124,6 +116,7 @@ class TreinamentoEventoController extends Controller
         if ($treinamento->PessoasEvento) {
             $treinamento->PessoasEvento->transform(function ($item) {
                 $item->nota = $item->pivot->nota;
+
                 return $item;
             });
         } else {
@@ -136,9 +129,8 @@ class TreinamentoEventoController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\TreinamentoEvento $treinamento
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
     public function update(UpdateTreinamentoEventoRequest $request, Clientes $cliente_id, TreinamentoEvento $treinamento)
     {
@@ -148,12 +140,12 @@ class TreinamentoEventoController extends Controller
         unset($dados['empresa_id']);
 
         try {
-            //todo Verifica se ja existe a pessoa se existir so da um increment
+            // todo Verifica se ja existe a pessoa se existir so da um increment
             DB::beginTransaction();
             $dados['cliente_id'] = 1;
             $evento->update($dados);
 
-            //apagando os pivot para poder criar novo
+            // apagando os pivot para poder criar novo
             $evento->InstrutoresEvento()->detach();
             $evento->PessoasEvento()->detach();
 
@@ -185,36 +177,27 @@ class TreinamentoEventoController extends Controller
             foreach ($dados['pessoas_evento'] as $pessoa) {
                 $nota = isset($pessoa['nota']) ? $pessoa['nota'] : null;
                 if (isset($pessoa['novo'])) {
-                    $pessoaEmpresa = PessoasEmpresa::create($pessoa);
+                    $pessoaEmpresa = PessoaEmpresa::create($pessoa);
                     $evento->PessoasEvento()->attach($pessoaEmpresa->id, ['nota' => $nota]);
                 } else {
                     $evento->PessoasEvento()->attach($pessoa['id'], ['nota' => $nota]);
                 }
             }
             DB::commit();
+
             return response()->json([$evento], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error UPDATE FREQUÊNCIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error UPDATE FREQUÊNCIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\TreinamentoEvento $treinamento
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(TreinamentoEvento $treinamento)
-    {
-        //
-    }
-
     public function atualizar(Request $request)
     {
-        $resultado = TreinamentoEvento::Empresa()->with('EmpresaTreinamento', 'TreinamentoSgi','Anexos')->withCount('PessoasEvento as qnt_pessoas', 'InstrutoresEvento as qnt_instrutores');
+        $resultado = TreinamentoEvento::Empresa()->with('EmpresaTreinamento', 'TreinamentoSgi', 'Anexos')->withCount('PessoasEvento as qnt_pessoas', 'InstrutoresEvento as qnt_instrutores');
         $resultado = $resultado->orderByDesc('created_at')->paginate($request->pages);
 
         $listaTreinamentosSgi = TreinamentoSgi::orderBy('nome')->get();
@@ -232,7 +215,7 @@ class TreinamentoEventoController extends Controller
                 'listaEmpresasTreinamentos' => $empresasTreinamentos,
                 'listaInstrutores' => $listaInstrutores,
                 'listaClientes' => $listaClientes,
-            ]
+            ],
         ]);
     }
 
@@ -250,6 +233,7 @@ class TreinamentoEventoController extends Controller
                 'email' => $curriculo->email,
                 'telefone' => $curriculo->FeedBack ? $curriculo->FeedBack->TelPrincipal ? $curriculo->FeedBack->TelPrincipal->numero : null : null,
             ];
+
             return response()->json($dados, 200);
         }
 
@@ -260,6 +244,7 @@ class TreinamentoEventoController extends Controller
                 'email' => $pessoaEvento->email,
                 'telefone' => $pessoaEvento->telefone,
             ];
+
             return response()->json($dados, 200);
         }
 
@@ -268,7 +253,7 @@ class TreinamentoEventoController extends Controller
         }
     }
 
-    //PDF
+    // PDF
     public function listaPresencaPdf($cliente_id, TreinamentoEvento $treinamento)
     {
         abort_unless((int) $treinamento->empresa_id === (int) auth()->user()->empresa_id, 404);
@@ -277,6 +262,7 @@ class TreinamentoEventoController extends Controller
         if ($treinamento->InstrutoresEvento) {
             $treinamento->InstrutoresEvento->transform(function ($item) {
                 $item->instrutor_id = $item->id;
+
                 return $item;
             });
         } else {
@@ -286,6 +272,7 @@ class TreinamentoEventoController extends Controller
         if ($treinamento->PessoasEvento) {
             $treinamento->PessoasEvento->transform(function ($item) {
                 $item->nota = $item->pivot->nota;
+
                 return $item;
             });
         } else {
@@ -293,10 +280,11 @@ class TreinamentoEventoController extends Controller
         }
 
         $dados = $treinamento;
-//        return $dados;
+        //        return $dados;
         $pdf = PDF::loadView('pdf.treinamento.listaPresenca', compact('dados'));
         $pdf->setPaper('A4', 'landscape');
-        return $pdf->stream(Str::slug($treinamento->TreinamentoSgi->nome) . ".pdf");
+
+        return $pdf->stream(Str::slug($treinamento->TreinamentoSgi->nome).'.pdf');
     }
 
     // Anexos-------------------------------------------------
@@ -315,7 +303,7 @@ class TreinamentoEventoController extends Controller
         return Arquivo::anexoDelete(Arquivo::DISCO_TREINAMENTO_LISTA_PRESENCA, $arquivo);
     }
 
-    //anexo ou foto
+    // anexo ou foto
     public function download(Request $request, $arquivo)
     {
         return Arquivo::anexoDownload(Arquivo::DISCO_TREINAMENTO_LISTA_PRESENCA, $arquivo);

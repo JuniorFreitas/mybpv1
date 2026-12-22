@@ -8,7 +8,7 @@
             </select>
 
             <button type="button" class="btn btn-primary rounded mr-2 ml-2" v-show="refresh" v-tippy content="Atualizar" :disabled="carregando" @click="buscar">
-                <i :class="carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                <i :class="carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
             </button>
 
             <button
@@ -19,7 +19,7 @@
                 content="Anterior"
                 class="btn btn-primary rounded text-white mr-2"
             >
-                <i class="fas fa-chevron-left"></i> <span class="d-md-none"></span>
+                <i class="fas fa-chevron-left"/> <span class="d-md-none"/>
             </button>
 
             <button
@@ -30,7 +30,7 @@
                 :style="{ display: avancarAtivo }"
                 :disabled="carregando"
             >
-                <span class="d-md-none"></span> <i class="fas fa-chevron-right"></i>
+                <span class="d-md-none"/> <i class="fas fa-chevron-right"/>
             </button>
         </div>
     </div>

@@ -4,9 +4,9 @@ namespace App\Services\ControleExames;
 
 use App\Classes\ZapNotificacao;
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
-use App\Domain\Whatsapp\Services\WhatsappCurriculoTelefoneResolver;
 use App\Domain\Whatsapp\Services\WhatsappMessageFactory;
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
+use App\Infrastructure\Whatsapp\WhatsappCurriculoTelefoneResolver;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
 use App\Jobs\ControleExames\JobExame;
 use App\Models\AlternativaFormulario;
 use App\Models\EmpresaExame;
@@ -24,8 +24,7 @@ class ExameEncaminhamentoNotificacaoService
         private readonly WhatsappNotificationGateService $whatsappGate,
         private readonly WhatsappCurriculoTelefoneResolver $telefoneResolver,
         private readonly WhatsappMessageFactory $messageFactory,
-    ) {
-    }
+    ) {}
 
     /**
      * Reenvia e-mail e/ou WhatsApp do encaminhamento já existente, com as mesmas regras do envio original.
@@ -34,11 +33,11 @@ class ExameEncaminhamentoNotificacaoService
      */
     public function reenviar(ExameFuncionario $exame, bool $enviaEmail, bool $enviaWhatsapp): array
     {
-        if (!$enviaEmail && !$enviaWhatsapp) {
+        if (! $enviaEmail && ! $enviaWhatsapp) {
             throw new RuntimeException('Selecione ao menos um canal: e-mail ou WhatsApp.');
         }
 
-        if (!$this->estaDentroDoPrazoReenvio($exame)) {
+        if (! $this->estaDentroDoPrazoReenvio($exame)) {
             throw new RuntimeException(
                 'Não é possível reenviar: a data de realização já passou (fora do prazo).'
             );
@@ -54,13 +53,13 @@ class ExameEncaminhamentoNotificacaoService
         $empExame = $exame->EmpresaExame;
         $colaborador = $exame->Feedback;
 
-        if (!$empExame || !$colaborador || !$colaborador->Curriculo) {
+        if (! $empExame || ! $colaborador || ! $colaborador->Curriculo) {
             throw new RuntimeException('Não foi possível carregar os dados do encaminhamento.');
         }
 
         $tipoExameLabel = $this->resolverTipoExameLabel($exame);
         $token = (string) $exame->token;
-        $dataEncaminhamento = (new DataHora())->dataHoraCompleta();
+        $dataEncaminhamento = (new DataHora)->dataHoraCompleta();
         $dataRealizacao = $this->resolverDataRealizacao($exame);
 
         $resultado = [
@@ -92,7 +91,7 @@ class ExameEncaminhamentoNotificacaoService
                 $dataRealizacao
             );
 
-            if (!$enviado) {
+            if (! $enviado) {
                 \Log::debug('Reenvio WhatsApp de encaminhamento não enviado', [
                     'exame_funcionario_id' => $exame->id,
                     'empresa_id' => $empExame->empresa_id,
@@ -173,7 +172,7 @@ class ExameEncaminhamentoNotificacaoService
             ? $colaborador->TelPrincipal
             : null;
 
-        if (!$podeEnviarWhatsapp || !$telefonePrincipal) {
+        if (! $podeEnviarWhatsapp || ! $telefonePrincipal) {
             return false;
         }
 
@@ -191,7 +190,7 @@ class ExameEncaminhamentoNotificacaoService
             ]
         );
 
-        (new ZapNotificacao())->enviar([
+        (new ZapNotificacao)->enviar([
             'enviado_id' => $colaborador->curriculo_id,
             'telefone' => $telefonePrincipal->sonumero,
             'mensagem' => $mensagem,
@@ -221,11 +220,11 @@ class ExameEncaminhamentoNotificacaoService
             ->whereEmpresaId($empresaId)
             ->first();
 
-        if (!$tipoOrdem) {
+        if (! $tipoOrdem) {
             return 'Exame';
         }
 
-        $valor = $exame->respostas['alternativa_id_' . $tipoOrdem->id]['valor'] ?? null;
+        $valor = $exame->respostas['alternativa_id_'.$tipoOrdem->id]['valor'] ?? null;
         if ($valor === null) {
             return 'Exame';
         }

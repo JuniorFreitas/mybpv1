@@ -59,7 +59,7 @@ class RouteServiceProvider extends ServiceProvider
             $clientId = (string) $request->input('client_id', '');
 
             return Limit::perMinute($perMinute)->by(
-                'api-externa-token:' . ($clientId !== '' ? $clientId . '|' . $request->ip() : $request->ip())
+                'api-externa-token:'.($clientId !== '' ? $clientId.'|'.$request->ip() : $request->ip())
             );
         });
 
@@ -67,7 +67,7 @@ class RouteServiceProvider extends ServiceProvider
             $perMinute = (int) config('services.api_externa.list_throttle_per_minute', 120);
 
             return Limit::perMinute($perMinute)->by(
-                'api-externa:' . (optional($request->user())->id ?: $request->ip())
+                'api-externa:'.(optional($request->user())->id ?: $request->ip())
             );
         });
 
@@ -122,7 +122,7 @@ class RouteServiceProvider extends ServiceProvider
             $token = (string) $request->header('X-API-TOKEN', '');
             $key = $token !== '' ? substr(hash('sha256', $token), 0, 16) : $request->ip();
 
-            return Limit::perMinute(60)->by('api-integracao:' . $key);
+            return Limit::perMinute(60)->by('api-integracao:'.$key);
         });
 
         RateLimiter::for('controle-exames-reenviar', function (Request $request) {

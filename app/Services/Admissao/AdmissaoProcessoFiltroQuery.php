@@ -52,13 +52,13 @@ class AdmissaoProcessoFiltroQuery
 
         if ($filtroPeriodo) {
             if ($request->filled('dataInicio') && $request->filled('dataFim')) {
-                $dataInicio = new DataHora($request->dataInicio . ' 00:00:00');
-                $dataFim = new DataHora($request->dataFim . ' 23:59:59');
+                $dataInicio = new DataHora($request->dataInicio.' 00:00:00');
+                $dataFim = new DataHora($request->dataFim.' 23:59:59');
             } else {
                 $periodo = explode(' até ', $request->periodo ?? '');
                 if (count($periodo) === 2) {
-                    $dataInicio = new DataHora(trim($periodo[0]) . ' 00:00:00');
-                    $dataFim = new DataHora(trim($periodo[1]) . ' 23:59:59');
+                    $dataInicio = new DataHora(trim($periodo[0]).' 00:00:00');
+                    $dataFim = new DataHora(trim($periodo[1]).' 23:59:59');
                 } else {
                     $dataInicio = null;
                     $dataFim = null;
@@ -81,12 +81,12 @@ class AdmissaoProcessoFiltroQuery
 
         if ($filtroAso) {
             if ($request->filled('dataInicioAso') && $request->filled('dataFimAso')) {
-                $dataInicioAso = new DataHora($request->dataInicioAso . ' 00:00:00');
-                $dataFimAso = new DataHora($request->dataFimAso . ' 23:59:59');
+                $dataInicioAso = new DataHora($request->dataInicioAso.' 00:00:00');
+                $dataFimAso = new DataHora($request->dataFimAso.' 23:59:59');
             } else {
                 $periodo = explode(' até ', $request->campoAso ?? '');
-                $dataInicioAso = count($periodo) === 2 ? new DataHora(trim($periodo[0]) . ' 00:00:00') : null;
-                $dataFimAso = count($periodo) === 2 ? new DataHora(trim($periodo[1]) . ' 23:59:59') : null;
+                $dataInicioAso = count($periodo) === 2 ? new DataHora(trim($periodo[0]).' 00:00:00') : null;
+                $dataFimAso = count($periodo) === 2 ? new DataHora(trim($periodo[1]).' 23:59:59') : null;
             }
             if ($dataInicioAso && $dataFimAso) {
                 $resultado->whereHas('UltimoAso', function ($q) use ($dataInicioAso, $dataFimAso) {
@@ -99,12 +99,12 @@ class AdmissaoProcessoFiltroQuery
 
         if ($filtroDataAdmissao) {
             if ($request->filled('dataInicioAdmissao') && $request->filled('dataFimAdmissao')) {
-                $dataInicioAdm = new DataHora($request->dataInicioAdmissao . ' 00:00:00');
-                $dataFimAdm = new DataHora($request->dataFimAdmissao . ' 23:59:59');
+                $dataInicioAdm = new DataHora($request->dataInicioAdmissao.' 00:00:00');
+                $dataFimAdm = new DataHora($request->dataFimAdmissao.' 23:59:59');
             } else {
                 $periodo = explode(' até ', $request->campoAdmisaoData ?? '');
-                $dataInicioAdm = count($periodo) === 2 ? new DataHora(trim($periodo[0]) . ' 00:00:00') : null;
-                $dataFimAdm = count($periodo) === 2 ? new DataHora(trim($periodo[1]) . ' 23:59:59') : null;
+                $dataInicioAdm = count($periodo) === 2 ? new DataHora(trim($periodo[0]).' 00:00:00') : null;
+                $dataFimAdm = count($periodo) === 2 ? new DataHora(trim($periodo[1]).' 23:59:59') : null;
             }
             if ($dataInicioAdm && $dataFimAdm) {
                 $resultado->whereHas('Admissao', function ($q) use ($dataInicioAdm, $dataFimAdm) {
@@ -121,8 +121,8 @@ class AdmissaoProcessoFiltroQuery
             $busca = $request->campoBusca;
             $resultado->where(function ($q) use ($busca) {
                 $q->whereHas('Curriculo', function ($query) use ($busca) {
-                    $query->where('nome', 'like', '%' . $busca . '%')
-                        ->orWhere('cpf', 'like', '%' . $busca . '%')
+                    $query->where('nome', 'like', '%'.$busca.'%')
+                        ->orWhere('cpf', 'like', '%'.$busca.'%')
                         ->orWhere('id', $busca);
                 });
                 if (is_numeric(trim($busca))) {
@@ -166,13 +166,13 @@ class AdmissaoProcessoFiltroQuery
         }
 
         if ($request->filled('campoCnpj')) {
-            $centroCusto = new CentroCusto();
+            $centroCusto = new CentroCusto;
             $centros_custos = $centroCusto->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
             $cc = $centroCusto->centrosDoCnpj($centros_custos, (string) $request->campoCnpj);
 
             if ($cc === null) {
                 $resultado->whereRaw('1 = 0');
-            } elseif (!$request->filled('campoCentroCusto')) {
+            } elseif (! $request->filled('campoCentroCusto')) {
                 $resultado->whereHas('Admissao', function ($query) use ($cc) {
                     if ($cc[0]['matriz']) {
                         $query->where(function ($query) use ($cc) {

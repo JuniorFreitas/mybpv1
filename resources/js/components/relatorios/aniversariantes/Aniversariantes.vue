@@ -29,7 +29,7 @@
             </template>
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="controle.carregando">
-                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-search'"></i>
+                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-search'"/>
                     Buscar
                 </button>
                 <button
@@ -38,7 +38,7 @@
                     @click.prevent="exportarPdf()"
                     :disabled="controle.carregando || preloadExportacao || (!controle.carregando && lista.length === 0)"
                 >
-                    <i class="fas fa-file-pdf"></i> Exportar PDF
+                    <i class="fas fa-file-pdf"/> Exportar PDF
                 </button>
                 <button
                     type="button"
@@ -46,16 +46,16 @@
                     @click.prevent="exportarExcel()"
                     :disabled="controle.carregando || preloadExportacao || (!controle.carregando && !lista.length)"
                 >
-                    <i class="fas fa-file-excel"></i> Exportar Excel
+                    <i class="fas fa-file-excel"/> Exportar Excel
                 </button>
             </template>
         </FiltroListagem>
 
         <div id="conteudo">
-            <p class="mt-2 text-center" v-if="controle.carregando"><i class="fa fa-spinner fa-pulse"></i> Carregando...</p>
+            <p class="mt-2 text-center" v-if="controle.carregando"><i class="fa fa-spinner fa-pulse"/> Carregando...</p>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="table-responsive" v-show="!controle.carregando && lista.length > 0">
@@ -71,7 +71,7 @@
                     </thead>
                     <tbody>
                         <tr v-for="aniversariantes in lista" :key="aniversariantes.id">
-                            <td class="text-center"><i class="fa fa-birthday-cake mr-2" v-if="aniversariantes.hoje"></i>{{ aniversariantes.nome }}</td>
+                            <td class="text-center"><i class="fa fa-birthday-cake mr-2" v-if="aniversariantes.hoje"/>{{ aniversariantes.nome }}</td>
                             <td class="text-center">{{ aniversariantes.aniversario }}</td>
                             <td class="text-center">{{ aniversariantes.email }}</td>
                             <td class="text-center">{{ aniversariantes.whatsapp }}</td>

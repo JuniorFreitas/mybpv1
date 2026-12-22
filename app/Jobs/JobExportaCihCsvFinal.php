@@ -3,37 +3,51 @@
 namespace App\Jobs;
 
 use App\Events\Notificacoes\NotificacaoEvent;
+use App\Infrastructure\Shared\Queue\ComoQuemPediu;
+use App\Jobs\Concerns\NotificaFalhaExportacao;
 use App\Models\Cih;
 use App\Models\ClienteFilial;
 use App\Models\Exportacao;
 use App\Models\User;
 use App\Services\Cih\CihLotacaoResolver;
+use App\Services\Cih\CihQueryBuilder;
 use App\Support\ExportDateBr;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Cache;
 
 class JobExportaCihCsvFinal implements ShouldQueue
 {
+    use NotificaFalhaExportacao;
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 3;
+
     public int $timeout = 600; // 10 minutos
+
     public $queue;
 
     protected $usuario;
+
     protected $local;
+
     protected $nomeArquivo;
+
     protected $filtros;
+
     protected $modelo_cih_config;
+
     protected $lockKey;
+
     protected $lockTimeout = 1200; // 20 minutos
+
     protected bool $temFilial = false;
+
     protected ?CihLotacaoResolver $lotacaoResolver = null;
 
     const CHUNK_SIZE = 1000; // Chunk maior para reduzir requisições
@@ -50,7 +64,13 @@ class JobExportaCihCsvFinal implements ShouldQueue
         $this->modelo_cih_config = $modelo_cih_config;
 
         // Gerar chave de lock única baseada no arquivo e usuário
-        $this->lockKey = 'cih_export_lock_' . md5($nomeArquivo . '_' . $usuario . '_' . json_encode($filtros));
+        $this->lockKey = 'cih_export_lock_'.md5($nomeArquivo.'_'.$usuario.'_'.json_encode($filtros));
+    }
+
+    /** Roda como quem pediu, sem `login()` no worker. */
+    public function middleware(): array
+    {
+        return [new ComoQuemPediu($this->usuario)];
     }
 
     /**
@@ -59,27 +79,28 @@ class JobExportaCihCsvFinal implements ShouldQueue
     public function handle()
     {
         // Tentar adquirir lock distribuído
-        if (!$this->acquireLock()) {
+        if (! $this->acquireLock()) {
             \Log::info("Job CIH já está sendo processado por outra instância. Lock key: {$this->lockKey}");
+
             // Não falha o job, apenas retorna para permitir retry
             return;
         }
 
         try {
             \Log::info('Iniciando exportação CIH CSV final');
-            \Log::info('Lock adquirido com sucesso. Lock key: ' . $this->lockKey);
-            \Log::info('Filtros: ' . json_encode($this->filtros));
+            \Log::info('Lock adquirido com sucesso. Lock key: '.$this->lockKey);
+            \Log::info('Filtros: '.json_encode($this->filtros));
 
             $user = User::find($this->usuario);
-            if (!$user) {
+            if (! $user) {
                 throw new \Exception("Usuário não encontrado: {$this->usuario}");
             }
 
-            $this->temFilial = (new ClienteFilial())->temFilial($user->empresa_id);
+            $this->temFilial = (new ClienteFilial)->temFilial($user->empresa_id);
             $this->lotacaoResolver = new CihLotacaoResolver((int) $user->empresa_id);
 
             $headers = $this->getHeaders();
-            \Log::info('Cabeçalhos: ' . json_encode($headers));
+            \Log::info('Cabeçalhos: '.json_encode($headers));
 
             $localFilePath = $this->createLocalCsvFile($headers);
 
@@ -102,8 +123,8 @@ class JobExportaCihCsvFinal implements ShouldQueue
 
             \Log::info('Exportação CIH CSV finalizada com sucesso');
         } catch (\Exception $e) {
-            \Log::error('Erro na exportação CIH CSV: ' . $e->getMessage());
-            \Log::error('Stack trace: ' . $e->getTraceAsString());
+            \Log::error('Erro na exportação CIH CSV: '.$e->getMessage());
+            \Log::error('Stack trace: '.$e->getTraceAsString());
             throw $e;
         } finally {
             // Sempre liberar o lock
@@ -176,10 +197,10 @@ class JobExportaCihCsvFinal implements ShouldQueue
     private function createLocalCsvFile($headers)
     {
         \Log::info('Criando arquivo CSV local');
-        $localFilePath = tempnam(sys_get_temp_dir(), 'cih_export_') . '.csv';
+        $localFilePath = tempnam(sys_get_temp_dir(), 'cih_export_').'.csv';
         $file = fopen($localFilePath, 'w');
 
-        if (!$file) {
+        if (! $file) {
             throw new \Exception("Não foi possível criar arquivo temporário: {$localFilePath}");
         }
 
@@ -195,6 +216,7 @@ class JobExportaCihCsvFinal implements ShouldQueue
         fclose($file);
 
         \Log::info("Arquivo local criado: {$localFilePath}");
+
         return $localFilePath;
     }
 
@@ -213,7 +235,7 @@ class JobExportaCihCsvFinal implements ShouldQueue
         $rowsWritten = 0;
 
         $query->chunk(self::CHUNK_SIZE, function ($cihs) use ($file, &$processedRecords, &$rowsWritten) {
-            \Log::info('Processando chunk de ' . $cihs->count() . ' registros');
+            \Log::info('Processando chunk de '.$cihs->count().' registros');
 
             foreach ($cihs as $cih) {
                 foreach ($cih->colaboradores as $colaborador) {
@@ -228,7 +250,7 @@ class JobExportaCihCsvFinal implements ShouldQueue
             }
 
             $processedRecords += $cihs->count();
-            \Log::info('Processados: ' . $processedRecords . ' | Linhas escritas: ' . $rowsWritten);
+            \Log::info('Processados: '.$processedRecords.' | Linhas escritas: '.$rowsWritten);
 
             // Log de progresso
             \Log::info("CIH Export - Processados {$processedRecords} registros de CIH");
@@ -244,10 +266,11 @@ class JobExportaCihCsvFinal implements ShouldQueue
     {
         // Verificar se pelo menos um campo não está vazio
         foreach ($row as $field) {
-            if (!empty(trim($field))) {
+            if (! empty(trim($field))) {
                 return true;
             }
         }
+
         return false;
     }
 
@@ -260,7 +283,7 @@ class JobExportaCihCsvFinal implements ShouldQueue
         $fileContent = file_get_contents($localFilePath);
         Storage::disk('disco-exportacao')->put($s3FilePath, $fileContent);
 
-        \Log::info("Upload para S3 concluído");
+        \Log::info('Upload para S3 concluído');
     }
 
     /**
@@ -270,16 +293,14 @@ class JobExportaCihCsvFinal implements ShouldQueue
     {
         try {
             $user = User::find($this->usuario);
-            if (!$user) {
-                \Log::error('Usuário não encontrado: ' . $this->usuario);
+            if (! $user) {
+                \Log::error('Usuário não encontrado: '.$this->usuario);
                 throw new \Exception("Usuário não encontrado: {$this->usuario}");
             }
 
-            auth()->login($user);
-
-            return \App\Services\Cih\CihQueryBuilder::forExport($user, $this->filtros);
+            return CihQueryBuilder::forExport($user, $this->filtros);
         } catch (\Exception $e) {
-            \Log::error('Erro ao construir query no JobExportaCihCsvFinal: ' . $e->getMessage());
+            \Log::error('Erro ao construir query no JobExportaCihCsvFinal: '.$e->getMessage());
             throw $e;
         }
     }
@@ -291,7 +312,9 @@ class JobExportaCihCsvFinal implements ShouldQueue
     {
         // Função para limpar e normalizar texto
         $cleanText = function ($text) {
-            if (empty($text)) return '';
+            if (empty($text)) {
+                return '';
+            }
 
             // Converter para UTF-8 se necessário
             $text = mb_convert_encoding($text, 'UTF-8', 'auto');
@@ -340,10 +363,10 @@ class JobExportaCihCsvFinal implements ShouldQueue
                 $cleanText($cih->ResponsavelLancamento ? $cih->ResponsavelLancamento->nome : ''),
                 $cleanText($dataCriacao),
                 $cleanText($cih->acao ?? ''),
-                $cleanText($cih->status ?? "aguardando"),
+                $cleanText($cih->status ?? 'aguardando'),
                 $cleanText($dataAprovacao),
                 $cleanText($cih->ResponsavelAprovacao ? $cih->ResponsavelAprovacao->nome : ''),
-                $cleanText($cih->resposta_rh ?? ""),
+                $cleanText($cih->resposta_rh ?? ''),
                 $cleanText($dataAprovacaoRh),
                 $cleanText($cih->RhAprovacao ? $cih->RhAprovacao->nome : ''),
             ]);
@@ -367,10 +390,10 @@ class JobExportaCihCsvFinal implements ShouldQueue
             $cleanText($cih->ResponsavelLancamento ? $cih->ResponsavelLancamento->nome : ''),
             $cleanText($dataCriacao),
             $cleanText($cih->acao ?? ''),
-            $cleanText($cih->status ?? "aguardando"),
+            $cleanText($cih->status ?? 'aguardando'),
             $cleanText($dataAprovacao),
             $cleanText($cih->ResponsavelAprovacao ? $cih->ResponsavelAprovacao->nome : ''),
-            $cleanText($cih->resposta_rh ?? ""),
+            $cleanText($cih->resposta_rh ?? ''),
             $cleanText($dataAprovacaoRh),
             $cleanText($cih->RhAprovacao ? $cih->RhAprovacao->nome : ''),
         ]);
@@ -378,7 +401,7 @@ class JobExportaCihCsvFinal implements ShouldQueue
 
     private function resolverLotacaoColaborador($colaborador, $cih): string
     {
-        if (!$this->lotacaoResolver) {
+        if (! $this->lotacaoResolver) {
             return '';
         }
 
@@ -389,13 +412,12 @@ class JobExportaCihCsvFinal implements ShouldQueue
         return $this->lotacaoResolver->format($centroId !== null ? (int) $centroId : null);
     }
 
-
     /**
      * Adquirir lock distribuído usando Redis/Cache
      */
     private function acquireLock()
     {
-        $lockValue = gethostname() . '_' . getmypid() . '_' . time();
+        $lockValue = gethostname().'_'.getmypid().'_'.time();
 
         try {
             // Tentar adquirir o lock usando atomic operation
@@ -403,13 +425,16 @@ class JobExportaCihCsvFinal implements ShouldQueue
 
             if ($acquired) {
                 \Log::info("Lock adquirido: {$this->lockKey} = {$lockValue}");
+
                 return true;
             }
 
             \Log::info("Falha ao adquirir lock: {$this->lockKey} - Lock já existe");
+
             return false;
         } catch (\Exception $e) {
             \Log::error("Erro ao tentar adquirir lock: {$e->getMessage()}");
+
             // Em caso de erro no Redis, permite execução para não quebrar o sistema
             return true;
         }
@@ -422,7 +447,7 @@ class JobExportaCihCsvFinal implements ShouldQueue
     {
         try {
             $deleted = Cache::store('redis')->forget($this->lockKey);
-            \Log::info("Lock liberado: {$this->lockKey} - Deleted: " . ($deleted ? 'true' : 'false'));
+            \Log::info("Lock liberado: {$this->lockKey} - Deleted: ".($deleted ? 'true' : 'false'));
         } catch (\Exception $e) {
             \Log::error("Erro ao liberar lock: {$e->getMessage()}");
         }
@@ -436,5 +461,7 @@ class JobExportaCihCsvFinal implements ShouldQueue
         \Log::error("Job CIH falhou: {$exception->getMessage()}");
         \Log::error("Stack trace: {$exception->getTraceAsString()}");
         $this->releaseLock();
+
+        $this->notificarFalhaExportacao($this->usuario, (string) $this->local);
     }
 }

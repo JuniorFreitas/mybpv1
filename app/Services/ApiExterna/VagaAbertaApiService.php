@@ -117,8 +117,8 @@ class VagaAbertaApiService
             'public_id' => $pid,
             'simulados' => $itens,
             'links' => [
-                'self' => url('/api/v3/vagas-abertas/' . $pid . '/simulados'),
-                'vaga_aberta' => url('/api/v3/vagas-abertas/' . $pid),
+                'self' => url('/api/v3/vagas-abertas/'.$pid.'/simulados'),
+                'vaga_aberta' => url('/api/v3/vagas-abertas/'.$pid),
             ],
         ];
     }
@@ -154,8 +154,8 @@ class VagaAbertaApiService
             'public_id' => $pid,
             'projetos' => $itens,
             'links' => [
-                'self' => url('/api/v3/vagas-abertas/' . $pid . '/projetos'),
-                'vaga_aberta' => url('/api/v3/vagas-abertas/' . $pid),
+                'self' => url('/api/v3/vagas-abertas/'.$pid.'/projetos'),
+                'vaga_aberta' => url('/api/v3/vagas-abertas/'.$pid),
             ],
         ];
     }
@@ -176,9 +176,9 @@ class VagaAbertaApiService
         if (! empty($filtros['q'])) {
             $q = trim((string) $filtros['q']);
             $query->where(function ($inner) use ($q) {
-                $inner->where('va.titulo', 'like', '%' . $q . '%')
-                    ->orWhere('v.nome', 'like', '%' . $q . '%')
-                    ->orWhere('m.nome', 'like', '%' . $q . '%');
+                $inner->where('va.titulo', 'like', '%'.$q.'%')
+                    ->orWhere('v.nome', 'like', '%'.$q.'%')
+                    ->orWhere('m.nome', 'like', '%'.$q.'%');
             });
         }
 
@@ -222,9 +222,9 @@ class VagaAbertaApiService
                 'uf' => $row->municipio_uf,
             ] : null,
             'links' => [
-                'self' => url('/api/v3/vagas-abertas/' . $pid),
-                'simulados' => url('/api/v3/vagas-abertas/' . $pid . '/simulados'),
-                'projetos' => url('/api/v3/vagas-abertas/' . $pid . '/projetos'),
+                'self' => url('/api/v3/vagas-abertas/'.$pid),
+                'simulados' => url('/api/v3/vagas-abertas/'.$pid.'/simulados'),
+                'projetos' => url('/api/v3/vagas-abertas/'.$pid.'/projetos'),
             ],
         ];
 

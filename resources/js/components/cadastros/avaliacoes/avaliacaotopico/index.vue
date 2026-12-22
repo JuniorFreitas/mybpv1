@@ -2,7 +2,7 @@
     <div :id="hash">
         <modal id="janelaCadastrar" :titulo="titulo_janela" :fechar="!preload" :size="90" ref="modal_janelaCadastrar">
             <template v-slot:conteudo>
-                <preload v-show="preload"></preload>
+                <preload v-show="preload"/>
                 <div v-if="!preload && !cadastrado">
                     <fieldset>
                         <legend>Informações</legend>
@@ -10,7 +10,8 @@
                             <div class="col-12">
                                 <div class="form-group">
                                     <label>Competência</label>
-                                    <input v-model="form.topico" class="form-control" type="text"
+                                    <input
+v-model="form.topico" class="form-control" type="text"
                                            placeholder="Informe o nome de competência"
                                            onblur="valida_campo_vazio(this,1)">
                                 </div>
@@ -18,14 +19,16 @@
                             <div class="col-12">
                                 <div class="form-group">
                                     <label>Descrição de competência</label>
-                                    <textarea v-model="form.topico_explicacao" class="form-control"
-                                              placeholder="Informe a descrição de competência" rows="4"></textarea>
+                                    <textarea
+v-model="form.topico_explicacao" class="form-control"
+                                              placeholder="Informe a descrição de competência" rows="4"/>
                                 </div>
                             </div>
                             <div class="col-12">
                                 <div class="form-group">
                                     <label>Tipo de avaliação</label>
-                                    <select class="form-control" v-model="form.avaliacao_tipo_id"
+                                    <select
+class="form-control" v-model="form.avaliacao_tipo_id"
                                             onchange="valida_campo_vazio(this,1)" onblur="valida_campo_vazio(this,1)">
                                         <option value="">Selecione ...</option>
                                         <option v-for="item in lista_avaliacoes_tipos" :value="item.id" :key="item.id">
@@ -39,7 +42,8 @@
                             <div class="col-12">
                                 <div class="form-group">
                                     <label>Ativo</label>
-                                    <select class="form-control" onblur="valida_campo_vazio(this,1)"
+                                    <select
+class="form-control" onblur="valida_campo_vazio(this,1)"
                                             onchange="valida_campo_vazio(this,1)" v-model="form.ativo">
                                         <option :value="''">Selecione</option>
                                         <option :value="true">Sim</option>
@@ -56,13 +60,16 @@
                             Indicador
                         </button>
                         <div class="accordion" id="topico">
-                            <div class="card mb-3 border" v-for="(objsubtopico, ind) in form.subtopicos"
+                            <div
+class="card mb-3 border" v-for="(objsubtopico, ind) in form.subtopicos"
                             :key="ind"
                                  v-show="form.subtopicos.length> 0">
-                                <div class="card-header" style="background: #072433; color: white"
+                                <div
+class="card-header" style="background: #072433; color: white"
                                      :id="objsubtopico.id">
                                     <h2 class="mb-0">
-                                        <a class="btn btn-link btn-block text-left" href="javascript://"
+                                        <a
+class="btn btn-link btn-block text-left" href="javascript://"
                                            data-toggle="collapse" aria-expanded="true"
                                            :aria-controls="`collapse${objsubtopico.id}`" @click="$refs[`collapse${objsubtopico.id}`] && $refs[`collapse${objsubtopico.id}`].abrirModal()">
                                             Indicador - {{ ind + 1 }}
@@ -70,26 +77,30 @@
                                     </h2>
                                 </div>
 
-                                <div :id="`collapse${objsubtopico.id}`" class="collapse show"
+                                <div
+:id="`collapse${objsubtopico.id}`" class="collapse show"
                                      :aria-labelledby="objsubtopico.id"
                                      data-parent="#topico">
                                     <div class="card-body">
                                         <div class="col-12 mt-2">
                                             <label>Indicador</label>
-                                            <input v-model="objsubtopico.topico" class="form-control" type="text"
+                                            <input
+v-model="objsubtopico.topico" class="form-control" type="text"
                                                    placeholder="Informe o nome do indicador"
                                                    onblur="valida_campo_vazio(this,1)">
                                         </div>
                                         <div class="col-12 mt-2">
                                             <label>Descrição do indicador</label>
-                                            <textarea v-model="objsubtopico.topico_explicacao" class="form-control"
+                                            <textarea
+v-model="objsubtopico.topico_explicacao" class="form-control"
                                                       placeholder="Informe a descrição de competência"
-                                                      rows="4"></textarea>
+                                                      rows="4"/>
                                         </div>
                                     </div>
-                                    <a class="btn btn-sm mr-1 btn-danger" href="javascript://"
+                                    <a
+class="btn btn-sm mr-1 btn-danger" href="javascript://"
                                        @click="removerLISubtopico(ind)">
-                                        <i class="fa fa-trash"></i> Apagar subtópico {{ ind + 1 }}
+                                        <i class="fa fa-trash"/> Apagar subtópico {{ ind + 1 }}
                                     </a>
                                 </div>
                             </div>
@@ -99,11 +110,13 @@
                 </div>
             </template>
             <template v-slot:rodape>
-                <button type="button" class="btn btn-sm mr-1 btn-primary" v-show="editando && !preload"
+                <button
+type="button" class="btn btn-sm mr-1 btn-primary" v-show="editando && !preload"
                         @click="alterar()">
                     Alterar
                 </button>
-                <button type="button" class="btn btn-sm mr-1 btn-primary" v-if="lista_avaliacoes_tipos.length > 0"
+                <button
+type="button" class="btn btn-sm mr-1 btn-primary" v-if="lista_avaliacoes_tipos.length > 0"
                         v-show="!editando && !preload"
                         @click="cadastrar()">
                     Cadastrar
@@ -118,7 +131,8 @@
                 <div class="col-12 col-md-4">
                     <div class="form-group">
                         <label>Buscar</label>
-                        <input type="text"
+                        <input
+type="text"
                                placeholder="Buscar por tópico"
                                autocomplete="off"
                                class="form-control form-control-sm" :disabled="controle.carregando"
@@ -127,15 +141,17 @@
                 </div>
 
                 <div class="col-12 col-md-12">
-                    <button type="button" class="btn btn-sm mr-1 btn-success" :disabled="controle.carregando"
+                    <button
+type="button" class="btn btn-sm mr-1 btn-success" :disabled="controle.carregando"
                             @click="atualizar"><i
-                        :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                        :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                         Atualizar
                     </button>
 
-                    <button type="button" class="btn btn-sm mr-1 btn-primary" :disabled="controle.carregando"
+                    <button
+type="button" class="btn btn-sm mr-1 btn-primary" :disabled="controle.carregando"
                             @click="formNovo(); $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()">
-                        <i class="fa fa-plus"></i> Cadastrar
+                        <i class="fa fa-plus"/> Cadastrar
                     </button>
                 </div>
             </form>
@@ -144,11 +160,11 @@
         <div id="conteudo">
 
             <p class=" mt-2 text-center" v-if="controle.carregando">
-                <preload></preload>
+                <preload/>
             </p>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="table-responsive" v-show="!controle.carregando && lista.length > 0">
@@ -168,12 +184,13 @@
                         <td class="text-center">{{ item.qnt_subtopicos }}</td>
                         <td class="text-center">{{ item.avaliacao_tipo.nome }}</td>
                         <td class="text-center">
-                            <bt-ativo :rota="`cadastro/avaliacoes/avaliacaotopico/${item.id}/ativa-desativa`"
-                                      :model="item"></bt-ativo>
+                            <bt-ativo
+:rota="`cadastro/avaliacoes/avaliacaotopico/${item.id}/ativa-desativa`"
+                                      :model="item"/>
                         </td>
                         <td class="text-center">
                             <button type="button" class="btn btn-sm mr-1 btn-primary mb-1" @click="alterarForm(item); $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()">
-                                <i class="fa fa-edit"></i>
+                                <i class="fa fa-edit"/>
                             </button>
                         </td>
                     </tr>
@@ -181,10 +198,11 @@
                 </table>
             </div>
 
-            <controle-paginacao class="d-flex justify-content-center" id="controle" ref="componente"
+            <controle-paginacao
+class="d-flex justify-content-center" id="controle" ref="componente"
                                 :url="urlPaginacao" :por-pagina="qntPag"
                                 :dados="controle.dados"
-                                v-on:carregou="carregou" v-on:carregando="carregando"></controle-paginacao>
+                                @carregou="carregou" @carregando="carregando"/>
         </div>
     </div>
 </template>

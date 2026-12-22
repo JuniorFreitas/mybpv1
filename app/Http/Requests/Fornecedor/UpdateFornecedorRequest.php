@@ -38,10 +38,10 @@ class UpdateFornecedorRequest extends FormRequest
         ];
 
         if ($this->input('tipo_pessoa') == Fornecedor::PESSOA_JURIDICA) {
-            $rules['cnpj'] = 'required|min:18|unique:fornecedores,cnpj,' . $fornecedorId;
+            $rules['cnpj'] = 'required|min:18|unique:fornecedores,cnpj,'.$fornecedorId;
             $rules['razao_social'] = 'required|min:2';
         } else {
-            $rules['cpf'] = 'required|min:14|unique:fornecedores,cpf,' . $fornecedorId;
+            $rules['cpf'] = 'required|min:14|unique:fornecedores,cpf,'.$fornecedorId;
             $rules['nome'] = 'required|min:2';
         }
 

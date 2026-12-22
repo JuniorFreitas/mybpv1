@@ -27,7 +27,7 @@ class AniversariantesMail extends Mailable
         $this->dados = $dados;
         $this->to($this->dados['email'], $this->dados['nome']);
         $this->from('naoresponda@mybp.com.br', $empresaNome);
-        $this->subject = $empresaNome . " - FELIZ ANIVERSÁRIO";
+        $this->subject = $empresaNome.' - FELIZ ANIVERSÁRIO';
         $this->assunto = $this->subject;
 
         $resolver = app(AniversarianteMensagemResolver::class);

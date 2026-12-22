@@ -4,18 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Avaliacao\StoreAvaliacaoTopicoRequest;
 use App\Http\Requests\Avaliacao\UpdateAvaliacaoTopicoRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\AvaliacaoTipo;
 use App\Models\AvaliacaoTopico;
 use App\Models\Simulado;
 use DB;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class AvaliacaoTopicoController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -30,7 +34,7 @@ class AvaliacaoTopicoController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -40,8 +44,8 @@ class AvaliacaoTopicoController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @return JsonResponse
      */
     public function store(StoreAvaliacaoTopicoRequest $request)
     {
@@ -55,7 +59,7 @@ class AvaliacaoTopicoController extends Controller
             'tipo_pj' => $dados['tipo_pj'],
         ];
 
-        if (!isset($dados['subtopicos'])) {
+        if (! isset($dados['subtopicos'])) {
             return response()->json([
                 'msg' => 'ERRO: É necessário inserir subtópicos',
             ], 400);
@@ -67,28 +71,28 @@ class AvaliacaoTopicoController extends Controller
 
             if ($subtopicos->duplicates('topico')->count() > 0) {
                 return response()->json([
-                    'msg' => "Verifique os subtópicos com nomes duplicados!",
+                    'msg' => 'Verifique os subtópicos com nomes duplicados!',
                 ], 400);
             }
 
             if ($subtopicos->duplicates('topico_explicacao')->count() > 0) {
                 return response()->json([
-                    'msg' => "Verifique os subtópicos com descrições duplicados!",
+                    'msg' => 'Verifique os subtópicos com descrições duplicados!',
                 ], 400);
             }
 
             if ($subtopicos->count() == 0) {
                 return response()->json([
-                    'msg' => 'ERRO: O Tópico ' . $topico['topico'] . ' deve ter pelo menos 1(um) subtópico',
+                    'msg' => 'ERRO: O Tópico '.$topico['topico'].' deve ter pelo menos 1(um) subtópico',
                 ], 400);
             }
 
-            //Cria um registro Topico e salva o id
+            // Cria um registro Topico e salva o id
             $cadTopico = AvaliacaoTopico::create($topico);
 
             if (isset($dados['subtopicosDelete'])) {
                 foreach ($dados['subtopicosDelete'] as $lin) {
-                    AvaliacaoTopico::find($lin)->delete();
+                    AvaliacaoTopico::findOrFail($lin)->delete();
                 }
             }
 
@@ -100,45 +104,35 @@ class AvaliacaoTopicoController extends Controller
             }
 
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\AvaliacaoTopico $avaliacaoTopico
-     * @return \Illuminate\Http\Response
-     */
-    public function show(AvaliacaoTopico $avaliacaoTopico)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\AvaliacaoTopico $avaliacaotopico
-     * @return Simulado|\Illuminate\Http\Response
+     * @return Simulado|Response
      */
     public function edit(AvaliacaoTopico $avaliacaotopico)
     {
         $this->authorize('cadastro_avaliacao_topico_update');
+
         return $avaliacaotopico->load('Subtopicos');
     }
 
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\AvaliacaoTopico $avaliacaoTopico
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
     public function update(UpdateAvaliacaoTopicoRequest $request, AvaliacaoTopico $avaliacaoTopico)
     {
@@ -154,7 +148,7 @@ class AvaliacaoTopicoController extends Controller
             'tipo_pj' => $dados['tipo_pj'],
         ];
 
-        if (!isset($dados['subtopicos'])) {
+        if (! isset($dados['subtopicos'])) {
             return response()->json([
                 'msg' => 'ERRO: É necessário inserir subtópicos',
             ], 400);
@@ -166,21 +160,21 @@ class AvaliacaoTopicoController extends Controller
 
             if ($subtopicos->duplicates('topico')->count() > 0) {
                 return response()->json([
-                    'msg' => "Verifique os subtópicos com nomes duplicados!",
+                    'msg' => 'Verifique os subtópicos com nomes duplicados!',
                 ], 400);
             }
 
             if ($subtopicos->count() == 0) {
                 return response()->json([
-                    'msg' => 'ERRO: O Tópico ' . $topico['topico'] . ' deve ter pelo menos 1(um) subtópico',
+                    'msg' => 'ERRO: O Tópico '.$topico['topico'].' deve ter pelo menos 1(um) subtópico',
                 ], 400);
             }
 
-            $updateTopico = AvaliacaoTopico::find($dados['id'])->update($topico);
+            $updateTopico = AvaliacaoTopico::findOrFail($dados['id'])->update($topico);
 
             if (isset($dados['subtopicosDelete'])) {
                 foreach ($dados['subtopicosDelete'] as $lin) {
-                    AvaliacaoTopico::find($lin)->delete();
+                    AvaliacaoTopico::findOrFail($lin)->delete();
                 }
             }
 
@@ -189,57 +183,48 @@ class AvaliacaoTopicoController extends Controller
                 $subtopico['topico_pai_id'] = $dados['id'];
 
                 if (isset($subtopico['id'])) {
-                    AvaliacaoTopico::find($subtopico['id'])->update($subtopico);
+                    AvaliacaoTopico::findOrFail($subtopico['id'])->update($subtopico);
                 } else {
                     AvaliacaoTopico::create($subtopico);
                 }
             }
 
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
 
     /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\AvaliacaoTopico $avaliacaoTopico
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(AvaliacaoTopico $avaliacaoTopico)
-    {
-        //
-    }
-
-    /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Database\Query\Builder
+     * @return Builder
      */
     private function filtro(Request $request)
     {
-        $resultado = AvaliacaoTopico::TopicosPais()->withCount('Subtopicos as qnt_subtopicos')->with('AvaliacaoTipo')->orderBy('topico', $request->ordem ?: 'Asc');
+        $resultado = AvaliacaoTopico::TopicosPais()->withCount('Subtopicos as qnt_subtopicos')->with('AvaliacaoTipo')->orderBy('topico', strtolower((string) $request->input('ordem')) === 'desc' ? 'desc' : 'asc');
         if ($request->filled('campoBusca')) {
-            $resultado->where("topico", "like", "%$request->campoBusca%")
+            $resultado->where('topico', 'like', "%$request->campoBusca%")
                 ->orWhere('id', $request->campoBusca);
         }
         if ($request->filled('tipo_pj')) {
             $resultado->where('tipo_pj', $request->tipo_pj);
         }
+
         return $resultado;
     }
 
     /**
      * Display a listing of the resource.
      *
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function atualizar(Request $request)
     {
@@ -254,25 +239,23 @@ class AvaliacaoTopicoController extends Controller
             'dados' => [
                 'itens' => $resultado->items(),
                 'avaliacoes_tipos' => $avaliacoes_tipos,
-            ]
+            ],
         ]);
     }
 
     /**
      * Ativa e desativa.
      *
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function ativaDesativa(Request $request)
     {
-        $avaliacaoTopico = AvaliacaoTopico::find($request->id);
-        $avaliacaoTopico->ativo = !$avaliacaoTopico->ativo;
+        $avaliacaoTopico = AvaliacaoTopico::findOrFail($request->id);
+        $avaliacaoTopico->ativo = ! $avaliacaoTopico->ativo;
         $avaliacaoTopico->save();
         $avaliacaoTopico->refresh();
 
         AvaliacaoTopico::whereTopicoPaiId($request->id)->update(['ativo' => $avaliacaoTopico->ativo]);
-
 
         return response()->json(['ativo' => $avaliacaoTopico->ativo], 201);
     }

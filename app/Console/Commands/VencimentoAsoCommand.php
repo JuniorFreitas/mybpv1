@@ -19,10 +19,10 @@ class VencimentoAsoCommand extends Command
         $somenteFlag = (bool) $this->option('somente-flag');
         $somenteEmail = (bool) $this->option('somente-email');
 
-        if (!$somenteEmail) {
+        if (! $somenteEmail) {
             $this->info('Atualizando flag vencido em examesesmts...');
             $afetados = \DB::table('examesesmts')
-                ->where('data_vencimento', '<', (new DataHora())->dataInsert())
+                ->where('data_vencimento', '<', (new DataHora)->dataInsert())
                 ->where(function ($q) {
                     $q->where('vencido', 0)->orWhereNull('vencido');
                 })
@@ -32,9 +32,9 @@ class VencimentoAsoCommand extends Command
             $this->info("Registros marcados como vencido: {$afetados}");
         }
 
-        if (!$somenteFlag) {
+        if (! $somenteFlag) {
             $this->info('Processando alertas de vencimento ASO (regra única tela/Excel)...');
-            (new VencimentoAsoJob())->handle();
+            (new VencimentoAsoJob)->handle();
             $this->info('Alertas processados.');
         }
 

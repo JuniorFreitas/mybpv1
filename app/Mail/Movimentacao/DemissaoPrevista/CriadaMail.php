@@ -5,7 +5,6 @@ namespace App\Mail\Movimentacao\DemissaoPrevista;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
 class CriadaMail extends Mailable
 {
@@ -23,10 +22,9 @@ class CriadaMail extends Mailable
         $this->dados = $dados;
         $this->to($this->dados['email_para'], $this->dados['nome_para']);
         $this->from('naoresponda@mybp.com.br', $this->dados['nome_empresa']);
-        $this->subject = "DEMISSÃO PREVISTA - CÓD: ".$this->dados['demissao_id'];
+        $this->subject = 'DEMISSÃO PREVISTA - CÓD: '.$this->dados['demissao_id'];
         $this->assunto = $this->subject;
     }
-
 
     /**
      * Build the message.

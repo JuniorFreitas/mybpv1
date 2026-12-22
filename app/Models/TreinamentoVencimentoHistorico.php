@@ -1,13 +1,15 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * @property int $id
@@ -18,10 +20,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $removido True quando o treinamento foi alterado para "não" (desmarcado).
  * @property int $user_id
  * @property array<array-key, mixed> $treinamentos_vencimentos
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TreinamentoVencimentoHistorico newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TreinamentoVencimentoHistorico newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TreinamentoVencimentoHistorico query()
@@ -33,6 +36,7 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TreinamentoVencimentoHistorico whereTreinamentosVencimentos($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TreinamentoVencimentoHistorico whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TreinamentoVencimentoHistorico whereUserId($value)
+ *
  * @mixin \Eloquent
  */
 class TreinamentoVencimentoHistorico extends Model
@@ -51,7 +55,7 @@ class TreinamentoVencimentoHistorico extends Model
         $activity->descricao = '';
     }
 
-//    protected $table = 'treinamentos_vencimento_historicos';
+    //    protected $table = 'treinamentos_vencimento_historicos';
 
     protected $fillable = [
         'feedback_id',
@@ -70,7 +74,7 @@ class TreinamentoVencimentoHistorico extends Model
         'vencimento_id' => 'integer',
         'removido' => 'boolean',
         'user_id' => 'int',
-        'treinamentos_vencimentos' => 'json'
+        'treinamentos_vencimentos' => 'json',
     ];
 
     public function getTreinamentosVencimentosAttribute($value)

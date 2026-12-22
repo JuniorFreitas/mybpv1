@@ -9,7 +9,7 @@
             aria-haspopup="true"
             aria-expanded="false"
         >
-            <i class="fas fa-ellipsis-v"></i>
+            <i class="fas fa-ellipsis-v"/>
         </a>
 
         <div
@@ -25,7 +25,7 @@
                     :title="acao.texto"
                     @click="$emit(acao.tipo, item)"
                 >
-                    <i :class="`fa ${acao.icone}`"></i> {{ acao.texto }}
+                    <i :class="`fa ${acao.icone}`"/> {{ acao.texto }}
                 </a>
 
                 <a
@@ -36,7 +36,7 @@
                     target="_blank"
                     :title="acao.texto"
                 >
-                    <i :class="`fa ${acao.icone}`"></i> {{ acao.texto }}
+                    <i :class="`fa ${acao.icone}`"/> {{ acao.texto }}
                 </a>
             </template>
         </div>

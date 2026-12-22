@@ -1,16 +1,19 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
-use App\Models\User;
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use DateTimeInterface;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\TransferenciaPrevista
@@ -19,27 +22,28 @@ use MasterTag\DataHora;
  * @property int|null $colaborador_id
  * @property int|null $centro_custo_origem_id
  * @property int $centro_custo_destino_id
- * @property \Illuminate\Support\Carbon $data_transferencia
+ * @property Carbon $data_transferencia
  * @property int|null $user_id
  * @property string|null $solicitante
  * @property string|null $obs
  * @property int|null $user_aprovacao_id
- * @property \Illuminate\Support\Carbon|null $data_aprovacao
+ * @property Carbon|null $data_aprovacao
  * @property string|null $obs_aprovacao
  * @property string|null $status_aprovacao
  * @property int|null $empresa_id
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $gestor_id
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Anexos
+ * @property-read Collection<int, Arquivo> $Anexos
  * @property-read int|null $anexos_count
- * @property-read \App\Models\CentroCusto|null $CentroCustoDestino
- * @property-read \App\Models\CentroCusto|null $CentroCustoOrigem
- * @property-read \App\Models\Curriculo|null $Colaborador
+ * @property-read CentroCusto|null $CentroCustoDestino
+ * @property-read CentroCusto|null $CentroCustoOrigem
+ * @property-read Curriculo|null $Colaborador
  * @property-read User|null $GestorAprovacao
  * @property-read User|null $QuemAprovou
  * @property-read User|null $UserAprovacao
  * @property-read User|null $UserCadastrou
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|TransferenciaPrevista newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|TransferenciaPrevista newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|TransferenciaPrevista query()
@@ -59,22 +63,24 @@ use MasterTag\DataHora;
  * @method static \Illuminate\Database\Eloquent\Builder|TransferenciaPrevista whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|TransferenciaPrevista whereUserAprovacaoId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|TransferenciaPrevista whereUserId($value)
+ *
  * @property int|null $aprovacao_extra_id
  * @property int|null $user_rh_id
  * @property string|null $resposta_rh
  * @property string|null $status_aprovacao_extra
  * @property string|null $obs_aprovacao_extra
- * @property \Illuminate\Support\Carbon|null $data_aprovacao_extra
+ * @property Carbon|null $data_aprovacao_extra
  * @property int|null $rh_aprovacao_id
  * @property string|null $status_aprovacao_rh
  * @property string|null $obs_rh
- * @property \Illuminate\Support\Carbon|null $data_aprovacao_rh
+ * @property Carbon|null $data_aprovacao_rh
  * @property-read User|null $AprovacaoExtra
  * @property-read User|null $RhAprovacao
  * @property-read User|null $Solicitante
  * @property-read User|null $UserAprovacaoExtra
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TransferenciaPrevista whereAprovacaoExtraId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TransferenciaPrevista whereDataAprovacaoExtra($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TransferenciaPrevista whereDataAprovacaoRh($value)
@@ -85,13 +91,12 @@ use MasterTag\DataHora;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TransferenciaPrevista whereStatusAprovacaoExtra($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TransferenciaPrevista whereStatusAprovacaoRh($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TransferenciaPrevista whereUserRhId($value)
+ *
  * @mixin \Eloquent
  */
 class TransferenciaPrevista extends Model
 {
-
     use TenantTrait, HasFactory, LogsActivity, HasActivitylogOptions;
-
 
     public function getDescriptionForEvent(string $eventName): string
     {
@@ -102,7 +107,6 @@ class TransferenciaPrevista extends Model
     {
         $activity->descricao = '';
     }
-
 
     protected $fillable = [
         'colaborador_id',
@@ -182,6 +186,7 @@ class TransferenciaPrevista extends Model
     ];
 
     public const MODO_APROVACAO_PADRAO = 'padrao';
+
     public const MODO_APROVACAO_GESTOR_UNICO = 'gestor_unico';
 
     protected function serializeDate(DateTimeInterface $date)
@@ -191,7 +196,7 @@ class TransferenciaPrevista extends Model
 
     public function setDataTransferenciaAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_transferencia'] = $data->dataInsert();
         } else {
@@ -199,86 +204,103 @@ class TransferenciaPrevista extends Model
         }
     }
 
+    /** @return HasOne<Curriculo, $this> */
     public function Colaborador()
     {
         return $this->hasOne(Curriculo::class, 'id', 'colaborador_id');
     }
 
+    /** @return HasOne<CentroCusto, $this> */
     public function CentroCustoOrigem()
     {
         return $this->hasOne(CentroCusto::class, 'id', 'centro_custo_origem_id');
     }
 
+    /** @return HasOne<CentroCusto, $this> */
     public function CentroCustoDestino()
     {
         return $this->hasOne(CentroCusto::class, 'id', 'centro_custo_destino_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function UserCadastrou()
     {
         return $this->hasOne(User::class, 'id', 'user_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function Solicitante()
     {
         return $this->hasOne(User::class, 'id', 'user_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function QuemAprovou()
     {
         return $this->hasOne(User::class, 'id', 'user_aprovacao_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function GestorAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'gestor_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function GestorOrigem()
     {
         return $this->hasOne(User::class, 'id', 'gestor_id')->select(['id', 'nome', 'login', 'ativo']);
     }
 
+    /** @return HasOne<User, $this> */
     public function GestorDestino()
     {
         return $this->hasOne(User::class, 'id', 'gestor_destino_id')->select(['id', 'nome', 'login', 'ativo']);
     }
 
+    /** @return HasOne<User, $this> */
     public function QuemAprovouGestorDestino()
     {
         return $this->hasOne(User::class, 'id', 'user_aprovacao_gestor_destino_id')->select(['id', 'nome', 'login', 'ativo']);
     }
 
+    /** @return HasOne<User, $this> */
     public function GestorAprovacaoUnico()
     {
         return $this->hasOne(User::class, 'id', 'gestor_aprovacao_id')->select(['id', 'nome', 'login', 'ativo']);
     }
 
+    /** @return HasOne<User, $this> */
     public function QuemAprovouGestorUnico()
     {
         return $this->hasOne(User::class, 'id', 'user_aprovacao_gestor_unico_id')->select(['id', 'nome', 'login', 'ativo']);
     }
 
+    /** @return HasOne<User, $this> */
     public function UserAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'user_aprovacao_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function UserAprovacaoExtra()
     {
         return $this->hasOne(User::class, 'id', 'aprovacao_extra_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function AprovacaoExtra()
     {
         return $this->hasOne(User::class, 'id', 'aprovacao_extra_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function RhAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'user_rh_id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function Anexos()
     {
         return $this->belongsToMany(Arquivo::class, 'transferencia_previstas_anexos', 'transferencia_prevista_id', 'arquivo_id');

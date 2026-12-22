@@ -10,7 +10,7 @@
         @keydown.enter.prevent="!editing && $emit('open', quadro)"
         @keydown.space.prevent="!editing && $emit('open', quadro)"
     >
-        <div class="wr-board-tile__fade" aria-hidden="true"></div>
+        <div class="wr-board-tile__fade" aria-hidden="true"/>
 
         <div class="wr-board-tile__top">
             <form v-if="editing" class="wr-board-tile__rename" @click.stop @submit.prevent="salvarRename">
@@ -36,7 +36,7 @@
                     aria-label="Renomear quadro"
                     @click="iniciarRename"
                 >
-                    <i class="fas fa-pen"></i>
+                    <i class="fas fa-pen"/>
                 </button>
                 <button
                     v-if="canDelete"
@@ -46,7 +46,7 @@
                     aria-label="Excluir quadro"
                     @click="$emit('delete', quadro)"
                 >
-                    <i class="fas fa-trash"></i>
+                    <i class="fas fa-trash"/>
                 </button>
             </div>
         </div>
@@ -82,7 +82,7 @@
                 :disabled="saving || !String(tituloLocal || '').trim()"
                 @mousedown.prevent="salvarRename"
             >
-                <i v-if="saving" class="fa fa-spinner fa-pulse"></i>
+                <i v-if="saving" class="fa fa-spinner fa-pulse"/>
                 <template v-else>Salvar</template>
             </button>
             <button

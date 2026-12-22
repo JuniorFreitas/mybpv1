@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Cliente;
+use App\Http\Requests\Financeiro\MudarStatusLancamentoRequest;
+use App\Http\Requests\Financeiro\StoreLancamentoRequest;
+use App\Http\Requests\Financeiro\UpdateLancamentoRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\Lancamento;
 use App\Models\LancamentoForma;
 use App\Models\PlanoConta;
@@ -10,20 +13,23 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use MasterTag\DataHora;
 
-class FluxoCaixaController extends Controller {
-    public function index(Request $request) {
+class FluxoCaixaController extends Controller
+{
+    public function index(Request $request)
+    {
         return view('g.financeiro.fluxo-caixa.index');
     }
 
-    public function show(Request $request, User $empresa) {
+    public function show(Request $request, User $empresa)
+    {
+        $this->garantirDaEmpresa($empresa);
 
-
-        $dataFinal = new DataHora();
+        $dataFinal = new DataHora;
         $dataFinal->setDia($dataFinal->ultimoDiaMes());
-        $dataInicial = new DataHora();
+        $dataInicial = new DataHora;
         $dataInicial->setDia(1);
         $empresa->load([
-            'FormasPagamento'
+            'FormasPagamento',
         ]);
 
         return response()->json([
@@ -37,7 +43,17 @@ class FluxoCaixaController extends Controller {
         ], 200);
     }
 
-    public function buscaNomePlanoConta(Request $request) {
+    /** O número da empresa vem no endereço: só vale o da empresa de quem está logado, e o lançamento tem de ser dela. */
+    private function garantirDaEmpresa(User $empresa, ?Lancamento $lancamento = null): void
+    {
+        $minha = (int) auth()->user()->empresa_id;
+
+        abort_if((int) $empresa->id !== $minha, 403);
+        abort_if($lancamento !== null && (int) $lancamento->empresa_id !== $minha, 404);
+    }
+
+    public function buscaNomePlanoConta(Request $request)
+    {
 
         $busca = $request->query('busca');
         if ($busca == '') {
@@ -45,44 +61,53 @@ class FluxoCaixaController extends Controller {
         }
         $quantidade = $request->query('rows');
 
-        return PlanoConta::where('descricao', 'like', '%' . $busca . '%')
+        return PlanoConta::where('descricao', 'like', '%'.$busca.'%')
             ->whereAtivo(true)
             ->take($quantidade)
             ->get(['id', 'descricao', 'operacao'])
             ->transform(function ($item) {
                 $item->label = $item->descricao;
+
                 return $item;
             });
     }
 
-    public function carregarLancamento(Request $request, User $empresa, Lancamento $lancamento) {
+    public function carregarLancamento(Request $request, User $empresa, Lancamento $lancamento)
+    {
+        $this->garantirDaEmpresa($empresa, $lancamento);
+
         $lancamento->load([
             'PlanoConta',
             'Formas',
             'QuemAlterou:id,nome',
             'QuemCadastrou:id,nome',
-            'Formas'
+            'Formas',
         ]);
 
         return $lancamento;
     }
 
-    public function cadastrarLancamento(\App\Http\Requests\Financeiro\StoreLancamentoRequest $request, User $empresa, Lancamento $lancamento) {
+    public function cadastrarLancamento(StoreLancamentoRequest $request, User $empresa)
+    {
+        $this->garantirDaEmpresa($empresa);
+
+        $lancamento = new Lancamento;
+
         try {
             \DB::beginTransaction();
 
             // 1- Verificar o prazo limite
             $data_hora = explode(' às ', $request->data_hora);
-            $dataHoraLancamento = new DataHora($data_hora[0] . " " . $data_hora[1] . ":00");
+            $dataHoraLancamento = new DataHora($data_hora[0].' '.$data_hora[1].':00');
 
             // Validando essa operacao com a rubrica
-            if (!PlanoConta::operacaoValida($request->plano_id, $request->operacao)) {
-                return response()->json(['msg' => "Operação não suportada pelo plano de conta!"], 400);
+            if (! PlanoConta::operacaoValida($request->plano_id, $request->operacao)) {
+                return response()->json(['msg' => 'Operação não suportada pelo plano de conta!'], 400);
             }
 
             // Se o valor das formas de pagamento é igual a da operação, e valor total
-            $erro_pagametos_Credito = FALSE;
-            $erro_pagametos_Debito = FALSE;
+            $erro_pagametos_Credito = false;
+            $erro_pagametos_Debito = false;
 
             $valorTotal = 0.00;
             foreach ($request->formas as $forma) {
@@ -91,27 +116,27 @@ class FluxoCaixaController extends Controller {
                 $valorForma = str_replace(',', '.', $valorForma);
 
                 if ($request->operacao == PlanoConta::OPERACAO_CREDITO && $valorForma < 0.00) {
-                    $erro_pagametos_Credito = TRUE;
+                    $erro_pagametos_Credito = true;
                 }
 
                 if ($request->operacao == PlanoConta::OPERACAO_DEBITO && $valorForma > 0.00) {
-                    $erro_pagametos_Debito = TRUE;
+                    $erro_pagametos_Debito = true;
                 }
 
                 $valorTotal += floatval($valorForma);
             }
 
             if ($erro_pagametos_Credito) {
-                return response()->json(['msg' => "Operação de crédito não aceita formas de pagamentos negativos"], 400);
+                return response()->json(['msg' => 'Operação de crédito não aceita formas de pagamentos negativos'], 400);
             }
             if ($erro_pagametos_Debito) {
-                return response()->json(['msg' => "Operação de débito não aceita formas de pagamentos positivos"], 400);
+                return response()->json(['msg' => 'Operação de débito não aceita formas de pagamentos positivos'], 400);
             }
 
             // 1° Cadastrar o lançamento
             $EMPRESA_ID = auth()->user()->empresa_id;
 
-            $lancamento = Lancamento::cadastrar($dataHoraLancamento->dataHoraInsert(),$EMPRESA_ID, $request->plano_id, $request->descricao, $valorTotal);
+            $lancamento = Lancamento::cadastrar($dataHoraLancamento->dataHoraInsert(), $EMPRESA_ID, $request->plano_id, $request->descricao, $valorTotal);
 
             // 2° Cadastrar/alterar as formas de pagamento
             foreach ($request->formas as $forma) {
@@ -126,16 +151,16 @@ class FluxoCaixaController extends Controller {
             }
 
             // 3º - Agendamento
-            if($request->agendar){
+            if ($request->agendar) {
                 $data_futura = new DataHora($request->data_pendete);
-                $lancamento->concluido=false;
+                $lancamento->concluido = false;
                 $lancamento->data_pendente = $data_futura->dataInsert();
-                $lancamento->data_hora_concluido=null;
+                $lancamento->data_hora_concluido = null;
                 $lancamento->save();
-            }else{
-                $lancamento->concluido=true;
+            } else {
+                $lancamento->concluido = true;
                 $lancamento->data_pendente = null;
-                $lancamento->data_hora_concluido=null;
+                $lancamento->data_hora_concluido = null;
                 $lancamento->save();
             }
 
@@ -145,31 +170,32 @@ class FluxoCaixaController extends Controller {
 
         } catch (\Exception $e) {
             \DB::rollBack();
-            return response()->json(['msg' => $e->getMessage()], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
-    public function alterarLancamento(\App\Http\Requests\Financeiro\UpdateLancamentoRequest $request, User $empresa, Lancamento $lancamento) {
+    public function alterarLancamento(UpdateLancamentoRequest $request, User $empresa, Lancamento $lancamento)
+    {
+        $this->garantirDaEmpresa($empresa, $lancamento);
 
         $this->authorize('financeiro_fluxo-caixa_update');
         $PODE_REALIZAR = auth()->user()->can('privilegio_realizar-lancamento');
-
 
         try {
             \DB::beginTransaction();
 
             $data_hora = explode(' às ', $request->data_hora);
-            $dataHoraLancamento = new DataHora($data_hora[0] . " " . $data_hora[1] . ":00");
-
+            $dataHoraLancamento = new DataHora($data_hora[0].' '.$data_hora[1].':00');
 
             // Validando essa operacao com a rubrica
-            if (!PlanoConta::operacaoValida($request->plano_id, $request->operacao)) {
-                return response()->json(['msg' => "Operação não suportada pelo plano de conta!"], 400);
+            if (! PlanoConta::operacaoValida($request->plano_id, $request->operacao)) {
+                return response()->json(['msg' => 'Operação não suportada pelo plano de conta!'], 400);
             }
 
             // Se o valor das formas de pagamento é igual a da operação, e valor total
-            $erro_pagametos_Credito = FALSE;
-            $erro_pagametos_Debito = FALSE;
+            $erro_pagametos_Credito = false;
+            $erro_pagametos_Debito = false;
 
             $valorTotal = 0.00;
             foreach ($request->formas as $forma) {
@@ -178,23 +204,22 @@ class FluxoCaixaController extends Controller {
                 $valorForma = str_replace(',', '.', $valorForma);
 
                 if ($request->operacao == PlanoConta::OPERACAO_CREDITO && $valorForma < 0.00) {
-                    $erro_pagametos_Credito = TRUE;
+                    $erro_pagametos_Credito = true;
                 }
 
                 if ($request->operacao == PlanoConta::OPERACAO_DEBITO && $valorForma > 0.00) {
-                    $erro_pagametos_Debito = TRUE;
+                    $erro_pagametos_Debito = true;
                 }
 
                 $valorTotal += floatval($valorForma);
             }
 
             if ($erro_pagametos_Credito) {
-                return response()->json(['msg' => "Operação de crédito não aceita formas de pagamentos negativos"], 400);
+                return response()->json(['msg' => 'Operação de crédito não aceita formas de pagamentos negativos'], 400);
             }
             if ($erro_pagametos_Debito) {
-                return response()->json(['msg' => "Operação de débito não aceita formas de pagamentos positivos"], 400);
+                return response()->json(['msg' => 'Operação de débito não aceita formas de pagamentos positivos'], 400);
             }
-
 
             // 1° Alterar o lançamento
             $lancamento->editar($request->plano_id, $request->descricao, $valorTotal, $request->operacao, $dataHoraLancamento->dataHoraInsert());
@@ -223,27 +248,27 @@ class FluxoCaixaController extends Controller {
 
             }
 
-            //4° Saber se vai agendar ou remover
-            if($request->agendar){
+            // 4° Saber se vai agendar ou remover
+            if ($request->agendar) {
                 $data_pendenteAntes = new DataHora($lancamento->data_pendente);
                 $data_pendente = new DataHora($request->data_pendete);
 
-                //mudou da data do agendamento, mas o lancamento ja estava com data de conclusão e nao tem permissão
-                if( ($data_pendenteAntes->dataInsert() !==  $data_pendente->dataInsert()) && $lancamento->data_hora_concluido != null && !$PODE_REALIZAR){
+                // mudou da data do agendamento, mas o lancamento ja estava com data de conclusão e nao tem permissão
+                if (($data_pendenteAntes->dataInsert() !== $data_pendente->dataInsert()) && $lancamento->data_hora_concluido != null && ! $PODE_REALIZAR) {
                     return response()->json(['msg' => 'Sem permissão mudar o agendamento'], 400);
                 }
                 $lancamento->data_pendente = $data_pendente->dataInsert();
-                //------------------------------------------------------------
+                // ------------------------------------------------------------
                 $datahora_concluidoAntes = new DataHora($lancamento->data_hora_concluido);
                 $datahora_concluidoNova = explode(' às ', $request->data_hora_concluido);
-                $datahora_concluidoNova = new DataHora($datahora_concluidoNova[0] . " " . $datahora_concluidoNova[1] . ":00");
+                $datahora_concluidoNova = new DataHora($datahora_concluidoNova[0].' '.$datahora_concluidoNova[1].':00');
 
-                if($PODE_REALIZAR){
-                    if($request->concluido ===false){
+                if ($PODE_REALIZAR) {
+                    if ($request->concluido === false) {
                         $lancamento->data_hora_concluido = null;
                         $lancamento->concluido = false;
                     }
-                    if($request->concluido ===true){
+                    if ($request->concluido === true) {
                         $lancamento->data_hora_concluido = $datahora_concluidoNova->dataHoraInsert();
                         $lancamento->concluido = true;
                     }
@@ -259,12 +284,9 @@ class FluxoCaixaController extends Controller {
                     return response()->json(['msg' => 'Sem permissão para mudar status de realizado'], 400);
                 }*/
 
-
-
-
-            }else{
+            } else {
                 // nao vai agendar, nada, ou limpando informação que ja tinha
-                if($lancamento->data_hora_concluido != null && !$PODE_REALIZAR){
+                if ($lancamento->data_hora_concluido != null && ! $PODE_REALIZAR) {
                     return response()->json(['msg' => 'Sem permissão para remover o agendamento'], 400);
                 }
                 $lancamento->data_pendente = null;
@@ -274,19 +296,20 @@ class FluxoCaixaController extends Controller {
             $lancamento->save();
             $lancamento->refresh();
 
-
             \DB::commit();
 
             return response()->json($lancamento, 200);
         } catch (\Exception $e) {
             \DB::rollBack();
-            return response()->json(['msg' => $e->getMessage()], 400);
-        }
 
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
+        }
 
     }
 
-    public function excluirLancamento(Request $request, User $empresa, Lancamento $lancamento) {
+    public function excluirLancamento(Request $request, User $empresa, Lancamento $lancamento)
+    {
+        $this->garantirDaEmpresa($empresa, $lancamento);
 
         $this->authorize('financeiro_fluxo-caixa_delete');
 
@@ -300,24 +323,27 @@ class FluxoCaixaController extends Controller {
         } catch (\Exception $e) {
 
             \DB::rollBack();
-            return response()->json(['msg' => $e->getMessage()], 400);
-        }
 
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
+        }
 
     }
 
-    public function mudarStatus(\App\Http\Requests\Financeiro\MudarStatusLancamentoRequest $request, User $empresa, Lancamento $lancamento) {
+    public function mudarStatus(MudarStatusLancamentoRequest $request, User $empresa, Lancamento $lancamento)
+    {
+        $this->garantirDaEmpresa($empresa, $lancamento);
+
         try {
             \DB::beginTransaction();
 
-            $agora = new DataHora();
+            $agora = new DataHora;
 
-            //4° Saber se vai agendar ou remover
-            if($request->status){
+            // 4° Saber se vai agendar ou remover
+            if ($request->status) {
                 $lancamento->data_hora_concluido = $agora->dataHoraInsert();
                 $lancamento->concluido = true;
                 $lancamento->save();
-            }else{
+            } else {
                 $lancamento->data_hora_concluido = null;
                 $lancamento->concluido = false;
                 $lancamento->save();
@@ -325,49 +351,51 @@ class FluxoCaixaController extends Controller {
 
             $lancamento->refresh();
 
-
             \DB::commit();
 
             return response()->json($lancamento, 200);
         } catch (\Exception $e) {
             \DB::rollBack();
-            return response()->json([
-                'msg' => $e->getMessage(),
-                'erros' => [],
-                'lancamento' => $lancamento
-            ], 400);
-            return response()->json(['msg' => $e->getMessage()], 400);
-        }
 
+            return response()->json([
+                'msg' => MensagemErroSegura::paraUsuario($e),
+                'erros' => [],
+                'lancamento' => $lancamento,
+            ], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
+        }
 
     }
 
-    public function atualizaFluxoCaixa(Request $request, User $empresa) {
-
+    public function atualizaFluxoCaixa(Request $request, User $empresa)
+    {
+        $this->garantirDaEmpresa($empresa);
+        $request->validate(['intervalo' => ['required', 'string', 'regex:/ até /u']]);
 
         $datas = explode(' até ', $request->intervalo);
-        $dataInicio = new DataHora($datas[0] . ' 00:00:00');
-        $dataFim = new DataHora($datas[1] . ' 23:59:59');
+        $dataInicio = new DataHora($datas[0].' 00:00:00');
+        $dataFim = new DataHora($datas[1].' 23:59:59');
         $FILTRAR = $request->filtrar != null ? $request->filtrar : null;
         $porPagina = $request->get('porPagina');
 
         $lancamentos = Lancamento::whereEmpresaId($empresa->id);
-        if($request->filled('por_periodo') && $request->por_periodo===true){
+        if ($request->filled('por_periodo') && $request->por_periodo === true) {
             $lancamentos->whereBetween('data_hora', [$dataInicio->dataHoraInsert(), $dataFim->dataHoraInsert()]);
         }
 
         if ($FILTRAR) {
             $lancamentos->whereIn('plano_id', $FILTRAR);
         }
-        if ($request->has('campoBusca') && $request->campoBusca!='') {
+        if ($request->has('campoBusca') && $request->campoBusca != '') {
             $busca = $request->get('campoBusca');
-            $lancamentos->where('descricao', 'like', '%' . $busca . '%');
+            $lancamentos->where('descricao', 'like', '%'.$busca.'%');
         }
 
         $lancamentos->orderBy('data_hora')
             ->orderBy('id');
 
-        //Pegando a filtragem de rubricas
+        // Pegando a filtragem de rubricas
         $lancamentosRubrica = Lancamento::whereEmpresaId($empresa->id)
             ->whereBetween('data_hora', [$dataInicio->dataHoraInsert(), $dataFim->dataHoraInsert()]);
 
@@ -381,25 +409,24 @@ class FluxoCaixaController extends Controller {
             'PlanoConta:id,descricao',
         ]);
 
-
         $totalCredito = clone $lancamentos;
         $totalDebito = clone $lancamentos;
-        $totalCredito = (float) $totalCredito->whereConcluido(true)->whereOperacao('C')->where('valor','>',0)->sum('valor');
-        $totalDebito = (float) $totalDebito->whereConcluido(true)->whereOperacao('D')->where('valor','<',0)->sum('valor');
+        $totalCredito = (float) $totalCredito->whereConcluido(true)->whereOperacao('C')->where('valor', '>', 0)->sum('valor');
+        $totalDebito = (float) $totalDebito->whereConcluido(true)->whereOperacao('D')->where('valor', '<', 0)->sum('valor');
         $saldoTotal = $totalCredito + $totalDebito;
 
-
         $lancamentos = $lancamentos->paginate($porPagina);
-        collect($lancamentos->items())->transform(function($lan){
-            $lan->saldoAtual= $lan->saldo;
+        collect($lancamentos->items())->transform(function ($lan) {
+            $lan->saldoAtual = $lan->saldo;
+
             return $lan;
         });
         $primeiroLancamentoDaLista = collect($lancamentos->items())->first();
-        $saldoAnterior=0;
-        if($primeiroLancamentoDaLista){
-            $saldoAnterior = (float) Lancamento::where('data_hora','<=',$primeiroLancamentoDaLista->data_hora)
+        $saldoAnterior = 0;
+        if ($primeiroLancamentoDaLista) {
+            $saldoAnterior = (float) Lancamento::where('data_hora', '<=', $primeiroLancamentoDaLista->data_hora)
                 ->whereNotIn('id', [$primeiroLancamentoDaLista->id])
-                //->where('cliente_id', $CLIENTE_ID)
+                // ->where('cliente_id', $CLIENTE_ID)
                 ->orderBy('data_hora')
                 ->orderBy('id')
                 ->whereConcluido(true)->sum('valor');
@@ -415,13 +442,13 @@ class FluxoCaixaController extends Controller {
                 'total_receitas' => $totalCredito,
                 'total_despesas' => $totalDebito,
                 'saldo_total' => $saldoTotal,
-                'saldoAntetior'=>$saldoAnterior,
-            ]
+                'saldoAntetior' => $saldoAnterior,
+            ],
         ], 200);
 
     }
 
-    //---- PDF ------
+    // ---- PDF ------
     /*public function imprimirContaCorrente(Request $request, ContaCorrente $conta) {
 
         $RESUMO = $request->has('resumo') ? true : false;
@@ -530,9 +557,10 @@ class FluxoCaixaController extends Controller {
         return $pdf->stream("Extrado de conta corrente Nº {$conta->id} .pdf");
     }*/
 
-    public function correcaoSaldo(Request $request) {
+    public function correcaoSaldo(Request $request)
+    {
 
-        require __DIR__ . '/vendor/autoload.php';
+        require __DIR__.'/vendor/autoload.php';
 
         // PERF-MEM-001: HTTP não usa -1 nem max_execution_time=0 (prende FPM).
         // Herda php.ini-production (memory_limit=256M, max_execution_time=60).
@@ -550,27 +578,27 @@ class FluxoCaixaController extends Controller {
             $ERRO_SALDO = false;
             $ERRO_SALDO_IMOVEL = false;
 
-            $SALDO_TOTAL_ANTES = (float)ContaCorrenteLancamento::whereContaId($ID_CONTA)->whereBetween('data_hora', ['2014-01-01 00:00:00', '2040-03-31 23:59:59'])->orderBy('data_hora')->orderBy('id')->sum('valor');
+            $SALDO_TOTAL_ANTES = (float) ContaCorrenteLancamento::whereContaId($ID_CONTA)->whereBetween('data_hora', ['2014-01-01 00:00:00', '2040-03-31 23:59:59'])->orderBy('data_hora')->orderBy('id')->sum('valor');
             $SALDO_TOTAL_ATUAL_ANTES = ContaCorrenteLancamento::whereContaId($ID_CONTA)->whereBetween('data_hora', ['2014-01-01 00:00:00', '2040-03-31 23:59:59'])->orderBy('data_hora')->orderBy('id')->get()->last();
 
             if ($SALDO_TOTAL_ATUAL_ANTES && number_format($SALDO_TOTAL_ANTES, 2, '.', '') != number_format($SALDO_TOTAL_ATUAL_ANTES->saldo_total, 2, '.', '')) {
-                //dd($contaCorrente->Usuario->nome,$SALDO_TOTAL_ANTES,$SALDO_TOTAL_ATUAL_ANTES->saldo_total);
+                // dd($contaCorrente->Usuario->nome,$SALDO_TOTAL_ANTES,$SALDO_TOTAL_ATUAL_ANTES->saldo_total);
                 echo "A conta de {$contaCorrente->Usuario->nome} ($ID_CONTA) tem um saldo de R$ {$SALDO_TOTAL_ATUAL_ANTES->saldo_total}, mas o correto é R$ $SALDO_TOTAL_ANTES<br>";
             } else {
                 continue;
             }
 
             foreach (ContaCorrenteLancamento::whereContaId($ID_CONTA)->whereBetween('data_hora', ['2014-01-01 00:00:00', '2040-03-31 23:59:59'])->orderBy('data_hora')->orderBy('id')->get() as $lancamento) {
-                //foreach (ContaCorrenteLancamento::whereContaId($ID_CONTA)->whereBetween('data_hora', ['2020-03-01 00:00:00', '2020-03-31 23:59:59'])->orderBy('data_hora')->orderBy('id')->get() as $lancamento) {
+                // foreach (ContaCorrenteLancamento::whereContaId($ID_CONTA)->whereBetween('data_hora', ['2020-03-01 00:00:00', '2020-03-31 23:59:59'])->orderBy('data_hora')->orderBy('id')->get() as $lancamento) {
                 $SALDO_TOTAL += floatval($lancamento->valor);
 
                 if (number_format($SALDO_TOTAL, 2, '.', '') !== number_format($lancamento->saldo_total, 2, '.', '')) {
-                    $lancamento->saldo_total = (float)number_format($SALDO_TOTAL, 2, '.', '');
+                    $lancamento->saldo_total = (float) number_format($SALDO_TOTAL, 2, '.', '');
                     $lancamento->save();
-                    if (!$ERRO_SALDO) {
+                    if (! $ERRO_SALDO) {
                         echo "Conta {$lancamento->conta_id} de <strong>{$lancamento->Usuario->nome}</strong> :Saldo diferente no lancamento em {$lancamento->dataHoraLancamento()} valor de {$lancamento->valor_format}. O saldo total esta somando até aqui $SALDO_TOTAL mas no lancamento esta totalizando {$lancamento->saldo_total}<br>";
                         $ERRO_SALDO = true;
-                        //break;
+                        // break;
                     }
                 }
 
@@ -597,8 +625,7 @@ class FluxoCaixaController extends Controller {
                 echo "A soma total dos imóveis esta dando $SALDO_IMOVEL_TOTAL mas no banco de dados está dando ".number_format(ContaCorrenteSaldo::saldo($USER_ID), 2, '.', '')."<br>";
 
             }*/
-            echo "----------------------------------------------------------------------------------------------------------------------<br>";
-
+            echo '----------------------------------------------------------------------------------------------------------------------<br>';
 
         }
     }

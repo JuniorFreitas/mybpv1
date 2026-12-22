@@ -1,11 +1,14 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\RecuperacaoSenha
@@ -14,12 +17,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $user_id
  * @property string $token
  * @property string $ip_solicitacao
- * @property \Illuminate\Support\Carbon $solicitacao
- * @property \Illuminate\Support\Carbon $expiracao
+ * @property Carbon $solicitacao
+ * @property Carbon $expiracao
  * @property string|null $ip_recuperacao
- * @property \Illuminate\Support\Carbon|null $recuperacao
+ * @property Carbon|null $recuperacao
  * @property bool $recuperado
- * @property-read \App\Models\User|null $User
+ * @property-read User|null $User
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|RecuperacaoSenha newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|RecuperacaoSenha newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|RecuperacaoSenha query()
@@ -32,13 +36,14 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|RecuperacaoSenha whereSolicitacao($value)
  * @method static \Illuminate\Database\Eloquent\Builder|RecuperacaoSenha whereToken($value)
  * @method static \Illuminate\Database\Eloquent\Builder|RecuperacaoSenha whereUserId($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class RecuperacaoSenha extends Model
 {
-
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logName = 'RecuperacaoSenha';
@@ -74,14 +79,12 @@ class RecuperacaoSenha extends Model
         'expiracao' => 'date:d/m/Y H:i',
         'ip_recuperacao' => 'string',
         'recuperacao' => 'date:d/m/Y H:i',
-        'recuperado' => 'boolean'
+        'recuperado' => 'boolean',
     ];
 
-
-
+    /** @return HasOne<User, $this> */
     public function User()
     {
         return $this->hasOne(User::class, 'id', 'user_id');
     }
-
 }

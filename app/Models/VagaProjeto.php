@@ -1,14 +1,18 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Laravel\Sanctum\HasApiTokens;
+use Laravel\Sanctum\PersonalAccessToken;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\VagaProjeto
@@ -19,13 +23,14 @@ use Laravel\Sanctum\HasApiTokens;
  * @property int $vaga_aberta_id
  * @property int $qnt_total
  * @property int $qnt_preenchida
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\FeedbackCurriculo> $Feedbacks
+ * @property-read Collection<int, FeedbackCurriculo> $Feedbacks
  * @property-read int|null $feedbacks_count
- * @property-read \App\Models\Projeto|null $Projeto
- * @property-read \App\Models\VagasAbertas|null $VagaAberta
+ * @property-read Projeto|null $Projeto
+ * @property-read VagasAbertas|null $VagaAberta
  * @property-read mixed $tem_vaga
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \Laravel\Sanctum\PersonalAccessToken> $tokens
+ * @property-read Collection<int, PersonalAccessToken> $tokens
  * @property-read int|null $tokens_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|VagaProjeto newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|VagaProjeto newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|VagaProjeto query()
@@ -35,16 +40,15 @@ use Laravel\Sanctum\HasApiTokens;
  * @method static \Illuminate\Database\Eloquent\Builder|VagaProjeto whereQntPreenchida($value)
  * @method static \Illuminate\Database\Eloquent\Builder|VagaProjeto whereQntTotal($value)
  * @method static \Illuminate\Database\Eloquent\Builder|VagaProjeto whereVagaAbertaId($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class VagaProjeto extends Model
 {
     use HasFactory, HasApiTokens, LogsActivity, HasActivitylogOptions, TenantTrait;
-
-
-
 
     public function getDescriptionForEvent(string $eventName): string
     {
@@ -56,7 +60,6 @@ class VagaProjeto extends Model
         $activity->descricao = '';
     }
 
-
     protected $table = 'vaga_projetos';
 
     protected $fillable = [
@@ -64,7 +67,7 @@ class VagaProjeto extends Model
         'vaga_aberta_id',
         'qnt_total',
         'qnt_preenchida',
-        'empresa_id'
+        'empresa_id',
     ];
 
     protected $casts = [
@@ -84,16 +87,19 @@ class VagaProjeto extends Model
 
     public $timestamps = false;
 
+    /** @return HasOne<Projeto, $this> */
     public function Projeto()
     {
         return $this->hasOne(Projeto::class, 'id', 'projeto_id');
     }
 
+    /** @return HasOne<VagasAbertas, $this> */
     public function VagaAberta()
     {
         return $this->hasOne(VagasAbertas::class, 'id', 'vaga_aberta_id');
     }
 
+    /** @return HasMany<FeedbackCurriculo, $this> */
     public function Feedbacks()
     {
         return $this->hasMany(FeedbackCurriculo::class, 'vaga_projeto_id', 'id');

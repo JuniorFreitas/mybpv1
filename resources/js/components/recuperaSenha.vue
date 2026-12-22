@@ -5,7 +5,7 @@
         </div>
 
         <div class="login-card__body">
-            <preload v-if="preload"></preload>
+            <preload v-if="preload"/>
 
             <template v-else>
                 <h1 class="login-card__title">Definir nova senha</h1>
@@ -16,7 +16,7 @@
                 <form @submit.prevent="validatePassword" novalidate>
                     <ul class="recupera-checklist" aria-label="Requisitos da senha">
                         <li v-for="item in requisitos" :key="item.id" :class="{ 'is-ok': item.ok }">
-                            <i :class="item.ok ? 'fas fa-check-circle' : 'far fa-circle'" aria-hidden="true"></i>
+                            <i :class="item.ok ? 'fas fa-check-circle' : 'far fa-circle'" aria-hidden="true"/>
                             {{ item.label }}
                         </li>
                     </ul>
@@ -42,7 +42,7 @@
                                 :aria-label="revealPassword ? 'Ocultar senha' : 'Mostrar senha'"
                                 @click="revealPassword = !revealPassword"
                             >
-                                <i :class="revealPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+                                <i :class="revealPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"/>
                             </button>
                         </div>
 
@@ -52,7 +52,7 @@
                                 :key="'bar-' + n"
                                 class="recupera-meter__bar"
                                 :class="{ 'is-on': passwordLevel >= n, ['is-l' + passwordLevel]: passwordLevel >= n }"
-                            ></div>
+                            />
                         </div>
                         <p v-if="novaSenha" class="recupera-meter__label">{{ passwordStrength }}</p>
                     </div>
@@ -80,7 +80,7 @@
                                 :aria-label="revealConfirm ? 'Ocultar confirmação' : 'Mostrar confirmação'"
                                 @click="revealConfirm = !revealConfirm"
                             >
-                                <i :class="revealConfirm ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+                                <i :class="revealConfirm ? 'fas fa-eye-slash' : 'fas fa-eye'"/>
                             </button>
                         </div>
                         <p v-if="mostrarErroConfirmacao" class="recupera-hint-erro">

@@ -3,6 +3,8 @@
 namespace App\Jobs;
 
 use App\Events\Notificacoes\NotificacaoEvent;
+use App\Infrastructure\Shared\Queue\ComoQuemPediu;
+use App\Jobs\Concerns\NotificaFalhaExportacao;
 use App\Models\Arquivo;
 use App\Models\Exportacao;
 use App\Models\NpsPergunta;
@@ -11,6 +13,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
@@ -23,16 +26,23 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class JobExportaNpsExcel implements ShouldQueue
 {
+    use NotificaFalhaExportacao;
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 3;
+
     public int $timeout = 600;
+
     public $queue;
 
     protected $userId;
+
     protected $nomeArquivo;
+
     protected $filtros;
+
     protected $lockKey;
+
     protected $lockTimeout = 1200;
 
     const CHUNK_SIZE = 500;
@@ -42,22 +52,28 @@ class JobExportaNpsExcel implements ShouldQueue
         $this->userId = $userId;
         $this->nomeArquivo = $nomeArquivo;
         $this->filtros = $filtros;
-        $this->lockKey = 'nps_export_lock_' . md5($nomeArquivo . '_' . $userId . '_' . json_encode($filtros));
+        $this->lockKey = 'nps_export_lock_'.md5($nomeArquivo.'_'.$userId.'_'.json_encode($filtros));
+    }
+
+    /** Roda como quem pediu, sem `login()` no worker. */
+    public function middleware(): array
+    {
+        return [new ComoQuemPediu($this->userId)];
     }
 
     public function handle(): void
     {
-        if (!$this->acquireLock()) {
+        if (! $this->acquireLock()) {
             \Log::info("Job NPS Excel já em processamento. Lock: {$this->lockKey}");
+
             return;
         }
 
         try {
             \Log::info('Iniciando exportação NPS Excel');
-            \Auth::loginUsingId($this->userId);
 
             $user = User::find($this->userId);
-            if (!$user) {
+            if (! $user) {
                 throw new \Exception("Usuário {$this->userId} não encontrado.");
             }
 
@@ -66,10 +82,10 @@ class JobExportaNpsExcel implements ShouldQueue
 
             $headers = ['Usuário', 'Empresa', 'Ciclo', 'Data'];
             foreach ($perguntas as $p) {
-                $headers[] = 'P' . $p->ordem . ' - ' . mb_substr($p->texto, 0, 50) . (mb_strlen($p->texto) > 50 ? '...' : '');
+                $headers[] = 'P'.$p->ordem.' - '.mb_substr($p->texto, 0, 50).(mb_strlen($p->texto) > 50 ? '...' : '');
             }
 
-            $spreadsheet = new Spreadsheet();
+            $spreadsheet = new Spreadsheet;
             $sheet = $spreadsheet->getActiveSheet();
             $sheet->setTitle('Respostas NPS');
             $sheet->fromArray($headers, null, 'A1');
@@ -82,7 +98,7 @@ class JobExportaNpsExcel implements ShouldQueue
                 ],
             ];
             $lastCol = $this->colLetter(count($headers));
-            $sheet->getStyle('A1:' . $lastCol . '1')->applyFromArray($headerStyle);
+            $sheet->getStyle('A1:'.$lastCol.'1')->applyFromArray($headerStyle);
 
             $currentRow = 2;
             $totalProcessed = 0;
@@ -107,8 +123,8 @@ class JobExportaNpsExcel implements ShouldQueue
                     $totalProcessed++;
                 }
 
-                if (!empty($rows)) {
-                    $sheet->fromArray($rows, null, 'A' . $currentRow);
+                if (! empty($rows)) {
+                    $sheet->fromArray($rows, null, 'A'.$currentRow);
                     $currentRow += count($rows);
                 }
                 unset($rows);
@@ -122,8 +138,8 @@ class JobExportaNpsExcel implements ShouldQueue
                 $sheet->getColumnDimension($col)->setAutoSize(true);
             }
 
-            $tempPath = storage_path('app/temp/' . $this->nomeArquivo);
-            if (!is_dir(dirname($tempPath))) {
+            $tempPath = storage_path('app/temp/'.$this->nomeArquivo);
+            if (! is_dir(dirname($tempPath))) {
                 mkdir(dirname($tempPath), 0755, true);
             }
             $writer = new Xlsx($spreadsheet);
@@ -149,7 +165,7 @@ class JobExportaNpsExcel implements ShouldQueue
 
             \Log::info("Exportação NPS Excel concluída. Total: {$totalProcessed} linhas.");
         } catch (\Throwable $e) {
-            \Log::error('Erro exportação NPS Excel: ' . $e->getMessage());
+            \Log::error('Erro exportação NPS Excel: '.$e->getMessage());
             throw $e;
         } finally {
             $this->releaseLock();
@@ -161,9 +177,10 @@ class JobExportaNpsExcel implements ShouldQueue
         $letter = '';
         while ($n > 0) {
             $n--;
-            $letter = chr(65 + ($n % 26)) . $letter;
+            $letter = chr(65 + ($n % 26)).$letter;
             $n = (int) floor($n / 26);
         }
+
         return $letter ?: 'A';
     }
 
@@ -172,22 +189,23 @@ class JobExportaNpsExcel implements ShouldQueue
         if (empty($ids)) {
             return [];
         }
+
         return User::whereIn('id', $ids)->get(['id', 'nome'])->mapWithKeys(function ($u) {
-            return [$u->id => $u->nome ?: 'Empresa #' . $u->id];
+            return [$u->id => $u->nome ?: 'Empresa #'.$u->id];
         })->all();
     }
 
-    private function buildQuery(User $user): \Illuminate\Database\Eloquent\Builder
+    private function buildQuery(User $user): Builder
     {
         $dataInicio = null;
         $dataFim = null;
-        if (!empty($this->filtros['data_inicio'])) {
+        if (! empty($this->filtros['data_inicio'])) {
             try {
                 $dataInicio = Carbon::createFromFormat('d/m/Y', $this->filtros['data_inicio'])->startOfDay();
             } catch (\Exception $e) {
             }
         }
-        if (!empty($this->filtros['data_fim'])) {
+        if (! empty($this->filtros['data_fim'])) {
             try {
                 $dataFim = Carbon::createFromFormat('d/m/Y', $this->filtros['data_fim'])->endOfDay();
             } catch (\Exception $e) {
@@ -220,9 +238,10 @@ class JobExportaNpsExcel implements ShouldQueue
     private function acquireLock(): bool
     {
         try {
-            return Cache::store('redis')->add($this->lockKey, gethostname() . '_' . getmypid() . '_' . time(), $this->lockTimeout);
+            return Cache::store('redis')->add($this->lockKey, gethostname().'_'.getmypid().'_'.time(), $this->lockTimeout);
         } catch (\Exception $e) {
-            \Log::warning('Lock Redis NPS export: ' . $e->getMessage());
+            \Log::warning('Lock Redis NPS export: '.$e->getMessage());
+
             return true;
         }
     }
@@ -239,5 +258,7 @@ class JobExportaNpsExcel implements ShouldQueue
     public function failed(\Throwable $exception): void
     {
         $this->releaseLock();
+
+        $this->notificarFalhaExportacao($this->userId, 'Relatório NPS');
     }
 }

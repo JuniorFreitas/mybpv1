@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Arquivo;
 use App\Models\User;
+use App\Services\Preadmissao\AnexoPreAdmissaoAcessoService;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -75,7 +77,7 @@ class AnexoPreAdmissaoAcessoTest extends TestCase
 
     private function usuario(int $id, int $empresaId): User
     {
-        $usuario = new User();
+        $usuario = new User;
         $usuario->id = $id;
         $usuario->empresa_id = $empresaId;
 
@@ -145,10 +147,10 @@ class AnexoPreAdmissaoAcessoTest extends TestCase
         $this->withSession($sessao)->get($this->assinada('show', 'recem-enviado.pdf'))->assertOk();
 
         // A exclusão em si depende de outras tabelas do sistema; aqui importa só a regra de acesso.
-        $request = \Illuminate\Http\Request::create('/documentos/anexo/recem-enviado.pdf', 'DELETE');
+        $request = Request::create('/documentos/anexo/recem-enviado.pdf', 'DELETE');
         $request->setLaravelSession(app('session.store'));
         $request->session()->put($sessao);
-        $regras = app(\App\Services\Preadmissao\AnexoPreAdmissaoAcessoService::class);
+        $regras = app(AnexoPreAdmissaoAcessoService::class);
 
         $this->assertTrue($regras->podeAcessar($request, 'recem-enviado.pdf'));
 
@@ -213,6 +215,6 @@ class AnexoPreAdmissaoAcessoTest extends TestCase
             $this->assertStringStartsWith('/documentos/', $arquivo->{$atributo}, $atributo);
         }
 
-        $this->assertSame('private', config('filesystems.disks.' . Arquivo::DISCO_DOCUMENTOS_PRE_ADMISSAO . '.visibility'));
+        $this->assertSame('private', config('filesystems.disks.'.Arquivo::DISCO_DOCUMENTOS_PRE_ADMISSAO.'.visibility'));
     }
 }

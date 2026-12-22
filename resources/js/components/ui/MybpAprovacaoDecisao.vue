@@ -35,7 +35,7 @@
                     :disabled="disabled"
                     placeholder="Comentário da decisão (pode informar também ao aprovar)"
                     @input="$emit('update:modelValue', $event.target.value)"
-                ></textarea>
+                />
                 <div v-if="erro" class="invalid-feedback d-block">{{ erro }}</div>
             </div>
         </div>

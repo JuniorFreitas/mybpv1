@@ -27,6 +27,7 @@ class IntermitenteFixoPrevistaExportQueryBuilder
         ])->where('empresa_id', $user->empresa_id)->whereNull('deleted_at');
 
         (new IntermitenteFixoPrevistaFilterApplier($filtros, $user))->apply($query);
+
         return $query;
     }
 }

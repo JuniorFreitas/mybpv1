@@ -1,11 +1,14 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\PesquisaClimaPergunta
@@ -14,11 +17,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $tipo_id
  * @property string $pergunta
  * @property bool $ativo
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\PesquisaClimaPerguntaRespostaCandidato> $PerguntaResposta
+ * @property-read Collection<int, PesquisaClimaPerguntaRespostaCandidato> $PerguntaResposta
  * @property-read int|null $pergunta_resposta_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\PesquisaClimaPerguntaResposta> $Resposta
+ * @property-read Collection<int, PesquisaClimaPerguntaResposta> $Resposta
  * @property-read int|null $resposta_count
- * @property-read \App\Models\PesquisaClimaTipo|null $Tipo
+ * @property-read PesquisaClimaTipo|null $Tipo
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaPergunta newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaPergunta newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaPergunta query()
@@ -26,20 +30,22 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaPergunta whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaPergunta wherePergunta($value)
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaPergunta whereTipoId($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class PesquisaClimaPergunta extends Model
 {
-
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logName = 'PesquisaClimaPergunta';
+
     protected $fillable = [
         'tipo_id',
         'pergunta',
-        'ativo'
+        'ativo',
     ];
 
     public function getDescriptionForEvent(string $eventName): string
@@ -57,23 +63,24 @@ class PesquisaClimaPergunta extends Model
     protected $casts = [
         'tipo_id' => 'int',
         'pergunta' => 'string',
-        'ativo' => 'boolean'
+        'ativo' => 'boolean',
     ];
 
-
+    /** @return HasOne<PesquisaClimaTipo, $this> */
     public function Tipo()
     {
         return $this->hasOne(PesquisaClimaTipo::class, 'id', 'tipo_id');
     }
 
+    /** @return HasMany<PesquisaClimaPerguntaResposta, $this> */
     public function Resposta()
     {
         return $this->hasMany(PesquisaClimaPerguntaResposta::class, 'pergunta_id', 'id');
     }
 
+    /** @return HasMany<PesquisaClimaPerguntaRespostaCandidato, $this> */
     public function PerguntaResposta()
     {
         return $this->hasMany(PesquisaClimaPerguntaRespostaCandidato::class, 'pergunta_id', 'id');
     }
-
 }

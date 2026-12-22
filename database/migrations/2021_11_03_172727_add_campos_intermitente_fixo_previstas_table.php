@@ -26,7 +26,7 @@ class AddCamposIntermitenteFixoPrevistasTable extends Migration
             $table->foreign('empresa_id')->references('id')->on('users');
 
             $table->date('data_modificacao')->nullable()->after('user_id');
-            $table->renameColumn('obs','motivos');
+            $table->renameColumn('obs', 'motivos');
         });
     }
 

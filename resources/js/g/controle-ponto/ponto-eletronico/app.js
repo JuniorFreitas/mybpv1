@@ -108,23 +108,15 @@ const app = createApp({
             }
             if (this.geoStatus === 'ready') {
                 const acc = this.formPonto.accuracy != null ? Math.round(this.formPonto.accuracy) : null
-                const precisao =
-                    acc != null
-                        ? `Precisão atual: ${acc} m${acc > 50 ? ' (ainda um pouco imprecisa)' : ''}.`
-                        : 'Localização obtida.'
+                const precisao = acc != null ? `Precisão atual: ${acc} m${acc > 50 ? ' (ainda um pouco imprecisa)' : ''}.` : 'Localização obtida.'
                 if (!this.formPonto.obrigatorio) {
                     return precisao
                 }
                 if (this.formPonto.dentro) {
                     return `${precisao} Você está dentro do perímetro permitido.`
                 }
-                const dist =
-                    this.formPonto.distanciaPerimetro != null
-                        ? Math.round(this.formPonto.distanciaPerimetro)
-                        : null
-                return dist != null
-                    ? `${precisao} Fora do perímetro (a ${dist} m do local permitido).`
-                    : `${precisao} Fora do perímetro permitido.`
+                const dist = this.formPonto.distanciaPerimetro != null ? Math.round(this.formPonto.distanciaPerimetro) : null
+                return dist != null ? `${precisao} Fora do perímetro (a ${dist} m do local permitido).` : `${precisao} Fora do perímetro permitido.`
             }
             return ''
         }
@@ -348,11 +340,9 @@ const app = createApp({
                 this.geoErrorMessage =
                     'Permissão de localização negada. Ative a localização do navegador/celular (Localização Precisa no iOS) e toque em Atualizar localização.'
             } else if (code === 2) {
-                this.geoErrorMessage =
-                    'GPS indisponível. Verifique se a localização do celular está ligada e tente novamente.'
+                this.geoErrorMessage = 'GPS indisponível. Verifique se a localização do celular está ligada e tente novamente.'
             } else if (code === 3) {
-                this.geoErrorMessage =
-                    'Tempo esgotado ao obter o GPS. Vá para área aberta, mantenha a tela aberta e toque em Atualizar localização.'
+                this.geoErrorMessage = 'Tempo esgotado ao obter o GPS. Vá para área aberta, mantenha a tela aberta e toque em Atualizar localização.'
             } else {
                 this.geoErrorMessage = (erro && erro.message) || 'Não foi possível obter a localização.'
             }
@@ -375,10 +365,7 @@ const app = createApp({
 
             this.formPonto.dentro = false
             let menorDistancia = null
-            const buffer =
-                accuracy != null && accuracy > 0
-                    ? Math.min(accuracy, this.ACCURACY_BUFFER_CAP)
-                    : 0
+            const buffer = accuracy != null && accuracy > 0 ? Math.min(accuracy, this.ACCURACY_BUFFER_CAP) : 0
 
             this.listaPerimetros.forEach((perimetro) => {
                 if (!perimetro.lat || !perimetro.long || !perimetro.circulo) return

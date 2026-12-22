@@ -4,6 +4,7 @@ namespace App\Services\Preadmissao;
 
 use App\Models\Arquivo;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -64,7 +65,7 @@ class AnexoPreAdmissaoAcessoService
             })
             ->first(['id', 'quem_enviou']);
 
-        if (!$registro) {
+        if (! $registro) {
             return false;
         }
 
@@ -95,10 +96,10 @@ class AnexoPreAdmissaoAcessoService
         }
 
         return DB::table('feedback_curriculos')
-                ->whereIn('curriculo_id', $curriculos)
-                ->where('empresa_id', $empresaId)
-                ->whereNull('deleted_at')
-                ->exists()
+            ->whereIn('curriculo_id', $curriculos)
+            ->where('empresa_id', $empresaId)
+            ->whereNull('deleted_at')
+            ->exists()
             || DB::table('curriculo_carta_oferta')
                 ->whereIn('curriculo_id', $curriculos)
                 ->where('empresa_id', $empresaId)
@@ -114,7 +115,7 @@ class AnexoPreAdmissaoAcessoService
     /**
      * Candidatos aos quais o arquivo está vinculado (documentos de pré-admissão ou carta oferta).
      */
-    protected function curriculosDoArquivo(int $arquivoId): \Illuminate\Support\Collection
+    protected function curriculosDoArquivo(int $arquivoId): Collection
     {
         return DB::table('documentos_curriculos')
             ->where('arquivo_id', $arquivoId)
@@ -148,7 +149,7 @@ class AnexoPreAdmissaoAcessoService
             ->where('disco', Arquivo::DISCO_DOCUMENTOS_PRE_ADMISSAO)
             ->first(['id', 'quem_enviou']);
 
-        if (!$arquivo) {
+        if (! $arquivo) {
             return false;
         }
 

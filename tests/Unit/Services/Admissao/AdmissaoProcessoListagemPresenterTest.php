@@ -25,7 +25,7 @@ class AdmissaoProcessoListagemPresenterTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->presenter = new AdmissaoProcessoListagemPresenter();
+        $this->presenter = new AdmissaoProcessoListagemPresenter;
     }
 
     public function test_presenter_instancia_corretamente(): void
@@ -132,17 +132,17 @@ class AdmissaoProcessoListagemPresenterTest extends TestCase
      */
     public function test_transformar_itens_reusa_admissao_eager_loaded_com_ultimo_aso(): void
     {
-        $feedback = new FeedbackCurriculo();
+        $feedback = new FeedbackCurriculo;
         $feedback->setRelation('VagaAberta', null);
         $feedback->setRelation('Curriculo', null);
         $feedback->setRelation('ResultadoIntegrado', null);
         $feedback->setRelation('UltimoAso', null);
         $feedback->forceFill(['id' => 1, 'empresa_id' => 1, 'curriculo_id' => 1, 'vagas_abertas_id' => null]);
 
-        $aso = new Examesesmt();
+        $aso = new Examesesmt;
         $aso->forceFill(['id' => 7, 'feedback_id' => 1, 'data_realizacao' => '2026-01-15']);
 
-        $admissao = new Admissao();
+        $admissao = new Admissao;
         $admissao->forceFill([
             'id' => 5,
             'feedback_id' => 1,

@@ -3,18 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
 use App\Http\Requests\Entrevista\EnviarWhatsappParecerRotaRequest;
 use App\Http\Requests\Entrevista\StoreParecerRotaRequest;
 use App\Http\Requests\Entrevista\UpdateParecerRotaRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
 use App\Jobs\JobExportaParecerRota;
 use App\Models\FeedbackCurriculo;
 use App\Models\ParecerRota;
 use App\Models\TelefoneCurriculo;
 use App\Services\Entrevistas\ParecerRotaFilter;
 use App\Services\Entrevistas\ParecerRotaWhatsappService;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -25,7 +30,7 @@ class ParecerRotaController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View|\Illuminate\Http\Response
+     * @return Application|Factory|View|Response
      */
     public function index()
     {
@@ -35,7 +40,7 @@ class ParecerRotaController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -45,7 +50,7 @@ class ParecerRotaController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
+     * @param  Request  $request
      * @return JsonResponse
      */
     public function store(StoreParecerRotaRequest $request)
@@ -61,7 +66,7 @@ class ParecerRotaController extends Controller
 
             return response()->json([
                 'msg' => 'Parecer de rota salvo com sucesso',
-                'data' => $parecerRota
+                'data' => $parecerRota,
             ], 201);
 
         } catch (\Exception $e) {
@@ -72,30 +77,19 @@ class ParecerRotaController extends Controller
                 'file' => $e->getFile(),
                 'line' => $e->getLine(),
                 'user_id' => auth()->id(),
-                'data' => $dados
+                'data' => $dados,
             ]);
 
             return response()->json([
-                'msg' => 'Erro ao salvar o parecer de rota. Tente novamente.'
+                'msg' => 'Erro ao salvar o parecer de rota. Tente novamente.',
             ], 400);
         }
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\ParecerRota $parecerRota
-     * @return \Illuminate\Http\Response
-     */
-    public function show(ParecerRota $parecerRota)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\ParecerRota $parecerRota
+     * @param  ParecerRota  $parecerRota
      * @return JsonResponse
      */
     public function edit(FeedbackCurriculo $parecerRota)
@@ -109,7 +103,7 @@ class ParecerRotaController extends Controller
                 'Curriculo.Telefones',
                 'telCadPrincipal',
                 'TelPrincipal',
-                'vagaSelecionada'
+                'vagaSelecionada',
             ]);
 
             $telefoneWhatsapp = $feedback->Curriculo?->Telefones
@@ -127,11 +121,11 @@ class ParecerRotaController extends Controller
             \Log::error('Erro ao carregar dados do parecer rota', [
                 'error' => $e->getMessage(),
                 'feedback_id' => $parecerRota->id,
-                'user_id' => auth()->id()
+                'user_id' => auth()->id(),
             ]);
 
             return response()->json([
-                'msg' => 'Erro ao carregar dados'
+                'msg' => 'Erro ao carregar dados',
             ], 500);
         }
     }
@@ -139,8 +133,7 @@ class ParecerRotaController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\ParecerRota $parecerRota
+     * @param  Request  $request
      * @return JsonResponse
      */
     public function update(UpdateParecerRotaRequest $request, ParecerRota $parecerRota)
@@ -156,7 +149,7 @@ class ParecerRotaController extends Controller
 
             return response()->json([
                 'msg' => 'Parecer de rota atualizado com sucesso',
-                'data' => $parecerRota->fresh()
+                'data' => $parecerRota->fresh(),
             ], 200);
 
         } catch (\Exception $e) {
@@ -166,11 +159,11 @@ class ParecerRotaController extends Controller
                 'error' => $e->getMessage(),
                 'parecer_id' => $parecerRota->id,
                 'user_id' => auth()->id(),
-                'data' => $dados
+                'data' => $dados,
             ]);
 
             return response()->json([
-                'msg' => 'Erro ao atualizar o parecer de rota. Tente novamente.'
+                'msg' => 'Erro ao atualizar o parecer de rota. Tente novamente.',
             ], 400);
         }
     }
@@ -182,7 +175,7 @@ class ParecerRotaController extends Controller
     {
         $user = auth()->user();
 
-        if (!app(WhatsappNotificationGateService::class)->podeEnviar(
+        if (! app(WhatsappNotificationGateService::class)->podeEnviar(
             TipoMensagemWhatsapp::ParecerRotaTransporte,
             (int) $user->empresa_id,
         )) {
@@ -191,7 +184,7 @@ class ParecerRotaController extends Controller
             ], 400);
         }
 
-        if (!$parecerRota->tem_rota) {
+        if (! $parecerRota->tem_rota) {
             return response()->json([
                 'msg' => 'Envio permitido somente quando há rota que atende.',
             ], 400);
@@ -210,7 +203,7 @@ class ParecerRotaController extends Controller
 
             $feedback = $parecerRota->FeedbackCurriculo;
 
-            if (!$feedback) {
+            if (! $feedback) {
                 return response()->json([
                     'msg' => 'Feedback não encontrado para este parecer.',
                 ], 404);
@@ -271,7 +264,7 @@ class ParecerRotaController extends Controller
             ], 200);
         } catch (\InvalidArgumentException $e) {
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         } catch (\Exception $e) {
             \Log::error('Erro ao enviar WhatsApp parecer rota', [
@@ -289,7 +282,6 @@ class ParecerRotaController extends Controller
     /**
      * Remove the specified resource from storage.
      *
-     * @param \App\Models\ParecerRota $parecerRota
      * @return JsonResponse
      */
     public function destroy(ParecerRota $parecerRota)
@@ -302,7 +294,7 @@ class ParecerRotaController extends Controller
             DB::commit();
 
             return response()->json([
-                'msg' => 'Parecer de rota removido com sucesso'
+                'msg' => 'Parecer de rota removido com sucesso',
             ], 200);
 
         } catch (\Exception $e) {
@@ -311,11 +303,11 @@ class ParecerRotaController extends Controller
             \Log::error('Erro ao deletar parecer rota', [
                 'error' => $e->getMessage(),
                 'parecer_id' => $parecerRota->id,
-                'user_id' => auth()->id()
+                'user_id' => auth()->id(),
             ]);
 
             return response()->json([
-                'msg' => 'Erro ao remover parecer de rota'
+                'msg' => 'Erro ao remover parecer de rota',
             ], 400);
         }
     }
@@ -339,18 +331,18 @@ class ParecerRotaController extends Controller
                 'total' => $resultado->total(),
                 'dados' => [
                     'itens' => $resultado->items(),
-                ]
+                ],
             ]);
 
         } catch (\Exception $e) {
             \Log::error('Erro ao buscar parecer rota', [
                 'error' => $e->getMessage(),
                 'user_id' => auth()->id(),
-                'filters' => $request->all()
+                'filters' => $request->all(),
             ]);
 
             return response()->json([
-                'msg' => 'Erro ao carregar dados'
+                'msg' => 'Erro ao carregar dados',
             ], 500);
         }
     }
@@ -375,7 +367,7 @@ class ParecerRotaController extends Controller
             $requestData = $request->all();
 
             // Criar uma chave única baseada no usuário e parâmetros da request
-            $cacheKey = 'export_parecer_rota_' . $userId . '_' . md5(json_encode($requestData));
+            $cacheKey = 'export_parecer_rota_'.$userId.'_'.md5(json_encode($requestData));
 
             // Verificar se já existe um export em andamento
             if (Cache::has($cacheKey)) {
@@ -388,9 +380,9 @@ class ParecerRotaController extends Controller
                 $message = match ($status) {
                     'processing' => "Exportação em andamento (tentativa {$attempts}/{$maxTries}). Aguarde a conclusão.",
                     'retrying' => "Exportação tentando novamente (tentativa {$attempts}/{$maxTries}). Aguarde.",
-                    'completed' => "Exportação já foi concluída. Verifique suas notificações.",
+                    'completed' => 'Exportação já foi concluída. Verifique suas notificações.',
                     'failed' => "Última exportação falhou após {$maxTries} tentativas. Você pode tentar novamente.",
-                    default => "Já existe uma exportação em andamento. Aguarde a conclusão."
+                    default => 'Já existe uma exportação em andamento. Aguarde a conclusão.'
                 };
 
                 return response()->json([
@@ -399,16 +391,15 @@ class ParecerRotaController extends Controller
                     'initiated_at' => $cacheData['initiated_at'] ?? null,
                     'attempts' => $attempts,
                     'max_tries' => $maxTries,
-                    'last_error' => $cacheData['last_error'] ?? null
+                    'last_error' => $cacheData['last_error'] ?? null,
                 ], 200);
             }
 
             // Validar se vai encontrar registros antes de disparar o job
             $filter = ParecerRotaFilter::make()->apply($requestData);
 
-
             // Se tem selecionados, aplica o filtro de IDs
-            if (!empty($requestData['selecionados'])) {
+            if (! empty($requestData['selecionados'])) {
                 $filter->whereIds($requestData['selecionados']);
             }
 
@@ -416,11 +407,11 @@ class ParecerRotaController extends Controller
 
             if ($count === 0) {
                 return response()->json([
-                    'msg' => 'Nenhum registro encontrado com os filtros aplicados'
+                    'msg' => 'Nenhum registro encontrado com os filtros aplicados',
                 ], 400);
             }
 
-            $nameArquivo = "parecer_rota_" . rand(1000, 9999) . "_" . date('YmdHis') . ".xlsx";
+            $nameArquivo = 'parecer_rota_'.rand(1000, 9999).'_'.date('YmdHis').'.xlsx';
             $expiresAt = now()->addMinutes(15);
 
             // Armazenar no cache com tempo de expiração definido
@@ -432,7 +423,7 @@ class ParecerRotaController extends Controller
                 'status' => 'queued',
                 'attempt' => 0,
                 'max_tries' => 3,
-                'progress' => 0
+                'progress' => 0,
             ], $expiresAt);
 
             // Dispatch do job robusto
@@ -447,15 +438,15 @@ class ParecerRotaController extends Controller
                 'msg' => 'Estamos gerando seu arquivo excel, assim que finalizado você será notificado.',
                 'export_id' => $cacheKey,
                 'estimated_time' => $this->estimateExportTime($count),
-                'registros_encontrados' => $count
+                'registros_encontrados' => $count,
             ]);
 
         } catch (\Exception $e) {
-            \Log::error("Erro ao iniciar exportação de parecer rota", [
+            \Log::error('Erro ao iniciar exportação de parecer rota', [
                 'error' => $e->getMessage(),
                 'file' => $e->getFile(),
                 'line' => $e->getLine(),
-                'user_id' => auth()->id()
+                'user_id' => auth()->id(),
             ]);
 
             // Limpar cache em caso de erro
@@ -464,7 +455,7 @@ class ParecerRotaController extends Controller
             }
 
             return response()->json([
-                'msg' => 'Erro interno ao iniciar exportação'
+                'msg' => 'Erro interno ao iniciar exportação',
             ], 500);
         }
     }
@@ -474,11 +465,12 @@ class ParecerRotaController extends Controller
      */
     public function getFichaPdf(Request $request)
     {
-        $parecer_rota = ParecerRota::find($request->id)->append('data_entrevista');
+        $parecer_rota = ParecerRota::findOrFail($request->id)->append('data_entrevista');
         $dados = $parecer_rota;
         $pdf = PDF::loadView('pdf.entrevista.parecer_rota.ficha', compact('dados'));
         $pdf->setPaper('A4', 'portrait');
-        return $pdf->stream("parecer_rota" . Str::slug($parecer_rota->FeedbackCurriculo->Curriculo->nome) . ".pdf");
+
+        return $pdf->stream('parecer_rota'.Str::slug($parecer_rota->FeedbackCurriculo->Curriculo->nome).'.pdf');
     }
 
     /**
@@ -517,11 +509,11 @@ class ParecerRotaController extends Controller
             \Log::error('Erro ao calcular estatísticas parecer rota', [
                 'error' => $e->getMessage(),
                 'user_id' => auth()->id(),
-                'filters' => $request->all()
+                'filters' => $request->all(),
             ]);
 
             return response()->json([
-                'msg' => 'Erro ao calcular estatísticas'
+                'msg' => 'Erro ao calcular estatísticas',
             ], 500);
         }
     }

@@ -17,29 +17,45 @@ use App\Http\Controllers\Api\Externa\PosAdmissaoController as ApiExternaPosAdmis
 use App\Http\Controllers\Api\Externa\ProcessoController as ApiExternaProcessoController;
 use App\Http\Controllers\Api\Externa\RelatorioController as ApiExternaRelatorioController;
 use App\Http\Controllers\Api\Externa\VagaAbertaController as ApiExternaVagaAbertaController;
+use App\Http\Controllers\Api\HabilidadeController;
+use App\Http\Controllers\Api\IntegracaoSpaCurriculoController;
+use App\Http\Controllers\Api\IntegracaoSpaMediaController;
+use App\Http\Controllers\Api\IntegracaoSpaV2Controller;
+use App\Http\Controllers\Api\IntegracaoVagaAbertaController;
+use App\Http\Controllers\Api\IntegraSgiMybpController;
+use App\Http\Controllers\Api\LoginController;
+use App\Http\Controllers\Api\ProjetoController;
+use App\Http\Controllers\Api\UsuarioController;
+use App\Http\Controllers\Api\VagaAbertaController;
+use App\Http\Controllers\IntermitenteController;
+use App\Http\Controllers\PortalVagasBffController;
 use App\Models\CartaOferta;
 use App\Models\Sistema;
+use App\Services\ApiExterna\RelatorioApiService;
+use App\Support\ApiExterna\ApiExternaId;
 use App\Support\ApiExterna\ApiExternaScopes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('convocacao/{resposta}/{hash}/', [\App\Http\Controllers\IntermitenteController::class, "respostaConvocacao"])->name('respostaConvocacao');
+Route::get('convocacao/{resposta}/{hash}/', [IntermitenteController::class, 'respostaConvocacao'])->name('respostaConvocacao');
 
 Route::middleware(['apitoken:whatsapp', 'throttle:api-integracao-spa'])->post('envia-whats', function (Request $request) {
     //     $arquivo =  Sistema::convertBase2(CartaOferta::checklistArquivo('equatorialservicos'), true);
     try {
-        (new ZapNotificacao())->enviar([
+        (new ZapNotificacao)->enviar([
             'enviado_id' => 1,
             'telefone' => preg_replace('/[^0-9]/', '', $request->telefone),
             'mensagem' => $request->mensagem,
-            'anexo' => $request->anexo
+            'anexo' => $request->anexo,
         ]);
+
         return response()->json([
             'msg' => __('msg.ENVIADO_FILA'),
-            'status' => __('msg.SUCESSO')
+            'status' => __('msg.SUCESSO'),
         ]);
     } catch (Exception $exception) {
-        Log::error("Error ao enviar o whatsapp " . $exception->getMessage());
+        Log::error('Error ao enviar o whatsapp '.$exception->getMessage());
+
         return response()->json(['msg' => __('msg.HOUVE_UM_ERRO')], 400);
     }
 
@@ -51,37 +67,33 @@ Route::middleware(['apitoken:whatsapp', 'throttle:api-integracao-spa'])->post('e
     //    ]
 });
 
-
 Route::middleware('api')->get('/login', function (Request $request) {
     return response()->json(['erro' => 'Não autorizado'], 403);
-})->name("api.login.unauthorized");
+})->name('api.login.unauthorized');
 
 Route::middleware(['api', 'throttle:10,1'])
-    ->post('/login', [\App\Http\Controllers\Api\LoginController::class, 'login'])->name("api.login");
+    ->post('/login', [LoginController::class, 'login'])->name('api.login');
 
-
-//Route::middleware('auth:api')->group(function () {
+// Route::middleware('auth:api')->group(function () {
 Route::middleware(['api', 'auth:sanctum', 'usuario.ativo'])->group(function () {
-    Route::get('/logout', [\App\Http\Controllers\Api\LoginController::class, 'logout'])->name("logout");
+    Route::get('/logout', [LoginController::class, 'logout'])->name('logout');
     Route::get('/user', function (Request $request) {
         return $request->user();
     });
 
-    //Route::group(['middleware' => ['auth', 'habilidades', 'horario_ativo'], 'as' => 'g.'], function () {
+    // Route::group(['middleware' => ['auth', 'habilidades', 'horario_ativo'], 'as' => 'g.'], function () {
 
     //    Route::apiResource('empresas', "EmpresasController", ['parameters' => ['empresas' => 'empresa']])->middleware('can:empresa');
 
+    Route::apiResource('habilidades', HabilidadeController::class)->middleware('can.sanctum:habilidades');
 
-    Route::apiResource('habilidades', \App\Http\Controllers\Api\HabilidadeController::class)->middleware('can.sanctum:habilidades');
-
-    Route::put('usuarios/{usuario}/ativa-desativa', [\App\Http\Controllers\Api\UsuarioController::class, "ativaDesativa"])->middleware('can.sanctum:usuario_ativar_desativar');
-    Route::apiResource('usuarios', \App\Http\Controllers\Api\UsuarioController::class)->middleware('can.sanctum:usuarios');
+    Route::put('usuarios/{usuario}/ativa-desativa', [UsuarioController::class, 'ativaDesativa'])->middleware('can.sanctum:usuario_ativar_desativar');
+    Route::apiResource('usuarios', UsuarioController::class)->middleware('can.sanctum:usuarios')->except(['destroy']);
 });
 
-
 Route::group(['as' => 'v1', 'prefix' => 'v1/{empresa_slug}', 'middleware' => ['apitoken:v1']], function () {
-    Route::get('/', [\App\Http\Controllers\Api\IntegracaoVagaAbertaController::class, 'getVagasAbertasByEmpresa']);
-    Route::get('/dadosempresa', [\App\Http\Controllers\Api\IntegracaoVagaAbertaController::class, 'getDadosEmpresa']);
+    Route::get('/', [IntegracaoVagaAbertaController::class, 'getVagasAbertasByEmpresa']);
+    Route::get('/dadosempresa', [IntegracaoVagaAbertaController::class, 'getDadosEmpresa']);
 });
 
 Route::middleware(['api', 'apitoken:cbo'])->group(function () {
@@ -92,31 +104,31 @@ Route::middleware(['api', 'apitoken:cbo'])->group(function () {
 Route::middleware(['api'])
     ->prefix('v2/integracao')
     ->group(function () {
-        Route::get('media/{apelido}/logotipo', [\App\Http\Controllers\Api\IntegracaoSpaMediaController::class, 'logotipo'])
+        Route::get('media/{apelido}/logotipo', [IntegracaoSpaMediaController::class, 'logotipo'])
             ->where('apelido', '[a-zA-Z0-9_-]+')
             ->name('api.integracao_spa.media.logotipo');
 
         $apelidoPattern = '(?!media$)[a-zA-Z0-9_-]+';
 
         Route::middleware(['apitoken:spa_read', 'throttle:api-integracao-spa'])->group(function () use ($apelidoPattern) {
-            Route::get('/', [\App\Http\Controllers\Api\IntegracaoSpaV2Controller::class, 'empresasAtivas']);
-            Route::get('/empresas-ativas', [\App\Http\Controllers\Api\IntegracaoSpaV2Controller::class, 'empresasAtivas']);
-            Route::get('{apelido}/vagas-abertas/{vaga_aberta_id}/{slug_vaga_aberta}', [\App\Http\Controllers\Api\IntegracaoSpaV2Controller::class, 'vagaAbertaDetalhe'])
+            Route::get('/', [IntegracaoSpaV2Controller::class, 'empresasAtivas']);
+            Route::get('/empresas-ativas', [IntegracaoSpaV2Controller::class, 'empresasAtivas']);
+            Route::get('{apelido}/vagas-abertas/{vaga_aberta_id}/{slug_vaga_aberta}', [IntegracaoSpaV2Controller::class, 'vagaAbertaDetalhe'])
                 ->where('apelido', $apelidoPattern)
                 ->whereNumber('vaga_aberta_id')
                 ->where('slug_vaga_aberta', '[a-zA-Z0-9\-]+');
-            Route::get('{apelido}/vagas-abertas', [\App\Http\Controllers\Api\IntegracaoSpaV2Controller::class, 'vagasAbertasPaginadas'])
+            Route::get('{apelido}/vagas-abertas', [IntegracaoSpaV2Controller::class, 'vagasAbertasPaginadas'])
                 ->where('apelido', $apelidoPattern);
-            Route::get('{apelido}', [\App\Http\Controllers\Api\IntegracaoSpaV2Controller::class, 'empresaComPreview'])
+            Route::get('{apelido}', [IntegracaoSpaV2Controller::class, 'empresaComPreview'])
                 ->where('apelido', $apelidoPattern);
         });
 
         Route::middleware(['apitoken:spa_write', 'throttle:api-integracao-spa'])->group(function () use ($apelidoPattern) {
-            Route::post('{apelido}/busca-curriculo', [\App\Http\Controllers\Api\IntegracaoSpaCurriculoController::class, 'buscaCurriculo'])
+            Route::post('{apelido}/busca-curriculo', [IntegracaoSpaCurriculoController::class, 'buscaCurriculo'])
                 ->where('apelido', $apelidoPattern);
-            Route::post('{apelido}/busca-cpf', [\App\Http\Controllers\Api\IntegracaoSpaCurriculoController::class, 'buscaCpf'])
+            Route::post('{apelido}/busca-cpf', [IntegracaoSpaCurriculoController::class, 'buscaCpf'])
                 ->where('apelido', $apelidoPattern);
-            Route::post('{apelido}/cadastra-curriculo', [\App\Http\Controllers\Api\IntegracaoSpaCurriculoController::class, 'cadastraCurriculo'])
+            Route::post('{apelido}/cadastra-curriculo', [IntegracaoSpaCurriculoController::class, 'cadastraCurriculo'])
                 ->where('apelido', $apelidoPattern);
         });
     });
@@ -143,9 +155,9 @@ Route::prefix('v3')->group(function () {
         'api.externa.user',
         'throttle:api-externa',
     ])->group(function () {
-        $publicId = \App\Support\ApiExterna\ApiExternaId::routePattern();
+        $publicId = ApiExternaId::routePattern();
 
-        Route::middleware('api.externa.scope:' . ApiExternaScopes::CLOUD_READ)->group(function () use ($publicId) {
+        Route::middleware('api.externa.scope:'.ApiExternaScopes::CLOUD_READ)->group(function () use ($publicId) {
             Route::get('cloud', [ApiExternaCloudController::class, 'index']);
             Route::get('cloud/{publicId}', [ApiExternaCloudController::class, 'show'])->where('publicId', $publicId);
 
@@ -165,7 +177,7 @@ Route::prefix('v3')->group(function () {
                 ->where(['publicId' => $publicId, 'itemPublicId' => $publicId]);
         });
 
-        Route::middleware('api.externa.scope:' . ApiExternaScopes::FORNECEDORES_READ)->group(function () use ($publicId) {
+        Route::middleware('api.externa.scope:'.ApiExternaScopes::FORNECEDORES_READ)->group(function () use ($publicId) {
             Route::get('fornecedores', [ApiExternaFornecedorController::class, 'index']);
             Route::get('fornecedores/buscar', [ApiExternaFornecedorController::class, 'buscar']);
             Route::get('fornecedores/tipos-servico', [ApiExternaFornecedorController::class, 'tiposServico']);
@@ -198,7 +210,7 @@ Route::prefix('v3')->group(function () {
             ]);
         });
 
-        Route::middleware('api.externa.scope:' . ApiExternaScopes::AVALIACOES_READ)->group(function () use ($publicId) {
+        Route::middleware('api.externa.scope:'.ApiExternaScopes::AVALIACOES_READ)->group(function () use ($publicId) {
             Route::get('avaliacoes', [ApiExternaAvaliacaoController::class, 'index']);
             Route::get('avaliacoes/tipos', [ApiExternaAvaliacaoController::class, 'tipos']);
             Route::get('avaliacoes/tipos-avaliador', [ApiExternaAvaliacaoController::class, 'tiposAvaliador']);
@@ -219,7 +231,7 @@ Route::prefix('v3')->group(function () {
             )->where(['publicId' => $publicId, 'funcionarioPublicId' => $publicId]);
         });
 
-        Route::middleware('api.externa.scope:' . ApiExternaScopes::PROCESSOS_READ)->group(function () use ($publicId) {
+        Route::middleware('api.externa.scope:'.ApiExternaScopes::PROCESSOS_READ)->group(function () use ($publicId) {
             Route::get('processos/ativos', [ApiExternaProcessoController::class, 'ativos']);
             Route::get('processos/em-andamento', [ApiExternaProcessoController::class, 'emAndamento']);
             Route::get('processos/demitidos', [ApiExternaProcessoController::class, 'demitidos']);
@@ -233,7 +245,7 @@ Route::prefix('v3')->group(function () {
             Route::get('processos/{publicId}/pre-admissao', [ApiExternaProcessoController::class, 'preAdmissao'])->where('publicId', $publicId);
         });
 
-        Route::middleware('api.externa.scope:' . ApiExternaScopes::CURRICULOS_READ)->group(function () use ($publicId) {
+        Route::middleware('api.externa.scope:'.ApiExternaScopes::CURRICULOS_READ)->group(function () use ($publicId) {
             Route::get('curriculos', [ApiExternaCurriculoController::class, 'index']);
             Route::get('curriculos/buscar', [ApiExternaCurriculoController::class, 'buscar']);
 
@@ -243,11 +255,11 @@ Route::prefix('v3')->group(function () {
             Route::get('curriculos/{publicId}/experiencias', [ApiExternaCurriculoController::class, 'experiencias'])->where('publicId', $publicId);
         });
 
-        Route::middleware('api.externa.scope:' . ApiExternaScopes::FLUXO_READ)->group(function () use ($publicId) {
+        Route::middleware('api.externa.scope:'.ApiExternaScopes::FLUXO_READ)->group(function () use ($publicId) {
             Route::get('fluxo/{publicId}', [ApiExternaFluxoController::class, 'show'])->where('publicId', $publicId);
         });
 
-        Route::middleware('api.externa.scope:' . ApiExternaScopes::VAGAS_READ)->group(function () use ($publicId) {
+        Route::middleware('api.externa.scope:'.ApiExternaScopes::VAGAS_READ)->group(function () use ($publicId) {
             Route::get('vagas-abertas', [ApiExternaVagaAbertaController::class, 'index']);
             Route::get('vagas-abertas/buscar', [ApiExternaVagaAbertaController::class, 'buscar']);
             Route::get('vagas-abertas/{publicId}', [ApiExternaVagaAbertaController::class, 'show'])->where('publicId', $publicId);
@@ -255,7 +267,7 @@ Route::prefix('v3')->group(function () {
             Route::get('vagas-abertas/{publicId}/projetos', [ApiExternaVagaAbertaController::class, 'projetos'])->where('publicId', $publicId);
         });
 
-        Route::middleware('api.externa.scope:' . ApiExternaScopes::CENTROS_CUSTO_READ)->group(function () use ($publicId) {
+        Route::middleware('api.externa.scope:'.ApiExternaScopes::CENTROS_CUSTO_READ)->group(function () use ($publicId) {
             Route::get('centros-custo', [ApiExternaCentroCustoController::class, 'index']);
             Route::get('centros-custo/buscar', [ApiExternaCentroCustoController::class, 'buscar']);
             Route::get('centros-custo/{publicId}', [ApiExternaCentroCustoController::class, 'show'])->where('publicId', $publicId);
@@ -263,36 +275,36 @@ Route::prefix('v3')->group(function () {
             Route::get('centros-custo/{publicId}/gestores', [ApiExternaCentroCustoController::class, 'gestores'])->where('publicId', $publicId);
         });
 
-        Route::middleware('api.externa.scope:' . ApiExternaScopes::CIH_READ)->group(function () use ($publicId) {
+        Route::middleware('api.externa.scope:'.ApiExternaScopes::CIH_READ)->group(function () use ($publicId) {
             Route::get('cih', [ApiExternaCihController::class, 'index']);
             Route::get('cih/tags', [ApiExternaCihController::class, 'tags']);
             Route::get('cih/{publicId}', [ApiExternaCihController::class, 'show'])->where('publicId', $publicId);
             Route::get('cih/{publicId}/colaboradores', [ApiExternaCihController::class, 'colaboradores'])->where('publicId', $publicId);
         });
 
-        Route::middleware('api.externa.scope:' . ApiExternaScopes::MEDIDAS_READ)->group(function () use ($publicId) {
+        Route::middleware('api.externa.scope:'.ApiExternaScopes::MEDIDAS_READ)->group(function () use ($publicId) {
             Route::get('medidas-administrativas', [ApiExternaMedidaController::class, 'index']);
             Route::get('medidas-administrativas/{publicId}', [ApiExternaMedidaController::class, 'show'])->where('publicId', $publicId);
         });
 
-        Route::middleware('api.externa.scope:' . ApiExternaScopes::HISTORICO_READ)->group(function () use ($publicId) {
+        Route::middleware('api.externa.scope:'.ApiExternaScopes::HISTORICO_READ)->group(function () use ($publicId) {
             Route::get('historico', [ApiExternaHistoricoController::class, 'index']);
             Route::get('historico/{publicId}', [ApiExternaHistoricoController::class, 'show'])->where('publicId', $publicId);
             Route::get('historico/{publicId}/medidas', [ApiExternaHistoricoController::class, 'medidas'])->where('publicId', $publicId);
             Route::get('historico/{publicId}/afastamentos', [ApiExternaHistoricoController::class, 'afastamentos'])->where('publicId', $publicId);
         });
 
-        Route::middleware('api.externa.scope:' . ApiExternaScopes::POS_ADMISSAO_READ)->group(function () use ($publicId) {
+        Route::middleware('api.externa.scope:'.ApiExternaScopes::POS_ADMISSAO_READ)->group(function () use ($publicId) {
             Route::get('pos-admissao', [ApiExternaPosAdmissaoController::class, 'index']);
             Route::get('pos-admissao/{publicId}', [ApiExternaPosAdmissaoController::class, 'show'])->where('publicId', $publicId);
             Route::get('pos-admissao/{publicId}/entrevista-desligamento', [ApiExternaPosAdmissaoController::class, 'entrevistaDesligamento'])
                 ->where('publicId', $publicId);
         });
 
-        Route::middleware('api.externa.scope:' . ApiExternaScopes::RELATORIOS_READ)->group(function () {
+        Route::middleware('api.externa.scope:'.ApiExternaScopes::RELATORIOS_READ)->group(function () {
             Route::get('relatorios', [ApiExternaRelatorioController::class, 'index']);
             Route::get('relatorios/{slug}', [ApiExternaRelatorioController::class, 'show'])
-                ->where('slug', implode('|', \App\Services\ApiExterna\RelatorioApiService::SLUGS));
+                ->where('slug', implode('|', RelatorioApiService::SLUGS));
         });
     });
 });
@@ -300,30 +312,29 @@ Route::prefix('v3')->group(function () {
 // Vitrine do portal de vagas (whitelist de campos). Exige X-API-TOKEN com spa_read.
 // Registrada ANTES de {empresa_slug} para não ser capturada pelo catálogo por slug.
 Route::middleware(['api', 'apitoken:spa_read', 'throttle:api-integracao-spa'])
-    ->get('portal-vagas/empresas', [\App\Http\Controllers\PortalVagasBffController::class, 'empresasAtivas'])
+    ->get('portal-vagas/empresas', [PortalVagasBffController::class, 'empresasAtivas'])
     ->name('portal-vagas.empresas');
 
 Route::group(['as' => 'vaga'], function () {
     // Catálogo público por slug (sem PII)
-    Route::get('{empresa_slug}', [\App\Http\Controllers\Api\VagaAbertaController::class, 'getVagasAbertasByEmpresa']);
-    Route::get('{empresa_slug}/{vaga_aberta_id}', [\App\Http\Controllers\Api\VagaAbertaController::class, 'getVagaAberta']);
+    Route::get('{empresa_slug}', [VagaAbertaController::class, 'getVagasAbertasByEmpresa']);
+    Route::get('{empresa_slug}/{vaga_aberta_id}', [VagaAbertaController::class, 'getVagaAberta']);
 
     // POSTs de currículo: exigem apitoken (portal candidato usa BFF /publico/portal-vagas)
     Route::middleware(['apitoken:spa_write', 'throttle:api-integracao-spa'])->group(function () {
-        Route::post('{empresa_id}/vaga-aberta/{vaga_aberta_id}', [\App\Http\Controllers\Api\VagaAbertaController::class, 'atualizar']);
-        Route::post('busca-curriculo', [\App\Http\Controllers\Api\VagaAbertaController::class, 'buscaCurriculo']);
-        Route::post('busca-cpf', [\App\Http\Controllers\Api\VagaAbertaController::class, 'buscaCpf']);
-        Route::post('cadastra-curriculo', [\App\Http\Controllers\Api\VagaAbertaController::class, 'store']);
+        Route::post('{empresa_id}/vaga-aberta/{vaga_aberta_id}', [VagaAbertaController::class, 'atualizar']);
+        Route::post('busca-curriculo', [VagaAbertaController::class, 'buscaCurriculo']);
+        Route::post('busca-cpf', [VagaAbertaController::class, 'buscaCpf']);
+        Route::post('cadastra-curriculo', [VagaAbertaController::class, 'store']);
     });
 });
 
-
 Route::group(['as' => 'projetos', 'prefix' => '{empresa_slug}'], function () {
-    Route::post('projetos/lista', [\App\Http\Controllers\Api\ProjetoController::class, 'index'])->middleware('apitoken:v1');
+    Route::post('projetos/lista', [ProjetoController::class, 'index'])->middleware('apitoken:v1');
 });
 
-//Integra SGI com MYBP
-Route::post('integra-sgi-mybp-aceita-carta-oferta', [\App\Http\Controllers\Api\IntegraSgiMybpController::class, 'aceiteCartaOferta'])
+// Integra SGI com MYBP
+Route::post('integra-sgi-mybp-aceita-carta-oferta', [IntegraSgiMybpController::class, 'aceiteCartaOferta'])
     ->middleware('apitoken:sgi');
 
 Route::fallback(function () {

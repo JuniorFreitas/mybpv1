@@ -4,12 +4,17 @@ namespace App\Jobs;
 
 use App\Events\Notificacoes\NotificacaoEvent;
 use App\Http\Controllers\AdmissaoController;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
+use App\Infrastructure\Shared\Queue\ComoQuemPediu;
+use App\Jobs\Concerns\NotificaFalhaExportacao;
 use App\Models\Arquivo;
 use App\Models\Exportacao;
 use App\Models\User;
+use App\Models\UsuarioDependente;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Http\File;
 use Illuminate\Http\Request;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
@@ -17,6 +22,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use MasterTag\DataHora;
 
 /**
  * Exportação de admissões em CSV (padrão CIH): chunk no banco + fwrite,
@@ -24,6 +30,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class JobExportaAdmissoes implements ShouldQueue
 {
+    use NotificaFalhaExportacao;
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     protected $userId;
@@ -51,6 +58,12 @@ class JobExportaAdmissoes implements ShouldQueue
         $this->cacheKey = $cacheKey;
     }
 
+    /** Roda como quem pediu, sem `login()` no worker. */
+    public function middleware(): array
+    {
+        return [new ComoQuemPediu($this->userId)];
+    }
+
     public function handle(): void
     {
         try {
@@ -58,8 +71,6 @@ class JobExportaAdmissoes implements ShouldQueue
                 'attempt' => $this->attempts(),
                 'max_tries' => $this->tries,
             ]);
-
-            \Auth::loginUsingId($this->userId);
 
             // Cap alinhado ao container ECS (~700MB). Nunca pedir 1024M aqui.
             ini_set('memory_limit', '256M');
@@ -70,7 +81,7 @@ class JobExportaAdmissoes implements ShouldQueue
             }
 
             $user = User::find($this->userId);
-            if (!$user) {
+            if (! $user) {
                 throw new \Exception("Usuário {$this->userId} não encontrado");
             }
 
@@ -87,18 +98,18 @@ class JobExportaAdmissoes implements ShouldQueue
                 gc_collect_cycles();
             }
 
-            Log::info("Exportação CSV de admissões concluída para usuário: {$this->userId}. Memória: " . round(memory_get_usage(true) / 1024 / 1024, 1) . ' MB');
+            Log::info("Exportação CSV de admissões concluída para usuário: {$this->userId}. Memória: ".round(memory_get_usage(true) / 1024 / 1024, 1).' MB');
 
             $this->completeExport();
         } catch (\Exception $e) {
-            Log::error('Erro ao exportar admissões: ' . $e->getMessage());
-            Log::error('Stack trace: ' . $e->getTraceAsString());
+            Log::error('Erro ao exportar admissões: '.$e->getMessage());
+            Log::error('Stack trace: '.$e->getTraceAsString());
             Log::error("Tentativa {$this->attempts()}/{$this->tries} falhou");
 
             $this->updateCacheStatus('retrying', [
                 'attempt' => $this->attempts(),
                 'max_tries' => $this->tries,
-                'last_error' => $e->getMessage(),
+                'last_error' => MensagemErroSegura::paraGravar($e),
             ]);
 
             throw $e;
@@ -107,7 +118,7 @@ class JobExportaAdmissoes implements ShouldQueue
 
     private function updateCacheStatus(string $status, array $additionalData = []): void
     {
-        if (!$this->cacheKey || !Cache::has($this->cacheKey)) {
+        if (! $this->cacheKey || ! Cache::has($this->cacheKey)) {
             return;
         }
 
@@ -159,29 +170,17 @@ class JobExportaAdmissoes implements ShouldQueue
             'cache_key' => $this->cacheKey,
         ]);
 
-        try {
-            Event::dispatch(new NotificacaoEvent([
-                'user_id' => $this->userId,
-                'local' => 'Relatório de Admissões',
-                'error_message' => "Exportação falhou após {$this->tries} tentativas: " . $exception->getMessage(),
-                'filename' => $this->fileName,
-            ], NotificacaoEvent::EXPORTACAO_EXCEL, NotificacaoEvent::TIPO_PADRAO));
-        } catch (\Exception $e) {
-            Log::error('EXPORT_NOTIFICATION_FAILED', [
-                'user_id' => $this->userId,
-                'notification_error' => $e->getMessage(),
-            ]);
-        }
+        $this->notificarFalhaExportacao($this->userId, 'Relatório de Admissões');
     }
 
     private function createLocalCsvFile(): string
     {
         $tempDir = storage_path('app/temp');
-        if (!is_dir($tempDir)) {
+        if (! is_dir($tempDir)) {
             mkdir($tempDir, 0755, true);
         }
 
-        $localFilePath = $tempDir . DIRECTORY_SEPARATOR . $this->fileName;
+        $localFilePath = $tempDir.DIRECTORY_SEPARATOR.$this->fileName;
         $file = fopen($localFilePath, 'w');
         if ($file === false) {
             throw new \Exception("Não foi possível criar arquivo temporário: {$localFilePath}");
@@ -203,14 +202,14 @@ class JobExportaAdmissoes implements ShouldQueue
     private function processDataInChunks($file): void
     {
         $request = new Request($this->requestData);
-        $query = (new AdmissaoController())->filtro($request);
+        $query = (new AdmissaoController)->filtro($request);
 
         // Listagem usa SELECT/with enxutos — export precisa do registro completo.
         $table = $query->getModel()->getTable();
         $query->select("{$table}.*");
         $query->with($this->eagerLoadExportacao());
 
-        if (!empty($this->requestData['selecionados'])) {
+        if (! empty($this->requestData['selecionados'])) {
             $query->whereIn("{$table}.id", $this->requestData['selecionados']);
         }
 
@@ -226,7 +225,7 @@ class JobExportaAdmissoes implements ShouldQueue
                     fputcsv($file, $row, ';', '"');
                     $totalProcessed++;
                 } catch (\Exception $e) {
-                    Log::warning("Erro ao processar item {$item->id}: " . $e->getMessage());
+                    Log::warning("Erro ao processar item {$item->id}: ".$e->getMessage());
                 }
             }
 
@@ -242,7 +241,7 @@ class JobExportaAdmissoes implements ShouldQueue
 
             if ($chunkCount % 10 === 0 && function_exists('gc_collect_cycles')) {
                 gc_collect_cycles();
-                Log::info("Processados {$chunkCount} chunks, {$totalProcessed} registros. Memória: " . round(memory_get_usage(true) / 1024 / 1024, 1) . ' MB');
+                Log::info("Processados {$chunkCount} chunks, {$totalProcessed} registros. Memória: ".round(memory_get_usage(true) / 1024 / 1024, 1).' MB');
             }
         }, "{$table}.id", 'id');
 
@@ -326,10 +325,10 @@ class JobExportaAdmissoes implements ShouldQueue
                 $cpf = $dependente->cpf ?: 'Não informado';
                 $nascimento = $dependente->nascimento ?: 'Não informado';
                 $dependentes .= 'Tipo: ';
-                $dependentes .= $dependente->tipo == 'outro' ? $dependente->outro_tipo : \App\Models\UsuarioDependente::TIPOS_DEPENDENTES[$dependente->tipo] ?? $dependente->tipo;
-                $dependentes .= ' | Nome: ' . $dependente->nome;
-                $dependentes .= ' | CPF: ' . $cpf;
-                $dependentes .= ' | Data de Nascimento: ' . $nascimento;
+                $dependentes .= $dependente->tipo == 'outro' ? $dependente->outro_tipo : UsuarioDependente::TIPOS_DEPENDENTES[$dependente->tipo] ?? $dependente->tipo;
+                $dependentes .= ' | Nome: '.$dependente->nome;
+                $dependentes .= ' | CPF: '.$cpf;
+                $dependentes .= ' | Data de Nascimento: '.$nascimento;
                 $dependentes .= ' || ';
             });
         }
@@ -361,7 +360,7 @@ class JobExportaAdmissoes implements ShouldQueue
             $item->parecerRh?->camisa_meia ?? 'NÃO INFORMADO',
             $item->parecerRh?->camisa_protecao ?? 'NÃO INFORMADO',
             $item->Empresa?->cnpj ? $item->Empresa?->razao_social : ($item->Empresa?->nome ?? 'NÃO INFORMADO'),
-            trim($vagaNome . ($vagaUf !== '' ? ' - ' . $vagaUf : '')),
+            trim($vagaNome.($vagaUf !== '' ? ' - '.$vagaUf : '')),
             $item->parecerRh?->ex_funcionario ? 'SIM' : 'NÃO',
             $item->TelPrincipal ? $item->TelPrincipal?->numero : 'NÃO INFORMADO',
             $item->Curriculo->email ?? '',
@@ -385,11 +384,11 @@ class JobExportaAdmissoes implements ShouldQueue
             $item->parecerTecnica ? ($item->parecerTecnica?->opera_plat_movel ? 'SIM' : 'NÃO') : 'NÃO INFORMADO',
             $item->parecerTecnica ? ($item->parecerTecnica?->opera_plat_ponte ? 'SIM' : 'NÃO') : 'NÃO INFORMADO',
             $item->ResultadoIntegrado?->documentos_entregue ? 'SIM' : 'NÃO',
-            $item->ResultadoIntegrado?->documentos_entregue ? (new \MasterTag\DataHora($item->ResultadoIntegrado?->documentos_entregue_data))->dataCompleta() : '',
+            $item->ResultadoIntegrado?->documentos_entregue ? (new DataHora($item->ResultadoIntegrado?->documentos_entregue_data))->dataCompleta() : '',
             $item->ResultadoIntegrado?->encaminhado_exame ? 'SIM' : 'NÃO',
-            $item->ResultadoIntegrado?->encaminhado_exame ? (new \MasterTag\DataHora($item->ResultadoIntegrado?->encaminhado_exame_data))->dataCompleta() : '',
+            $item->ResultadoIntegrado?->encaminhado_exame ? (new DataHora($item->ResultadoIntegrado?->encaminhado_exame_data))->dataCompleta() : '',
             $item->ResultadoIntegrado?->encaminhado_treinamento ? 'SIM' : 'NÃO',
-            $item->ResultadoIntegrado?->encaminhado_treinamento ? (new \MasterTag\DataHora($item->ResultadoIntegrado?->encaminhado_treinamento_data))->dataCompleta() : '',
+            $item->ResultadoIntegrado?->encaminhado_treinamento ? (new DataHora($item->ResultadoIntegrado?->encaminhado_treinamento_data))->dataCompleta() : '',
             $item->Admissao->AreaEtiqueta->label ?? 'NÃO INFORMADO',
             $item->Admissao->CentroCusto->label ?? 'NÃO INFORMADO',
             $item->Admissao?->filial ? 'SIM' : 'NÃO',
@@ -436,7 +435,7 @@ class JobExportaAdmissoes implements ShouldQueue
      */
     private function enderecoFuncionario($curriculo): string
     {
-        if (!$curriculo) {
+        if (! $curriculo) {
             return 'NÃO INFORMADO';
         }
 
@@ -470,7 +469,7 @@ class JobExportaAdmissoes implements ShouldQueue
     {
         try {
             if ($row->Curriculo?->Escolaridade && $row->Curriculo?->Escolaridade?->id >= 8) {
-                return $row->Curriculo?->Escolaridade?->tipo . ' - ' . ($row->Curriculo?->formacao_curso ?? 'NÃO INFORMADO');
+                return $row->Curriculo?->Escolaridade?->tipo.' - '.($row->Curriculo?->formacao_curso ?? 'NÃO INFORMADO');
             }
 
             if ($row->Curriculo?->Escolaridade && $row->Curriculo?->Escolaridade?->id <= 7) {
@@ -479,7 +478,7 @@ class JobExportaAdmissoes implements ShouldQueue
 
             return 'NÃO INFORMADO';
         } catch (\Exception $e) {
-            Log::debug($e->getMessage() . ' - ' . ($row->Curriculo->nome ?? ''));
+            Log::debug($e->getMessage().' - '.($row->Curriculo->nome ?? ''));
 
             return 'NÃO INFORMADO';
         }
@@ -501,9 +500,9 @@ class JobExportaAdmissoes implements ShouldQueue
     private function uploadAndRegister(string $localFilePath): void
     {
         $s3Path = Storage::disk(Arquivo::DISCO_EXPORTACAO)
-            ->putFile('', new \Illuminate\Http\File($localFilePath), 'private');
+            ->putFile('', new File($localFilePath), 'private');
 
-        if (!$s3Path) {
+        if (! $s3Path) {
             throw new \Exception('Falha ao fazer upload para S3');
         }
 

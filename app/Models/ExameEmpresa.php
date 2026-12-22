@@ -1,12 +1,14 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\ExameEmpresa
@@ -25,8 +27,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $telefone
  * @property string|null $email
  * @property int $ativo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|ExameEmpresa newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ExameEmpresa newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ExameEmpresa query()
@@ -46,8 +49,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|ExameEmpresa whereTelefone($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ExameEmpresa whereUf($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ExameEmpresa whereUpdatedAt($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class ExameEmpresa extends Model
@@ -65,5 +70,4 @@ class ExameEmpresa extends Model
     {
         $activity->descricao = '';
     }
-
 }

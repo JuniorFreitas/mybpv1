@@ -2,6 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Movimentacao\Enums\TipoMovimentacao;
+use App\Http\Controllers\Concerns\ExecutaAprovacaoMovimentacao;
+use App\Http\Requests\Movimentacao\StoreTransferenciaPrevistaRequest;
+use App\Http\Requests\Movimentacao\UpdateTransferenciaPrevistaRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Jobs\Movimentacao\TransferenciaPrevista\JobNotificacaoRecursiva;
 use App\Jobs\Movimentacao\TransferenciaPrevista\JobTransferenciaPrevistaExportaExcel;
 use App\Models\AprovacaoExtraConfig;
@@ -10,11 +15,13 @@ use App\Models\CentroCusto;
 use App\Models\Cliente;
 use App\Models\LogHistorico;
 use App\Models\TransferenciaPrevista;
-use App\Services\Cih\CihLotacaoResolver;
 use App\Services\CentroCusto\CentroCustoGestorResolverService;
+use App\Services\Cih\CihLotacaoResolver;
 use App\Services\Planejamento\Movimentacao\LotacaoLabelResolver;
 use App\Services\TransferenciaPrevista\TransferenciaPrevistaEditPayloadMapper;
+use App\Services\TransferenciaPrevista\TransferenciaPrevistaFilterApplier;
 use App\Services\TransferenciaPrevista\TransferenciaPrevistaFluxoAprovacaoService;
+use App\Support\MovimentacaoPayloadGuard;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,11 +30,12 @@ use MasterTag\DataHora;
 
 class TransferenciaPrevistaController extends Controller
 {
+    use ExecutaAprovacaoMovimentacao;
+
     public function __construct(
         private readonly TransferenciaPrevistaFluxoAprovacaoService $fluxoAprovacaoService,
         private readonly CentroCustoGestorResolverService $gestorResolverService
-    ) {
-    }
+    ) {}
 
     /** Listagem vive no hub de Movimentação (SPA). */
     public function index()
@@ -35,9 +43,9 @@ class TransferenciaPrevistaController extends Controller
         return redirect()->route('g.movimentacao.index');
     }
 
-    public function store(\App\Http\Requests\Movimentacao\StoreTransferenciaPrevistaRequest $request)
+    public function store(StoreTransferenciaPrevistaRequest $request)
     {
-        $dados = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
+        $dados = MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
         $dados['user_id'] = auth()->id();
         $dados['empresa_id'] = auth()->user()->empresa_id;
         $dados['centro_custo_origem_id'] = $this->normalizarCentroCustoOrigemId($dados['centro_custo_origem_id'] ?? null);
@@ -68,33 +76,35 @@ class TransferenciaPrevistaController extends Controller
         } catch (DomainException $e) {
             DB::rollBack();
             $this->logDomainException($e);
-            return response()->json(['msg' => $e->getMessage()], 422);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 422);
         } catch (\Exception $e) {
             DB::rollBack();
-            $msg = "erro ao salvar Solicitação de Transferência:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "erro ao salvar Solicitação de Transferência:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
     public function edit(TransferenciaPrevista $transferenciaPrevista)
     {
-        $mapper = new TransferenciaPrevistaEditPayloadMapper();
+        $mapper = new TransferenciaPrevistaEditPayloadMapper;
 
         $item = TransferenciaPrevista::query()
             ->select(TransferenciaPrevistaEditPayloadMapper::TRANSFERENCIA_COLUMNS)
             ->with([
-                'Colaborador:' . implode(',', TransferenciaPrevistaEditPayloadMapper::USER_COLUMNS),
+                'Colaborador:'.implode(',', TransferenciaPrevistaEditPayloadMapper::USER_COLUMNS),
                 'Colaborador.FeedBack:id,curriculo_id',
                 'Colaborador.FeedBack.Admissao:id,feedback_id,centro_custo_id',
-                'GestorOrigem:' . implode(',', TransferenciaPrevistaEditPayloadMapper::USER_COLUMNS),
-                'GestorDestino:' . implode(',', TransferenciaPrevistaEditPayloadMapper::USER_COLUMNS),
-                'QuemAprovouGestorDestino:' . implode(',', TransferenciaPrevistaEditPayloadMapper::USER_COLUMNS),
-                'GestorAprovacaoUnico:' . implode(',', TransferenciaPrevistaEditPayloadMapper::USER_COLUMNS),
-                'QuemAprovouGestorUnico:' . implode(',', TransferenciaPrevistaEditPayloadMapper::USER_COLUMNS),
-                'UserAprovacao:' . implode(',', TransferenciaPrevistaEditPayloadMapper::USER_COLUMNS),
-                'AprovacaoExtra:' . implode(',', TransferenciaPrevistaEditPayloadMapper::USER_COLUMNS),
-                'RhAprovacao:' . implode(',', TransferenciaPrevistaEditPayloadMapper::USER_COLUMNS),
+                'GestorOrigem:'.implode(',', TransferenciaPrevistaEditPayloadMapper::USER_COLUMNS),
+                'GestorDestino:'.implode(',', TransferenciaPrevistaEditPayloadMapper::USER_COLUMNS),
+                'QuemAprovouGestorDestino:'.implode(',', TransferenciaPrevistaEditPayloadMapper::USER_COLUMNS),
+                'GestorAprovacaoUnico:'.implode(',', TransferenciaPrevistaEditPayloadMapper::USER_COLUMNS),
+                'QuemAprovouGestorUnico:'.implode(',', TransferenciaPrevistaEditPayloadMapper::USER_COLUMNS),
+                'UserAprovacao:'.implode(',', TransferenciaPrevistaEditPayloadMapper::USER_COLUMNS),
+                'AprovacaoExtra:'.implode(',', TransferenciaPrevistaEditPayloadMapper::USER_COLUMNS),
+                'RhAprovacao:'.implode(',', TransferenciaPrevistaEditPayloadMapper::USER_COLUMNS),
                 'Anexos' => function ($query) {
                     $query->select(TransferenciaPrevistaEditPayloadMapper::ANEXO_COLUMNS);
                 },
@@ -115,9 +125,9 @@ class TransferenciaPrevistaController extends Controller
         return response()->json($payload);
     }
 
-    public function update(\App\Http\Requests\Movimentacao\UpdateTransferenciaPrevistaRequest $request, TransferenciaPrevista $transferenciaPrevista)
+    public function update(UpdateTransferenciaPrevistaRequest $request, TransferenciaPrevista $transferenciaPrevista)
     {
-        $dados = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
+        $dados = MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
         $dados['user_id'] = auth()->user()->id;
         $dados['centro_custo_origem_id'] = $this->normalizarCentroCustoOrigemId($dados['centro_custo_origem_id'] ?? null);
         unset($dados['gestor_id'], $dados['gestor_destino_id'], $dados['fluxo_gestores_automatico']);
@@ -128,15 +138,15 @@ class TransferenciaPrevistaController extends Controller
             $centroMudou = (int) $transferenciaPrevista->centro_custo_origem_id !== (int) ($dados['centro_custo_origem_id'] ?? 0)
                 || (int) $transferenciaPrevista->centro_custo_destino_id !== (int) ($dados['centro_custo_destino_id'] ?? 0);
 
-            $podeRecalcularGestores = !$transferenciaPrevista->status_aprovacao
+            $podeRecalcularGestores = ! $transferenciaPrevista->status_aprovacao
                 && ((int) ($transferenciaPrevista->gestor_id ?? 0) > 0
-                    || !$transferenciaPrevista->status_aprovacao_gestor_destino);
+                    || ! $transferenciaPrevista->status_aprovacao_gestor_destino);
 
             $transferenciaPrevista->fill($dados);
 
             if ($transferenciaPrevista->fluxo_gestores_automatico && $centroMudou && $podeRecalcularGestores) {
                 $this->fluxoAprovacaoService->aplicarFluxoGestores($transferenciaPrevista, (int) auth()->id());
-            } elseif (!$transferenciaPrevista->fluxo_gestores_automatico && $centroMudou && !$transferenciaPrevista->status_aprovacao) {
+            } elseif (! $transferenciaPrevista->fluxo_gestores_automatico && $centroMudou && ! $transferenciaPrevista->status_aprovacao) {
                 $transferenciaPrevista->fluxo_gestores_automatico = true;
                 $this->fluxoAprovacaoService->aplicarFluxoGestores($transferenciaPrevista, (int) auth()->id());
             }
@@ -148,11 +158,13 @@ class TransferenciaPrevistaController extends Controller
         } catch (DomainException $e) {
             DB::rollBack();
             $this->logDomainException($e);
-            return response()->json(['msg' => $e->getMessage()], 422);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 422);
         } catch (\Exception $e) {
             DB::rollBack();
-            $msg = "erro ao atualizar Solicitação de Transferência:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "erro ao atualizar Solicitação de Transferência:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -184,7 +196,7 @@ class TransferenciaPrevistaController extends Controller
 
     public function aprovar(Request $request, TransferenciaPrevista $transferenciaPrevista)
     {
-        if (!$this->podeAprovarGestorOrigem($transferenciaPrevista)) {
+        if (! $this->podeAprovarGestorOrigem($transferenciaPrevista)) {
             return response()->json(['msg' => 'Você não tem permissão para aprovar esta etapa'], 403);
         }
 
@@ -198,8 +210,9 @@ class TransferenciaPrevistaController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (!$this->podeAprovarGestorOrigem($transferenciaPrevista)) {
+            if (! $this->podeAprovarGestorOrigem($transferenciaPrevista)) {
                 DB::rollBack();
+
                 return response()->json(['msg' => 'Você não tem permissão para aprovar esta etapa'], 403);
             }
 
@@ -215,7 +228,7 @@ class TransferenciaPrevistaController extends Controller
 
             $transferenciaPrevista->update([
                 'user_aprovacao_id' => $aprovador->id,
-                'data_aprovacao' => (new DataHora())->dataHoraInsert(),
+                'data_aprovacao' => (new DataHora)->dataHoraInsert(),
                 'obs_aprovacao' => $obsAprovacao,
                 'status_aprovacao' => $dados['status_aprovacao'],
             ]);
@@ -223,7 +236,7 @@ class TransferenciaPrevistaController extends Controller
             $this->processarAnexos($transferenciaPrevista, $dados);
             DB::commit();
 
-            Log::info('transferencia.aprovacao_gestor_origem.' . $dados['status_aprovacao'], [
+            Log::info('transferencia.aprovacao_gestor_origem.'.$dados['status_aprovacao'], [
                 'transferencia_id' => $transferenciaPrevista->id,
                 'aprovador_id' => $aprovador->id,
                 'via_rh' => $this->fluxoAprovacaoService->aprovacaoGestorViaRh(
@@ -238,15 +251,16 @@ class TransferenciaPrevistaController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            $msg = "error ao aprovar SOLICITAÇÃO DE TRANSFERÊNCIA:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar SOLICITAÇÃO DE TRANSFERÊNCIA:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
     public function aprovarGestorDestino(Request $request, TransferenciaPrevista $transferenciaPrevista)
     {
-        if (!$this->podeAprovarGestorDestino($transferenciaPrevista)) {
+        if (! $this->podeAprovarGestorDestino($transferenciaPrevista)) {
             return response()->json(['msg' => 'Você não tem permissão para aprovar esta etapa'], 403);
         }
 
@@ -260,8 +274,9 @@ class TransferenciaPrevistaController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (!$this->podeAprovarGestorDestino($transferenciaPrevista)) {
+            if (! $this->podeAprovarGestorDestino($transferenciaPrevista)) {
                 DB::rollBack();
+
                 return response()->json(['msg' => 'Você não tem permissão para aprovar esta etapa'], 403);
             }
 
@@ -277,7 +292,7 @@ class TransferenciaPrevistaController extends Controller
 
             $transferenciaPrevista->update([
                 'user_aprovacao_gestor_destino_id' => $aprovador->id,
-                'data_aprovacao_gestor_destino' => (new DataHora())->dataHoraInsert(),
+                'data_aprovacao_gestor_destino' => (new DataHora)->dataHoraInsert(),
                 'obs_aprovacao_gestor_destino' => $obsDestino,
                 'status_aprovacao_gestor_destino' => $dados['status_aprovacao_gestor_destino'],
             ]);
@@ -285,7 +300,7 @@ class TransferenciaPrevistaController extends Controller
             $this->processarAnexos($transferenciaPrevista, $dados);
             DB::commit();
 
-            Log::info('transferencia.aprovacao_gestor_destino.' . $dados['status_aprovacao_gestor_destino'], [
+            Log::info('transferencia.aprovacao_gestor_destino.'.$dados['status_aprovacao_gestor_destino'], [
                 'transferencia_id' => $transferenciaPrevista->id,
                 'aprovador_id' => $aprovador->id,
                 'via_rh' => $this->fluxoAprovacaoService->aprovacaoGestorViaRh(
@@ -300,15 +315,16 @@ class TransferenciaPrevistaController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            $msg = "error ao aprovar gestor destino TRANSFERÊNCIA:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar gestor destino TRANSFERÊNCIA:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
     public function aprovarGestorUnico(Request $request, TransferenciaPrevista $transferenciaPrevista)
     {
-        if (!$this->podeAprovarGestorUnico($transferenciaPrevista)) {
+        if (! $this->podeAprovarGestorUnico($transferenciaPrevista)) {
             return response()->json(['msg' => 'Você não tem permissão para aprovar esta etapa'], 403);
         }
 
@@ -322,8 +338,9 @@ class TransferenciaPrevistaController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (!$this->podeAprovarGestorUnico($transferenciaPrevista)) {
+            if (! $this->podeAprovarGestorUnico($transferenciaPrevista)) {
                 DB::rollBack();
+
                 return response()->json(['msg' => 'Você não tem permissão para aprovar esta etapa'], 403);
             }
 
@@ -339,7 +356,7 @@ class TransferenciaPrevistaController extends Controller
 
             $transferenciaPrevista->update([
                 'user_aprovacao_gestor_unico_id' => $aprovador->id,
-                'data_aprovacao_gestor_unico' => (new DataHora())->dataHoraInsert(),
+                'data_aprovacao_gestor_unico' => (new DataHora)->dataHoraInsert(),
                 'obs_aprovacao_gestor_unico' => $obsGestorUnico,
                 'status_aprovacao_gestor_unico' => $dados['status_aprovacao_gestor_unico'],
             ]);
@@ -347,7 +364,7 @@ class TransferenciaPrevistaController extends Controller
             $this->processarAnexos($transferenciaPrevista, $dados);
             DB::commit();
 
-            Log::info('transferencia.aprovacao_gestor_unico.' . $dados['status_aprovacao_gestor_unico'], [
+            Log::info('transferencia.aprovacao_gestor_unico.'.$dados['status_aprovacao_gestor_unico'], [
                 'transferencia_id' => $transferenciaPrevista->id,
                 'aprovador_id' => $aprovador->id,
                 'via_rh' => $this->fluxoAprovacaoService->aprovacaoGestorViaRh(
@@ -362,21 +379,22 @@ class TransferenciaPrevistaController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            $msg = "error ao aprovar gestor único TRANSFERÊNCIA:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar gestor único TRANSFERÊNCIA:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
     public function aprovarExtra(Request $request, TransferenciaPrevista $transferenciaPrevista)
     {
-        if (!$this->gestoresConcluidosParaProximasEtapas($transferenciaPrevista)) {
+        if (! $this->gestoresConcluidosParaProximasEtapas($transferenciaPrevista)) {
             return response()->json(['msg' => 'Aguardando aprovação dos gestores de origem e destino'], 403);
         }
 
         $config = AprovacaoExtraConfig::getConfigAtiva($transferenciaPrevista->empresa_id, 'transferencia');
 
-        if (!$config || !$config->podeAprovar(auth()->id())) {
+        if (! $config || ! $config->podeAprovar(auth()->id())) {
             return response()->json(['msg' => 'Você não tem permissão para aprovar esta etapa'], 403);
         }
 
@@ -387,7 +405,7 @@ class TransferenciaPrevistaController extends Controller
 
             $transferenciaPrevista->update([
                 'aprovacao_extra_id' => auth()->id(),
-                'data_aprovacao_extra' => (new DataHora())->dataHoraInsert(),
+                'data_aprovacao_extra' => (new DataHora)->dataHoraInsert(),
                 'obs_aprovacao_extra' => $dados['obs_aprovacao_extra'] ?? null,
                 'status_aprovacao_extra' => $dados['status_aprovacao_extra'],
             ]);
@@ -400,19 +418,20 @@ class TransferenciaPrevistaController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            $msg = "erro ao aprovar APROVAÇÃO EXTRA - TRANSFERÊNCIA:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "erro ao aprovar APROVAÇÃO EXTRA - TRANSFERÊNCIA:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
     public function aprovarRH(Request $request, TransferenciaPrevista $transferenciaPrevista)
     {
-        if (!auth()->user()->can('privilegio_gestao_rh') && !auth()->user()->can('privilegio_aprovar_por_rh') && !auth()->user()->can('privilegio_aprovar_rh')) {
+        if (! auth()->user()->can('privilegio_gestao_rh') && ! auth()->user()->can('privilegio_aprovar_por_rh') && ! auth()->user()->can('privilegio_aprovar_rh')) {
             abort(403, 'This action is unauthorized.');
         }
 
-        if (!$this->gestoresConcluidosParaProximasEtapas($transferenciaPrevista)) {
+        if (! $this->gestoresConcluidosParaProximasEtapas($transferenciaPrevista)) {
             return response()->json(['msg' => 'Aguardando aprovação dos gestores de origem e destino'], 403);
         }
 
@@ -424,7 +443,7 @@ class TransferenciaPrevistaController extends Controller
                 'user_rh_id' => auth()->id(),
                 'resposta_rh' => $decisaoRh,
                 'obs_rh' => $dados['obs_rh'] ?? null,
-                'data_aprovacao_rh' => (new DataHora())->dataHoraInsert(),
+                'data_aprovacao_rh' => (new DataHora)->dataHoraInsert(),
             ]);
 
             if ($decisaoRh === 'aprovado') {
@@ -449,8 +468,9 @@ class TransferenciaPrevistaController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            $msg = "error ao aprovar solicitação RH:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar solicitação RH:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -486,7 +506,7 @@ class TransferenciaPrevistaController extends Controller
         $resultado = $this->filtro($request)->paginate($request->pages);
         $config = AprovacaoExtraConfig::getConfigAtiva(auth()->user()->empresa_id, 'transferencia');
         $userId = auth()->id();
-        $exigeAprovacaoGestorOrigem = app(\App\Services\TransferenciaPrevista\TransferenciaPrevistaFluxoAprovacaoService::class)
+        $exigeAprovacaoGestorOrigem = app(TransferenciaPrevistaFluxoAprovacaoService::class)
             ->empresaExigeAprovacaoGestorOrigem((int) auth()->user()->empresa_id);
 
         $empresaId = (int) auth()->user()->empresa_id;
@@ -536,8 +556,8 @@ class TransferenciaPrevistaController extends Controller
                 'usuario_logado_id' => $userId,
                 'exige_aprovacao_gestor_origem' => $exigeAprovacaoGestorOrigem,
                 'mimes' => Arquivo::MIMEAPENASIMAGENSPDF,
-                'cc' => (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id),
-            ]
+                'cc' => (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id),
+            ],
         ]);
     }
 
@@ -562,7 +582,7 @@ class TransferenciaPrevistaController extends Controller
             ])
             ->where('empresa_id', $user->empresa_id);
 
-        $filterApplier = new \App\Services\TransferenciaPrevista\TransferenciaPrevistaFilterApplier($request->all(), $user);
+        $filterApplier = new TransferenciaPrevistaFilterApplier($request->all(), $user);
         $filterApplier->apply($resultado);
 
         return $resultado;
@@ -575,55 +595,43 @@ class TransferenciaPrevistaController extends Controller
             || auth()->user()->can('privilegio_aprovar_por_rh')
             || auth()->user()->can('privilegio_aprovar_rh');
 
-        $nomeArquivo = 'transferencia_prevista_' . rand(1000, 9999) . '_' . date('YmdHis') . '.csv';
+        $nomeArquivo = 'transferencia_prevista_'.rand(1000, 9999).'_'.date('YmdHis').'.csv';
         JobTransferenciaPrevistaExportaExcel::dispatch(auth()->id(), 'Planejamento - Movimentação - Transferência', $nomeArquivo, $filtros);
+
         return response()->json(['msg' => 'Estamos gerando seu arquivo, assim que finalizado você será notificado.']);
     }
 
     public function atualizacaoStatus(Request $request)
     {
-        $this->authorize('privilegio_aprovar_por_gestor');
-
-        $status = \App\Support\MovimentacaoPayloadGuard::statusAprovacaoValido($request->input('status_aprovacao'));
-        if ($status === null) {
-            return response()->json(['msg' => 'Status de aprovação inválido.'], 422);
-        }
-
-        try {
-            DB::beginTransaction();
-
-            foreach (($request->selecionados[0] ?? []) as $selecionado) {
-                $dados = TransferenciaPrevista::lockForUpdate()->find($selecionado);
-                if (!$dados) {
-                    continue;
-                }
-
-                $aprovador = auth()->user();
-                $obsAprovacao = $request->obs_aprovacao;
-                if ($this->fluxoAprovacaoService->aprovacaoGestorViaRh(
-                    $dados,
-                    $aprovador,
-                    TransferenciaPrevistaFluxoAprovacaoService::ETAPA_GESTOR_ORIGEM
-                )) {
-                    $obsAprovacao = $this->fluxoAprovacaoService->anexarRegistroAprovadorRh($obsAprovacao, $aprovador);
-                }
-
-                $dados->update([
-                    'user_aprovacao_id' => $aprovador->id,
-                    'data_aprovacao' => (new DataHora())->dataHoraInsert(),
-                    'obs_aprovacao' => $obsAprovacao,
-                    'status_aprovacao' => $status,
-                ]);
+        // Mesma regra da aprovação individual do gestor de origem; confere todas antes de gravar.
+        $selecionadas = TransferenciaPrevista::whereIn('id', (array) ($request->selecionados[0] ?? []))->get();
+        foreach ($selecionadas as $transferencia) {
+            if (! $this->podeAprovarGestorOrigem($transferencia)) {
+                return response()->json(['msg' => 'Você não tem permissão para aprovar esta etapa'], 403);
             }
-
-            DB::commit();
-            return response()->json([], 201);
-        } catch (\Exception $e) {
-            DB::rollBack();
-            $msg = "error ao aprovar solicitação em massa:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
-            \Log::debug($msg);
-            return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
+
+        $aprovador = auth()->user();
+
+        return $this->executarAprovacaoEmLote(
+            $request,
+            TipoMovimentacao::TRANSFERENCIA,
+            function (int $id, ?string $observacao, object $registro) use ($aprovador): ?string {
+                if (
+                    $aprovador !== null
+                    && $registro instanceof TransferenciaPrevista
+                    && $this->fluxoAprovacaoService->aprovacaoGestorViaRh(
+                        $registro,
+                        $aprovador,
+                        TransferenciaPrevistaFluxoAprovacaoService::ETAPA_GESTOR_ORIGEM
+                    )
+                ) {
+                    return $this->fluxoAprovacaoService->anexarRegistroAprovadorRh($observacao, $aprovador);
+                }
+
+                return $observacao;
+            }
+        );
     }
 
     private function podeAprovarGestorOrigem(TransferenciaPrevista $transferenciaPrevista): bool
@@ -631,7 +639,7 @@ class TransferenciaPrevistaController extends Controller
         if ($this->fluxoAprovacaoService->isFluxoLegado($transferenciaPrevista)) {
             return ($this->fluxoAprovacaoService->usuarioTemPrivilegioRh(auth()->user())
                     || auth()->user()->can('privilegio_aprovar_por_gestor'))
-                && !$transferenciaPrevista->status_aprovacao;
+                && ! $transferenciaPrevista->status_aprovacao;
         }
 
         return $this->fluxoAprovacaoService->podeAprovarGestorOrigem($transferenciaPrevista, auth()->user());
@@ -672,10 +680,10 @@ class TransferenciaPrevistaController extends Controller
                 $query->with(['Filiais' => function ($q) {
                     $q->where('ativo', true);
                 }]);
-            }
+            },
         ]);
 
-        if (!$transferenciaPrevista->Colaborador?->Feedback?->Admissao) {
+        if (! $transferenciaPrevista->Colaborador?->Feedback?->Admissao) {
             return;
         }
 
@@ -686,7 +694,7 @@ class TransferenciaPrevistaController extends Controller
 
         $centroCustoFilialId = null;
         if ($temFilial) {
-            if (!empty($dados['centro_custo_filial_id'])) {
+            if (! empty($dados['centro_custo_filial_id'])) {
                 $centroCustoFilialId = $dados['centro_custo_filial_id'];
             } else {
                 $primeiraFilial = $filiaisAtivas->first();

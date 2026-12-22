@@ -2,9 +2,9 @@
     <div>
         <modal id="janelaCadastrar" :titulo="tituloJanela" :fechar="!preloadAjax" :size="90" ref="modal_janelaCadastrar">
             <template #conteudo>
-                <preload label="Aguarde..." v-show="preloadAjax"></preload>
+                <preload label="Aguarde..." v-show="preloadAjax"/>
                 <div class="alert alert-success alert-dismissible" v-show="cadastrado || atualizado">
-                    <h4><i class="icon fa fa-check"></i>Ocorrrência {{ cadastrado ? 'cadastrada' : 'atualizada' }} com sucesso!</h4>
+                    <h4><i class="icon fa fa-check"/>Ocorrrência {{ cadastrado ? 'cadastrada' : 'atualizada' }} com sucesso!</h4>
                 </div>
                 <form
                     v-if="!preloadAjax && !cadastrado && !atualizado"
@@ -33,7 +33,7 @@
                                         v-model="form.data_lancamento"
                                         :max="hoje"
                                         @input="limparCampoDataInvalido('cih-form-data')"
-                                    ></date-picker>
+                                    />
                                 </div>
                             </div>
 
@@ -190,7 +190,7 @@
                                         :id="`colaborador_${hash}`"
                                         @onselect="selecionaColaborador"
                                         v-if="!editando"
-                                    ></autocomplete>
+                                    />
                                 </div>
 
                                 <div class="table-responsive cih-modal-table-wrap" v-if="form.colaboradores.length">
@@ -216,7 +216,7 @@
                                                         class="btn btn-sm btn-danger cih-modal-table-btn"
                                                         @click.prevent="removerLIColaborador(index)"
                                                     >
-                                                        <i class="fa fa-times" aria-hidden="true"></i>
+                                                        <i class="fa fa-times" aria-hidden="true"/>
                                                     </a>
                                                 </td>
                                             </tr>
@@ -233,7 +233,7 @@
                                 :obrigatorio="true"
                                 formsm
                                 v-if="config_modelo_cih === 'area'"
-                            ></gestoraprovacao>
+                            />
                         </div>
                     </fieldset>
 
@@ -254,7 +254,7 @@
                                         @blur.prevent="valida_campo_vazio($event.target, 1)"
                                         @keyup.prevent="valida_campo_vazio($event.target, 1)"
                                         v-model="form.acao"
-                                    ></textarea>
+                                    />
                                 </div>
                             </div>
 
@@ -274,7 +274,7 @@
                                         ajuda="PDF, imagens ou documentos · arraste ou clique em Escolher"
                                         @onProgresso="anexoUploadAndamento = true"
                                         @onFinalizado="onAnexoFinalizado"
-                                    ></upload>
+                                    />
                                 </div>
                             </div>
 
@@ -288,7 +288,7 @@
                                         v-model="form.obs_lancamento"
                                         rows="2"
                                         placeholder="Informações complementares do lançamento"
-                                    ></textarea>
+                                    />
                                 </div>
                             </div>
                         </div>
@@ -341,7 +341,7 @@
                                         v-model="form.obs_aprovacao"
                                         rows="3"
                                         placeholder="Observação da aprovação do gestor"
-                                    ></textarea>
+                                    />
                                 </div>
                             </div>
                         </div>
@@ -394,7 +394,7 @@
                                         v-model="form.obs_rh"
                                         rows="3"
                                         placeholder="Observação da aprovação do RH"
-                                    ></textarea>
+                                    />
                                 </div>
                             </div>
                         </div>
@@ -403,7 +403,7 @@
             </template>
             <template #rodape>
                 <button type="button" class="btn btn-sm mr-1 btn-primary" v-show="(aprovando || aprovandoRh) && !preloadAjax" @click="aprovar">
-                    <i class="fa fa-save"></i> Salvar
+                    <i class="fa fa-save"/> Salvar
                 </button>
                 <button
                     type="button"
@@ -411,7 +411,7 @@
                     v-show="!aprovando && !aprovandoRh && !cadastrado && !atualizado && !visualizar && !preloadAjax"
                     @click="cadastrar"
                 >
-                    <i class="fa fa-save"></i> Lançar
+                    <i class="fa fa-save"/> Lançar
                 </button>
             </template>
         </modal>
@@ -579,7 +579,7 @@
 
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="controle.carregando">
-                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-search'"></i>
+                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-search'"/>
                     {{ controle.carregando ? 'Buscando...' : 'Buscar' }}
                 </button>
                 <button
@@ -589,7 +589,7 @@
                     @click.prevent="formNovo(); cadastrando = true; aprovandoRh = false; aprovando = false; visualizar = false; $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"
                     v-if="permissoes.admissao_cih_lancar"
                 >
-                    <i class="fa fa-plus"></i> Cadastrar
+                    <i class="fa fa-plus"/> Cadastrar
                 </button>
                 <button
                     type="button"
@@ -597,7 +597,7 @@
                     @click.prevent="exportaPdf()"
                     :disabled="controle.carregando || preloadExportacao || (!controle.carregando && lista.length === 0)"
                 >
-                    <i class="fas fa-file-pdf"></i> Exportar PDF
+                    <i class="fas fa-file-pdf"/> Exportar PDF
                 </button>
                 <button
                     type="button"
@@ -605,21 +605,21 @@
                     @click.prevent="exportaExcel()"
                     :disabled="controle.carregando || preloadExportacao || (!controle.carregando && !lista.length && !selecionados.length)"
                 >
-                    <i class="fas fa-file-excel"></i> Exportar Excel
-                    <span class="badge badge-light ml-1" v-show="selecionados.length" v-text="selecionados.length"></span>
+                    <i class="fas fa-file-excel"/> Exportar Excel
+                    <span class="badge badge-light ml-1" v-show="selecionados.length" v-text="selecionados.length"/>
                 </button>
             </template>
         </FiltroListagem>
 
         <div class="d-flex justify-content-end my-2">
-            <mybp-visualizacao-listagem v-model="visualizacao" tela="admissao-cih"></mybp-visualizacao-listagem>
+            <mybp-visualizacao-listagem v-model="visualizacao" tela="admissao-cih"/>
         </div>
 
-        <preload v-if="controle.carregando"></preload>
+        <preload v-if="controle.carregando"/>
 
         <div id="conteudo">
             <div class="alert alert-warning" v-show="!controle.carregando && !lista.length">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="mybp-cards-lista" v-show="!controle.carregando && lista.length && visualizacao === 'lista'">
@@ -646,7 +646,7 @@
                                     :aria-expanded="isDropdownOpen(item.id) ? 'true' : 'false'"
                                     @click.prevent.stop="toggleDropdown(item.id)"
                                 >
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div
                                     class="dropdown-menu mybp-dropdown-menu dropdown-menu-right"
@@ -661,7 +661,7 @@
                                         @click.prevent="formAprovar(item.id); visualizar = false; aprovando = true; aprovandoRh = false; cadastrando = false; $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"
                                         v-if="podeAprovarComoGestor(item)"
                                     >
-                                        <i class="fa fa-user-check mr-1"></i> Aprovação Gestor
+                                        <i class="fa fa-user-check mr-1"/> Aprovação Gestor
                                     </a>
                                     <a
                                         class="dropdown-item"
@@ -670,7 +670,7 @@
                                         @click.prevent="formAprovar(item.id); visualizar = false; aprovando = false; aprovandoRh = true; cadastrando = false; $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"
                                         v-if="item.status === 'aprovado' && item.user_rh_id === null && aprovaRh"
                                     >
-                                        <i class="fa fa-users mr-1"></i> Aprovação RH
+                                        <i class="fa fa-users mr-1"/> Aprovação RH
                                     </a>
                                     <a
                                         class="dropdown-item"
@@ -678,7 +678,7 @@
                                         title="Visualizar"
                                         @click.prevent="formAprovar(item.id); visualizar = true; aprovando = false; aprovandoRh = false; cadastrando = false; $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"
                                     >
-                                        <i class="fa fa-search mr-1"></i> Visualizar
+                                        <i class="fa fa-search mr-1"/> Visualizar
                                     </a>
                                 </div>
                             </div>
@@ -748,7 +748,7 @@
 
                         <section class="mybp-card-secao mybp-card-secao--fluxo">
                             <div class="mybp-card-secao__titulo">
-                                <i class="fas fa-project-diagram" aria-hidden="true"></i> Fluxo de aprovação
+                                <i class="fas fa-project-diagram" aria-hidden="true"/> Fluxo de aprovação
                             </div>
                             <mybp-fluxo-aprovacao :steps="fluxoStepsLista(item)" />
                         </section>
@@ -792,12 +792,12 @@
                         <td data-label="Ações">
                             <div class="dropdown d-inline-block" :class="{ show: isDropdownOpen(item.id) }">
                                 <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(item.id); posicionarMenuAcoes($event)">
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div class="dropdown-menu mybp-dropdown-menu dropdown-menu-right" :class="{ show: isDropdownOpen(item.id) }" @click="fecharDropdown">
-                                    <a class="dropdown-item" href="javascript://" @click.prevent="formAprovar(item.id); visualizar = false; aprovando = true; aprovandoRh = false; cadastrando = false; $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()" v-if="podeAprovarComoGestor(item)"><i class="fa fa-user-check mr-1"></i> Aprovação Gestor</a>
-                                    <a class="dropdown-item" href="javascript://" @click.prevent="formAprovar(item.id); visualizar = false; aprovando = false; aprovandoRh = true; cadastrando = false; $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()" v-if="item.status === 'aprovado' && item.user_rh_id === null && aprovaRh"><i class="fa fa-users mr-1"></i> Aprovação RH</a>
-                                    <a class="dropdown-item" href="javascript://" @click.prevent="formAprovar(item.id); visualizar = true; aprovando = false; aprovandoRh = false; cadastrando = false; $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"><i class="fa fa-search mr-1"></i> Visualizar</a>
+                                    <a class="dropdown-item" href="javascript://" @click.prevent="formAprovar(item.id); visualizar = false; aprovando = true; aprovandoRh = false; cadastrando = false; $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()" v-if="podeAprovarComoGestor(item)"><i class="fa fa-user-check mr-1"/> Aprovação Gestor</a>
+                                    <a class="dropdown-item" href="javascript://" @click.prevent="formAprovar(item.id); visualizar = false; aprovando = false; aprovandoRh = true; cadastrando = false; $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()" v-if="item.status === 'aprovado' && item.user_rh_id === null && aprovaRh"><i class="fa fa-users mr-1"/> Aprovação RH</a>
+                                    <a class="dropdown-item" href="javascript://" @click.prevent="formAprovar(item.id); visualizar = true; aprovando = false; aprovandoRh = false; cadastrando = false; $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"><i class="fa fa-search mr-1"/> Visualizar</a>
                                 </div>
                             </div>
                         </td>
@@ -813,10 +813,9 @@
                 :url="urlAtualizar"
                 :por-pagina="controle.dados.pages"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            >
-            </controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

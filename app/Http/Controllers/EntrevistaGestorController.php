@@ -13,8 +13,9 @@ use App\Models\SimuladoVaga;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use MasterTag\DataHora;
 use PDF;
 
@@ -23,7 +24,7 @@ class EntrevistaGestorController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -33,7 +34,7 @@ class EntrevistaGestorController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -43,51 +44,42 @@ class EntrevistaGestorController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
     public function store(StoreEntrevistaGestorRequest $request)
     {
-//        $this->authorize('entrevista_parecer_rh_insert');
+        //        $this->authorize('entrevista_parecer_rh_insert');
         $dados = $request->input();
 
         try {
             DB::beginTransaction();
-            $feedback = FeedbackCurriculo::find($dados['id']);
+            $feedback = FeedbackCurriculo::findOrFail($dados['id']);
             $dados['parecer_rh']['gestor_rh']['curriculo_id'] = $feedback->curriculo_id;
             $dados['parecer_rh']['gestor_rh']['feedback_id'] = $feedback->id;
             $feedback->parecerRh->gestorRh()->create($dados['parecer_rh']['gestor_rh']);
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error PARECER GESTOR STORE:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()}| Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error PARECER GESTOR STORE:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()}| Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\ParecerRh $entrevistaGestor
-     * @return \Illuminate\Http\Response
-     */
-    public function show(ParecerRh $entrevistaGestor)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\ParecerRh $entrevistaGestor
-     * @return \Illuminate\Http\Response
+     * @param  ParecerRh  $entrevistaGestor
+     * @return Response
      */
     public function edit(FeedbackCurriculo $entrevistaGestor)
     {
-        $feedback = $entrevistaGestor; //FeedbackCurriculo
+        $feedback = $entrevistaGestor; // FeedbackCurriculo
 
         $feedback->load('parecerRh.individualRh',
             'parecerRh.gestorRh',
@@ -104,14 +96,14 @@ class EntrevistaGestorController extends Controller
             $query->with('SimuladoVaga.Simulado');
         }]);
 
-        $feedback->Curriculo->autocomplete_label_municipio_modal = $feedback->Curriculo->Cidade ? $feedback->Curriculo->Cidade->nome . ' - ' . $feedback->Curriculo->Cidade->uf : '';
-        $feedback->Curriculo->autocomplete_label_municipio_modal_anterior = $feedback->Curriculo->Cidade ? $feedback->Curriculo->Cidade->nome . ' - ' . $feedback->Curriculo->Cidade->uf : '';
+        $feedback->Curriculo->autocomplete_label_municipio_modal = $feedback->Curriculo->Cidade ? $feedback->Curriculo->Cidade->nome.' - '.$feedback->Curriculo->Cidade->uf : '';
+        $feedback->Curriculo->autocomplete_label_municipio_modal_anterior = $feedback->Curriculo->Cidade ? $feedback->Curriculo->Cidade->nome.' - '.$feedback->Curriculo->Cidade->uf : '';
 
-        $feedback->autocomplete_label_vaga_modal = $feedback->VagaAberta->vagaSelecionada ? $feedback->VagaAberta->vagaSelecionada->nome . ' - ' . $feedback->VagaAberta->Municipio->uf : '';
-        $feedback->autocomplete_label_vaga_modal_anterior = $feedback->VagaAberta->vagaSelecionada ? $feedback->VagaAberta->vagaSelecionada->nome . ' - ' . $feedback->VagaAberta->Municipio->uf : '';
+        $feedback->autocomplete_label_vaga_modal = $feedback->VagaAberta?->VagaSelecionada ? implode(' - ', array_filter([$feedback->VagaAberta->VagaSelecionada->nome, $feedback->VagaAberta->Municipio?->uf])) : '';
+        $feedback->autocomplete_label_vaga_modal_anterior = $feedback->VagaAberta?->VagaSelecionada ? implode(' - ', array_filter([$feedback->VagaAberta->VagaSelecionada->nome, $feedback->VagaAberta->Municipio?->uf])) : '';
 
-        $feedback->autocomplete_label_cliente_modal = $feedback->Cliente ? $feedback->Cliente->razao_social . ' | ' . $feedback->Cliente->cnpj : '';
-        $feedback->autocomplete_label_cliente_modal_anterior = $feedback->Cliente ? $feedback->Cliente->razao_social . ' | ' . $feedback->Cliente->cnpj : '';
+        $feedback->autocomplete_label_cliente_modal = $feedback->Cliente ? $feedback->Cliente->razao_social.' | '.$feedback->Cliente->cnpj : '';
+        $feedback->autocomplete_label_cliente_modal_anterior = $feedback->Cliente ? $feedback->Cliente->razao_social.' | '.$feedback->Cliente->cnpj : '';
 
         $simulados = SimuladoVaga::whereVagaId($feedback->vaga_id)
             ->whereHas('Simulado', function ($q) {
@@ -124,38 +116,29 @@ class EntrevistaGestorController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\ParecerRh $entrevistaGestor
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @param  ParecerRh  $entrevistaGestor
+     * @return Response
      */
     public function update(UpdateEntrevistaGestorRequest $request, GestorRh $entrevistaGestor)
     {
-//        $this->authorize('entrevista_parecer_rh_update');
+        //        $this->authorize('entrevista_parecer_rh_update');
         $dados = $request->input();
 
         try {
             DB::beginTransaction();
             $entrevistaGestor->update($dados);
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error PARECER GESTOR UPDATE:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()}| Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error PARECER GESTOR UPDATE:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()}| Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\ParecerRh $entrevistaGestor
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(ParecerRh $entrevistaGestor)
-    {
-        //
     }
 
     public function atualizar(Request $request)
@@ -179,14 +162,13 @@ class EntrevistaGestorController extends Controller
         $filtroPeriodo = $request->filtroPeriodo == 'true';
         if ($filtroPeriodo) {
             $periodo = explode(' até ', $request->periodo);
-            $dataInicio = new DataHora($periodo[0]. ' 00:00:00');
-            $dataFim = new DataHora($periodo[1]. ' 23:59:59');
+            $dataInicio = new DataHora($periodo[0].' 00:00:00');
+            $dataFim = new DataHora($periodo[1].' 23:59:59');
             $resultado->whereHas('parecerRh', function ($q) use ($dataInicio, $dataFim) {
                 $q->where('created_at', '>=', $dataInicio->dataHoraInsert())
                     ->where('created_at', '<=', $dataFim->dataHoraInsert());
             });
         }
-
 
         if ($request->filled('campoCliente')) {
             $resultado->whereClienteId($request->campoCliente);
@@ -194,8 +176,8 @@ class EntrevistaGestorController extends Controller
 
         if ($request->filled('campoBusca')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->where('nome', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')
+                $query->where('nome', 'like', '%'.$request->campoBusca.'%')
+                    ->orWhere('cpf', 'like', '%'.$request->campoBusca.'%')
                     ->orWhere('id', $request->campoBusca);
             });
         }
@@ -218,13 +200,12 @@ class EntrevistaGestorController extends Controller
             });
         }
 
-        //Se for id 35 ou campo cliente preenchido e que seja igual a 35
-//        if (auth()->user()->Cliente->area_id > 1 || auth()->user()->cliente_id == 1) {
+        // Se for id 35 ou campo cliente preenchido e que seja igual a 35
+        //        if (auth()->user()->Cliente->area_id > 1 || auth()->user()->cliente_id == 1) {
 
         $resultado->whereStatus('classificado')
             ->whereIn('selecionado', ['sim', 'standby'])
             ->whereInteresse(true);
-
 
         if ($request->filled('campoRh')) {
             if ($request->campoRh == '0') {
@@ -263,14 +244,13 @@ class EntrevistaGestorController extends Controller
                 });
             }
         }
-//        } else {
+        //        } else {
         // Se não for 35 (55 solucoes)
 
         $resultado->with(
             'parecerTecnica:feedback_id,nota',
             'parecerRota:feedback_id,tem_rota',
             'parecerTeste:feedback_id,nota_teste');
-
 
         if ($request->filled('campoPcd')) {
             $campoPcd = $request->campoPcd == 'true' ? true : false;
@@ -294,7 +274,7 @@ class EntrevistaGestorController extends Controller
                 $q->whereParecerFinalUm($request->campoFinalRh);
             });
         }
-//        }
+        //        }
 
         $resultado = $resultado->orderByDesc('created_at')->paginate($request->pages);
 
@@ -303,8 +283,8 @@ class EntrevistaGestorController extends Controller
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
             'dados' => [
-                'itens' => $resultado->items()
-            ]
+                'itens' => $resultado->items(),
+            ],
         ]);
     }
 
@@ -324,8 +304,8 @@ class EntrevistaGestorController extends Controller
             $filtroPeriodo = $request->filtroPeriodo == 'true';
             if ($filtroPeriodo) {
                 $periodo = explode(' até ', $request->periodo);
-                $dataInicio = new DataHora($periodo[0]. ' 00:00:00');
-                $dataFim = new DataHora($periodo[1]. ' 23:59:59');
+                $dataInicio = new DataHora($periodo[0].' 00:00:00');
+                $dataFim = new DataHora($periodo[1].' 23:59:59');
                 $resultado->whereHas('parecerRh', function ($q) use ($dataInicio, $dataFim) {
                     $q->where('created_at', '>=', $dataInicio->dataHoraInsert())
                         ->where('created_at', '<=', $dataFim->dataHoraInsert());
@@ -338,8 +318,8 @@ class EntrevistaGestorController extends Controller
 
             if ($request->filled('campoBusca')) {
                 $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                    $query->where('nome', 'like', '%' . $request->campoBusca . '%')
-                        ->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')
+                    $query->where('nome', 'like', '%'.$request->campoBusca.'%')
+                        ->orWhere('cpf', 'like', '%'.$request->campoBusca.'%')
                         ->orWhere('id', $request->campoBusca);
                 });
             }
@@ -362,7 +342,7 @@ class EntrevistaGestorController extends Controller
                 });
             }
 
-            //Se for id 35 ou campo cliente preenchido e que seja igual a 35
+            // Se for id 35 ou campo cliente preenchido e que seja igual a 35
             if ($request->campoCliente == 35 || auth()->user()->cliente_id === 35) {
                 $resultado->whereStatus('classificado')
                     ->whereIn('selecionado', ['sim', 'standby'])
@@ -473,7 +453,7 @@ class EntrevistaGestorController extends Controller
 
     private function enfileirarExportacaoParecer(Collection $resultado, bool $usarEntrevistaRhExport): JsonResponse
     {
-        $nomeArquivo = 'parecer_rh' . (new DataHora())->nomeUnico() . '.xlsx';
+        $nomeArquivo = 'parecer_rh'.(new DataHora)->nomeUnico().'.xlsx';
         JobExportaParecerRhView::dispatch(
             auth()->id(),
             'Entrevista - Gestor',
@@ -493,7 +473,8 @@ class EntrevistaGestorController extends Controller
 
         $pdf = PDF::loadView('pdf.recrutamento.curriculo', compact('recrutamento'));
         $pdf->setPaper('A4', 'portrait');
-        return $pdf->stream("curriculo" . ST($recrutamento->nome) . ".pdf");
+
+        return $pdf->stream('curriculo'.ST($recrutamento->nome).'.pdf');
 
         return view('pdf.recrutamento.curriculo', compact('recrutamento'));
     }

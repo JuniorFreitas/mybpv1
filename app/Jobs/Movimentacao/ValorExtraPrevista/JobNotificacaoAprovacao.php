@@ -17,14 +17,21 @@ class JobNotificacaoAprovacao implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $timeout = 300;
 
     protected $valorExtraId;
+
     protected $usuarioParaId;
+
     protected $usuarioDeId;
+
     protected $etapa;
+
     protected $tipo;
+
     protected $status;
+
     protected $empresaId;
 
     /**
@@ -55,7 +62,7 @@ class JobNotificacaoAprovacao implements ShouldQueue
             ->select('id', 'colaborador_id', 'tipo', 'periodo_dias')
             ->find($this->valorExtraId);
 
-        if (!$valorExtra) {
+        if (! $valorExtra) {
             return;
         }
 
@@ -64,7 +71,7 @@ class JobNotificacaoAprovacao implements ShouldQueue
             ->select('id', 'nome', 'login')
             ->find($this->usuarioParaId);
 
-        if (!$usuarioPara || !$usuarioPara->login) {
+        if (! $usuarioPara || ! $usuarioPara->login) {
             return;
         }
 
@@ -73,10 +80,9 @@ class JobNotificacaoAprovacao implements ShouldQueue
             ->select('id', 'nome')
             ->find($this->usuarioDeId);
 
-        if (!$usuarioDe) {
+        if (! $usuarioDe) {
             return;
         }
-
 
         // Busca empresa
         $empresa = DB::table('clientes')

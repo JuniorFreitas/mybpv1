@@ -32,12 +32,12 @@
 
             <!-- Loading -->
             <p class="mt-2 text-center" v-if="controle.carregando">
-                <preload></preload>
+                <preload/>
             </p>
 
             <!-- Mensagem vazia -->
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <!-- Tabela -->

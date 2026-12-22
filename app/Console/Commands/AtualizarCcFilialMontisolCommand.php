@@ -40,7 +40,7 @@ class AtualizarCcFilialMontisolCommand extends Command
             return self::FAILURE;
         }
 
-        if (!is_readable($arquivo)) {
+        if (! is_readable($arquivo)) {
             $this->error("Arquivo não encontrado ou não legível: {$arquivo}");
 
             return self::FAILURE;
@@ -200,7 +200,7 @@ class AtualizarCcFilialMontisolCommand extends Command
 
             foreach ($rows as $row) {
                 // Mantém a admissão mais recente por CPF (orderByDesc + first-write).
-                if (!isset($map[$row->cpf])) {
+                if (! isset($map[$row->cpf])) {
                     $map[$row->cpf] = $row;
                 }
             }
@@ -239,7 +239,7 @@ class AtualizarCcFilialMontisolCommand extends Command
             return $base;
         }
 
-        if (!isset($ccsValidos[$linha['centro_custo_id']])) {
+        if (! isset($ccsValidos[$linha['centro_custo_id']])) {
             $base['mensagem'] = "Centro de custo {$linha['centro_custo_id']} não pertence à empresa {$empresaId}";
 
             return $base;
@@ -247,7 +247,7 @@ class AtualizarCcFilialMontisolCommand extends Command
 
         $admissao = $admissoesPorCpf[$linha['cpf']] ?? null;
 
-        if (!$admissao) {
+        if (! $admissao) {
             $base['mensagem'] = 'Admissão não encontrada para o CPF na empresa';
 
             return $base;
@@ -310,7 +310,7 @@ class AtualizarCcFilialMontisolCommand extends Command
             $path = $this->resolverPath((string) $custom);
         } else {
             $dir = storage_path('app/relatorios');
-            if (!is_dir($dir)) {
+            if (! is_dir($dir)) {
                 mkdir($dir, 0755, true);
             }
             $path = $dir.'/atualizar_cc_filial_montisol_'.$empresaId.'_'.now()->format('Ymd_His').'.csv';

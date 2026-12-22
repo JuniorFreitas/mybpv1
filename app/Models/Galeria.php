@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\Galeria
@@ -16,12 +19,13 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string|null $descricao
  * @property int|null $ordem
  * @property bool $ativo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Fotos
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, Arquivo> $Fotos
  * @property-read int|null $fotos_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Galeria newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Galeria newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Galeria query()
@@ -32,6 +36,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|Galeria whereOrdem($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Galeria whereTitulo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Galeria whereUpdatedAt($value)
+ *
  * @mixin \Eloquent
  */
 class Galeria extends Model
@@ -39,17 +44,21 @@ class Galeria extends Model
     use HasFactory, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'galeria';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
-    public function getDescriptionForEvent(string $eventName): string {
+    public function getDescriptionForEvent(string $eventName): string
+    {
         return $eventName;
     }
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $fillable = [
@@ -67,7 +76,9 @@ class Galeria extends Model
         'ativo' => 'boolean',
     ];
 
-    public function Fotos() {
+    /** @return BelongsToMany<Arquivo, $this> */
+    public function Fotos()
+    {
         return $this->belongsToMany(Arquivo::class, 'foto_galerias', 'galeria_id', 'arquivo_id')->withPivot(['ordem'])->orderBy('ordem');
     }
 }

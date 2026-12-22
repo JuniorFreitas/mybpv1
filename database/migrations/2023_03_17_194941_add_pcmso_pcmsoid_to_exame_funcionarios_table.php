@@ -31,12 +31,12 @@ class AddPcmsoPcmsoidToExameFuncionariosTable extends Migration
     public function down()
     {
         Schema::table('exame_funcionarios', function (Blueprint $table) {
-//            $table->dropForeign('exame_tipo_id');
-//            $table->dropForeign('psmso_id');
+            //            $table->dropForeign('exame_tipo_id');
+            //            $table->dropForeign('psmso_id');
             $table->dropColumn('encaminhamento_data');
-//            $table->dropColumn('exame_tipo_id');
-//            $table->dropColumn('pcmso_id');
-//            $table->dropColumn('pcmso');
+            //            $table->dropColumn('exame_tipo_id');
+            //            $table->dropColumn('pcmso_id');
+            //            $table->dropColumn('pcmso');
         });
     }
 }

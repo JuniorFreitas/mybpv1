@@ -17,13 +17,20 @@ class JobExportaVencimentoFeriasExcel implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
-//    public $delay;
+
+    //    public $delay;
     public $queue;
+
     public $headdings = [];
+
     public $rows = [];
+
     public $nome_arquivo;
+
     public $local;
+
     public $usuario;
+
     private $dados;
 
     /**
@@ -69,7 +76,7 @@ class JobExportaVencimentoFeriasExcel implements ShouldQueue
         $rows = [];
 
         foreach ($this->dados as $row) {
-            $rows[] = array(
+            $rows[] = [
                 $row['avos_id'],
                 $row['atualizado_via_script'],
                 $row['nome'],
@@ -79,8 +86,8 @@ class JobExportaVencimentoFeriasExcel implements ShouldQueue
                 $row['centro_custo'],
                 $row['periodo_aquisitivo'],
                 $row['total_avos'],
-                $row['ultima_atualizacao']
-            );
+                $row['ultima_atualizacao'],
+            ];
         }
 
         \Excel::store(new ModeloRowsExport($headdings, $rows), $this->nome_arquivo, 'disco-exportacao');

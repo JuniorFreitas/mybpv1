@@ -97,9 +97,7 @@ export function normalizeLog(raw) {
         tarefa_id: raw.tarefa_id ?? raw.tarefaId ?? null,
         descricao: raw.descricao || '',
         created_at: raw.created_at || raw.createdAt || '',
-        usuario: usuario
-            ? { id: usuario.id, nome: usuario.nome || usuario.name || 'Usuário' }
-            : { id: raw.user_id || null, nome: 'Usuário' }
+        usuario: usuario ? { id: usuario.id, nome: usuario.nome || usuario.name || 'Usuário' } : { id: raw.user_id || null, nome: 'Usuário' }
     }
 }
 
@@ -129,13 +127,9 @@ export function normalizeComentario(raw) {
         tarefa_id: raw.tarefa_id ?? raw.tarefaId ?? null,
         comentario: raw.comentario || '',
         tipo,
-        tipo_label: raw.tipo_label || raw.tipoLabel || (
-            tipo === 'bloqueio' ? 'Bloqueio' : tipo === 'dependencia' ? 'Dependência externa' : 'Comentário'
-        ),
+        tipo_label: raw.tipo_label || raw.tipoLabel || (tipo === 'bloqueio' ? 'Bloqueio' : tipo === 'dependencia' ? 'Dependência externa' : 'Comentário'),
         created_at: raw.created_at || raw.createdAt || '',
-        usuario: usuario
-            ? { id: usuario.id, nome: usuario.nome || usuario.name || 'Usuário' }
-            : { id: raw.user_id || null, nome: 'Usuário' }
+        usuario: usuario ? { id: usuario.id, nome: usuario.nome || usuario.name || 'Usuário' } : { id: raw.user_id || null, nome: 'Usuário' }
     }
 }
 
@@ -151,15 +145,11 @@ export function normalizeTarefa(raw) {
     const comentarios = t.comentarios ?? t.Comentarios
     t.membros = Array.isArray(membros) ? membros : []
     t.anexos = Array.isArray(anexos) ? anexos : []
-    t.anexos_count = Number(
-        t.anexos_count ?? t.anexosCount ?? (Array.isArray(t.anexos) ? t.anexos.length : 0)
-    )
+    t.anexos_count = Number(t.anexos_count ?? t.anexosCount ?? (Array.isArray(t.anexos) ? t.anexos.length : 0))
     t.logs = (Array.isArray(logs) ? logs : []).map(normalizeLog).filter(Boolean)
     t.comentarios = (Array.isArray(comentarios) ? comentarios : []).map(normalizeComentario).filter(Boolean)
     t.bloqueios_count = Number(t.bloqueios_count ?? t.bloqueiosCount ?? 0)
-    t.comentarios_count = Number(
-        t.comentarios_count ?? t.comentariosCount ?? t.comentarios.length ?? 0
-    )
+    t.comentarios_count = Number(t.comentarios_count ?? t.comentariosCount ?? t.comentarios.length ?? 0)
     t.checklists = (Array.isArray(checklists) ? checklists : []).map((ck) => ({
         ...ck,
         datahora_entrega: formatDataHoraPicker(ck.datahora_entrega ?? ck.datahora_entrega_br ?? null),

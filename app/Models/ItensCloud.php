@@ -2,13 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\ItensCloud
@@ -22,36 +27,37 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int $quem_criou
  * @property bool $aprovado
  * @property int|null $quem_aprovou
- * @property \Illuminate\Support\Carbon|null $data_aprovacao
+ * @property Carbon|null $data_aprovacao
  * @property bool $revisado
  * @property int|null $quem_revisou
- * @property \Illuminate\Support\Carbon|null $data_revisao
+ * @property Carbon|null $data_revisao
  * @property int|null $quem_editou
  * @property int|null $quem_excluiu
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
  * @property bool $movido
  * @property int|null $quem_moveu
- * @property \Illuminate\Support\Carbon|null $data_movido
+ * @property Carbon|null $data_movido
  * @property int|null $pertence_anterior
- * @property-read \App\Models\User|null $Aprovou
- * @property-read \App\Models\Arquivo|null $Arquivo
- * @property-read \App\Models\Cloud|null $Cloud
- * @property-read \App\Models\User|null $Criou
- * @property-read \App\Models\User|null $Editou
- * @property-read \App\Models\User|null $Excluiu
- * @property-read \Illuminate\Database\Eloquent\Collection<int, ItensCloud> $Itens
+ * @property-read User|null $Aprovou
+ * @property-read Arquivo|null $Arquivo
+ * @property-read Cloud|null $Cloud
+ * @property-read User|null $Criou
+ * @property-read User|null $Editou
+ * @property-read User|null $Excluiu
+ * @property-read Collection<int, ItensCloud> $Itens
  * @property-read int|null $itens_count
- * @property-read \App\Models\User|null $Moveu
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\GrupoCloud> $Permissoes
+ * @property-read User|null $Moveu
+ * @property-read Collection<int, GrupoCloud> $Permissoes
  * @property-read int|null $permissoes_count
  * @property-read ItensCloud|null $Pertence
  * @property-read ItensCloud|null $PertenceAntes
- * @property-read \App\Models\User|null $Revisou
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read User|null $Revisou
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $tem_permissao
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|ItensCloud newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ItensCloud newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ItensCloud onlyTrashed()
@@ -80,6 +86,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|ItensCloud whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ItensCloud withTrashed()
  * @method static \Illuminate\Database\Eloquent\Builder|ItensCloud withoutTrashed()
+ *
  * @mixin \Eloquent
  */
 class ItensCloud extends Model
@@ -87,8 +94,11 @@ class ItensCloud extends Model
     use HasFactory, SoftDeletes, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'itens_cloud';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -98,7 +108,7 @@ class ItensCloud extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'itens_cloud';
@@ -130,7 +140,7 @@ class ItensCloud extends Model
         'arquivo_id' => 'int',
         'label' => 'string',
         'tipo' => 'string',
-        'pertence' => 'int', //pertence a qual pasta
+        'pertence' => 'int', // pertence a qual pasta
         'quem_criou' => 'int',
         'aprovado' => 'boolean',
         'quem_aprovou' => 'int',
@@ -153,71 +163,81 @@ class ItensCloud extends Model
         return $date->format('Y-m-d H:i:s');
     }
 
-//    //Acessor ->created
-//    public function getCreatedAtAttribute($value)
-//    {
-//        $data = new DataHora($this->attributes['created_at']);
-//        return $data->dataCompleta() . ' ' . $data->hora() . ':' . $data->minuto() . 'h';
-//    }
-//
-//    //Acessor ->updated
-//    public function getUpdatedAtAttribute($value)
-//    {
-//        $data = new DataHora($this->attributes['updated_at']);
-//        return $data->dataCompleta() . ' ' . $data->hora() . ':' . $data->minuto() . 'h';
-//    }
+    //    //Acessor ->created
+    //    public function getCreatedAtAttribute($value)
+    //    {
+    //        $data = new DataHora($this->attributes['created_at']);
+    //        return $data->dataCompleta() . ' ' . $data->hora() . ':' . $data->minuto() . 'h';
+    //    }
+    //
+    //    //Acessor ->updated
+    //    public function getUpdatedAtAttribute($value)
+    //    {
+    //        $data = new DataHora($this->attributes['updated_at']);
+    //        return $data->dataCompleta() . ' ' . $data->hora() . ':' . $data->minuto() . 'h';
+    //    }
 
-
+    /** @return HasOne<Cloud, $this> */
     public function Cloud()
     {
         return $this->hasOne(Cloud::class, 'id', 'cloud_id');
     }
 
+    /** @return HasMany<ItensCloud, $this> */
     public function Itens()
     {
         return $this->hasMany(ItensCloud::class, 'pertence', 'id');
     }
 
+    /** @return HasOne<ItensCloud, $this> */
     public function Pertence()
     {
         return $this->hasOne(ItensCloud::class, 'id', 'pertence');
     }
 
+    /** @return HasOne<ItensCloud, $this> */
     public function PertenceAntes()
     {
         return $this->hasOne(ItensCloud::class, 'id', 'pertence_anterior');
     }
 
+    /** @return HasOne<User, $this> */
     public function Criou()
     {
         return $this->hasOne(User::class, 'id', 'quem_criou');
     }
 
+    /** @return HasOne<User, $this> */
     public function Editou()
     {
         return $this->hasOne(User::class, 'id', 'quem_editou');
     }
 
+    /** @return HasOne<User, $this> */
     public function Aprovou()
     {
         return $this->hasOne(User::class, 'id', 'quem_aprovou');
     }
 
+    /** @return HasOne<User, $this> */
     public function Revisou()
     {
         return $this->hasOne(User::class, 'id', 'quem_revisou');
     }
 
+    /** @return HasOne<User, $this> */
     public function Moveu()
     {
         return $this->hasOne(User::class, 'id', 'quem_moveu');
     }
 
+    /** @return HasOne<User, $this> */
     public function Excluiu()
     {
         return $this->hasOne(User::class, 'id', 'quem_excluiu');
     }
 
+    /** @return BelongsToMany<GrupoCloud, $this> */
     public function Permissoes()
     {
         return $this->belongsToMany(GrupoCloud::class, 'permissoes_itens_clouds', 'item_id', 'grupo_cloud_id');
@@ -237,12 +257,12 @@ class ItensCloud extends Model
             ? $this->Cloud?->empresa_id
             : ($this->Cloud()->value('empresa_id') ?? auth()->user()?->empresa_id);
 
-        if (!$empresaId) {
+        if (! $empresaId) {
             $empresaId = auth()->user()?->empresa_id;
         }
 
         $grupoAdminId = GrupoCloud::idAdministradores($empresaId);
-        if (!$grupoAdminId) {
+        if (! $grupoAdminId) {
             return;
         }
 
@@ -273,6 +293,7 @@ class ItensCloud extends Model
         return $ids->unique()->values()->all();
     }
 
+    /** @return HasOne<Arquivo, $this> */
     public function Arquivo()
     {
         return $this->hasOne(Arquivo::class, 'id', 'arquivo_id');
@@ -298,5 +319,4 @@ class ItensCloud extends Model
                 $item->deleteRecursivo();
             });
     }
-
 }

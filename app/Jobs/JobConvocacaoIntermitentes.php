@@ -20,6 +20,7 @@ class JobConvocacaoIntermitentes implements ShouldQueue
      * @return void
      */
     public $mail;
+
     public $tries = 3;
 
     public function __construct($dados)
@@ -38,7 +39,7 @@ class JobConvocacaoIntermitentes implements ShouldQueue
     {
         $convocados = $this->mail['convocados'];
         foreach ($convocados as $convocado) {
-            if($convocado['email'] != Sistema::EMAILPADRAO){
+            if ($convocado['email'] != Sistema::EMAILPADRAO) {
                 \Mail::send(new ConvocacaoIntermitenteMail($convocado));
             }
         }

@@ -1,6 +1,6 @@
 <template>
     <div>
-        <donutchart></donutchart>
+        <donutchart/>
     </div>
 </template>
 

@@ -24,7 +24,7 @@ class CentroCustoGestorSyncService
             ->where('tipo', $tipo)
             ->update(['ativo' => false]);
 
-        if (!$usuarioId) {
+        if (! $usuarioId) {
             return;
         }
 
@@ -36,6 +36,7 @@ class CentroCustoGestorSyncService
 
         if ($existente) {
             $existente->update(['ativo' => true, 'empresa_id' => $centro->empresa_id]);
+
             return;
         }
 

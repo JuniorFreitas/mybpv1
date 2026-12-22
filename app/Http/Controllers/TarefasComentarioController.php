@@ -6,6 +6,7 @@ use App\Events\WeeklyReport\ComentarioTarefaEvent;
 use App\Http\Controllers\Concerns\GuardsWeeklyReportTenant;
 use App\Http\Requests\Operacional\StoreTarefaComentarioRequest;
 use App\Http\Requests\Operacional\UpdateTarefaComentarioRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\ListaTarefa;
 use App\Models\LogWeekly;
 use App\Models\Quadro;
@@ -102,7 +103,7 @@ class TarefasComentarioController extends Controller
         } catch (\Exception $e) {
             \DB::rollBack();
 
-            return response()->json(['msg' => $e->getMessage()], 400);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
@@ -172,7 +173,7 @@ class TarefasComentarioController extends Controller
         } catch (\Exception $e) {
             \DB::rollBack();
 
-            return response()->json(['msg' => $e->getMessage()], 400);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
@@ -189,7 +190,7 @@ class TarefasComentarioController extends Controller
 
         $isAuthor = (int) $comentario->user_id === (int) auth()->id();
         $canUpdate = auth()->user()->can('weekly_report_quadro_tarefa_update');
-        if (!$isAuthor && !$canUpdate) {
+        if (! $isAuthor && ! $canUpdate) {
             return response()->json(['msg' => 'Sem permissão para excluir este comentário.'], 403);
         }
 
@@ -225,7 +226,7 @@ class TarefasComentarioController extends Controller
         } catch (\Exception $e) {
             \DB::rollBack();
 
-            return response()->json(['msg' => $e->getMessage()], 400);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 

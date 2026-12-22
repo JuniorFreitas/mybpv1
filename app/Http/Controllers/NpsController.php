@@ -35,7 +35,6 @@ class NpsController extends Controller
      * Tela de gerenciamento e resultados do NPS (apenas empresa configurada, ex.: 100).
      * Filtros: data_inicio, data_fim, empresa_id.
      *
-     * @param Request $request
      * @return View|JsonResponse
      */
     public function gerenciamento(Request $request)
@@ -110,6 +109,7 @@ class NpsController extends Controller
                         'pct' => $totalPerg > 0 ? round(($qtd / $totalPerg) * 100, 1) : 0,
                     ];
                 }
+
                 return [
                     'id' => $p->id,
                     'texto' => $p->texto,
@@ -133,7 +133,7 @@ class NpsController extends Controller
             ->orderBy('nome')
             ->get(['id', 'nome'])
             ->mapWithKeys(function ($u) {
-                return [$u->id => $u->nome ?: 'Empresa #' . $u->id];
+                return [$u->id => $u->nome ?: 'Empresa #'.$u->id];
             });
 
         $ciclos = NpsCiclo::orderByDesc('data_inicio')->get(['id', 'nome', 'data_inicio', 'data_fim', 'ativo']);
@@ -192,9 +192,6 @@ class NpsController extends Controller
 
     /**
      * Dispara a exportação do relatório NPS para Excel (job em background com chunks).
-     *
-     * @param Request $request
-     * @return JsonResponse
      */
     public function export(Request $request): JsonResponse
     {
@@ -207,7 +204,7 @@ class NpsController extends Controller
             'ciclo_id' => $request->input('ciclo_id'),
         ];
 
-        $nomeArquivo = 'relatorio_nps_' . date('YmdHis') . '_' . rand(1000, 9999) . '.xlsx';
+        $nomeArquivo = 'relatorio_nps_'.date('YmdHis').'_'.rand(1000, 9999).'.xlsx';
 
         JobExportaNpsExcel::dispatch(auth()->id(), $nomeArquivo, $filtros);
 
@@ -216,12 +213,10 @@ class NpsController extends Controller
 
     /**
      * Retorna se o modal NPS deve ser exibido e os dados (mensagens + perguntas).
-     *
-     * @return JsonResponse
      */
     public function deveExibir(): JsonResponse
     {
-        if (!config('nps.habilitado')) {
+        if (! config('nps.habilitado')) {
             return response()->json(['mostrar' => false]);
         }
 
@@ -285,8 +280,7 @@ class NpsController extends Controller
     /**
      * Salva as respostas do NPS (uma sessão por usuário, vários itens por pergunta).
      *
-     * @param Request $request
-     * @return JsonResponse
+     * @param  Request  $request
      */
     public function store(StoreNpsRequest $request): JsonResponse
     {
@@ -311,18 +305,18 @@ class NpsController extends Controller
             }
 
             DB::commit();
+
             return response()->json(['sucesso' => true], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            \Log::error('NPS store: ' . $e->getMessage());
+            \Log::error('NPS store: '.$e->getMessage());
+
             return response()->json(['erro' => true, 'mensagem' => 'Erro ao salvar respostas.'], 500);
         }
     }
 
     /**
      * Lista ciclos para select (apenas empresa gerenciamento).
-     *
-     * @return JsonResponse
      */
     public function ciclos(): JsonResponse
     {
@@ -345,8 +339,7 @@ class NpsController extends Controller
     /**
      * Cria um novo ciclo NPS (apenas empresa gerenciamento).
      *
-     * @param Request $request
-     * @return JsonResponse
+     * @param  Request  $request
      */
     public function storeCiclo(StoreNpsCicloRequest $request): JsonResponse
     {

@@ -1,12 +1,14 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\TipoServicoFornecedor
@@ -14,8 +16,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $label
  * @property bool $ativo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|TipoServicoFornecedor newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|TipoServicoFornecedor newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|TipoServicoFornecedor query()
@@ -24,8 +27,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|TipoServicoFornecedor whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|TipoServicoFornecedor whereLabel($value)
  * @method static \Illuminate\Database\Eloquent\Builder|TipoServicoFornecedor whereUpdatedAt($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class TipoServicoFornecedor extends Model
@@ -45,6 +50,8 @@ class TipoServicoFornecedor extends Model
     }
 
     protected $table = 'tipo_servico_fornecedor';
+
     protected $fillable = ['label', 'ativo'];
+
     protected $casts = ['label' => 'string', 'ativo' => 'boolean'];
 }

@@ -29,6 +29,7 @@ class SimuladoCandidatoController extends Controller
             abort(404);
         }
         $simulado = $simulado->first();
+
         return view('provas.index', compact('simulado', 'empresa_id', 'vagas_abertas_id'));
     }
 
@@ -37,7 +38,7 @@ class SimuladoCandidatoController extends Controller
         $cpf = Sistema::transformCpfCnpj($request->cpf);
 
         $dataNascimento = Sistema::dataTransform($request->nascimento);
-        if (!Sistema::validaCPF($cpf)) {
+        if (! Sistema::validaCPF($cpf)) {
             return response()->json(['msg' => 'CPF inválido'], 400);
         }
         $candidato = Curriculo::whereCpf($cpf)
@@ -100,6 +101,7 @@ class SimuladoCandidatoController extends Controller
         }
 
         $simuladoCandidato = $simuladoCandidato->first()->load('SimuladoVaga.Simulado.Perguntas.Respostas');
+
         return response()->json($simuladoCandidato, 200);
 
     }
@@ -113,8 +115,8 @@ class SimuladoCandidatoController extends Controller
             ->whereHas('SimuladoVaga', function ($q) use ($request) {
                 $q->whereEmpresaId($request->empresa_id);
                 $q->whereVagasAbertasId($request->vagas_abertas_id);
-            })->first()->update([
-                'duracao_segundos' => $request->tempo
+            })->firstOrFail()->update([
+                'duracao_segundos' => $request->tempo,
             ]);
 
         return response()->json([], 201);
@@ -135,11 +137,13 @@ class SimuladoCandidatoController extends Controller
                 'simulado_pergunta_id' => $request->simulado_pergunta_id,
                 'simulado_resposta_id' => $request->simulado_resposta_id,
             ]);
+
             return response()->json('', 201);
         } else {
             $simuladoRespCandidato->update(
                 ['simulado_resposta_id' => $request->simulado_resposta_id]
             );
+
             return response()->json('', 201);
         }
     }
@@ -148,15 +152,14 @@ class SimuladoCandidatoController extends Controller
     {
         $this->assertProvaSessao($request);
 
-        $agora = (new DataHora())->dataHoraInsert();
-
+        $agora = (new DataHora)->dataHoraInsert();
 
         $simulado = SimuladoCandidato::whereSimuladoVagaId($request->simulado_vaga_id)
             ->whereFeedbackId($request->feedback_id)
             ->first();
 
         $respostaSimulado = SimuladoVaga::whereId($simulado->simulado_vaga_id)
-            ->whereSimuladoId($request->simulado_id)->first()
+            ->whereSimuladoId($request->simulado_id)->firstOrFail()
             ->Perguntas->transform(function ($item) {
                 $item->correto = null;
                 foreach ($item->Respostas as $r) {
@@ -164,9 +167,9 @@ class SimuladoCandidatoController extends Controller
                         $item->correto = $r->id;
                     }
                 }
+
                 return $item;
             });
-
 
         $candidatoRespostaSimulado = SimuladoCandidatoResposta::whereSimuladoVagaId($request->simulado_vaga_id)
             ->whereFeedbackId($request->feedback_id)->get();
@@ -184,11 +187,10 @@ class SimuladoCandidatoController extends Controller
             'duracao_segundos' => $request->tempo,
             'finalizado' => true,
             'data_finalizacao' => $agora,
-            'acertos' => $acertos
+            'acertos' => $acertos,
         ]);
 
-
-        return response()->json(['finalizado' => true, 'data_finalizacao' => (new DataHora($agora))->dataCompleta() . ' ' . (new DataHora($agora))->horaCompleta()], 201);
+        return response()->json(['finalizado' => true, 'data_finalizacao' => (new DataHora($agora))->dataCompleta().' '.(new DataHora($agora))->horaCompleta()], 201);
     }
 
     public function salvarVinculo(Request $request)
@@ -202,6 +204,7 @@ class SimuladoCandidatoController extends Controller
             'vinculo',
         ]);
         Vinculo::create($dados);
+
         return response()->json([], 201);
     }
 
@@ -222,5 +225,4 @@ class SimuladoCandidatoController extends Controller
             'Sessão da prova inválida para este candidato.'
         );
     }
-
 }

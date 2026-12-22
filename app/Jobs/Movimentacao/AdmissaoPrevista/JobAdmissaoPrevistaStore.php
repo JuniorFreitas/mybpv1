@@ -4,10 +4,10 @@ namespace App\Jobs\Movimentacao\AdmissaoPrevista;
 
 use App\Mail\Movimentacao\AdmissaoPrevista\CriadaMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobAdmissaoPrevistaStore implements ShouldQueue
 {
@@ -19,7 +19,9 @@ class JobAdmissaoPrevistaStore implements ShouldQueue
      * @return void
      */
     public $mail;
+
     public $tries = 3;
+
     public $timeout = 300;
 
     public function __construct($admissaoPrevista)
@@ -32,7 +34,7 @@ class JobAdmissaoPrevistaStore implements ShouldQueue
             'admissao_id' => $admissaoPrevista->id,
             'nome_pessoa' => '',
             'cargo' => $admissaoPrevista->Cargo->nome,
-            'empresa_id' => auth()->user()->empresa_id
+            'empresa_id' => auth()->user()->empresa_id,
         ];
 
     }

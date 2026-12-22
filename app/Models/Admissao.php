@@ -2,12 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\Admissao
@@ -44,8 +50,8 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string|null $status_carteira_treinamento
  * @property int|null $usuario_id
  * @property int|null $editado_usuario_id
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property string|null $data_admissao
  * @property string|null $data_adm_prevista
  * @property string|null $data_desmobilizacao
@@ -71,34 +77,35 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string|null $data_biometria
  * @property int|null $formulario_id
  * @property string|null $pis
- * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property Carbon|null $deleted_at
  * @property string|null $acessar_area_porto
  * @property string|null $avaliacao_psicologica
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Anexo
+ * @property-read Collection<int, Arquivo> $Anexo
  * @property-read int|null $anexo_count
- * @property-read \App\Models\AreaEtiqueta|null $AreaEtiqueta
- * @property-read \App\Models\Treinamento|null $Carteira
- * @property-read \App\Models\CentroCusto|null $CentroCusto
- * @property-read \App\Models\CentroCustoFilial|null $CentroCustoFilial
- * @property-read \App\Models\Curriculo|null $Curriculo
- * @property-read \App\Models\DadosAdmissao|null $DadosAdmissoes
- * @property-read \App\Models\Demissao|null $Demissao
- * @property-read \App\Models\FeedbackCurriculo|null $Feedback
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\FeriasAdquiridas> $FeriasAdquiridas
+ * @property-read AreaEtiqueta|null $AreaEtiqueta
+ * @property-read Treinamento|null $Carteira
+ * @property-read CentroCusto|null $CentroCusto
+ * @property-read CentroCustoFilial|null $CentroCustoFilial
+ * @property-read Curriculo|null $Curriculo
+ * @property-read DadosAdmissao|null $DadosAdmissoes
+ * @property-read Demissao|null $Demissao
+ * @property-read FeedbackCurriculo|null $Feedback
+ * @property-read Collection<int, FeriasAdquiridas> $FeriasAdquiridas
  * @property-read int|null $ferias_adquiridas_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $FotoTres
+ * @property-read Collection<int, Arquivo> $FotoTres
  * @property-read int|null $foto_tres_count
- * @property-read \App\Models\User|null $QuemAdmitiu
- * @property-read \App\Models\User|null $QuemAlterou
- * @property-read \App\Models\ResultadoIntegrado|null $ResultadoIntegrado
- * @property-read \App\Models\Examesesmt|null $UltimoAso
- * @property-read \App\Models\AdmissaoAso|null $UltimoAsoAtivo
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read User|null $QuemAdmitiu
+ * @property-read User|null $QuemAlterou
+ * @property-read ResultadoIntegrado|null $ResultadoIntegrado
+ * @property-read Examesesmt|null $UltimoAso
+ * @property-read AdmissaoAso|null $UltimoAsoAtivo
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
- * @property-read \App\Models\ParecerRh|null $parecerRh
- * @property-read \App\Models\ParecerRota|null $parecerRota
- * @property-read \App\Models\ParecerEntrevistaTecnica|null $parecerTecnica
- * @property-read \App\Models\ParecerTestePratico|null $parecerTeste
+ * @property-read ParecerRh|null $parecerRh
+ * @property-read ParecerRota|null $parecerRota
+ * @property-read ParecerEntrevistaTecnica|null $parecerTecnica
+ * @property-read ParecerTestePratico|null $parecerTeste
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Admissao admitidos()
  * @method static \Illuminate\Database\Eloquent\Builder|Admissao demitidos()
  * @method static \Illuminate\Database\Eloquent\Builder|Admissao newModelQuery()
@@ -169,11 +176,16 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|Admissao whereUsuarioId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Admissao withTrashed()
  * @method static \Illuminate\Database\Eloquent\Builder|Admissao withoutTrashed()
- * @property-read \App\Models\Afastamento|null $Afastamento
+ *
+ * @property-read Afastamento|null $Afastamento
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Admissao centroCustoPorCnpj($request, $centros_custos)
  * @method static \Illuminate\Database\Eloquent\Builder|Admissao naoAfastados()
+ *
  * @property bool $usa_lentes_corretivas
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Admissao whereUsaLentesCorretivas($value)
+ *
  * @mixin \Eloquent
  */
 class Admissao extends Model
@@ -181,8 +193,11 @@ class Admissao extends Model
     use LogsActivity, HasActivitylogOptions, SoftDeletes;
 
     protected static $logFillable = true;
+
     protected static $logName = 'admissao';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -192,11 +207,10 @@ class Admissao extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'admissoes';
-
 
     protected $fillable = [
         'feedback_id',
@@ -259,8 +273,9 @@ class Admissao extends Model
         'prazo_experiencia',
         'data_encerramento',
         'acessar_area_porto',
-        'avaliacao_psicologica'
+        'avaliacao_psicologica',
     ];
+
     protected $casts = [
         'id' => 'int',
         'matricula' => 'string',
@@ -322,34 +337,53 @@ class Admissao extends Model
         'prazo_experiencia' => 'string',
         'data_encerramento' => 'string',
         'acessar_area_porto' => 'string',
-        'avaliacao_psicologica' => 'string'
+        'avaliacao_psicologica' => 'string',
     ];
 
-    const STATUS_ADMISSAO_AGUARDANDOQUALIFICACAO = "AGUARDANDO QUALIFICAÇÃO";
-    const STATUS_ADMISSAO_PRONTOPARAADMISSAO = "PRONTO PARA ADMISSÃO";
-    const STATUS_ADMISSAO_ADMITIDO = "ADMITIDO";
-    const STATUS_ADMISSAO_STANDBY = "STAND BY";
-    const STATUS_ADMISSAO_PENDENTEASO = "PENDENTE ASO";
-    const STATUS_ADMISSAO_ASO_NO_AMBULATORIO = "ASO NO AMBULATÓRIO";
-    const STATUS_ADMISSAO_PENDENTEDOCUMENTO = "PENDENTE DOCUMENTO";
-    const STATUS_ADMISSAO_PENDENTETREINAMENTO = "PENDENTE TREINAMENTO";
-    const STATUS_ADMISSAO_CANCELADO = "CANCELADO";
-    const STATUS_ADMISSAO_ENCAMINHADOEXAME = "ENCAMINHADO EXAME";
-    const STATUS_ADMISSAO_DESISTENCIA = "DESISTÊNCIA";
-    const STATUS_DEMITIDO = "DEMITIDO";
-    const STATUS_DESMOBILIZADO = "DESMOBILIZADO";
+    const STATUS_ADMISSAO_AGUARDANDOQUALIFICACAO = 'AGUARDANDO QUALIFICAÇÃO';
 
+    const STATUS_ADMISSAO_PRONTOPARAADMISSAO = 'PRONTO PARA ADMISSÃO';
 
-    const STATUS_CARTEIRA_TREINAMENTO_PENDENTE = "PENDENTE";
-    const STATUS_CARTEIRA_TREINAMENTO_AGUARDANDOTREINAMENTO = "AGUARDANDO TREINAMENTO";
-    const STATUS_CARTEIRA_TREINAMENTO_ENTREGUE = "ENTREGUE";
+    const STATUS_ADMISSAO_ADMITIDO = 'ADMITIDO';
+
+    const STATUS_ADMISSAO_STANDBY = 'STAND BY';
+
+    const STATUS_ADMISSAO_PENDENTEASO = 'PENDENTE ASO';
+
+    const STATUS_ADMISSAO_ASO_NO_AMBULATORIO = 'ASO NO AMBULATÓRIO';
+
+    const STATUS_ADMISSAO_PENDENTEDOCUMENTO = 'PENDENTE DOCUMENTO';
+
+    const STATUS_ADMISSAO_PENDENTETREINAMENTO = 'PENDENTE TREINAMENTO';
+
+    const STATUS_ADMISSAO_CANCELADO = 'CANCELADO';
+
+    const STATUS_ADMISSAO_ENCAMINHADOEXAME = 'ENCAMINHADO EXAME';
+
+    const STATUS_ADMISSAO_DESISTENCIA = 'DESISTÊNCIA';
+
+    const STATUS_DEMITIDO = 'DEMITIDO';
+
+    const STATUS_DESMOBILIZADO = 'DESMOBILIZADO';
+
+    const STATUS_CARTEIRA_TREINAMENTO_PENDENTE = 'PENDENTE';
+
+    const STATUS_CARTEIRA_TREINAMENTO_AGUARDANDOTREINAMENTO = 'AGUARDANDO TREINAMENTO';
+
+    const STATUS_CARTEIRA_TREINAMENTO_ENTREGUE = 'ENTREGUE';
 
     const TIPO_ADMISSAO_TEMPORARIO = 'TEMPORARIO';
+
     const TIPO_ADMISSAO_INTERMITENTE = 'INTERMITENTE';
+
     const TIPO_ADMISSAO_DETERMINADO = 'DETERMINADO';
+
     const TIPO_ADMISSAO_FIXO = 'FIXO';
+
     const TIPO_ADMISSAO_PJ = 'PJ';
+
     const TIPO_ADMISSAO_ESTAGIO = 'ESTÁGIO';
+
     const TIPO_ADMISSAO_APRENDIZ = 'APRENDIZ';
 
     const TODOS_TIPOS_ADMISSAO = [
@@ -373,7 +407,7 @@ class Admissao extends Model
         self::STATUS_ADMISSAO_PENDENTETREINAMENTO,
         self::STATUS_ADMISSAO_CANCELADO,
         self::STATUS_ADMISSAO_ENCAMINHADOEXAME,
-        self::STATUS_ADMISSAO_DESISTENCIA
+        self::STATUS_ADMISSAO_DESISTENCIA,
     ];
 
     const STATUS_EM_PROCESSO_SELECAO = [
@@ -383,20 +417,25 @@ class Admissao extends Model
         self::STATUS_ADMISSAO_PENDENTEASO,
         self::STATUS_ADMISSAO_PENDENTEDOCUMENTO,
         self::STATUS_ADMISSAO_PENDENTETREINAMENTO,
-        self::STATUS_ADMISSAO_ENCAMINHADOEXAME
+        self::STATUS_ADMISSAO_ENCAMINHADOEXAME,
     ];
 
     const TODOS_STATUS_CARTEIRA_TREINAMETO = [
         self::STATUS_CARTEIRA_TREINAMENTO_PENDENTE,
         self::STATUS_CARTEIRA_TREINAMENTO_AGUARDANDOTREINAMENTO,
-        self::STATUS_CARTEIRA_TREINAMENTO_ENTREGUE
+        self::STATUS_CARTEIRA_TREINAMENTO_ENTREGUE,
     ];
 
     const PRAZO_NENHUM = 'Nenhum';
+
     const TRINTA_MAIS_QUINZE = '30+15';
+
     const TRINTA_MAIS_TRINTA = '30+30';
+
     const QUARENTAECINCO_MAIS_QUARENTAECINCO = '45+45';
+
     const TRINTA_MAIS_SESSENTA = '30+60';
+
     const SESSENTA_MAIS_TRINTA = '60+30';
 
     const TODOS_PRAZOS = [
@@ -408,29 +447,33 @@ class Admissao extends Model
         self::SESSENTA_MAIS_TRINTA,
     ];
 
-    const DOC_PENDENTE = "PENDENTE";
-    const DOC_INCOMPLETO = "INCOMPLETO";
-    const DOC_CONCLUIDO = "CONCLUIDO";
+    const DOC_PENDENTE = 'PENDENTE';
+
+    const DOC_INCOMPLETO = 'INCOMPLETO';
+
+    const DOC_CONCLUIDO = 'CONCLUIDO';
 
     const TODOS_STATUS_DOCUMENTOS = [
         self::DOC_PENDENTE,
         self::DOC_INCOMPLETO,
-        self::DOC_CONCLUIDO
+        self::DOC_CONCLUIDO,
     ];
 
     const TODOS_STATUS_DOCUMENTOS_PORTARIA = [
         self::DOC_PENDENTE,
-        self::DOC_CONCLUIDO
+        self::DOC_CONCLUIDO,
     ];
 
-    const STATUS_TREINAMENTO_AGENDAR = "AGENDAR";
-    const STATUS_TREINAMENTO_NAO_SE_APLICA = "NÃO SE APLICA";
-    const STATUS_TREINAMENTO_REALIZADO = "REALIZADO";
+    const STATUS_TREINAMENTO_AGENDAR = 'AGENDAR';
+
+    const STATUS_TREINAMENTO_NAO_SE_APLICA = 'NÃO SE APLICA';
+
+    const STATUS_TREINAMENTO_REALIZADO = 'REALIZADO';
 
     const TODOS_STATUS_TREINAMENTOS = [
         self::STATUS_TREINAMENTO_AGENDAR,
         self::STATUS_TREINAMENTO_NAO_SE_APLICA,
-        self::STATUS_TREINAMENTO_REALIZADO
+        self::STATUS_TREINAMENTO_REALIZADO,
     ];
 
     public function pExperiencia()
@@ -453,57 +496,61 @@ class Admissao extends Model
 
     public function getCipaAttribute($value)
     {
-        return is_null($value) ? "" : (boolean)$value;
+        return is_null($value) ? '' : (bool) $value;
     }
 
     public function getPendenciaAttribute($value)
     {
-        return is_null($value) ? "" : (boolean)$value;
+        return is_null($value) ? '' : (bool) $value;
     }
 
     public function getDeuBaixaEpiAttribute($value)
     {
-        return is_null($value) ? "" : (boolean)$value;
+        return is_null($value) ? '' : (bool) $value;
     }
 
     public function getBiometriaAttribute($value)
     {
-        return is_null($value) ? "" : (boolean)$value;
+        return is_null($value) ? '' : (bool) $value;
     }
 
-    //Acessor ->data_adm_prevista
+    // Acessor ->data_adm_prevista
     public function getDataAdmPrevistaAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['data_adm_prevista']);
+
             return $data->dataCompleta();
         }
+
         return null;
     }
 
-    //Acessor ->data_adm_prevista
+    // Acessor ->data_adm_prevista
     public function setDataAdmPrevistaAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_adm_prevista'] = $data->dataInsert();
         } else {
             $this->attributes['data_adm_prevista'] = null;
         }
-    } //Acessor ->data_adm_prevista
+    } // Acessor ->data_adm_prevista
 
     public function getDataAsoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['data_aso']);
+
             return $data->dataCompleta();
         }
+
         return null;
     }
 
     public function setDataAsoAttribute($value)
     {
-        if (!is_null($value) && $value != 'aaaa-mm-dd') {
+        if (! is_null($value) && $value !== '' && $value != 'aaaa-mm-dd') {
             $data = new DataHora($value);
             $this->attributes['data_aso'] = $data->dataInsert();
         } else {
@@ -513,16 +560,18 @@ class Admissao extends Model
 
     public function getDataEntregaAreaAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['data_entrega_area']);
+
             return $data->dataCompleta();
         }
+
         return null;
     }
 
     public function setDataEntregaAreaAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_entrega_area'] = $data->dataInsert();
         } else {
@@ -532,16 +581,18 @@ class Admissao extends Model
 
     public function getDataEncerramentoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['data_encerramento']);
+
             return $data->dataCompleta();
         }
+
         return null;
     }
 
     public function setDataEncerramentoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_encerramento'] = $data->dataInsert();
         } else {
@@ -549,16 +600,17 @@ class Admissao extends Model
         }
     }
 
-    //Acessor ->data_nr_trinta_tres
+    // Acessor ->data_nr_trinta_tres
     public function getDataBiometriaAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_biometria']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->data_nr_trinta_tres
+    // Modificador ->data_nr_trinta_tres
     public function setDataBiometriaAttribute($value)
     {
         if ($value) {
@@ -569,16 +621,17 @@ class Admissao extends Model
         }
     }
 
-    //Acessor ->data_nr_trinta_tres
+    // Acessor ->data_nr_trinta_tres
     public function getDataDesmobilizacaoAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_desmobilizacao']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->data_nr_trinta_tres
+    // Modificador ->data_nr_trinta_tres
     public function setDataDesmobilizacaoAttribute($value)
     {
         if ($value) {
@@ -589,19 +642,20 @@ class Admissao extends Model
         }
     }
 
-    //Acessor ->data_nr_trinta_tres
+    // Acessor ->data_nr_trinta_tres
     public function getDataDesmobAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_desmob']);
-            return $data->dataCompleta() . ' ' . $data->hora() . ':' . $data->minuto();
+
+            return $data->dataCompleta().' '.$data->hora().':'.$data->minuto();
         }
     }
 
-    //Acessor ->data_nr_trinta_tres
+    // Acessor ->data_nr_trinta_tres
     public function setDataDesmobAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_desmob'] = $data->dataHoraInsert();
         } else {
@@ -609,17 +663,17 @@ class Admissao extends Model
         }
     }
 
-
-    //Acessor ->data_nr_trinta_tres
+    // Acessor ->data_nr_trinta_tres
     public function getDataAvaliacaoAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_avaliacao']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->data_nr_trinta_tres
+    // Modificador ->data_nr_trinta_tres
     public function setDataAvaliacaoAttribute($value)
     {
         if ($value) {
@@ -630,8 +684,7 @@ class Admissao extends Model
         }
     }
 
-
-    //Acessor ->data_admissao
+    // Acessor ->data_admissao
     public function getFuncaoAttribute($value)
     {
         if ($value) {
@@ -639,7 +692,7 @@ class Admissao extends Model
         }
     }
 
-    //Acessor ->data_admissao
+    // Acessor ->data_admissao
     public function getCargoAttribute($value)
     {
         if ($value) {
@@ -647,33 +700,34 @@ class Admissao extends Model
         }
     }
 
-    //Acessor ->data_admissao
+    // Acessor ->data_admissao
     public function getDataAdmissaoAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_admissao']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->data_admissao
+    // Modificador ->data_admissao
     public function setDataAdmissaoAttribute($value)
     {
         $this->attributes['data_admissao'] = $value ? (new DataHora($value))->dataInsert() : null;
 
     }
 
-
-    //Acessor ->data_treinamento
+    // Acessor ->data_treinamento
     public function getDataTreinamentoAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_treinamento']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->data_treinamento
+    // Modificador ->data_treinamento
     public function setDataTreinamentoAttribute($value)
     {
         if ($value) {
@@ -682,16 +736,17 @@ class Admissao extends Model
         }
     }
 
-    //Acessor ->data_nr_trinta_tres
+    // Acessor ->data_nr_trinta_tres
     public function getDataNrTrintaTresAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_nr_trinta_tres']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->data_nr_trinta_tres
+    // Modificador ->data_nr_trinta_tres
     public function setDataNrTrintaTresAttribute($value)
     {
         if ($value) {
@@ -700,16 +755,17 @@ class Admissao extends Model
         }
     }
 
-    //Acessor ->data_nr_trinta_cinco
+    // Acessor ->data_nr_trinta_cinco
     public function getDataNrTrintaCincoAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_nr_trinta_cinco']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->data_nr_trinta_cinco
+    // Modificador ->data_nr_trinta_cinco
     public function setDataNrTrintaCincoAttribute($value)
     {
         if ($value) {
@@ -718,16 +774,17 @@ class Admissao extends Model
         }
     }
 
-    //Acessor ->data_trinta_dois_sessenta
+    // Acessor ->data_trinta_dois_sessenta
     public function getDataTrintaDoisSessentaAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_trinta_dois_sessenta']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->data_trinta_dois_sessenta
+    // Modificador ->data_trinta_dois_sessenta
     public function setDataTrintaDoisSessentaAttribute($value)
     {
         if ($value) {
@@ -736,7 +793,7 @@ class Admissao extends Model
         }
     }
 
-    //Modificador ->salario
+    // Modificador ->salario
     public function setSalarioAttribute($value)
     {
         if ($value) {
@@ -751,96 +808,115 @@ class Admissao extends Model
         }
     }
 
+    /** @return HasOne<Curriculo, $this> */
     public function Curriculo()
     {
         return $this->hasOne(Curriculo::class, 'id', 'curriculo_id');
     }
 
+    /** @return HasOne<ResultadoIntegrado, $this> */
     public function ResultadoIntegrado()
     {
         return $this->hasOne(ResultadoIntegrado::class, 'feedback_id', 'feedback_id');
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function Feedback()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
+    /** @return HasOne<ParecerRh, $this> */
     public function parecerRh()
     {
         return $this->hasOne(ParecerRh::class, 'feedback_id', 'feedback_id');
     }
 
+    /** @return HasOne<ParecerEntrevistaTecnica, $this> */
     public function parecerTecnica()
     {
         return $this->hasOne(ParecerEntrevistaTecnica::class, 'feedback_id', 'feedback_id');
     }
 
+    /** @return HasOne<ParecerRota, $this> */
     public function parecerRota()
     {
         return $this->hasOne(ParecerRota::class, 'feedback_id', 'feedback_id');
     }
 
+    /** @return HasOne<ParecerTestePratico, $this> */
     public function parecerTeste()
     {
         return $this->hasOne(ParecerTestePratico::class, 'feedback_id', 'feedback_id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function Anexo()
     {
         return $this->belongsToMany(Arquivo::class, 'foto_admissaos', 'curriculo_id', 'arquivo_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function QuemAdmitiu()
     {
         return $this->hasOne(User::class, 'id', 'usuario_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function QuemAlterou()
     {
         return $this->hasOne(User::class, 'id', 'editado_usuario_id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function FotoTres()
     {
         return $this->belongsToMany(Arquivo::class, 'documentos_curriculos', 'curriculo_id', 'arquivo_id')->withPivot(['tipo'])->whereTipo('foto3x4');
     }
 
+    /** @return HasOne<Treinamento, $this> */
     public function Carteira()
     {
         return $this->hasOne(Treinamento::class, 'feedback_id', 'feedback_id');
     }
 
+    /** @return HasOne<AreaEtiqueta, $this> */
     public function AreaEtiqueta()
     {
         return $this->hasOne(AreaEtiqueta::class, 'id', 'area_etiqueta_id');
     }
 
+    /** @return BelongsTo<PadraoTreinamento, $this> */
     public function PadraoTreinamento()
     {
         return $this->belongsTo(PadraoTreinamento::class, 'padrao_treinamento_id', 'id');
     }
 
+    /** @return HasOne<DadosAdmissao, $this> */
     public function DadosAdmissoes()
     {
         return $this->hasOne(DadosAdmissao::class, 'admissao_id', 'id');
     }
 
+    /** @return HasOne<Demissao, $this> */
     public function Demissao()
     {
         return $this->hasOne(Demissao::class, 'feedback_id', 'feedback_id');
     }
 
+    /** @return HasMany<FeriasAdquiridas, $this> */
     public function FeriasAdquiridas()
     {
         return $this->hasMany(FeriasAdquiridas::class, 'admissao_id', 'id');
     }
 
+    /** @return HasOne<CentroCusto, $this> */
     public function CentroCusto()
     {
         return $this->hasOne(CentroCusto::class, 'id', 'centro_custo_id');
     }
 
+    /** @return HasOne<Afastamento, $this> */
     public function Afastamento()
     {
         return $this->hasOne(Afastamento::class, 'feedback_id', 'feedback_id');
@@ -860,10 +936,10 @@ class Admissao extends Model
     {
         return $query->has('Demissao');
     }
-//    public function ChecklistDemissao()
-//    {
-//        return $this->hasOne(ChecklistDemissao::class, 'curriculo_id', 'curriculo_id');
-//    }
+    //    public function ChecklistDemissao()
+    //    {
+    //        return $this->hasOne(ChecklistDemissao::class, 'curriculo_id', 'curriculo_id');
+    //    }
 
     /*
 
@@ -898,7 +974,6 @@ class Admissao extends Model
         });
     }
 
-
     public function FeriasAdquiridasCriaOuAtualiza($dados)
     {
         $periodoGozado = trim((string) ($dados['periodo_gozado'] ?? ''));
@@ -917,7 +992,7 @@ class Admissao extends Model
         }
 
         $ferias = $this->FeriasAdquiridas->find($dados['id'] ?? null);
-        if (!$ferias) {
+        if (! $ferias) {
             return null;
         }
 
@@ -931,16 +1006,19 @@ class Admissao extends Model
         return ClienteAreaEtiqueta::select('numero_supervisor')->whereClienteId($cliente_id)->whereAreaEtiquetaId($area_etiqueta_id)->first()->numero_supervisor ?? 'NÃO ENCONTRADO';
     }
 
+    /** @return HasOne<CentroCustoFilial, $this> */
     public function CentroCustoFilial()
     {
         return $this->hasOne(CentroCustoFilial::class, 'id', 'centro_custo_filial_id');
     }
 
+    /** @return HasOne<AdmissaoAso, $this> */
     public function UltimoAsoAtivo()
     {
         return $this->hasOne(AdmissaoAso::class, 'admissao_id', 'id')->whereAtivo(true);
     }
 
+    /** @return HasOne<Examesesmt, $this> */
     public function UltimoAso()
     {
         return $this->hasOne(Examesesmt::class, 'feedback_id', 'feedback_id')
@@ -951,12 +1029,8 @@ class Admissao extends Model
     }
 
     /**
-     * @param $feedback_id
-     * @param $tipo_admissao
-     * @param $prazo_experiencia
-     * @param $data_admissao
-     * @param $data_encerramento
      * @return void
+     *
      * @throws \Exception
      */
     public static function tipoAdmissaoAvalNoventaCriarAtualizar($feedback_id, $tipo_admissao, $prazo_experiencia, $data_admissao = null, $data_encerramento = null)

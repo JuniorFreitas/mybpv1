@@ -16,7 +16,7 @@ class CreatePcmsosTable extends Migration
         Schema::create('pcmsos', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('empresa_id');
-            $table->string('label',255);
+            $table->string('label', 255);
             $table->boolean('ativo');
 
             $table->foreign('empresa_id')->references('id')->on('clientes')->cascadeOnDelete();

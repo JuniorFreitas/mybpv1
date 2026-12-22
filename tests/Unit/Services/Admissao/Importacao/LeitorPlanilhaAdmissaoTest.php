@@ -15,7 +15,7 @@ class LeitorPlanilhaAdmissaoTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->tempPath = storage_path('app/test_importacao_' . uniqid() . '.xlsx');
+        $this->tempPath = storage_path('app/test_importacao_'.uniqid().'.xlsx');
     }
 
     protected function tearDown(): void
@@ -29,7 +29,7 @@ class LeitorPlanilhaAdmissaoTest extends TestCase
     public function testLerRetornaChunksComCabecalhoMapeado(): void
     {
         $this->criarPlanilhaMinima(3);
-        $leitor = new LeitorPlanilhaAdmissao();
+        $leitor = new LeitorPlanilhaAdmissao;
         $chunks = iterator_to_array($leitor->ler($this->tempPath, 2));
 
         $this->assertCount(2, $chunks);
@@ -46,7 +46,7 @@ class LeitorPlanilhaAdmissaoTest extends TestCase
     public function testLerConverteDataExcelParaDdMmYyyy(): void
     {
         $this->criarPlanilhaComDataExcel();
-        $leitor = new LeitorPlanilhaAdmissao();
+        $leitor = new LeitorPlanilhaAdmissao;
         $chunks = iterator_to_array($leitor->ler($this->tempPath, 10));
 
         $this->assertNotEmpty($chunks);
@@ -58,7 +58,7 @@ class LeitorPlanilhaAdmissaoTest extends TestCase
     public function testLerNormalizaCabecalhoComAsterisco(): void
     {
         $this->criarPlanilhaComCabecalhoAsterisco();
-        $leitor = new LeitorPlanilhaAdmissao();
+        $leitor = new LeitorPlanilhaAdmissao;
         $chunks = iterator_to_array($leitor->ler($this->tempPath, 5));
 
         $this->assertNotEmpty($chunks);
@@ -72,14 +72,14 @@ class LeitorPlanilhaAdmissaoTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('não encontrado');
 
-        $leitor = new LeitorPlanilhaAdmissao();
+        $leitor = new LeitorPlanilhaAdmissao;
         iterator_to_array($leitor->ler('arquivo_que_nao_existe.xlsx', 10));
     }
 
     public function testLerPlanilhaVaziaRetornaIteratorVazio(): void
     {
         $this->criarPlanilhaMinima(0);
-        $leitor = new LeitorPlanilhaAdmissao();
+        $leitor = new LeitorPlanilhaAdmissao;
         $chunks = iterator_to_array($leitor->ler($this->tempPath, 10));
 
         $this->assertSame([], $chunks);
@@ -87,7 +87,7 @@ class LeitorPlanilhaAdmissaoTest extends TestCase
 
     private function criarPlanilhaMinima(int $numLinhas): void
     {
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Dados');
 
@@ -108,20 +108,20 @@ class LeitorPlanilhaAdmissaoTest extends TestCase
 
         for ($i = 0; $i < $numLinhas; $i++) {
             $row = $i + 2;
-            $sheet->setCellValue('A' . $row, '12345678901');
-            $sheet->setCellValue('B' . $row, 'Fulano');
-            $sheet->setCellValue('C' . $row, '65000000');
-            $sheet->setCellValue('D' . $row, 'Rua Teste');
-            $sheet->setCellValue('E' . $row, '1');
-            $sheet->setCellValue('F' . $row, 'Centro');
-            $sheet->setCellValue('G' . $row, 'São Luís');
-            $sheet->setCellValue('H' . $row, 'MA');
-            $sheet->setCellValue('I' . $row, '98987654321');
-            $sheet->setCellValue('J' . $row, 1);
-            $sheet->setCellValue('K' . $row, 1);
-            $sheet->setCellValue('L' . $row, 'FIXO');
-            $sheet->setCellValue('M' . $row, '15/03/2025');
-            $sheet->setCellValue('N' . $row, '20/03/2025');
+            $sheet->setCellValue('A'.$row, '12345678901');
+            $sheet->setCellValue('B'.$row, 'Fulano');
+            $sheet->setCellValue('C'.$row, '65000000');
+            $sheet->setCellValue('D'.$row, 'Rua Teste');
+            $sheet->setCellValue('E'.$row, '1');
+            $sheet->setCellValue('F'.$row, 'Centro');
+            $sheet->setCellValue('G'.$row, 'São Luís');
+            $sheet->setCellValue('H'.$row, 'MA');
+            $sheet->setCellValue('I'.$row, '98987654321');
+            $sheet->setCellValue('J'.$row, 1);
+            $sheet->setCellValue('K'.$row, 1);
+            $sheet->setCellValue('L'.$row, 'FIXO');
+            $sheet->setCellValue('M'.$row, '15/03/2025');
+            $sheet->setCellValue('N'.$row, '20/03/2025');
         }
 
         $writer = new Xlsx($spreadsheet);
@@ -130,7 +130,7 @@ class LeitorPlanilhaAdmissaoTest extends TestCase
 
     private function criarPlanilhaComDataExcel(): void
     {
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Dados');
 
@@ -170,7 +170,7 @@ class LeitorPlanilhaAdmissaoTest extends TestCase
 
     private function criarPlanilhaComCabecalhoAsterisco(): void
     {
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Dados');
 

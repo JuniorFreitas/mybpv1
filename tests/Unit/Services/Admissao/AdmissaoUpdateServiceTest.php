@@ -5,8 +5,6 @@ namespace Tests\Unit\Services\Admissao;
 use App\Models\Admissao;
 use App\Models\FeedbackCurriculo;
 use App\Models\User;
-use App\Models\Vaga;
-use App\Models\VagasAbertas;
 use App\Services\Admissao\AdmissaoUpdateService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
@@ -23,7 +21,7 @@ class AdmissaoUpdateServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new AdmissaoUpdateService();
+        $this->service = new AdmissaoUpdateService;
 
         foreach (['vagas_abertas', 'vagas', 'feedback_curriculos', 'users', 'centro_custos'] as $tabela) {
             Schema::dropIfExists($tabela);
@@ -70,7 +68,7 @@ class AdmissaoUpdateServiceTest extends TestCase
             $table->softDeletes();
         });
 
-        $authUser = new User();
+        $authUser = new User;
         $authUser->forceFill(['id' => 1, 'empresa_id' => 10, 'nome' => 'RH']);
         Auth::setUser($authUser);
     }
@@ -97,7 +95,7 @@ class AdmissaoUpdateServiceTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $feedback = new FeedbackCurriculo();
+        $feedback = new FeedbackCurriculo;
         $feedback->forceFill([
             'id' => $feedbackId,
             'empresa_id' => 10,

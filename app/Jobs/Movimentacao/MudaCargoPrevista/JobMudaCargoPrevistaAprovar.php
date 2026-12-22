@@ -4,10 +4,10 @@ namespace App\Jobs\Movimentacao\MudaCargoPrevista;
 
 use App\Mail\Movimentacao\MudaCargoPrevista\AprovacaoMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobMudaCargoPrevistaAprovar implements ShouldQueue
 {
@@ -19,7 +19,9 @@ class JobMudaCargoPrevistaAprovar implements ShouldQueue
      * @return void
      */
     public $mail;
+
     public $tries = 3;
+
     public $timeout = 300;
 
     public function __construct($mudaCargoPrevista)
@@ -33,7 +35,7 @@ class JobMudaCargoPrevistaAprovar implements ShouldQueue
             'cargo_anterior' => $mudaCargoPrevista->CargoAnterior->nome,
             'cargo_novo' => $mudaCargoPrevista->NovoCargo->nome,
             'colaborador' => '',
-            'empresa_id' => auth()->user()->empresa_id
+            'empresa_id' => auth()->user()->empresa_id,
         ];
 
     }

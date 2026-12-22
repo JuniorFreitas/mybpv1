@@ -9,11 +9,11 @@ class CartaOfertaTemplateRendererTest extends TestCase
 {
     public function testRenderSubstituiPlaceholders(): void
     {
-        $renderer = new CartaOfertaTemplateRenderer();
+        $renderer = new CartaOfertaTemplateRenderer;
         $html = '<p>Ola {{colaborador.nome}} - {{cargo}}</p>';
         $dados = [
             'colaborador' => ['nome' => 'Maria'],
-            'cargo' => 'Analista'
+            'cargo' => 'Analista',
         ];
 
         $resultado = $renderer->render($html, $dados);
@@ -23,7 +23,7 @@ class CartaOfertaTemplateRendererTest extends TestCase
 
     public function testRenderRemoveTagsNaoPermitidas(): void
     {
-        $renderer = new CartaOfertaTemplateRenderer();
+        $renderer = new CartaOfertaTemplateRenderer;
         $html = '<p>Teste</p><script>alert(1)</script>';
 
         $resultado = $renderer->render($html, []);
@@ -33,7 +33,7 @@ class CartaOfertaTemplateRendererTest extends TestCase
 
     public function testRenderSubstituiPlaceholderInexistentePorVazio(): void
     {
-        $renderer = new CartaOfertaTemplateRenderer();
+        $renderer = new CartaOfertaTemplateRenderer;
         $html = '<p>{{colaborador.nome}}</p>';
 
         $resultado = $renderer->render($html, []);
@@ -43,7 +43,7 @@ class CartaOfertaTemplateRendererTest extends TestCase
 
     public function testRenderPreservaAlinhamentoTexto(): void
     {
-        $renderer = new CartaOfertaTemplateRenderer();
+        $renderer = new CartaOfertaTemplateRenderer;
         $html = '<p style="text-align: center; color: red; background: url(x)">Titulo</p>';
 
         $resultado = $renderer->render($html, []);
@@ -55,7 +55,7 @@ class CartaOfertaTemplateRendererTest extends TestCase
 
     public function testRenderPreservaEspacamentoSeguro(): void
     {
-        $renderer = new CartaOfertaTemplateRenderer();
+        $renderer = new CartaOfertaTemplateRenderer;
         $html = '<p style="text-align: justify; line-height: 22pt; margin-bottom: 1cm;">Texto</p>';
 
         $resultado = $renderer->render($html, []);
@@ -67,7 +67,7 @@ class CartaOfertaTemplateRendererTest extends TestCase
 
     public function testRenderRemoveLinhaSalarioVazia(): void
     {
-        $renderer = new CartaOfertaTemplateRenderer();
+        $renderer = new CartaOfertaTemplateRenderer;
         $html = '<p>Intro</p><p>Salário: <strong>{{salario}}</strong></p><p>Fim</p>';
 
         $resultado = $renderer->render($html, ['salario' => '']);
@@ -79,7 +79,7 @@ class CartaOfertaTemplateRendererTest extends TestCase
 
     public function testRenderInjetaBlocoSalarioHtml(): void
     {
-        $renderer = new CartaOfertaTemplateRenderer();
+        $renderer = new CartaOfertaTemplateRenderer;
         $html = '<p>Intro</p>{{bloco_salario}}<p>Fim</p>';
         $bloco = '<p style="line-height: 22pt;">Salário: <strong>R$ 1.500,00</strong></p>';
 

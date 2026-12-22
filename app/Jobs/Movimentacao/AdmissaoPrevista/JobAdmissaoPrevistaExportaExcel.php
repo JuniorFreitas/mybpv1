@@ -3,6 +3,7 @@
 namespace App\Jobs\Movimentacao\AdmissaoPrevista;
 
 use App\Events\Notificacoes\NotificacaoEvent;
+use App\Infrastructure\Shared\Queue\ComoQuemPediu;
 use App\Models\AprovacaoExtraConfig;
 use App\Models\Exportacao;
 use App\Models\User;
@@ -21,11 +22,15 @@ class JobAdmissaoPrevistaExportaExcel implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 3;
+
     public int $timeout = 600;
 
     protected int $userId;
+
     protected string $local;
+
     protected string $nomeArquivo;
+
     protected array $filtros;
 
     public function __construct(int $userId, string $local, string $nomeArquivo, array $filtros = [])
@@ -36,6 +41,12 @@ class JobAdmissaoPrevistaExportaExcel implements ShouldQueue
         $this->filtros = $filtros;
     }
 
+    /** Roda como quem pediu, sem `login()` no worker. */
+    public function middleware(): array
+    {
+        return [new ComoQuemPediu($this->userId)];
+    }
+
     public function handle(): void
     {
         try {
@@ -43,7 +54,7 @@ class JobAdmissaoPrevistaExportaExcel implements ShouldQueue
             $configExtra = AprovacaoExtraConfig::getConfigAtiva($user->empresa_id, 'admissao');
             $nomeAprovacaoExtra = $configExtra ? $configExtra->nome_aprovacao : null;
             $formatter = new AdmissoesPrevistaExportFormatter($nomeAprovacaoExtra);
-            $fileManager = new AdmissoesPrevistaCsvFileManager();
+            $fileManager = new AdmissoesPrevistaCsvFileManager;
             $headers = $formatter->getHeaders();
             $fileManager->createTempFile($headers);
             $query = AdmissoesPrevistaExportQueryBuilder::forExport($user, $this->filtros);
@@ -54,7 +65,7 @@ class JobAdmissaoPrevistaExportaExcel implements ShouldQueue
             $this->sendNotification();
             $this->createExportRecord();
         } catch (\Exception $e) {
-            \Log::error('Erro na exportação Admissão Prevista CSV: ' . $e->getMessage());
+            \Log::error('Erro na exportação Admissão Prevista CSV: '.$e->getMessage());
             throw $e;
         }
     }
@@ -62,10 +73,10 @@ class JobAdmissaoPrevistaExportaExcel implements ShouldQueue
     private function authenticateUser(): User
     {
         $user = User::find($this->userId);
-        if (!$user) {
+        if (! $user) {
             throw new \Exception("Usuário não encontrado: {$this->userId}");
         }
-        auth()->login($user);
+
         return $user;
     }
 

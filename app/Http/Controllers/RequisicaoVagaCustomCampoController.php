@@ -19,6 +19,7 @@ class RequisicaoVagaCustomCampoController extends Controller
     public function index()
     {
         $campos = RequisicaoVagaCustomCampo::porEmpresa($this->empresaId())->get();
+
         return response()->json($campos);
     }
 
@@ -37,7 +38,7 @@ class RequisicaoVagaCustomCampoController extends Controller
         ]);
 
         if (($validated['tipo'] ?? '') === RequisicaoVagaCustomCampo::TIPO_SELECT) {
-            if (empty($validated['opcoes']) || !is_array($validated['opcoes'])) {
+            if (empty($validated['opcoes']) || ! is_array($validated['opcoes'])) {
                 return response()->json(['msg' => 'Campo do tipo "select" deve ter pelo menos uma opção.'], 400);
             }
             $validated['opcoes'] = array_values(array_filter($validated['opcoes']));
@@ -53,6 +54,7 @@ class RequisicaoVagaCustomCampoController extends Controller
         $validated['ordem'] = (int) ($validated['ordem'] ?? 0);
 
         $campo = RequisicaoVagaCustomCampo::create($validated);
+
         return response()->json($campo, 201);
     }
 
@@ -76,7 +78,7 @@ class RequisicaoVagaCustomCampoController extends Controller
         ]);
 
         if (($validated['tipo'] ?? '') === RequisicaoVagaCustomCampo::TIPO_SELECT) {
-            if (empty($validated['opcoes']) || !is_array($validated['opcoes'])) {
+            if (empty($validated['opcoes']) || ! is_array($validated['opcoes'])) {
                 return response()->json(['msg' => 'Campo do tipo "select" deve ter pelo menos uma opção.'], 400);
             }
             $validated['opcoes'] = array_values(array_filter($validated['opcoes']));
@@ -91,6 +93,7 @@ class RequisicaoVagaCustomCampoController extends Controller
         $validated['ordem'] = (int) ($validated['ordem'] ?? 0);
 
         $campo->update($validated);
+
         return response()->json($campo);
     }
 
@@ -105,6 +108,7 @@ class RequisicaoVagaCustomCampoController extends Controller
             ->firstOrFail();
 
         $campo->delete();
+
         return response()->json([], 204);
     }
 }

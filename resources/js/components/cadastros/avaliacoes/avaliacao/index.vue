@@ -2,7 +2,7 @@
     <div :id="hash">
         <modal ref="modalAssociar" id="janelaAssociar" :titulo="janelaAssociar" :fechar="!preload" :size="90">
             <template v-slot:conteudo>
-                <vincula-avaliador :obj="avaliacaoSelecionada" v-if="abrirAssociar"></vincula-avaliador>
+                <vincula-avaliador :obj="avaliacaoSelecionada" v-if="abrirAssociar"/>
             </template>
         </modal>
 
@@ -15,14 +15,14 @@
             size="m"
         >
             <template v-slot:conteudo>
-                <preload v-show="preloadReabrir"></preload>
+                <preload v-show="preloadReabrir"/>
                 <div v-if="!preloadReabrir && avaliacaoReabrir">
                     <div class="alert alert-info mb-3">
                         Reabertura/prorrogação de <strong>{{ avaliacaoReabrir.titulo }}</strong>.
                         O status voltará para <strong>Aberta</strong> e o histórico será registrado.
                     </div>
                     <div class="form-group">
-                        <date-picker formsm label="Nova data fim *" v-model="formReabrir.data_fim_prazo"></date-picker>
+                        <date-picker formsm label="Nova data fim *" v-model="formReabrir.data_fim_prazo"/>
                     </div>
                     <div class="form-group">
                         <label>Motivo *</label>
@@ -32,21 +32,21 @@
                             rows="4"
                             maxlength="2000"
                             placeholder="Descreva o motivo da reabertura/prorrogação (mín. 10 caracteres)"
-                        ></textarea>
+                        />
                     </div>
                 </div>
             </template>
             <template v-slot:rodape>
                 <button type="button" class="btn btn-sm btn-secondary" :disabled="preloadReabrir" @click="fecharModalReabrir">Cancelar</button>
                 <button type="button" class="btn btn-sm btn-primary" :disabled="preloadReabrir" @click="salvarReabrir">
-                    <i class="fa fa-save"></i> Reabrir / Prorrogar
+                    <i class="fa fa-save"/> Reabrir / Prorrogar
                 </button>
             </template>
         </modal>
 
         <modal ref="modalHistoricoProrrogacao" id="janelaHistoricoProrrogacao" :titulo="tituloHistorico" :fechar="!preloadHistorico" size="g">
             <template v-slot:conteudo>
-                <preload v-show="preloadHistorico"></preload>
+                <preload v-show="preloadHistorico"/>
                 <div v-if="!preloadHistorico">
                     <div v-if="!historicoProrrogacoes.length" class="alert alert-secondary mb-0">Nenhuma prorrogação registrada.</div>
                     <div v-else class="table-responsive">
@@ -79,7 +79,7 @@
 
         <modal ref="modalCadastrar" id="janelaCadastrar" :titulo="titulo_janela" :fechar="!preload" size="g">
             <template v-slot:conteudo>
-                <preload v-show="preload"></preload>
+                <preload v-show="preload"/>
                 <div v-if="!preload && !cadastrado">
                     <fieldset>
                         <legend>Informações</legend>
@@ -114,10 +114,10 @@
                                 </div>
                             </div>
                             <div class="col-lg-4">
-                                <date-picker formsm label="Data Iníco" v-model="form.data_inicio_prazo"></date-picker>
+                                <date-picker formsm label="Data Iníco" v-model="form.data_inicio_prazo"/>
                             </div>
                             <div class="col-lg-4">
-                                <date-picker formsm label="Data Fim" v-model="form.data_fim_prazo"></date-picker>
+                                <date-picker formsm label="Data Fim" v-model="form.data_fim_prazo"/>
                             </div>
                             <div class="col-lg-3">
                                 <div class="form-group">
@@ -237,10 +237,10 @@
                                     <div class="handle">
                                         <!--                                    <i class="fas fa-grip-vertical"></i> -->
                                         {{ form.auto_avaliacao ? key + 2 : key + 1 }} - {{ item.label }}
-                                        <span class="badge badge-info" v-if="key === form.fluxo.length - 1"> <i class="fa fa-user"></i> Avaliador Final </span>
+                                        <span class="badge badge-info" v-if="key === form.fluxo.length - 1"> <i class="fa fa-user"/> Avaliador Final </span>
                                     </div>
                                     <div class="delete-icon">
-                                        <i class="fa fa-trash" @click.prevent="rmTipoAvaliadorFluxo(item)"></i>
+                                        <i class="fa fa-trash" @click.prevent="rmTipoAvaliadorFluxo(item)"/>
                                     </div>
                                 </div>
                             </template>
@@ -338,16 +338,16 @@
 
                 <div class="col-12 col-md-12">
                     <button type="button" class="btn btn-sm mr-1 btn-success" :disabled="controle.carregando" @click="atualizar">
-                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                         Atualizar
                     </button>
 
                     <button type="button" class="btn btn-sm mr-1 btn-primary" :disabled="controle.carregando" @click="formNovo">
-                        <i class="fa fa-plus"></i> Cadastrar
+                        <i class="fa fa-plus"/> Cadastrar
                     </button>
 
                     <button type="button" class="btn btn-sm mr-1 btn-info" :disabled="controle.carregando || exportando" @click="exportar">
-                        <i :class="exportando ? 'fa fa-sync fa-spin' : 'fa fa-file-excel'"></i>
+                        <i :class="exportando ? 'fa fa-sync fa-spin' : 'fa fa-file-excel'"/>
                         {{ exportando ? 'Exportando...' : 'Exportar Excel' }}
                     </button>
                 </div>
@@ -356,11 +356,11 @@
 
         <div id="conteudo">
             <p class="mt-2 text-center" v-if="controle.carregando">
-                <preload></preload>
+                <preload/>
             </p>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div v-show="!controle.carregando && lista.length > 0" class="table-responsive">
@@ -414,7 +414,7 @@
                                             class="progress-bar"
                                             :class="classeBarraAvaliacao(item)"
                                             :style="{ width: pctAvaliacao(item) + '%', minWidth: pctAvaliacao(item) > 0 ? '4px' : '0' }"
-                                        ></div>
+                                        />
                                     </div>
                                     <div class="avaliacao-progresso__rodape">
                                         <span v-if="qtd(item.avaliadores_count) === 0" class="text-muted">Sem avaliadores</span>
@@ -442,7 +442,7 @@
                                 </span>
                             </td>
                             <td class="text-center">
-                                <bt-ativo :rota="`cadastro/avaliacoes/avaliacao/${item.id}/ativa-desativa`" :model="item"></bt-ativo>
+                                <bt-ativo :rota="`cadastro/avaliacoes/avaliacao/${item.id}/ativa-desativa`" :model="item"/>
                             </td>
                             <td class="text-center">
                                 <div class="dropdown" :class="{ show: isDropdownOpen(item.id) }">
@@ -455,7 +455,7 @@
                                         :aria-expanded="isDropdownOpen(item.id) ? 'true' : 'false'"
                                         @click.prevent.stop="toggleDropdown(item.id)"
                                     >
-                                        <i class="fas fa-ellipsis-v"></i>
+                                        <i class="fas fa-ellipsis-v"/>
                                     </a>
 
                                     <div
@@ -504,9 +504,9 @@
                 :url="urlPaginacao"
                 :por-pagina="qntPag"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

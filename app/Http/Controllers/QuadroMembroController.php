@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\GuardsWeeklyReportTenant;
 use App\Http\Requests\Operacional\StoreQuadroMembroRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
+use App\Models\Papel;
 use App\Models\Quadro;
 use App\Models\QuadroMembro;
 use App\Models\User;
@@ -66,8 +68,8 @@ class QuadroMembroController extends Controller
                     ->where('papeis.ativo', true);
             })
             ->where(function ($q) use ($busca) {
-                $q->where('nome', 'like', '%' . $busca . '%')
-                    ->orWhere('login', 'like', '%' . $busca . '%');
+                $q->where('nome', 'like', '%'.$busca.'%')
+                    ->orWhere('login', 'like', '%'.$busca.'%');
             })
             ->when($jaMembros !== [], fn ($q) => $q->whereNotIn('id', $jaMembros))
             ->orderBy('nome')
@@ -75,6 +77,7 @@ class QuadroMembroController extends Controller
             ->get(['id', 'nome', 'login', 'tipo', 'grupo_id'])
             ->map(function (User $user) {
                 $user->label = $user->nome;
+
                 return $user;
             });
 
@@ -94,22 +97,22 @@ class QuadroMembroController extends Controller
             ->whereNull('deleted_at')
             ->first();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json(['msg' => 'Usuário não encontrado nesta empresa'], 404);
         }
 
-        if (!$user->grupo_id) {
+        if (! $user->grupo_id) {
             return response()->json([
                 'msg' => 'O usuário precisa pertencer a um grupo (papel) para ser convidado.',
             ], 400);
         }
 
-        $papel = \App\Models\Papel::withoutGlobalScopes()
+        $papel = Papel::withoutGlobalScopes()
             ->whereKey($user->grupo_id)
             ->where('ativo', true)
             ->first();
 
-        if (!$papel) {
+        if (! $papel) {
             return response()->json([
                 'msg' => 'O grupo do usuário está inativo ou não foi encontrado. Ajuste o papel antes de convidar.',
             ], 400);
@@ -123,7 +126,7 @@ class QuadroMembroController extends Controller
             DB::beginTransaction();
 
             $granted = app(GrantWeeklyReportAccess::class)->handle($user);
-            if (!$granted) {
+            if (! $granted) {
                 DB::rollBack();
 
                 return response()->json([
@@ -142,7 +145,7 @@ class QuadroMembroController extends Controller
             DB::rollBack();
 
             return response()->json([
-                'msg' => $e->getMessage() ?: 'Erro ao adicionar membro',
+                'msg' => MensagemErroSegura::paraUsuario($e) ?: 'Erro ao adicionar membro',
             ], 400);
         }
 
@@ -168,7 +171,7 @@ class QuadroMembroController extends Controller
             ->where('user_id', $user)
             ->first();
 
-        if (!$membro) {
+        if (! $membro) {
             return response()->json(['msg' => 'Membro não encontrado neste quadro'], 404);
         }
 

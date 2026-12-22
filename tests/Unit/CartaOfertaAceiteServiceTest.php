@@ -134,7 +134,7 @@ class CartaOfertaAceiteServiceTest extends TestCase
         Queue::assertPushed(JobComprovanteAceiteCartaOferta::class, fn ($job) => $job->aceiteId === $aceite->id);
 
         $this->assertSame(
-            'https://mybp.test/empresa-teste/carta-oferta/verificacao?c=' . $aceite->codigo_verificacao . '&h=' . $aceite->hash_evidencia,
+            'https://mybp.test/empresa-teste/carta-oferta/verificacao?c='.$aceite->codigo_verificacao.'&h='.$aceite->hash_evidencia,
             $service->urlVerificacao($aceite)
         );
     }
@@ -200,7 +200,7 @@ class CartaOfertaAceiteServiceTest extends TestCase
             ->assertSee('***.456.789-**')
             ->assertDontSee('123.456.789-09');
 
-        $this->get("/empresa-teste/carta-oferta/verificacao?c={$aceite->codigo_verificacao}&h=" . str_repeat('0', 64))
+        $this->get("/empresa-teste/carta-oferta/verificacao?c={$aceite->codigo_verificacao}&h=".str_repeat('0', 64))
             ->assertOk()
             ->assertSee('Registro não confirmado')
             ->assertDontSee('CANDIDATO');
@@ -209,12 +209,12 @@ class CartaOfertaAceiteServiceTest extends TestCase
     public function test_http_aceitar_e_proposta_exigem_sessao_autenticada(): void
     {
         $carta = $this->carta();
-        $base = '/empresa-teste/carta-oferta/' . $carta->public_id;
+        $base = '/empresa-teste/carta-oferta/'.$carta->public_id;
 
-        $this->postJson($base . '/aceitar', ['consentimento' => true])->assertStatus(401);
-        $this->postJson($base . '/recusar', [])->assertStatus(401);
-        $this->get($base . '/proposta.pdf')->assertStatus(403);
-        $this->get($base . '/comprovante.pdf')->assertStatus(403);
+        $this->postJson($base.'/aceitar', ['consentimento' => true])->assertStatus(401);
+        $this->postJson($base.'/recusar', [])->assertStatus(401);
+        $this->get($base.'/proposta.pdf')->assertStatus(403);
+        $this->get($base.'/comprovante.pdf')->assertStatus(403);
 
         $this->assertSame(0, CartaOfertaAceite::query()->count());
     }
@@ -222,13 +222,13 @@ class CartaOfertaAceiteServiceTest extends TestCase
     public function test_http_aceitar_exige_marcar_a_declaracao(): void
     {
         $carta = $this->carta();
-        $sessao = ['carta_oferta_auth_' . $carta->public_id => true];
-        $base = '/empresa-teste/carta-oferta/' . $carta->public_id;
+        $sessao = ['carta_oferta_auth_'.$carta->public_id => true];
+        $base = '/empresa-teste/carta-oferta/'.$carta->public_id;
 
-        $this->withSession($sessao)->postJson($base . '/aceitar', [])->assertStatus(422);
+        $this->withSession($sessao)->postJson($base.'/aceitar', [])->assertStatus(422);
         $this->assertSame(0, CartaOfertaAceite::query()->count());
 
-        $this->withSession($sessao)->postJson($base . '/aceitar', ['consentimento' => true])
+        $this->withSession($sessao)->postJson($base.'/aceitar', ['consentimento' => true])
             ->assertOk()
             ->assertJsonPath('aceite.decisao', 'aceito')
             ->assertJsonPath('aceite_eletronico', true);

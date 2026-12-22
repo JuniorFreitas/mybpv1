@@ -103,11 +103,11 @@ class AdmissaoStoreService
         $dadosResultadoIntegrado['selecionado'] = 'sim';
         $dadosResultadoIntegrado['obs'] = 'ADMISSÃO AVULSA';
 
-        $dadosCurriculo['email'] = $dadosCurriculo['email'] == "" ? Sistema::EMAILPADRAO : $dadosCurriculo['email'];
+        $dadosCurriculo['email'] = $dadosCurriculo['email'] == '' ? Sistema::EMAILPADRAO : $dadosCurriculo['email'];
 
         $tipo_admissao = [
             'TEMPORARIO',
-            'DETERMINADO'
+            'DETERMINADO',
         ];
 
         if (count($dadosCurriculo['telefones']) == 0) {
@@ -133,11 +133,12 @@ class AdmissaoStoreService
                 'nome' => $dadosCurriculo['nome'],
                 'login' => $dadosCurriculo['email'],
                 'password' => Sistema::SenhaCpf($dadosCurriculo['cpf']),
-                'tipo' => isset($dadosCurriculo['tipo']) ?: 'Funcionario',
+                // Não aceitar tipo da requisição: admissão sempre cria colaborador.
+                'tipo' => User::FUNCIONARIO,
                 'ativo' => true,
                 'temp' => false,
                 'termos' => false,
-                'empresa_id' => $empresa_id
+                'empresa_id' => $empresa_id,
             ];
 
             if ($user->count() === 0) {
@@ -210,7 +211,7 @@ class AdmissaoStoreService
                     }
                 }
 
-                //Logica de Vagas
+                // Logica de Vagas
                 if ($feedback->vaga_projeto_id) {
                     if ($request->input('vaga_projeto_id') != $feedback->vaga_projeto_id) {
                         if ($request->filled('vaga_projeto_id')) {
@@ -228,6 +229,7 @@ class AdmissaoStoreService
                                 $feedback->update(['vaga_projeto_id' => $vagaProjeto->id]);
                             } else {
                                 DB::rollBack();
+
                                 return ['status' => 400, 'body' => ['msg' => 'Vaga não disponível para o projeto selecionado']];
                             }
                         } else {
@@ -240,9 +242,9 @@ class AdmissaoStoreService
                     }
                 }
 
-                //Continuacao da Logica de Vagas
+                // Continuacao da Logica de Vagas
                 if ($request->filled('vaga_projeto_id')) {
-                    if (!$feedback->vaga_projeto_id) {
+                    if (! $feedback->vaga_projeto_id) {
                         $vagaProjeto = VagaProjeto::find($request->input('vaga_projeto_id'));
                         if ($vagaProjeto->tem_vaga) {
                             $vagaProjeto->increment('qnt_preenchida');
@@ -251,6 +253,7 @@ class AdmissaoStoreService
                             $feedback->update(['vaga_projeto_id' => $vagaProjeto->id]);
                         } else {
                             DB::rollBack();
+
                             return ['status' => 400, 'body' => ['msg' => 'Vaga não disponível para o projeto selecionado']];
                         }
                     }
@@ -266,7 +269,7 @@ class AdmissaoStoreService
                 is_null($dados['resultado_integrado']['empresa_exame_id']) ? $empresaExame = null : $empresaExame = EmpresaExame::find($dados['resultado_integrado']['empresa_exame_id']);
                 is_null($dados['resultado_integrado']['pcmso_id']) ? $tipo_pcmso = null : $tipo_pcmso = Pcmso::find($dados['resultado_integrado']['pcmso_id'])->label;
 
-                if (!is_null($empresaExame) && !is_null($tipo_pcmso)) {
+                if (! is_null($empresaExame) && ! is_null($tipo_pcmso)) {
                     $empresaExameId = $dados['resultado_integrado']['empresa_exame_id'];
                     $formulario_id = Formulario::whereTitulo('Exames')->first()->id;
                     $token = Sistema::uuid();
@@ -287,12 +290,12 @@ class AdmissaoStoreService
                             'empresa_id' => $empresa_id,
                             'empresa_exame_id' => $empresaExameId,
                             'formulario_id' => $formulario_id,
-                            'respostas' => (object)[],
+                            'respostas' => (object) [],
                             'token' => $token,
                             'pcmso' => true,
                             'pcmso_id' => $pcmso_id,
                             'exame_tipo_id' => $exame_tipo_id,
-                            'encaminhamento_data' => $encaminhamento_data
+                            'encaminhamento_data' => $encaminhamento_data,
                         ]);
                     }
                 }
@@ -300,7 +303,7 @@ class AdmissaoStoreService
                 ResultadoIntegrado::Notificacao($feedback, auth()->user(), $dadosResultadoIntegrado, $empresaExame, $tipo_pcmso);
                 $admissaoCreate = $feedback->Admissao()->create($dadosAdmissao);
 
-                //Cria Usuario na Empresa
+                // Cria Usuario na Empresa
                 if ($dadosAdmissao['status'] == Admissao::STATUS_ADMISSAO_ADMITIDO) {
                     User::SincronizaEmpresaFuncionario($feedback->empresa_id, $feedback->curriculo_id);
                     User::find($feedback->curriculo_id)->update(['tipo' => User::FUNCIONARIO]);
@@ -471,13 +474,13 @@ class AdmissaoStoreService
 
                 // 4- Atualiza ou cria o FeedbackCurriculo
 
-//                if ($candidato->FeedBack) {
-//                    $candidato->FeedBack->update($dadosFeedback);
-//                    $feedback = $candidato->FeedBack;
-//                } else {
-//                    $dadosFeedback['curriculo_id'] = $candidato->id;
-//                    $feedback = FeedbackCurriculo::create($dadosFeedback);
-//                }
+                //                if ($candidato->FeedBack) {
+                //                    $candidato->FeedBack->update($dadosFeedback);
+                //                    $feedback = $candidato->FeedBack;
+                //                } else {
+                //                    $dadosFeedback['curriculo_id'] = $candidato->id;
+                //                    $feedback = FeedbackCurriculo::create($dadosFeedback);
+                //                }
 
                 $dadosFeedback['curriculo_id'] = $candidato->id;
                 $feedback = FeedbackCurriculo::create($dadosFeedback);
@@ -499,18 +502,18 @@ class AdmissaoStoreService
                     }
                 }
 
-                !is_null($feedback->parecerRh) ? $feedback->parecerRh->update($dadosParecerRh) : $feedback->parecerRh()->create($dadosParecerRh);
-                !is_null($feedback->parecerRota) ? $feedback->parecerRota->update($dadosParecerRota) : $feedback->parecerRota()->create($dadosParecerRota);
-                !is_null($feedback->parecerTecnica) ? $feedback->parecerTecnica->update($dadosParecerTecnica) : $feedback->parecerTecnica()->create($dadosParecerTecnica);
-                !is_null($feedback->parecerTeste) ? $feedback->parecerTeste->update($dadosParecerTeste) : $feedback->parecerTeste()->create($dadosParecerTeste);
-                !is_null($feedback->ResultadoIntegrado) ? $feedback->ResultadoIntegrado->update($dadosResultadoIntegrado) : $feedback->ResultadoIntegrado()->create($dadosResultadoIntegrado);
+                ! is_null($feedback->parecerRh) ? $feedback->parecerRh->update($dadosParecerRh) : $feedback->parecerRh()->create($dadosParecerRh);
+                ! is_null($feedback->parecerRota) ? $feedback->parecerRota->update($dadosParecerRota) : $feedback->parecerRota()->create($dadosParecerRota);
+                ! is_null($feedback->parecerTecnica) ? $feedback->parecerTecnica->update($dadosParecerTecnica) : $feedback->parecerTecnica()->create($dadosParecerTecnica);
+                ! is_null($feedback->parecerTeste) ? $feedback->parecerTeste->update($dadosParecerTeste) : $feedback->parecerTeste()->create($dadosParecerTeste);
+                ! is_null($feedback->ResultadoIntegrado) ? $feedback->ResultadoIntegrado->update($dadosResultadoIntegrado) : $feedback->ResultadoIntegrado()->create($dadosResultadoIntegrado);
 
                 is_null($dados['resultado_integrado']['empresa_exame_id']) ? $empresaExame = null : $empresaExame = EmpresaExame::find($dados['resultado_integrado']['empresa_exame_id']);
                 is_null($dados['resultado_integrado']['pcmso_id']) ? $tipo_pcmso = null : $tipo_pcmso = Pcmso::find($dados['resultado_integrado']['pcmso_id'])->label;
 
                 ResultadoIntegrado::Notificacao($feedback, auth()->user(), $dadosResultadoIntegrado, $empresaExame, $tipo_pcmso);
 
-                //Logica de Vagas
+                // Logica de Vagas
                 if ($feedback->vaga_projeto_id) {
                     if ($request->input('vaga_projeto_id') != $feedback->vaga_projeto_id) {
                         if ($request->filled('vaga_projeto_id')) {
@@ -528,6 +531,7 @@ class AdmissaoStoreService
                                 $feedback->update(['vaga_projeto_id' => $vagaProjeto->id]);
                             } else {
                                 DB::rollBack();
+
                                 return ['status' => 400, 'body' => ['msg' => 'Vaga não disponível para o projeto selecionado']];
                             }
                         } else {
@@ -540,9 +544,9 @@ class AdmissaoStoreService
                     }
                 }
 
-                //Continuacao da Logica de Vagas
+                // Continuacao da Logica de Vagas
                 if ($request->filled('vaga_projeto_id')) {
-                    if (!$feedback->vaga_projeto_id) {
+                    if (! $feedback->vaga_projeto_id) {
                         $vagaProjeto = VagaProjeto::find($request->input('vaga_projeto_id'));
                         if ($vagaProjeto->tem_vaga) {
                             $vagaProjeto->increment('qnt_preenchida');
@@ -551,15 +555,16 @@ class AdmissaoStoreService
                             $feedback->update(['vaga_projeto_id' => $vagaProjeto->id]);
                         } else {
                             DB::rollBack();
+
                             return ['status' => 400, 'body' => ['msg' => 'Vaga não disponível para o projeto selecionado']];
                         }
                     }
                 }
 
-//                $feedback_id = $candidato->FeedBack ? $candidato->FeedBack->id : '';
+                //                $feedback_id = $candidato->FeedBack ? $candidato->FeedBack->id : '';
 
                 $admissaoCreate = $feedback->Admissao()->create($dadosAdmissao);
-                //Cria Usuario na Empresa
+                // Cria Usuario na Empresa
                 if ($dadosAdmissao['status'] == Admissao::STATUS_ADMISSAO_ADMITIDO) {
                     User::SincronizaEmpresaFuncionario($feedback->empresa_id, $feedback->curriculo_id);
                     User::find($feedback->curriculo_id)->update(['tipo' => User::FUNCIONARIO]);
@@ -652,8 +657,8 @@ class AdmissaoStoreService
                 }
             }
 
-
             DB::commit();
+
             return ['status' => 201, 'body' => []];
         } catch (\Exception $e) {
             DB::rollback();
@@ -663,6 +668,7 @@ class AdmissaoStoreService
                 'codigo' => $e->getCode(),
                 'erro' => $e->getMessage(),
             ]);
+
             return ['status' => 400, 'body' => ['msg' => 'Houve um erro por favor tente novamente, Caso persista entre em contato com o suporte!']];
 
         }

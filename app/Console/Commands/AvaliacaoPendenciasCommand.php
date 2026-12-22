@@ -28,10 +28,10 @@ class AvaliacaoPendenciasCommand extends Command
         $totais = [3 => 0, 2 => 0, 1 => 0, 0 => 0];
 
         foreach ($empresaIds as $empresaId) {
-            $totais[3] += $service->notificarPendentesPorPrazo(3, (int)$empresaId, $dataBase);
-            $totais[2] += $service->notificarPendentesPorPrazo(2, (int)$empresaId, $dataBase);
-            $totais[1] += $service->notificarPendentesPorPrazo(1, (int)$empresaId, $dataBase);
-            $totais[0] += $service->notificarPendentesPorPrazo(0, (int)$empresaId, $dataBase);
+            $totais[3] += $service->notificarPendentesPorPrazo(3, (int) $empresaId, $dataBase);
+            $totais[2] += $service->notificarPendentesPorPrazo(2, (int) $empresaId, $dataBase);
+            $totais[1] += $service->notificarPendentesPorPrazo(1, (int) $empresaId, $dataBase);
+            $totais[0] += $service->notificarPendentesPorPrazo(0, (int) $empresaId, $dataBase);
         }
 
         foreach ($totais as $dias => $quantidade) {
@@ -46,7 +46,7 @@ class AvaliacaoPendenciasCommand extends Command
     {
         $dataBase = $this->option('data-base');
 
-        if (!$dataBase) {
+        if (! $dataBase) {
             return now()->startOfDay();
         }
 

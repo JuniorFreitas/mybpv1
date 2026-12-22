@@ -16,9 +16,11 @@ class JobNotificacaoAprovacao implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     protected $admissao;
+
     protected $email;
 
     public $timeout = 300;
+
     public $tries = 3;
 
     /**
@@ -39,12 +41,13 @@ class JobNotificacaoAprovacao implements ShouldQueue
      */
     public function handle()
     {
-        \Log::info("=== JOB NOTIFICAÇÃO USUÁRIO - INICIADO ===");
+        \Log::info('=== JOB NOTIFICAÇÃO USUÁRIO - INICIADO ===');
         \Log::info("Admissão ID: {$this->admissao->id}");
         \Log::info("Email destino: {$this->email}");
 
         if (empty($this->email)) {
-            \Log::warning("Email vazio - abortando");
+            \Log::warning('Email vazio - abortando');
+
             return;
         }
 
@@ -52,7 +55,7 @@ class JobNotificacaoAprovacao implements ShouldQueue
             new NotificacaoAprovacaoMail($this->admissao, 'aprovacao')
         );
 
-        \Log::info("Email enviado com sucesso");
-        \Log::info("=== JOB NOTIFICAÇÃO USUÁRIO - CONCLUÍDO ===");
+        \Log::info('Email enviado com sucesso');
+        \Log::info('=== JOB NOTIFICAÇÃO USUÁRIO - CONCLUÍDO ===');
     }
 }

@@ -22,10 +22,10 @@ class CreateAdmissaoAsosTable extends Migration
             $table->date('data_vencimento');
             $table->boolean('ativo');
             $table->timestamps();
-            
+
             $table->foreign('empresa_id')->references('id')->on('users')->cascadeOnDelete();
             $table->foreign('admissao_id')->references('id')->on('admissoes');
-            $table->foreign('user_alterou_id')->references('id')->on('users'); 
+            $table->foreign('user_alterou_id')->references('id')->on('users');
         });
     }
 

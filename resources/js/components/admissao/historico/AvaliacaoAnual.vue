@@ -1,13 +1,13 @@
 <template>
     <div>
-        <p class="mt-2" v-if="preload"><i class="fa fa-spinner fa-pulse"></i> Aguarde ...</p>
+        <p class="mt-2" v-if="preload"><i class="fa fa-spinner fa-pulse"/> Aguarde ...</p>
         <modal ref="modalAvaliacao" :fechar="!preloadSalvar" id="janelaAvaliacao" size="g" modal-pai="janelaHistorico" titulo="Avaliacao Anual">
             <template #conteudo>
-                <p class="mt-2" v-if="preloadSalvar"><i class="fa fa-spinner fa-pulse"></i> Salvando aguarde ...</p>
+                <p class="mt-2" v-if="preloadSalvar"><i class="fa fa-spinner fa-pulse"/> Salvando aguarde ...</p>
                 <fieldset class="mb-2" v-show="!preloadSalvar" v-for="obj in form.topicos" :key="obj.id || obj.nome">
                     <legend>{{ obj.nome }}</legend>
                     <div class="form-group" v-for="pergunta in obj.perguntas" :key="pergunta.id || pergunta.pergunta">
-                        <label><span v-html="pergunta.pergunta"></span></label>
+                        <label><span v-html="htmlSeguro(pergunta.pergunta)"/></label>
                         <div>
                             <select class="form-control" v-model="pergunta.nota" onchange="valida_campo_vazio(this, 1)" onblur="valida_campo_vazio(this, 1)">
                                 <option value="">Selecione a nota</option>
@@ -24,17 +24,17 @@
                     </div>
                     <div class="form-group">
                         <label>Observação</label>
-                        <textarea type="text" class="form-control" v-model="form.observacao"></textarea>
+                        <textarea type="text" class="form-control" v-model="form.observacao"/>
                     </div>
                 </fieldset>
             </template>
             <template #rodape>
-                <button class="btn btn-primary" v-if="!preloadSalvar" @click="salvar"><i class="fa fa-save"></i> Salvar</button>
+                <button class="btn btn-primary" v-if="!preloadSalvar" @click="salvar"><i class="fa fa-save"/> Salvar</button>
             </template>
         </modal>
 
         <div v-if="!preload" :id="`form_${hash}`">
-            <button class="btn btn-primary mb-3" @click="addFNDias"><i class="fa fa-plus"></i> Adicionar Avaliação Anual</button>
+            <button class="btn btn-primary mb-3" @click="addFNDias"><i class="fa fa-plus"/> Adicionar Avaliação Anual</button>
 
             <div class="table-responsive" v-if="tabela.length > 0">
                 <table class="table table-bordered table-hover table-condensed">
@@ -50,7 +50,7 @@
                             <td class="text-center">{{ item.quantidade_avaliacao }}ª</td>
                             <td class="text-center">{{ item.created_at }}</td>
                             <td class="text-center">
-                                <button class="btn btn-outline-default" @click="gerarPdf(item)"><i class="fas fa-file-pdf"></i> GERAR PDF</button>
+                                <button class="btn btn-outline-default" @click="gerarPdf(item)"><i class="fas fa-file-pdf"/> GERAR PDF</button>
                             </td>
                         </tr>
                     </tbody>
@@ -61,6 +61,7 @@
 </template>
 
 <script>
+import { htmlSeguro } from '../../../utils/htmlSeguro'
 export default {
     props: {
         feedback_id: {
@@ -98,6 +99,7 @@ export default {
         this.atualizar()
     },
     methods: {
+        htmlSeguro,
         addFNDias() {
             this.form.topicos = _.cloneDeep(this.topicos)
             this.form.gestor_imediato = ''

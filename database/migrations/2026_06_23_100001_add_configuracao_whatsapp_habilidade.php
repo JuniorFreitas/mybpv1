@@ -9,7 +9,7 @@ return new class extends Migration
     {
         $exists = DB::table('habilidades')->where('nome', 'configuracao_whatsapp')->exists();
 
-        if (!$exists) {
+        if (! $exists) {
             DB::table('habilidades')->insert([
                 'nome' => 'configuracao_whatsapp',
                 'descricao' => 'Configurar templates e dados de contato WhatsApp (menu Customizações)',

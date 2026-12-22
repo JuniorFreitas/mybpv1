@@ -39,7 +39,7 @@ class JobStoreMaatwebsiteExport implements ShouldQueue
 
     public function handle(): void
     {
-        if (!class_exists($this->exportClass)) {
+        if (! class_exists($this->exportClass)) {
             throw new \InvalidArgumentException("Export class inexistente: {$this->exportClass}");
         }
 

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class UsuarioWhatsappPreferencia extends Model
 {
@@ -19,6 +20,7 @@ class UsuarioWhatsappPreferencia extends Model
         'receber' => 'boolean',
     ];
 
+    /** @return BelongsTo<User, $this> */
     public function User()
     {
         return $this->belongsTo(User::class, 'user_id', 'id');

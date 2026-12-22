@@ -21,7 +21,7 @@ class WhatsappTemplateRequest extends FormRequest
             'corpo' => [
                 'required',
                 'string',
-                'max:' . config('whatsapp_templates.max_corpo_length', 4096),
+                'max:'.config('whatsapp_templates.max_corpo_length', 4096),
             ],
             'ativo' => 'nullable|boolean',
             'tipo_mensagem' => ['sometimes', Rule::in($tipos)],

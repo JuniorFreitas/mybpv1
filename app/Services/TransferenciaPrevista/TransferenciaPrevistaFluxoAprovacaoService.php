@@ -15,19 +15,24 @@ use MasterTag\DataHora;
 class TransferenciaPrevistaFluxoAprovacaoService
 {
     public const ETAPA_GESTOR_ORIGEM = 'gestor_origem';
+
     public const ETAPA_GESTOR_DESTINO = 'gestor_destino';
+
     public const ETAPA_GESTOR_UNICO = 'gestor_unico';
+
     public const ETAPA_EXTRA = 'extra';
+
     public const ETAPA_RH = 'rh';
+
     public const ETAPA_CONCLUIDO = 'concluido';
+
     public const ETAPA_REPROVADO = 'reprovado';
 
     public const MSG_GESTOR_DESTINO_AUSENTE = 'O centro de custo de destino não possui gestor responsável ativo (ausente ou inativo). Não é possível salvar a solicitação. Peça ao Administrador para cadastrar ou reativar o gestor de destino.';
 
     public function __construct(
         private readonly CentroCustoGestorResolverService $gestorResolver
-    ) {
-    }
+    ) {}
 
     /**
      * @throws DomainException
@@ -44,7 +49,7 @@ class TransferenciaPrevistaFluxoAprovacaoService
             return;
         }
 
-        if (!$this->gestorResolver->getGestorResponsavel($destino->id)) {
+        if (! $this->gestorResolver->getGestorResponsavel($destino->id)) {
             throw new DomainException(self::MSG_GESTOR_DESTINO_AUSENTE);
         }
     }
@@ -85,7 +90,7 @@ class TransferenciaPrevistaFluxoAprovacaoService
         }
 
         $responsavel = $this->gestorResolver->getGestorResponsavel($origemId);
-        if (!$responsavel) {
+        if (! $responsavel) {
             return null;
         }
 
@@ -109,7 +114,7 @@ class TransferenciaPrevistaFluxoAprovacaoService
     public function resolverGestorDestino(int $destinoId, int $solicitanteId): User
     {
         $responsavel = $this->gestorResolver->getGestorResponsavel($destinoId);
-        if (!$responsavel) {
+        if (! $responsavel) {
             throw new DomainException(self::MSG_GESTOR_DESTINO_AUSENTE);
         }
 
@@ -132,6 +137,7 @@ class TransferenciaPrevistaFluxoAprovacaoService
 
     /**
      * @return array<string, mixed>
+     *
      * @throws DomainException
      */
     public function montarDadosFluxoGestores(?int $origemId, int $destinoId, int $solicitanteId, int $empresaId): array
@@ -170,10 +176,10 @@ class TransferenciaPrevistaFluxoAprovacaoService
         // notificar pedindo autoaprovação — segue direto para a etapa seguinte.
         // Também autoaprova origem quando a empresa não exige essa etapa.
         $origemPorSolicitante = $gestorOrigem && (int) $gestorOrigem->id === $solicitanteId;
-        $origemPorConfigEmpresa = $gestorOrigem && !$this->empresaExigeAprovacaoGestorOrigem($empresaId);
+        $origemPorConfigEmpresa = $gestorOrigem && ! $this->empresaExigeAprovacaoGestorOrigem($empresaId);
         $origemAutoaprovada = $origemPorSolicitante || $origemPorConfigEmpresa;
         $destinoAutoaprovada = $exigeDestino && (int) $gestorDestino->id === $solicitanteId;
-        $dataHoraAtual = (new DataHora())->dataHoraInsert();
+        $dataHoraAtual = (new DataHora)->dataHoraInsert();
 
         $obsOrigem = null;
         if ($origemPorConfigEmpresa) {
@@ -221,7 +227,7 @@ class TransferenciaPrevistaFluxoAprovacaoService
             return true;
         }
 
-        if (!$config) {
+        if (! $config) {
             return true;
         }
 
@@ -240,7 +246,7 @@ class TransferenciaPrevistaFluxoAprovacaoService
             (int) $transferencia->empresa_id
         );
 
-        if (!$resetarEtapas) {
+        if (! $resetarEtapas) {
             unset(
                 $dados['status_aprovacao'],
                 $dados['user_aprovacao_id'],
@@ -275,25 +281,25 @@ class TransferenciaPrevistaFluxoAprovacaoService
         }
 
         if ($transferencia->modo_aprovacao === TransferenciaPrevista::MODO_APROVACAO_GESTOR_UNICO) {
-            if (!$transferencia->status_aprovacao_gestor_unico && !$this->gestorUnicoEhOSolicitante($transferencia)) {
+            if (! $transferencia->status_aprovacao_gestor_unico && ! $this->gestorUnicoEhOSolicitante($transferencia)) {
                 return self::ETAPA_GESTOR_UNICO;
             }
         } else {
-            if (!$transferencia->status_aprovacao && $this->exigeAprovacaoGestorOrigem($transferencia)) {
+            if (! $transferencia->status_aprovacao && $this->exigeAprovacaoGestorOrigem($transferencia)) {
                 return self::ETAPA_GESTOR_ORIGEM;
             }
 
-            if ($transferencia->exige_aprovacao_gestor_destino && !$transferencia->status_aprovacao_gestor_destino) {
+            if ($transferencia->exige_aprovacao_gestor_destino && ! $transferencia->status_aprovacao_gestor_destino) {
                 return self::ETAPA_GESTOR_DESTINO;
             }
         }
 
         $config = AprovacaoExtraConfig::getConfigAtiva((int) $transferencia->empresa_id, 'transferencia');
-        if ($config && !$transferencia->status_aprovacao_extra) {
+        if ($config && ! $transferencia->status_aprovacao_extra) {
             return self::ETAPA_EXTRA;
         }
 
-        if (!$transferencia->resposta_rh) {
+        if (! $transferencia->resposta_rh) {
             return self::ETAPA_RH;
         }
 
@@ -306,7 +312,7 @@ class TransferenciaPrevistaFluxoAprovacaoService
             return false;
         }
 
-        if (!$transferencia->gestor_id) {
+        if (! $transferencia->gestor_id) {
             return false;
         }
 
@@ -327,7 +333,7 @@ class TransferenciaPrevistaFluxoAprovacaoService
             return false;
         }
 
-        if (!$transferencia->gestor_destino_id) {
+        if (! $transferencia->gestor_destino_id) {
             return false;
         }
 
@@ -376,7 +382,7 @@ class TransferenciaPrevistaFluxoAprovacaoService
             return false;
         }
 
-        if (!$transferencia->gestor_aprovacao_id) {
+        if (! $transferencia->gestor_aprovacao_id) {
             return false;
         }
 
@@ -396,7 +402,7 @@ class TransferenciaPrevistaFluxoAprovacaoService
 
     public function aprovacaoGestorViaRh(TransferenciaPrevista $transferencia, User $aprovador, string $etapa): bool
     {
-        if (!$this->usuarioTemPrivilegioRh($aprovador)) {
+        if (! $this->usuarioTemPrivilegioRh($aprovador)) {
             return false;
         }
 
@@ -411,7 +417,7 @@ class TransferenciaPrevistaFluxoAprovacaoService
 
     public function anexarRegistroAprovadorRh(?string $observacao, User $aprovador): string
     {
-        $registro = 'Registrado por RH: ' . trim((string) $aprovador->nome);
+        $registro = 'Registrado por RH: '.trim((string) $aprovador->nome);
         $observacao = trim((string) $observacao);
 
         if ($observacao === '') {
@@ -422,7 +428,7 @@ class TransferenciaPrevistaFluxoAprovacaoService
             return $observacao;
         }
 
-        return $observacao . "\n" . $registro;
+        return $observacao."\n".$registro;
     }
 
     public function exigeAprovacaoGestorOrigem(TransferenciaPrevista $transferencia): bool
@@ -442,7 +448,7 @@ class TransferenciaPrevistaFluxoAprovacaoService
 
         // Preferência atual da empresa (mesma regra da UI): se não exige, a etapa
         // não bloqueia — cobre registros criados antes da flag ou sem autoaprovação.
-        if (!$this->empresaExigeAprovacaoGestorOrigem((int) $transferencia->empresa_id)) {
+        if (! $this->empresaExigeAprovacaoGestorOrigem((int) $transferencia->empresa_id)) {
             return false;
         }
 
@@ -451,7 +457,7 @@ class TransferenciaPrevistaFluxoAprovacaoService
 
     public function origemEtapaConcluida(TransferenciaPrevista $transferencia): bool
     {
-        if (!$this->exigeAprovacaoGestorOrigem($transferencia)) {
+        if (! $this->exigeAprovacaoGestorOrigem($transferencia)) {
             return true;
         }
 
@@ -468,7 +474,7 @@ class TransferenciaPrevistaFluxoAprovacaoService
             return $transferencia->status_aprovacao_gestor_unico === 'aprovado';
         }
 
-        if (!$this->origemEtapaConcluida($transferencia)) {
+        if (! $this->origemEtapaConcluida($transferencia)) {
             return false;
         }
 
@@ -481,7 +487,7 @@ class TransferenciaPrevistaFluxoAprovacaoService
 
     public function isFluxoLegado(TransferenciaPrevista $transferencia): bool
     {
-        return !(bool) $transferencia->fluxo_gestores_automatico;
+        return ! (bool) $transferencia->fluxo_gestores_automatico;
     }
 
     public function exigirCentroCustoAtivo(string $tipo): bool
@@ -496,7 +502,7 @@ class TransferenciaPrevistaFluxoAprovacaoService
     {
         $decisao = $dados['resposta_rh'] ?? $dados['status_aprovacao_rh'] ?? null;
 
-        if (!is_string($decisao) || $decisao === '') {
+        if (! is_string($decisao) || $decisao === '') {
             return null;
         }
 
@@ -508,10 +514,10 @@ class TransferenciaPrevistaFluxoAprovacaoService
         $origem = $transferencia->CentroCustoOrigem?->label ?: 'não informado';
         $destino = $transferencia->CentroCustoDestino?->label ?: 'não informado';
 
-        return 'Solicitação foi ' . $decisaoRh
-            . ' pelo RH na mudança de Centro de Custo de ' . $origem
-            . ' para ' . $destino
-            . ' na solicitação de transferência #' . $transferencia->id;
+        return 'Solicitação foi '.$decisaoRh
+            .' pelo RH na mudança de Centro de Custo de '.$origem
+            .' para '.$destino
+            .' na solicitação de transferência #'.$transferencia->id;
     }
 
     /**
@@ -524,11 +530,11 @@ class TransferenciaPrevistaFluxoAprovacaoService
             ->where('empresa_id', $empresaId)
             ->first();
 
-        if (!$centro) {
+        if (! $centro) {
             throw new DomainException("Centro de custo de {$tipo} inválido ou não encontrado.");
         }
 
-        if ($this->exigirCentroCustoAtivo($tipo) && !$centro->ativo) {
+        if ($this->exigirCentroCustoAtivo($tipo) && ! $centro->ativo) {
             throw new DomainException("O centro de custo de {$tipo} está inativo.");
         }
 

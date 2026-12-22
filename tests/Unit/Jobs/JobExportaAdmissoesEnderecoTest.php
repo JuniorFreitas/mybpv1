@@ -11,7 +11,7 @@ class JobExportaAdmissoesEnderecoTest extends TestCase
 {
     public function test_endereco_completo_entra_na_planilha(): void
     {
-        $curriculo = new Curriculo();
+        $curriculo = new Curriculo;
         $curriculo->setRawAttributes([
             'logradouro' => 'Rua das Flores',
             'end_numero' => '120',
@@ -30,7 +30,7 @@ class JobExportaAdmissoesEnderecoTest extends TestCase
 
     public function test_endereco_parcial_nao_fica_em_branco(): void
     {
-        $curriculo = new Curriculo();
+        $curriculo = new Curriculo;
         $curriculo->setRawAttributes([
             'logradouro' => 'Avenida Brasil',
             'end_numero' => '50',

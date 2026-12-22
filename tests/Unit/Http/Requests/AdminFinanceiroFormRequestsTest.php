@@ -37,7 +37,7 @@ class AdminFinanceiroFormRequestsTest extends TestCase
 
     public function test_plano_conta_rejeita_sem_descricao(): void
     {
-        $request = new StorePlanoContaRequest();
+        $request = new StorePlanoContaRequest;
         $validator = Validator::make([
             'operacao' => 'C',
             'categoria_plano_id' => 1,
@@ -50,7 +50,7 @@ class AdminFinanceiroFormRequestsTest extends TestCase
 
     public function test_lancamento_rejeita_sem_campos(): void
     {
-        $request = new StoreLancamentoRequest();
+        $request = new StoreLancamentoRequest;
         $validator = Validator::make([], $request->rules());
         $this->assertTrue($validator->fails());
         $erros = $validator->errors()->toArray();
@@ -61,7 +61,7 @@ class AdminFinanceiroFormRequestsTest extends TestCase
 
     public function test_lancamento_valida_forma_pagamento_id_e_permite_id_zero(): void
     {
-        $request = new StoreLancamentoRequest();
+        $request = new StoreLancamentoRequest;
         $rules = $request->rules();
 
         $this->assertArrayHasKey('formas.*.id', $rules);

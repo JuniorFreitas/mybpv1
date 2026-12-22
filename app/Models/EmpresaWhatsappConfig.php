@@ -2,11 +2,12 @@
 
 namespace App\Models;
 
-use App\Domain\Whatsapp\Services\WhatsappConfigService;
+use App\Infrastructure\Whatsapp\WhatsappConfigService;
+use App\Models\Concerns\HasActivitylogOptions;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 class EmpresaWhatsappConfig extends Model
 {
@@ -53,12 +54,14 @@ class EmpresaWhatsappConfig extends Model
 
         if (array_key_exists('modulos_habilitados', $attrs) || array_key_exists('modulos_habilitados', $old)) {
             $activity->descricao = 'Alteração dos módulos WhatsApp habilitados';
+
             return;
         }
 
         $activity->descricao = 'Configuração WhatsApp da empresa';
     }
 
+    /** @return BelongsTo<User, $this> */
     public function Empresa()
     {
         return $this->belongsTo(User::class, 'empresa_id', 'id');

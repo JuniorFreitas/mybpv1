@@ -6,9 +6,9 @@
                     v-if="index > 0"
                     class="fas fa-chevron-right mybp-fluxo__seta mx-2"
                     aria-hidden="true"
-                ></i>
+                />
                 <div class="mybp-fluxo__step">
-                    <i :class="iconeStatus(step.status)" aria-hidden="true"></i>
+                    <i :class="iconeStatus(step.status)" aria-hidden="true"/>
                     <div class="mybp-fluxo__info">
                         <small class="mybp-fluxo__etapa">{{ step.label }}</small>
                         <small

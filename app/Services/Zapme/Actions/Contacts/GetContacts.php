@@ -13,11 +13,6 @@ class GetContacts
 
     /**
      * Path related with the action.
-     *
-     * @param  bool  $paginate
-     * @param  int  $page
-     * @param  int  $quantity
-     * @return string
      */
     public function path(bool $paginate = false, int $page = 1, int $quantity = 10): string
     {

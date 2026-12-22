@@ -12,19 +12,26 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 
-class JobNotificacaoAprovacaoRH implements ShouldQueue
+class JobValorExtraPrevistaAprovarRH implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $timeout = 300;
 
     protected $valorExtraId;
+
     protected $emailsRH; // Array de emails do RH
+
     protected $usuarioDeId;
+
     protected $etapa;
+
     protected $tipo;
+
     protected $status;
+
     protected $empresaId;
 
     /**
@@ -59,7 +66,7 @@ class JobNotificacaoAprovacaoRH implements ShouldQueue
             ->select('id', 'colaborador_id', 'tipo', 'periodo_dias')
             ->find($this->valorExtraId);
 
-        if (!$valorExtra) {
+        if (! $valorExtra) {
             return;
         }
 
@@ -68,10 +75,9 @@ class JobNotificacaoAprovacaoRH implements ShouldQueue
             ->select('id', 'nome')
             ->find($this->usuarioDeId);
 
-        if (!$usuarioDe) {
+        if (! $usuarioDe) {
             return;
         }
-
 
         // Busca empresa
         $empresa = DB::table('clientes')

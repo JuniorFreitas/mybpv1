@@ -1,13 +1,15 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\UsuarioDependente
@@ -18,8 +20,9 @@ use MasterTag\DataHora;
  * @property string|null $outro_tipo
  * @property string $nome
  * @property string|null $cpf
- * @property \Illuminate\Support\Carbon|null $nascimento
+ * @property Carbon|null $nascimento
  * @property string|null $observacao
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|UsuarioDependente newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|UsuarioDependente newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|UsuarioDependente query()
@@ -31,8 +34,10 @@ use MasterTag\DataHora;
  * @method static \Illuminate\Database\Eloquent\Builder|UsuarioDependente whereOutroTipo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|UsuarioDependente whereTipo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|UsuarioDependente whereUserId($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class UsuarioDependente extends Model
@@ -75,19 +80,22 @@ class UsuarioDependente extends Model
     ];
 
     const TIPO_CONJUGE = 'conjuge';
+
     const TIPO_FILHO = 'filho';
+
     const TIPO_OUTRO = 'outro';
 
     public const TIPOS_DEPENDENTES = ['conjuge' => 'Cônjuge', 'filho' => 'Filho', 'outro' => 'Outro'];
 
-    //Acessor ->nascimento
+    // Acessor ->nascimento
     public function getNascimentoAttribute($value)
     {
         $data = new DataHora($this->attributes['nascimento']);
+
         return is_null($this->attributes['nascimento']) ? null : $data->dataCompleta();
     }
 
-    //Modificador ->nascimento
+    // Modificador ->nascimento
     public function setNascimentoAttribute($value)
     {
         $data = new DataHora($value);

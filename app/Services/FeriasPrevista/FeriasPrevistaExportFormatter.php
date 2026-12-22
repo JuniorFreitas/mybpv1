@@ -18,6 +18,7 @@ class FeriasPrevistaExportFormatter
     public function getHeaders(): array
     {
         $extra = $this->nomeAprovacaoExtra;
+
         return [
             'Nome',
             'Cargo',
@@ -57,12 +58,12 @@ class FeriasPrevistaExportFormatter
             : '';
 
         $dataAprovacaoExtra = '';
-        if (!empty($row->data_aprovacao_extra)) {
+        if (! empty($row->data_aprovacao_extra)) {
             $dataAprovacaoExtra = (new DataHora($row->data_aprovacao_extra))->dataCompleta();
         }
         $dataAprovacaoRh = '';
-        if (!empty($row->data_aprovacao_rh)) {
-            $dataAprovacaoRh = (new DataHora($row->data_aprovacao_rh))->dataCompleta() . ' ' . substr((new DataHora($row->data_aprovacao_rh))->horaCompleta(), 0, 5);
+        if (! empty($row->data_aprovacao_rh)) {
+            $dataAprovacaoRh = (new DataHora($row->data_aprovacao_rh))->dataCompleta().' '.substr((new DataHora($row->data_aprovacao_rh))->horaCompleta(), 0, 5);
         }
 
         return [
@@ -107,6 +108,7 @@ class FeriasPrevistaExportFormatter
             '√†' => 'ã', '√°' => 'á', '√≥' => 'ó', '√≠' => 'í',
             '√ß' => 'ç', '√£' => 'ã', '√µ' => 'õ', '√∫' => 'ú',
         ];
+
         return str_replace(array_keys($replacements), array_values($replacements), $text);
     }
 }

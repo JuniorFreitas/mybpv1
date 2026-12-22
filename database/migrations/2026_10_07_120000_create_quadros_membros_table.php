@@ -64,7 +64,7 @@ return new class extends Migration
 
         // 2) Users da mesma empresa com habilidade weekly_report entram como membro
         $habilidadeId = DB::table('habilidades')->where('nome', 'weekly_report')->value('id');
-        if (!$habilidadeId) {
+        if (! $habilidadeId) {
             return;
         }
 

@@ -9,9 +9,8 @@ class VagaAbertaEmpresaRules implements Rule
     /**
      * Create a new rule instance.
      *
-     * @param $empresa_id
+     * @param  $empresa_id
      */
-
     public $error_message;
 
     public function __construct($empresa_id, $site = false)
@@ -23,8 +22,8 @@ class VagaAbertaEmpresaRules implements Rule
     /**
      * Determine if the validation rule passes.
      *
-     * @param string $attribute
-     * @param mixed $value
+     * @param  string  $attribute
+     * @param  mixed  $value
      * @return bool
      */
     public function passes($attribute, $value)
@@ -39,9 +38,11 @@ class VagaAbertaEmpresaRules implements Rule
         $validaSite = $vagaAberta->where('ativo', true)->count();
 
         if ($vagaAtivaSistema == 0 || ($this->site && $validaSite == 0)) {
-            $this->error_message = "Vaga não encontrada";
+            $this->error_message = 'Vaga não encontrada';
+
             return false;
         }
+
         return true;
     }
 

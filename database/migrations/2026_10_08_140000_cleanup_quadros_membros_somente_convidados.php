@@ -13,7 +13,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('quadros_membros')) {
+        if (! Schema::hasTable('quadros_membros')) {
             return;
         }
 

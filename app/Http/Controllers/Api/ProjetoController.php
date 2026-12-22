@@ -9,7 +9,6 @@ use Illuminate\Http\Request;
 
 class ProjetoController extends Controller
 {
-
     public function index(Request $request)
     {
         $Empresa = Cliente::select(['id', 'razao_social', 'apelido'])
@@ -17,10 +16,10 @@ class ProjetoController extends Controller
             ->whereApelido($request->segment(2))
             ->first();
 
-        if (!$Empresa) {
+        if (! $Empresa) {
             return response()->json([
                 'msg' => 'Empresa não encontrada',
-                'success' => false
+                'success' => false,
             ], 404);
         }
 
@@ -38,11 +37,11 @@ class ProjetoController extends Controller
                                     $query->withoutGlobalScopes()
                                         ->select(['id', 'nome']);
                                 },
-                                'Municipio:id,nome,uf'
+                                'Municipio:id,nome,uf',
                             ])
                             ->whereAtivoSistema(true)
                             ->withoutGlobalScopes();
-                    }
+                    },
                 ],
             )
             ->get()
@@ -50,7 +49,7 @@ class ProjetoController extends Controller
 
         return response()->json([
             'dados' => $Projetos,
-            'success' => true
+            'success' => true,
         ], 200);
     }
 }

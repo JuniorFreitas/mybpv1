@@ -15,7 +15,7 @@ class CentroCustoCentrosDoCnpjTest extends TestCase
             ['id' => 10, 'filial_id' => null, 'matriz' => true, 'label' => 'ADM'],
         ]);
 
-        $cc = (new CentroCusto())->centrosDoCnpj($lista, $cnpj);
+        $cc = (new CentroCusto)->centrosDoCnpj($lista, $cnpj);
 
         $this->assertInstanceOf(Collection::class, $cc);
         $this->assertSame(10, $cc[0]['id']);
@@ -28,7 +28,7 @@ class CentroCustoCentrosDoCnpjTest extends TestCase
             ['id' => 11, 'filial_id' => 4, 'matriz' => false, 'label' => 'OBRA'],
         ]);
 
-        $cc = (new CentroCusto())->centrosDoCnpj($lista, '82.984.378/0001-31');
+        $cc = (new CentroCusto)->centrosDoCnpj($lista, '82.984.378/0001-31');
 
         $this->assertSame(11, $cc[0]['id']);
         $this->assertFalse($cc[0]['matriz']);
@@ -46,7 +46,7 @@ class CentroCustoCentrosDoCnpjTest extends TestCase
             'matriz' => false,
         ];
 
-        $this->assertNull((new CentroCusto())->centrosDoCnpj($lista, $semCentro));
+        $this->assertNull((new CentroCusto)->centrosDoCnpj($lista, $semCentro));
     }
 
     private function listaComCentros(string $cnpj, array $centros): Collection

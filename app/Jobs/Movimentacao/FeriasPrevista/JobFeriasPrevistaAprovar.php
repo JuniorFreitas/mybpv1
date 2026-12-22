@@ -2,13 +2,12 @@
 
 namespace App\Jobs\Movimentacao\FeriasPrevista;
 
-
 use App\Mail\Movimentacao\FeriasPrevista\AprovacaoMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobFeriasPrevistaAprovar implements ShouldQueue
 {
@@ -20,7 +19,9 @@ class JobFeriasPrevistaAprovar implements ShouldQueue
      * @return void
      */
     public $mail;
+
     public $tries = 3;
+
     public $timeout = 300;
 
     public function __construct($feriasPrevista)
@@ -32,7 +33,7 @@ class JobFeriasPrevistaAprovar implements ShouldQueue
             'status_aprovacao' => $feriasPrevista->status_aprovacao,
             'ferias_id' => $feriasPrevista->id,
             'colaborador' => '',
-            'empresa_id' => auth()->user()->empresa_id
+            'empresa_id' => auth()->user()->empresa_id,
         ];
 
     }

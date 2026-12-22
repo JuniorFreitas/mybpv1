@@ -14,9 +14,7 @@ class CurriculoController extends Controller
 {
     use ResolvesApiExternaContext;
 
-    public function __construct(private readonly CurriculoApiService $service)
-    {
-    }
+    public function __construct(private readonly CurriculoApiService $service) {}
 
     public function index(Request $request): JsonResponse
     {

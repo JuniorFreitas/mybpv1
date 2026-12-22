@@ -5,7 +5,6 @@ namespace App\Mail\Movimentacao\TransferenciaPrevista;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
 class AprovacaoRhMail extends Mailable
 {
@@ -16,7 +15,6 @@ class AprovacaoRhMail extends Mailable
      *
      * @return void
      */
-
     public $dados = [];
 
     public function __construct(array $dados)
@@ -24,7 +22,7 @@ class AprovacaoRhMail extends Mailable
         $this->dados = $dados;
         $this->to($this->dados['email_para'], $this->dados['nome_para']);
         $this->from('naoresponda@mybp.com.br', 'BPSE-BUSINESS PARTNERS SERVIÇOS EMPRESARIAIS');
-        $this->subject = "CONFIRMAÇÃO RH PARA TRANSFERÊNCIA PREVISTA - CÓD - ". $this->dados['ferias_id'];
+        $this->subject = 'CONFIRMAÇÃO RH PARA TRANSFERÊNCIA PREVISTA - CÓD - '.$this->dados['ferias_id'];
         $this->assunto = $this->subject;
     }
 

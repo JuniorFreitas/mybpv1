@@ -4,10 +4,10 @@ namespace App\Jobs;
 
 use App\Mail\RecuperaSenhaMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 use MasterTag\DataHora;
 
 class JobRecuperaSenha implements ShouldQueue
@@ -20,6 +20,7 @@ class JobRecuperaSenha implements ShouldQueue
      * @return void
      */
     public $mail;
+
     public $tries = 3;
 
     public function __construct($dados)
@@ -29,7 +30,7 @@ class JobRecuperaSenha implements ShouldQueue
             'email' => $dados['email'],
             'token' => $dados['token'],
             'empresa_id' => $dados['empresa_id'],
-            'expiracao' => (new DataHora($dados['expiracao']))->dataCompleta() . ' às ' . (new DataHora($dados['expiracao']))->horaCompleta()
+            'expiracao' => (new DataHora($dados['expiracao']))->dataCompleta().' às '.(new DataHora($dados['expiracao']))->horaCompleta(),
         ];
 
     }

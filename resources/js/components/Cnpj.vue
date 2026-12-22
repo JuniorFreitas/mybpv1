@@ -135,7 +135,8 @@
                         <div class="input-group-text">Nome Completo
                         </div>
                     </div>
-                    <input type="text" class="form-control"
+                    <input
+type="text" class="form-control"
                            onblur="valida_campo_vazio(this,3)"
                            placeholder="Informe o cnpj" value=""
                            autocomplete="off" v-model="model.cnpj">

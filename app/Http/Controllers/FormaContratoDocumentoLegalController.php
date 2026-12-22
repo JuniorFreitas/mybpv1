@@ -28,11 +28,13 @@ class FormaContratoDocumentoLegalController extends Controller
             FormaContrato::create($dados);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error STORE FORMA CONTRATO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error STORE FORMA CONTRATO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -45,6 +47,7 @@ class FormaContratoDocumentoLegalController extends Controller
     public function show(FormaContrato $formacontrato)
     {
         $this->authorize('administracao_documentos_legais_insert');
+
         return $formacontrato;
     }
 
@@ -59,11 +62,13 @@ class FormaContratoDocumentoLegalController extends Controller
             $formacontrato->update($dados);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error STORE FORMA CONTRATO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error STORE FORMA CONTRATO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -75,24 +80,25 @@ class FormaContratoDocumentoLegalController extends Controller
         $resultado = FormaContrato::orderBy('titulo');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('titulo', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('titulo', 'like', '%'.$request->campoBusca.'%');
         }
 
         $permissoes = [
             'insert' => auth()->user()->can('administracao_documentos_legais_formas_contratos_insert'),
             'update' => auth()->user()->can('administracao_documentos_legais_formas_contratos_update'),
-            'delete' => auth()->user()->can('administracao_documentos_legais_formas_contratos_delete')
+            'delete' => auth()->user()->can('administracao_documentos_legais_formas_contratos_delete'),
         ];
 
         $resultado = $resultado->paginate($porPagina);
+
         return response()->json([
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
             'dados' => [
                 'items' => $resultado->items(),
-                'permissoes' => $permissoes
-            ]
+                'permissoes' => $permissoes,
+            ],
         ], 200);
     }
 
@@ -100,11 +106,11 @@ class FormaContratoDocumentoLegalController extends Controller
     {
         $this->authorize('administracao_documentos_legais_insert');
 
-        $formacontrato = FormaContrato::find($request->id);
-        $formacontrato->ativo = !$formacontrato->ativo;
+        $formacontrato = FormaContrato::findOrFail($request->id);
+        $formacontrato->ativo = ! $formacontrato->ativo;
         $formacontrato->save();
         $formacontrato->refresh();
+
         return response()->json(['ativo' => $formacontrato->ativo], 201);
     }
-
 }

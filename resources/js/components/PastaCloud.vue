@@ -1,11 +1,11 @@
 <template>
     <div>
         <div v-if="preload && !movido">
-            <i class="fas fa-circle-notch fa-spin mr-1"></i> Carregando...
+            <i class="fas fa-circle-notch fa-spin mr-1"/> Carregando...
         </div>
         <div class="alert alert-success alert-dismissible" v-show="movido">
             <h5>
-                <i class="icon fa fa-check"></i>
+                <i class="icon fa fa-check"/>
                 {{ idsParaMover.length > 1 ? 'Itens movidos com sucesso!' : 'Item movido com sucesso!' }}
             </h5>
             <p v-if="errosMove.length" class="mb-0 mt-2 small">
@@ -24,17 +24,18 @@
                 <tr>
                     <td v-if="!preload && model.item">
                         <button class="btn btn-sm mr-1 btn-outline-dark border-0" @click="abriPasta(pertence_id)">
-                            <i class="fa fa-long-arrow-alt-left"></i> Voltar
+                            <i class="fa fa-long-arrow-alt-left"/> Voltar
                         </button>
                     </td>
                 </tr>
                 <template v-for="(item, index) in lista" :key="item.id || index">
                     <tr v-if="item.TemPermissao">
                         <td>
-                            <button class="btn btn-sm mr-1 btn-outline-default text-left border-0"
+                            <button
+class="btn btn-sm mr-1 btn-outline-default text-left border-0"
                                     @click="abriPasta(item.id)"
                             >
-                                <i class="fas fa-folder mr-1" style="color: #EECD6D"></i> {{item.label}}
+                                <i class="fas fa-folder mr-1" style="color: #EECD6D"/> {{item.label}}
                             </button>
                         </td>
                     </tr>

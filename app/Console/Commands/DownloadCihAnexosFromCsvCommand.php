@@ -46,8 +46,8 @@ class DownloadCihAnexosFromCsvCommand extends Command
     public function handle(): int
     {
         $csvPath = $this->resolveCsvPath((string) $this->argument('csv'));
-        if (!is_readable($csvPath)) {
-            $this->error('CSV nao encontrado ou nao legivel: ' . (string) $this->argument('csv'));
+        if (! is_readable($csvPath)) {
+            $this->error('CSV nao encontrado ou nao legivel: '.(string) $this->argument('csv'));
 
             return self::FAILURE;
         }
@@ -59,7 +59,7 @@ class DownloadCihAnexosFromCsvCommand extends Command
             return self::FAILURE;
         }
 
-        $this->info('CIH IDs unicos no CSV: ' . count($cihIds));
+        $this->info('CIH IDs unicos no CSV: '.count($cihIds));
 
         $outputRoot = $this->resolveOutputRoot((string) $this->option('output-dir'));
         $dryRun = (bool) $this->option('dry-run');
@@ -69,15 +69,15 @@ class DownloadCihAnexosFromCsvCommand extends Command
         $empresaId = $empresaId !== null && $empresaId !== '' ? (int) $empresaId : null;
         $chunkCih = max(1, (int) $this->option('chunk-cih'));
 
-        if (!$dryRun && !is_dir($outputRoot) && !mkdir($outputRoot, 0755, true) && !is_dir($outputRoot)) {
-            $this->error('Nao foi possivel criar o diretorio de saida: ' . $outputRoot);
+        if (! $dryRun && ! is_dir($outputRoot) && ! mkdir($outputRoot, 0755, true) && ! is_dir($outputRoot)) {
+            $this->error('Nao foi possivel criar o diretorio de saida: '.$outputRoot);
 
             return self::FAILURE;
         }
 
-        $this->line('Saida: ' . ($dryRun ? '(dry-run, sem gravar)' : $outputRoot));
+        $this->line('Saida: '.($dryRun ? '(dry-run, sem gravar)' : $outputRoot));
         if ($empresaId !== null) {
-            $this->line('Filtro empresa_id: ' . $empresaId);
+            $this->line('Filtro empresa_id: '.$empresaId);
         }
 
         $rows = $this->fetchAnexoRows($cihIds, $chunkCih, $empresaId, $withTrashed);
@@ -125,7 +125,7 @@ class DownloadCihAnexosFromCsvCommand extends Command
                     (int) $row->arquivo_id,
                     (string) $row->disco,
                     (string) $row->thumb,
-                    (string) $row->nome . '_thumb',
+                    (string) $row->nome.'_thumb',
                     $this->thumbExtensionSuffix((string) $row->thumb),
                     $outputRoot,
                     $dryRun,
@@ -150,11 +150,11 @@ class DownloadCihAnexosFromCsvCommand extends Command
             }
         }
 
-        return ($errors > 0 || (!$dryRun && $fail > 0)) ? self::FAILURE : self::SUCCESS;
+        return ($errors > 0 || (! $dryRun && $fail > 0)) ? self::FAILURE : self::SUCCESS;
     }
 
     /**
-     * @param array{state: string, present: ?bool} $result
+     * @param  array{state: string, present: ?bool}  $result
      */
     private function accumulateResult(
         array $result,
@@ -224,7 +224,7 @@ class DownloadCihAnexosFromCsvCommand extends Command
             while (($line = fgets($handle)) !== false) {
                 $line = $this->stripBom($line);
                 $row = str_getcsv($line, ';');
-                if (!isset($row[$idx])) {
+                if (! isset($row[$idx])) {
                     continue;
                 }
                 $val = trim((string) $row[$idx], " \t\n\r\0\x0B\"");
@@ -264,7 +264,7 @@ class DownloadCihAnexosFromCsvCommand extends Command
     }
 
     /**
-     * @param list<int> $cihIds
+     * @param  list<int>  $cihIds
      * @return list<object>
      */
     private function fetchAnexoRows(array $cihIds, int $chunkCih, ?int $empresaId, bool $withTrashed): array
@@ -290,7 +290,7 @@ class DownloadCihAnexosFromCsvCommand extends Command
                     'arquivos.thumb as thumb',
                 ]);
 
-            if (!$withTrashed) {
+            if (! $withTrashed) {
                 $q->whereNull('cihs.deleted_at');
             }
             if ($empresaId !== null) {
@@ -298,7 +298,7 @@ class DownloadCihAnexosFromCsvCommand extends Command
             }
 
             foreach ($q->get() as $row) {
-                $key = $row->cih_id . ':' . $row->arquivo_id;
+                $key = $row->cih_id.':'.$row->arquivo_id;
                 if (isset($seen[$key])) {
                     continue;
                 }
@@ -325,7 +325,7 @@ class DownloadCihAnexosFromCsvCommand extends Command
         ProgressBar $bar
     ): array {
         try {
-            if (!in_array($disco, Arquivo::LISTAGEM_DISCOS, true)) {
+            if (! in_array($disco, Arquivo::LISTAGEM_DISCOS, true)) {
                 $this->newLine();
                 $this->warn("Disco nao suportado (arquivo_id={$arquivoId}): {$disco}");
 
@@ -338,33 +338,33 @@ class DownloadCihAnexosFromCsvCommand extends Command
             if ($dryRun) {
                 if ($this->output->isVerbose()) {
                     $this->newLine();
-                    $this->line("cih={$cihId} arquivo_id={$arquivoId} disco={$disco} file_key=" . basename($fileKey) . ' exists=' . ($exists ? 'yes' : 'no'));
+                    $this->line("cih={$cihId} arquivo_id={$arquivoId} disco={$disco} file_key=".basename($fileKey).' exists='.($exists ? 'yes' : 'no'));
                 }
 
                 return ['state' => 'ok', 'present' => $exists];
             }
 
-            if (!$exists) {
+            if (! $exists) {
                 $this->newLine();
                 $this->warn("Objeto inexistente no storage (cih={$cihId}, arquivo_id={$arquivoId}, disco={$disco})");
 
                 return ['state' => 'missing', 'present' => false];
             }
 
-            if (!is_dir($outputRoot) && !mkdir($outputRoot, 0755, true) && !is_dir($outputRoot)) {
+            if (! is_dir($outputRoot) && ! mkdir($outputRoot, 0755, true) && ! is_dir($outputRoot)) {
                 throw new \RuntimeException("Nao foi possivel criar: {$outputRoot}");
             }
 
             $safeNome = $this->sanitizeNomeArquivo($nome);
             $ext = $extensao !== '' ? $extensao : '';
             if ($ext !== '' && $ext[0] !== '.') {
-                $ext = '.' . $ext;
+                $ext = '.'.$ext;
             }
-            $localName = $cihId . '_' . $arquivoId . '_' . $safeNome . $ext;
-            $localPath = $outputRoot . DIRECTORY_SEPARATOR . $localName;
+            $localName = $cihId.'_'.$arquivoId.'_'.$safeNome.$ext;
+            $localPath = $outputRoot.DIRECTORY_SEPARATOR.$localName;
 
             $stream = $disk->readStream($fileKey);
-            if (!is_resource($stream)) {
+            if (! is_resource($stream)) {
                 $contents = $disk->get($fileKey);
                 if ($contents === false) {
                     throw new \RuntimeException('readStream/get falhou');
@@ -384,7 +384,7 @@ class DownloadCihAnexosFromCsvCommand extends Command
             return ['state' => 'ok', 'present' => true];
         } catch (Throwable $e) {
             $this->newLine();
-            $this->error("Erro ao processar arquivo_id={$arquivoId} cih={$cihId}: " . $e->getMessage());
+            $this->error("Erro ao processar arquivo_id={$arquivoId} cih={$cihId}: ".$e->getMessage());
 
             return ['state' => 'error', 'present' => null];
         } finally {

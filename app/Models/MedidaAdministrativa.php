@@ -2,13 +2,19 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use App\Support\RuntimePublicId;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\MedidaAdministrativa
@@ -20,18 +26,19 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string $tipo
  * @property string|null $definicao
  * @property string|null $motivo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property string|null $causa
  * @property string $data_solicitacao
  * @property string|null $data_retorno
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Anexos
+ * @property-read Collection<int, Arquivo> $Anexos
  * @property-read int|null $anexos_count
- * @property-read \App\Models\FeedbackCurriculo|null $Feedback
- * @property-read \App\Models\User|null $Usuario
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read FeedbackCurriculo|null $Feedback
+ * @property-read User|null $Usuario
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $tipo_medida
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|MedidaAdministrativa newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|MedidaAdministrativa newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|MedidaAdministrativa query()
@@ -47,15 +54,18 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|MedidaAdministrativa whereTipo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|MedidaAdministrativa whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|MedidaAdministrativa whereUserId($value)
+ *
  * @property int|null $quem_deletou_id
- * @property \Illuminate\Support\Carbon|null $deleted_at
- * @property-read \App\Models\User|null $QuemDeletou
- * @property-read \App\Models\DocumentoParaAssinatura|null $documentoParaAssinatura
+ * @property Carbon|null $deleted_at
+ * @property-read User|null $QuemDeletou
+ * @property-read DocumentoParaAssinatura|null $documentoParaAssinatura
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MedidaAdministrativa onlyTrashed()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MedidaAdministrativa whereDeletedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MedidaAdministrativa whereQuemDeletouId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MedidaAdministrativa withTrashed(bool $withTrashed = true)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MedidaAdministrativa withoutTrashed()
+ *
  * @mixin \Eloquent
  */
 class MedidaAdministrativa extends Model
@@ -63,8 +73,11 @@ class MedidaAdministrativa extends Model
     use HasFactory, LogsActivity, HasActivitylogOptions, SoftDeletes;
 
     protected static $logFillable = true;
+
     protected static $logName = 'MedidaAdministrativa';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -74,7 +87,7 @@ class MedidaAdministrativa extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $fillable = [
@@ -87,7 +100,7 @@ class MedidaAdministrativa extends Model
         'causa',
         'data_solicitacao',
         'data_retorno',
-        'quem_deletou_id'
+        'quem_deletou_id',
     ];
 
     protected $casts = [
@@ -101,7 +114,7 @@ class MedidaAdministrativa extends Model
         'data_solicitacao' => 'string',
         'data_retorno' => 'string',
         'quem_deletou_id' => 'int',
-        'created_at' => 'date:d/m/Y'
+        'created_at' => 'date:d/m/Y',
     ];
 
     protected $appends = ['public_id'];
@@ -113,7 +126,7 @@ class MedidaAdministrativa extends Model
             return null;
         }
 
-        return \App\Support\RuntimePublicId::encode($id);
+        return RuntimePublicId::encode($id);
     }
 
     const TIPOS = [
@@ -165,11 +178,12 @@ class MedidaAdministrativa extends Model
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_solicitacao']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->data_fim
+    // Modificador ->data_fim
     public function setDataSolicitacaoAttribute($value)
     {
         if ($value) {
@@ -180,46 +194,55 @@ class MedidaAdministrativa extends Model
 
     public function getDataRetornoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['data_retorno']);
+
             return $data->dataCompleta();
         }
+
         return null;
     }
 
-    //Modificador ->data_fim
+    // Modificador ->data_fim
     public function setDataRetornoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_retorno'] = $data->dataInsert();
         }
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function Feedback()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function Usuario()
     {
         return $this->hasOne(User::class, 'id', 'user_id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function Anexos()
     {
         return $this->belongsToMany(Arquivo::class, 'medida_evidencia', 'medida_id', 'arquivo_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function QuemDeletou()
     {
         return $this->hasOne(User::class, 'id', 'quem_deletou_id');
     }
 
-    /** Documento para assinatura digital vinculado a esta medida (carta advertência, etc.). */
+    /**
+     * Documento para assinatura digital vinculado a esta medida (carta advertência, etc.).
+     *
+     * @return MorphOne<DocumentoParaAssinatura, $this>
+     */
     public function documentoParaAssinatura()
     {
         return $this->morphOne(DocumentoParaAssinatura::class, 'documentable');
     }
-
 }

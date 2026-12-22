@@ -3,9 +3,9 @@
 $allowedRemoteHosts = array_values(array_unique(array_filter([
     parse_url((string) env('APP_URL', ''), PHP_URL_HOST),
     parse_url((string) env('AWS_URL', ''), PHP_URL_HOST),
-    env('AWS_BUCKET') ? env('AWS_BUCKET') . '.s3.amazonaws.com' : null,
+    env('AWS_BUCKET') ? env('AWS_BUCKET').'.s3.amazonaws.com' : null,
     env('AWS_BUCKET') && env('AWS_DEFAULT_REGION')
-        ? env('AWS_BUCKET') . '.s3.' . env('AWS_DEFAULT_REGION') . '.amazonaws.com'
+        ? env('AWS_BUCKET').'.s3.'.env('AWS_DEFAULT_REGION').'.amazonaws.com'
         : null,
     ...array_map('trim', explode(',', (string) env('DOMPDF_ALLOWED_REMOTE_HOSTS', ''))),
 ])));

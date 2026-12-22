@@ -1,7 +1,7 @@
 <template>
     <div>
         <button type="button" class="btn btn-primary mt-2" @click="addJornada" v-if="botao_add_jornada">
-            <i class="far fa-calendar-plus"></i> Adicionar jornada
+            <i class="far fa-calendar-plus"/> Adicionar jornada
         </button>
         <template v-for="(jornada, index) in jornadas" :key="jornada.id || index">
             <div
@@ -21,7 +21,7 @@
                         <div class="col-md-8 d-flex flex-row-reverse align-items-end flex-column">
                             <div class="form-row" v-if="exibir_controles_jornada">
                                 <div class="col-md-1 d-flex flex-row-reverse align-content-end flex-wrap">
-                                    <button type="button" class="btn btn-primary" @click="copiarJornada(index)"><i class="fas fa-redo fa-2x"></i></button>
+                                    <button type="button" class="btn btn-primary" @click="copiarJornada(index)"><i class="fas fa-redo fa-2x"/></button>
                                 </div>
                                 <div class="col-md-2 d-flex flex-row-reverse align-content-end flex-wrap">
                                     <small>Repetir por (dias):</small>
@@ -50,11 +50,11 @@
                                         :disabled="!jornada.ocorrenciaSelecionada.trabalhado"
                                         @click="addPeriodo(jornada)"
                                     >
-                                        Adicionar período <i class="far fa-clock"></i>
+                                        Adicionar período <i class="far fa-clock"/>
                                     </button>
                                 </div>
                                 <div class="col-md-1 d-flex align-content-end flex-wrap" v-if="excluir_jornada">
-                                    <button type="button" class="btn btn-primary" @click="removerJornada(index)"><i class="fas fa-times fa-2x"></i></button>
+                                    <button type="button" class="btn btn-primary" @click="removerJornada(index)"><i class="fas fa-times fa-2x"/></button>
                                 </div>
                             </div>
                         </div>
@@ -74,7 +74,7 @@
                                                 class="btn btn-light"
                                                 @click="removerPeriodo(jornada.periodos, index)"
                                             >
-                                                <i class="fas fa-times"></i>
+                                                <i class="fas fa-times"/>
                                             </button>
                                         </div>
                                     </div>
@@ -85,8 +85,8 @@
                                             <div class="input-group mb-2">
                                                 <div class="input-group-prepend">
                                                     <div class="input-group-text">
-                                                        <i class="fas fa-bed" v-if="index === 0"></i>
-                                                        <i class="fas fa-coffee" v-else></i>
+                                                        <i class="fas fa-bed" v-if="index === 0"/>
+                                                        <i class="fas fa-coffee" v-else/>
                                                     </div>
                                                 </div>
                                                 <input type="text" class="form-control" placeholder="00:00" :value="periodo.horas_descanso" :disabled="true" />
@@ -99,7 +99,7 @@
                                             <div class="input-group mb-2">
                                                 <div class="input-group-prepend">
                                                     <div class="input-group-text">
-                                                        <i class="fas fa-sign-in-alt"></i>
+                                                        <i class="fas fa-sign-in-alt"/>
                                                     </div>
                                                 </div>
                                                 <input
@@ -128,7 +128,7 @@
                                                 />
                                                 <div class="input-group-append">
                                                     <div class="input-group-text">
-                                                        <i class="fas fa-sign-in-alt fa-flip-horizontal"></i>
+                                                        <i class="fas fa-sign-in-alt fa-flip-horizontal"/>
                                                     </div>
                                                 </div>
                                             </div>
@@ -139,7 +139,7 @@
                                             <div class="input-group mb-2">
                                                 <div class="input-group-prepend">
                                                     <div class="input-group-text">
-                                                        <i class="fas fa-stopwatch"></i>
+                                                        <i class="fas fa-stopwatch"/>
                                                     </div>
                                                 </div>
                                                 <input
@@ -166,7 +166,7 @@
                             class="btn btn-light btn-lg btn-block"
                             @click="addPeriodo(jornada, 'inicio')"
                         >
-                            <i class="fas fa-sign-out-alt"></i> Adicionar período ao início
+                            <i class="fas fa-sign-out-alt"/> Adicionar período ao início
                         </button>
                     </div>
                     <div class="col-6">
@@ -176,14 +176,14 @@
                             class="btn btn-light btn-lg btn-block"
                             @click="addPeriodo(jornada, 'fim')"
                         >
-                            Adicionar período ao fim <i class="fas fa-sign-in-alt fa-flip-horizontal"></i>
+                            Adicionar período ao fim <i class="fas fa-sign-in-alt fa-flip-horizontal"/>
                         </button>
                     </div>
                 </div>
             </div>
         </template>
         <div class="alert alert-info" role="alert" v-if="jornadas.length > 0 && info">
-            <h4 class="alert-heading">Escala circular <i class="fas fa-undo-alt"></i></h4>
+            <h4 class="alert-heading">Escala circular <i class="fas fa-undo-alt"/></h4>
             <p v-if="jornadas.length === 1">Como só existe um tipo de jornada definida, ela ficará repetindo todos os dias.</p>
             <p v-else>
                 Após a jornada {{ jornadas[jornadas.length - 1].fim }} ({{ jornadas[jornadas.length - 1].fimDia }}) a escala irá circular e a próxima será a

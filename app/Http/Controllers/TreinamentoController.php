@@ -2,31 +2,33 @@
 
 namespace App\Http\Controllers;
 
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Jobs\JobExportaTreinamentos;
 use App\Models\Admissao;
-use App\Models\AuditoriaInterna;
 use App\Models\Arquivo;
+use App\Models\AuditoriaInterna;
 use App\Models\CarteiraAssinatura;
 use App\Models\CentroCusto;
 use App\Models\Cliente;
 use App\Models\ClienteAreaEtiqueta;
 use App\Models\ClienteConfig;
+use App\Models\FeedbackCurriculo;
 use App\Models\PadraoTreinamento;
-use App\Models\TelefoneCurriculo;
 use App\Models\Pivot\TreinamentoVencimento;
 use App\Models\ResultadoIntegrado;
 use App\Models\Sistema;
-use App\Models\FeedbackCurriculo;
+use App\Models\TelefoneCurriculo;
 use App\Models\Treinamento;
 use App\Models\TreinamentoVencimentoHistorico;
 use App\Models\Vencimento;
 use App\Services\Curriculo\Foto3x4ListagemCache;
 use App\Services\Treinamento\CarteiraEtiquetaBloqueioLayout;
-use App\Services\Treinamento\CarteiraMontagem;
 use App\Services\Treinamento\CarteiraImagemCache;
+use App\Services\Treinamento\CarteiraMontagem;
 use App\Services\Treinamento\FeedbackCurriculoFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -39,7 +41,7 @@ class TreinamentoController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -49,7 +51,7 @@ class TreinamentoController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -57,8 +59,8 @@ class TreinamentoController extends Controller
     }
 
     /**
-     * @param Request $request
      * @return JsonResponse
+     *
      * @throws \Throwable
      */
     public function store(Request $request)
@@ -93,7 +95,7 @@ class TreinamentoController extends Controller
                 $listaVencimentos = $listaVencimentos->map(function ($item) use ($existingPivots, $pode_desmarcar) {
                     $pivot = $existingPivots->get($item['id'] ?? null);
                     $wasRealized = $pivot !== null;
-                    if ($wasRealized && empty($item['fez_treinamento']) && !$pode_desmarcar) {
+                    if ($wasRealized && empty($item['fez_treinamento']) && ! $pode_desmarcar) {
                         $pivotData = $pivot->pivot ?? $pivot;
                         $merged = array_merge($item, [
                             'fez_treinamento' => true,
@@ -114,8 +116,10 @@ class TreinamentoController extends Controller
                                 'falhou' => false,
                             ])->all();
                         }
+
                         return $merged;
                     }
+
                     return $item;
                 });
             }
@@ -183,23 +187,24 @@ class TreinamentoController extends Controller
             }
 
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollback();
 
-            $msg = "error Treinamento: {$e->getMessage()}, {$e->getCode()}, {$e->getLine()}, USUARIO: " . auth()->user()->nome;
+            $msg = "error Treinamento: {$e->getMessage()}, {$e->getCode()}, {$e->getLine()}, USUARIO: ".auth()->user()->nome;
 
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Não foi possivel realizar o cadastro dos treinamentos'], 400);
         }
     }
 
     /**
      * Usar referência para Collection evita cópia desnecessária
-     * @param Treinamento $treinamento
-     * @param Collection &$listaVencimentos - REFERÊNCIA
-     * @return void
+     *
+     * @param  Collection  &$listaVencimentos  - REFERÊNCIA
      */
     private function processarVencimentos(Treinamento $treinamento, \Illuminate\Support\Collection &$listaVencimentos): void
     {
@@ -230,7 +235,7 @@ class TreinamentoController extends Controller
         }
 
         // Insert em lote - MUITO mais eficiente
-        if (!empty($dadosParaAnexar)) {
+        if (! empty($dadosParaAnexar)) {
             $treinamento->Vencimentos()->attach($dadosParaAnexar);
             foreach ($anexosPorVencimento as $vencimentoId => $arquivoIds) {
                 $this->sincronizarAnexosFat((int) $treinamento->id, (int) $vencimentoId, $arquivoIds);
@@ -240,19 +245,19 @@ class TreinamentoController extends Controller
 
     /**
      * Usar referência para array evita cópia
-     * @param array &$lista - REFERÊNCIA
-     * @return void
+     *
+     * @param  array  &$lista  - REFERÊNCIA
      */
     private function processarArquivosDeletar(array &$lista): void
     {
-        if (!isset($lista['arquivoDel'])) {
+        if (! isset($lista['arquivoDel'])) {
             return;
         }
 
         // Usar whereIn para update em lote
         $idsParaDeletar = $lista['arquivoDel'];
 
-        if (!empty($idsParaDeletar)) {
+        if (! empty($idsParaDeletar)) {
             Arquivo::whereIn('id', $idsParaDeletar)
                 ->update([
                     'temporario' => true,
@@ -267,18 +272,18 @@ class TreinamentoController extends Controller
      */
     private function itemTemAnexoFat(array $item): bool
     {
-        if (empty($item['arquivo']) || !is_array($item['arquivo'])) {
+        if (empty($item['arquivo']) || ! is_array($item['arquivo'])) {
             return false;
         }
 
         foreach ($item['arquivo'] as $arq) {
-            if (!is_array($arq)) {
+            if (! is_array($arq)) {
                 continue;
             }
-            if (!empty($arq['id']) && empty($arq['temporario'])) {
+            if (! empty($arq['id']) && empty($arq['temporario'])) {
                 return true;
             }
-            if (!empty($arq['temporario']) && !empty($arq['chave']) && empty($arq['falhou'])) {
+            if (! empty($arq['temporario']) && ! empty($arq['chave']) && empty($arq['falhou'])) {
                 return true;
             }
         }
@@ -294,15 +299,15 @@ class TreinamentoController extends Controller
     private function persistirArquivosFat(array &$lista): array
     {
         $arquivos = collect($lista['arquivo'] ?? [])
-            ->filter(fn ($arq) => is_array($arq) && !empty($arq['id']))
+            ->filter(fn ($arq) => is_array($arq) && ! empty($arq['id']))
             ->take(5)
             ->values();
 
         $ids = [];
         foreach ($arquivos as $arq) {
             $id = (int) $arq['id'];
-            $ehTemporarioValido = !empty($arq['temporario'])
-                && !empty($arq['chave'])
+            $ehTemporarioValido = ! empty($arq['temporario'])
+                && ! empty($arq['chave'])
                 && empty($arq['falhou']);
 
             if ($ehTemporarioValido) {
@@ -325,11 +330,11 @@ class TreinamentoController extends Controller
     }
 
     /**
-     * @param list<int> $arquivoIds
+     * @param  list<int>  $arquivoIds
      */
     private function sincronizarAnexosFat(int $treinamentoId, int $vencimentoId, array $arquivoIds): void
     {
-        if (!Schema::hasTable('treinamento_vencimento_anexos')) {
+        if (! Schema::hasTable('treinamento_vencimento_anexos')) {
             return;
         }
 
@@ -355,7 +360,7 @@ class TreinamentoController extends Controller
     /**
      * Carrega anexos FAT (nova tabela) com fallback para arquivo_id legado.
      *
-     * @return list<\App\Models\Arquivo>
+     * @return list<Arquivo>
      */
     private function carregarAnexosFat(int $treinamentoId, int $vencimentoId, $arquivoIdLegado = null): array
     {
@@ -371,7 +376,7 @@ class TreinamentoController extends Controller
      * Anexos FAT por vencimento (1 query anexos + 1 query arquivos).
      *
      * @param  array<int, mixed>  $arquivoIdLegadoPorVencimento  vencimento_id => arquivo_id legado|null
-     * @return array<int, list<\App\Models\Arquivo>>
+     * @return array<int, list<Arquivo>>
      */
     private function mapearAnexosFatPorVencimento(int $treinamentoId, array $arquivoIdLegadoPorVencimento): array
     {
@@ -441,7 +446,7 @@ class TreinamentoController extends Controller
     /**
      * Item da lista da modal (sem Vagas/Padroes/relações Eloquent).
      *
-     * @param  list<\App\Models\Arquivo>|list<array<string, mixed>>  $arquivos
+     * @param  list<Arquivo>|list<array<string, mixed>>  $arquivos
      * @return array<string, mixed>
      */
     private function serializarItemListaVencimento($item, array $arquivos = []): array
@@ -475,9 +480,6 @@ class TreinamentoController extends Controller
 
     /**
      * Usar eager loading para evitar N+1
-     * @param int $feedbackId
-     * @param int $treinamentoId
-     * @return void
      */
     private function salvarHistorico(int $feedbackId, int $treinamentoId): void
     {
@@ -489,7 +491,7 @@ class TreinamentoController extends Controller
             'empresa_id' => auth()->user()->empresa_id,
             'treinamento_id' => $treinamentoId,
             'user_id' => auth()->id(),
-            'treinamentos_vencimentos' => $treinamento->Vencimentos
+            'treinamentos_vencimentos' => $treinamento->Vencimentos,
         ]);
     }
 
@@ -511,7 +513,7 @@ class TreinamentoController extends Controller
             $payload['treinamentos_vencimentos'] = [];
         } else {
             $treinamento = Treinamento::with(['Vencimentos' => fn ($q) => $q->where('vencimento_id', $vencimentoId)])
-                ->find($treinamentoId);
+                ->findOrFail($treinamentoId);
             $payload['treinamentos_vencimentos'] = $treinamento->Vencimentos;
         }
 
@@ -540,9 +542,9 @@ class TreinamentoController extends Controller
             ->whereHas('FeedbackCurriculo', fn ($q) => $q->where('empresa_id', $empresaId))
             ->first();
 
-        if (!$treinamento) {
+        if (! $treinamento) {
             $feedback = FeedbackCurriculo::where('id', $feedbackId)->where('empresa_id', $empresaId)->first();
-            if (!$feedback) {
+            if (! $feedback) {
                 return response()->json(['msg' => 'Treinamento não encontrado.'], 404);
             }
             // $this->authorize('treinamento_carteira-etiquetas_insert');
@@ -563,7 +565,7 @@ class TreinamentoController extends Controller
 
         $pivot = $treinamento->Vencimentos()->where('vencimento_id', $vencimentoId)->first();
         $wasRealized = $pivot !== null;
-        if ($wasRealized && empty($item['fez_treinamento']) && !$pode_desmarcar) {
+        if ($wasRealized && empty($item['fez_treinamento']) && ! $pode_desmarcar) {
             $pivotData = $pivot->pivot ?? $pivot;
             $item = array_merge($item, [
                 'fez_treinamento' => true,
@@ -587,7 +589,7 @@ class TreinamentoController extends Controller
         }
 
         $treinamento_fat_obrigatorio = $clienteConfig ? $clienteConfig->getConfig('treinamento_fat_obrigatorio', false) : false;
-        if ($treinamento_fat_obrigatorio && !empty($item['fez_treinamento']) && !$this->itemTemAnexoFat($item)) {
+        if ($treinamento_fat_obrigatorio && ! empty($item['fez_treinamento']) && ! $this->itemTemAnexoFat($item)) {
             return response()->json(['msg' => 'Anexo da FAT é obrigatório para este cliente em treinamentos realizados.'], 400);
         }
 
@@ -619,17 +621,19 @@ class TreinamentoController extends Controller
             }
             $treinamento->Vencimentos()->detach($vencimentoId);
 
-            if (!empty($item['fez_treinamento'])) {
+            if (! empty($item['fez_treinamento'])) {
                 $listaUmItem = collect([$item]);
                 $this->processarVencimentos($treinamento, $listaUmItem);
             }
 
             $this->salvarHistoricoVencimento($feedbackId, $treinamento->id, $vencimentoId, empty($item['fez_treinamento']));
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            \Log::debug('atualizarVencimento: ' . $e->getMessage());
+            \Log::debug('atualizarVencimento: '.$e->getMessage());
+
             return response()->json(['msg' => 'Não foi possível salvar o treinamento.'], 400);
         }
     }
@@ -638,8 +642,7 @@ class TreinamentoController extends Controller
      * Desmarca um treinamento realizado (salvamento individual). Exige config ativa e (privilegio_gestao_rh ou treinamento_carteira-etiquetas_retirar_treinamento_realizado).
      * Recebe motivo e registra auditoria.
      *
-     * @param Request $request feedback_id, vencimento_id, motivo
-     * @return JsonResponse
+     * @param  Request  $request  feedback_id, vencimento_id, motivo
      */
     public function desmarcarTreinamentoRealizado(Request $request): JsonResponse
     {
@@ -655,7 +658,7 @@ class TreinamentoController extends Controller
         $treinamento_retirar_realizado = auth()->user()->can('treinamento_carteira-etiquetas_retirar_treinamento_realizado');
         $pode_desmarcar = $treinamento_permitir_desmarcar && ($privilegio_gestao_rh || $treinamento_retirar_realizado);
 
-        if (!$pode_desmarcar) {
+        if (! $pode_desmarcar) {
             return response()->json(['msg' => 'Sem permissão para desmarcar treinamento realizado.'], 403);
         }
 
@@ -667,7 +670,7 @@ class TreinamentoController extends Controller
             })
             ->first();
 
-        if (!$treinamento) {
+        if (! $treinamento) {
             return response()->json(['msg' => 'Treinamento não encontrado.'], 404);
         }
 
@@ -675,7 +678,7 @@ class TreinamentoController extends Controller
         $motivo = $request->input('motivo');
 
         $pivotExists = $treinamento->Vencimentos()->where('vencimento_id', $vencimentoId)->exists();
-        if (!$pivotExists) {
+        if (! $pivotExists) {
             return response()->json(['msg' => 'Este treinamento não estava marcado como realizado.'], 400);
         }
 
@@ -692,10 +695,12 @@ class TreinamentoController extends Controller
                 $motivo
             );
             DB::commit();
+
             return response()->json(['msg' => 'Treinamento desmarcado com sucesso.'], 200);
         } catch (\Exception $e) {
             DB::rollBack();
-            \Log::debug('desmarcarTreinamentoRealizado: ' . $e->getMessage());
+            \Log::debug('desmarcarTreinamentoRealizado: '.$e->getMessage());
+
             return response()->json(['msg' => 'Erro ao desmarcar treinamento.'], 400);
         }
     }
@@ -703,10 +708,8 @@ class TreinamentoController extends Controller
     /**
      * Registra auditoria quando usuário com privilegio_gestao_rh desmarca treinamento já realizado.
      *
-     * @param int $feedbackId
-     * @param \Illuminate\Support\Collection $vencimentosDesmarcadosIds IDs dos vencimentos desmarcados
-     * @param string|null $motivo Motivo da retirada (quando desmarcado individualmente)
-     * @return void
+     * @param  \Illuminate\Support\Collection  $vencimentosDesmarcadosIds  IDs dos vencimentos desmarcados
+     * @param  string|null  $motivo  Motivo da retirada (quando desmarcado individualmente)
      */
     private function registrarAuditoriaDesmarcarTreinamentoRealizado(int $feedbackId, \Illuminate\Support\Collection $vencimentosDesmarcadosIds, ?string $motivo = null): void
     {
@@ -715,9 +718,9 @@ class TreinamentoController extends Controller
 
         $vencimentos = Vencimento::whereIn('id', $vencimentosDesmarcadosIds->all())->get(['id', 'label']);
         $listaLabels = $vencimentos->pluck('label', 'id')->all();
-        $descricao = 'Treinamento(s) alterado(s) de "Realizado" para "Não realizado" (Gestão RH): ' . implode(', ', array_values($listaLabels));
+        $descricao = 'Treinamento(s) alterado(s) de "Realizado" para "Não realizado" (Gestão RH): '.implode(', ', array_values($listaLabels));
         if ($motivo !== null && $motivo !== '') {
-            $descricao .= ' | Motivo: ' . $motivo;
+            $descricao .= ' | Motivo: '.$motivo;
         }
 
         $dados = [
@@ -741,6 +744,7 @@ class TreinamentoController extends Controller
 
     public function storeMassa(Request $request)
     {
+        $request->validate(['exame' => ['present'], 'listaVencimentos' => ['required', 'array'], 'selecionadosMassa' => ['required', 'array']]);
         $dados = $request->input();
         $dados['cadastrou'] = auth()->id();
         $exame = $dados['exame'];
@@ -773,7 +777,6 @@ class TreinamentoController extends Controller
                     $treinamento = Treinamento::create($dados);
                 }
 
-
                 foreach ($listaVencimentos as $lista) {
                     $dataHora = new DataHora($lista['data_treinamento']);
                     $dataTreinamento = $dataHora->dataInsert();
@@ -784,7 +787,7 @@ class TreinamentoController extends Controller
                     $treinamento->Vencimentos()->attach($lista['id'], [
                         'data_treinamento' => $dataTreinamento,
                         'data_vencimento' => (new DataHora($dataVencimento))->dataInsert(),
-                        'numero_fat' => $lista['numero_fat'] ?? null
+                        'numero_fat' => $lista['numero_fat'] ?? null,
                     ]);
                 }
             }
@@ -795,30 +798,20 @@ class TreinamentoController extends Controller
         } catch (\Exception $e) {
             DB::rollback();
 
-            $msg = "error Treinamento:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()}, USUARIO: " . auth()->user()->nome;
+            $msg = "error Treinamento:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()}, USUARIO: ".auth()->user()->nome;
 
             \Log::debug($msg);
-//            return response()->json(['msg' => 'Não foi possivel realizar o cadastro'], 400);
-            return response()->json(['msg' => $e->getMessage()], 400);
-        }
-    }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\Treinamento $treinamento
-     * @return \Illuminate\Http\Response
-     */
-    public function show(Treinamento $treinamento)
-    {
-        //
+            //            return response()->json(['msg' => 'Não foi possivel realizar o cadastro'], 400);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
+        }
     }
 
     /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\Treinamento $treinamento
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Treinamento  $treinamento
+     * @return JsonResponse
      */
     public function edit(Request $request, $treinamento)
     {
@@ -852,13 +845,13 @@ class TreinamentoController extends Controller
             ])
             ->first();
 
-        if (!$treinamento) {
+        if (! $treinamento) {
             return response()->json(['msg' => 'Treinamento não encontrado'], 404);
         }
 
         $nrTrintaTres = true;
         $nrTrintaCinco = true;
-        if (!is_null($treinamento->Admissao)) {
+        if (! is_null($treinamento->Admissao)) {
             $nrTrintaTres = $treinamento->Admissao->nr_trinta_tres != 'NÃO SE APLICA';
             $nrTrintaCinco = $treinamento->Admissao->nr_trinta_cinco != 'NÃO SE APLICA';
         }
@@ -941,9 +934,9 @@ class TreinamentoController extends Controller
             $nomeVaga = $vagaAberta->Vaga->nome;
             $municipio = $vagaAberta->Municipio;
             if ($municipio?->nome) {
-                $nomeVaga .= ' - ' . $municipio->nome;
+                $nomeVaga .= ' - '.$municipio->nome;
                 if ($municipio->uf) {
-                    $nomeVaga .= ' - ' . $municipio->uf;
+                    $nomeVaga .= ' - '.$municipio->uf;
                 }
             }
         } elseif ($admissao?->cargo) {
@@ -951,7 +944,7 @@ class TreinamentoController extends Controller
         }
 
         $padraoInfo = $admissao?->PadraoTreinamento;
-        if (!$padraoInfo && $padraoId) {
+        if (! $padraoInfo && $padraoId) {
             $padraoInfo = PadraoTreinamento::query()
                 ->where('empresa_id', $empresaId)
                 ->where('id', $padraoId)
@@ -968,7 +961,7 @@ class TreinamentoController extends Controller
                 $empCnpj = $lotacao['cnpj_format'] ?? null;
                 $empNomeFantasia = $lotacao['nome_fantasia'] ?? null;
                 $empCentroCusto = $lotacao['label'] ?? null;
-                $empTipo = !empty($lotacao['matriz']) ? 'Matriz' : 'Filial';
+                $empTipo = ! empty($lotacao['matriz']) ? 'Matriz' : 'Filial';
             }
         }
 
@@ -1014,10 +1007,10 @@ class TreinamentoController extends Controller
             'emp_tipo' => $empTipo,
             'padrao_treinamento_nome' => $padraoInfo?->nome,
             'padrao_tem_carteira' => $padraoInfo
-                ? ((bool) $padraoInfo->tem_carteira && !empty($padraoInfo->carteira_treinamento_id))
+                ? ((bool) $padraoInfo->tem_carteira && ! empty($padraoInfo->carteira_treinamento_id))
                 : null,
             'padrao_tem_etiqueta' => $padraoInfo
-                ? ((bool) $padraoInfo->tem_etiqueta_bloqueio && !empty($padraoInfo->etiqueta_bloqueio_id))
+                ? ((bool) $padraoInfo->tem_etiqueta_bloqueio && ! empty($padraoInfo->etiqueta_bloqueio_id))
                 : null,
             'cliente_nome' => $cliente?->nome_fantasia ?: $cliente?->razao_social,
             'foto_3x4_thumb' => Foto3x4ListagemCache::paraListagem($foto),
@@ -1027,7 +1020,7 @@ class TreinamentoController extends Controller
     /**
      * Pivot do primeiro vencimento realizado cujo label contém algum dos trechos.
      *
-     * @param  \Illuminate\Support\Collection<int, \App\Models\Vencimento>  $realizados
+     * @param  \Illuminate\Support\Collection<int, Vencimento>  $realizados
      * @param  list<string>  $trechos
      */
     private function pivotPorLabelContem($realizados, array $trechos)
@@ -1062,7 +1055,7 @@ class TreinamentoController extends Controller
             }])
             ->find($centroCustoId);
 
-        if (!$centro) {
+        if (! $centro) {
             return null;
         }
 
@@ -1100,7 +1093,7 @@ class TreinamentoController extends Controller
                 $q->where('empresa_id', auth()->user()->empresa_id);
             })
             ->first();
-        if (!$treinamento) {
+        if (! $treinamento) {
             return response()->json(['msg' => 'Treinamento não encontrado'], 404);
         }
 
@@ -1136,8 +1129,7 @@ class TreinamentoController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\Treinamento $treinamento
+     * @param  Treinamento  $treinamento
      * @return JsonResponse
      */
     public function update(Request $request, $treinamento)
@@ -1147,28 +1139,20 @@ class TreinamentoController extends Controller
         try {
             DB::beginTransaction();
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
             \Log::debug("error TREINAMENTO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()}");
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\Treinamento $treinamento
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(Treinamento $treinamento)
-    {
-        //
     }
 
     public function vencimentos()
     {
         $vencimentos = Vencimento::whereAtivo(true)->orderBy('ordem')->get();
+
         return response()->json($vencimentos, 200);
     }
 
@@ -1177,7 +1161,7 @@ class TreinamentoController extends Controller
      */
     private function aplicarFiltroEscopoPadrao($query, ?int $padraoId)
     {
-        if (!$padraoId) {
+        if (! $padraoId) {
             return $query->whereRaw('1 = 0');
         }
 
@@ -1189,7 +1173,7 @@ class TreinamentoController extends Controller
     /** Mesma regra do filtro em memória (listagem / PDF / realizados). */
     private function vencimentoNoEscopoPadrao($vencimento, ?int $padraoId): bool
     {
-        if (!$padraoId) {
+        if (! $padraoId) {
             return false;
         }
 
@@ -1207,12 +1191,12 @@ class TreinamentoController extends Controller
      */
     private function aplicarMarcacaoOutroPadrao($vencimento, ?int $padraoId): void
     {
-        $deOutro = !$this->vencimentoNoEscopoPadrao($vencimento, $padraoId);
+        $deOutro = ! $this->vencimentoNoEscopoPadrao($vencimento, $padraoId);
         $vencimento->mergeCasts(['de_outro_padrao' => 'boolean']);
         $vencimento->setAttribute('de_outro_padrao', $deOutro);
         $vencimento->setAttribute('padrao_origem_nome', null);
 
-        if (!$deOutro) {
+        if (! $deOutro) {
             return;
         }
 
@@ -1222,7 +1206,7 @@ class TreinamentoController extends Controller
 
         $nomes = $padroes
             ->filter(function ($p) use ($padraoId) {
-                return !$padraoId || (int) $p->id !== (int) $padraoId;
+                return ! $padraoId || (int) $p->id !== (int) $padraoId;
             })
             ->pluck('nome')
             ->filter()
@@ -1260,8 +1244,8 @@ class TreinamentoController extends Controller
             $this->aplicarMarcacaoOutroPadrao($item, $padraoId);
             $item->nao_vinculado_ao_cargo = false;
             if ($vagaId) {
-                $item->nao_vinculado_ao_cargo = !$item->vinculo_todos_cargos
-                    && !$item->Vagas->contains(function ($vaga) use ($vagaId) {
+                $item->nao_vinculado_ao_cargo = ! $item->vinculo_todos_cargos
+                    && ! $item->Vagas->contains(function ($vaga) use ($vagaId) {
                         return (int) $vaga->id === (int) $vagaId;
                     });
             }
@@ -1275,8 +1259,8 @@ class TreinamentoController extends Controller
 
                 if ($item->data_vencimento) {
                     $item->dias_vencer = DataHora::diferencaDias(
-                        (new DataHora())->dataInsert() . ' 00:00:00',
-                        (new DataHora($item->data_vencimento))->dataInsert() . ' 23:59:59'
+                        (new DataHora)->dataInsert().' 00:00:00',
+                        (new DataHora($item->data_vencimento))->dataInsert().' 23:59:59'
                     );
                 } else {
                     $item->dias_vencer = PHP_INT_MAX;
@@ -1332,7 +1316,7 @@ class TreinamentoController extends Controller
                         return false;
                     }
 
-                    return !$v->Vagas->contains(function ($vaga) use ($vagaId) {
+                    return ! $v->Vagas->contains(function ($vaga) use ($vagaId) {
                         return (int) $vaga->id === (int) $vagaId;
                     });
                 })->values();
@@ -1348,7 +1332,7 @@ class TreinamentoController extends Controller
                 });
             }
 
-            if (!empty($idsExtras)) {
+            if (! empty($idsExtras)) {
                 $extrasMapeados = Vencimento::query()
                     ->whereIn('id', $idsExtras)
                     ->select([
@@ -1368,10 +1352,10 @@ class TreinamentoController extends Controller
 
         $listaVencimentos = $listaVencimentos
             ->sortBy(function ($v) {
-                $deOutro = !empty($v['de_outro_padrao']) ? 1 : 0;
+                $deOutro = ! empty($v['de_outro_padrao']) ? 1 : 0;
                 $dias = $v['dias_vencer'] ?? PHP_INT_MAX;
 
-                return $deOutro . '-' . str_pad((string) $dias, 10, '0', STR_PAD_LEFT);
+                return $deOutro.'-'.str_pad((string) $dias, 10, '0', STR_PAD_LEFT);
             })
             ->values()
             ->all();
@@ -1430,12 +1414,12 @@ class TreinamentoController extends Controller
     /** Persiste o padrão na admissão. */
     private function atualizarPadraoAdmissao(array $dados, ?int $padraoId): void
     {
-        if (!array_key_exists('padrao_treinamento_id', $dados) && $padraoId === null) {
+        if (! array_key_exists('padrao_treinamento_id', $dados) && $padraoId === null) {
             return;
         }
 
         $admissao = $this->buscarAdmissaoPorFeedbackEmpresa($dados['feedback_id'] ?? null);
-        if (!$admissao) {
+        if (! $admissao) {
             return;
         }
 
@@ -1445,7 +1429,7 @@ class TreinamentoController extends Controller
 
     private function getVencimentosIdsPorPadrao(?int $padraoId)
     {
-        if (!$padraoId) {
+        if (! $padraoId) {
             return collect();
         }
 
@@ -1457,7 +1441,7 @@ class TreinamentoController extends Controller
 
     private function buscarAdmissaoPorFeedbackEmpresa($feedbackId): ?Admissao
     {
-        if (!$feedbackId) {
+        if (! $feedbackId) {
             return null;
         }
 
@@ -1473,7 +1457,7 @@ class TreinamentoController extends Controller
 
     public function atualizar(Request $request)
     {
-//        $resultado = $this->filtro($request)->paginate();
+        //        $resultado = $this->filtro($request)->paginate();
 
         $filter = FeedbackCurriculoFilter::make()->apply($request);
         $query = $filter->getQuery();
@@ -1505,12 +1489,12 @@ class TreinamentoController extends Controller
             },
             'VagaAberta.Vaga' => function ($q) {
                 $q->select('id', 'nome');
-            }
+            },
         ]);
 
         $resultado = $filter->paginate(50);
 
-        $cc = (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
+        $cc = (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
         $empresaId = (int) auth()->user()->empresa_id;
 
         $itens = collect($resultado->items());
@@ -1518,6 +1502,7 @@ class TreinamentoController extends Controller
 
         $vencimentos->transform(function ($i) {
             $i->fez_treinamento = false;
+
             return $i;
         });
 
@@ -1577,14 +1562,15 @@ class TreinamentoController extends Controller
                     // Já está na coleção de realizados (eager) — sem query extra
                     $i->fez_treinamento = true;
                     $i->pivot->status = $this->StatusTreinamento($i->pivot->data_vencimento);
-                    $i->dias_vencer = DataHora::diferencaDias((new DataHora())->dataInsert() . ' 00:00:00', (new DataHora($i->pivot->data_vencimento))->dataInsert() . ' 23:59:59');
+                    $i->dias_vencer = DataHora::diferencaDias((new DataHora)->dataInsert().' 00:00:00', (new DataHora($i->pivot->data_vencimento))->dataInsert().' 23:59:59');
                     $vagaId = $item->vaga_id ? (int) $item->vaga_id : null;
                     $i->nao_vinculado_ao_cargo = false;
                     if ($vagaId) {
-                        $i->nao_vinculado_ao_cargo = !$i->vinculo_todos_cargos && !$i->Vagas->contains(function ($vaga) use ($vagaId) {
+                        $i->nao_vinculado_ao_cargo = ! $i->vinculo_todos_cargos && ! $i->Vagas->contains(function ($vaga) use ($vagaId) {
                             return (int) $vaga->id === (int) $vagaId;
                         });
                     }
+
                     return $i;
                 });
 
@@ -1592,11 +1578,12 @@ class TreinamentoController extends Controller
                 $vencimentosFiltrados = $item->Treinamento->Vencimentos
                     ->map(function ($v) use ($padraoId) {
                         $this->aplicarMarcacaoOutroPadrao($v, $padraoId);
+
                         return $v;
                     })
                     // Do padrão primeiro; depois os de outro padrão; dentro, por dias a vencer
                     ->sortBy(function ($v) {
-                        return ($v->de_outro_padrao ? 1 : 0) . '-' . str_pad((string) $v->dias_vencer, 10, '0', STR_PAD_LEFT);
+                        return ($v->de_outro_padrao ? 1 : 0).'-'.str_pad((string) $v->dias_vencer, 10, '0', STR_PAD_LEFT);
                     })
                     ->values();
 
@@ -1625,7 +1612,7 @@ class TreinamentoController extends Controller
                     $item->admissao->emp_tipo = $cc_colaborador['matriz'] ? 'Matriz' : 'Filial';
                 }
 
-                if (!$item->admissao->padrao_treinamento_id && $padraoId) {
+                if (! $item->admissao->padrao_treinamento_id && $padraoId) {
                     $item->admissao->padrao_treinamento_id = $padraoId;
                 }
 
@@ -1635,9 +1622,9 @@ class TreinamentoController extends Controller
                 if ($padraoInfo) {
                     $item->admissao->padrao_treinamento_nome = $padraoInfo->nome;
                     $item->admissao->padrao_tem_carteira = (bool) $padraoInfo->tem_carteira
-                        && !empty($padraoInfo->carteira_treinamento_id);
+                        && ! empty($padraoInfo->carteira_treinamento_id);
                     $item->admissao->padrao_tem_etiqueta = (bool) $padraoInfo->tem_etiqueta_bloqueio
-                        && !empty($padraoInfo->etiqueta_bloqueio_id);
+                        && ! empty($padraoInfo->etiqueta_bloqueio_id);
                 }
 
                 // Enxuga payload da admissão para somente o essencial
@@ -1660,7 +1647,6 @@ class TreinamentoController extends Controller
             return $item;
         });
 
-
         Foto3x4ListagemCache::agendarAquecimentoAposResposta();
 
         return response()->json([
@@ -1670,15 +1656,15 @@ class TreinamentoController extends Controller
             'dados' => [
                 'itens' => $itens,
                 'vencimentos' => $vencimentos,
-                'cc' => $cc
-            ]
+                'cc' => $cc,
+            ],
         ]);
     }
 
     private function vencimentosAtivosCache()
     {
         $empresaId = auth()->user()->empresa_id ?? 'global';
-        $cacheKey = \App\Models\Vencimento::cacheKey($empresaId);
+        $cacheKey = Vencimento::cacheKey($empresaId);
 
         return Cache::remember($cacheKey, now()->addDays(30), function () {
             return Vencimento::whereAtivo(true)
@@ -1690,8 +1676,8 @@ class TreinamentoController extends Controller
 
     private function StatusTreinamento($dataVencimento)
     {
-        $dataVencimento = new DataHora($dataVencimento . ' 23:59:59');
-        $hoje = new DataHora();
+        $dataVencimento = new DataHora($dataVencimento.' 23:59:59');
+        $hoje = new DataHora;
 
         $diffHojeVencimento = DataHora::diferencaDias($hoje->dataHoraInsert(), $dataVencimento->dataHoraInsert());
 
@@ -1701,27 +1687,27 @@ class TreinamentoController extends Controller
             'bg' => 'bg-success',
             'text' => 'text-white',
             'badge' => 'badge-success',
-            'status' => 'Em dia'
+            'status' => 'Em dia',
         ];
 
         if ($diffHojeVencimento < 0) {
             $status = [
-                'label' => 'Vencido a ' . abs($diffHojeVencimento) . ' dia(s)',
+                'label' => 'Vencido a '.abs($diffHojeVencimento).' dia(s)',
                 'corBorder' => 'border-left-danger',
                 'bg' => 'bg-danger',
                 'text' => 'text-white',
                 'badge' => 'badge-danger',
-                'status' => 'Vencido'
+                'status' => 'Vencido',
             ];
         }
         if ($diffHojeVencimento <= 30 && $diffHojeVencimento > 0) {
             $status = [
-                'label' => 'Vence em ' . abs($diffHojeVencimento) . ' dia(s)',
+                'label' => 'Vence em '.abs($diffHojeVencimento).' dia(s)',
                 'corBorder' => 'border-left-warning',
                 'bg' => 'bg-warning',
                 'text' => 'text-white',
                 'badge' => 'badge-warning text-dark',
-                'status' => 'Proximo do vencimento'
+                'status' => 'Proximo do vencimento',
             ];
         }
 
@@ -1737,7 +1723,6 @@ class TreinamentoController extends Controller
             ->getQuery();
     }
 
-
     public function export(Request $request): JsonResponse
     {
         try {
@@ -1745,7 +1730,7 @@ class TreinamentoController extends Controller
             $requestData = $request->all();
 
             // Criar uma chave única baseada no usuário e parâmetros da request
-            $cacheKey = 'export_treinamentos_' . $userId . '_' . md5(json_encode($requestData));
+            $cacheKey = 'export_treinamentos_'.$userId.'_'.md5(json_encode($requestData));
 
             // Verificar se já existe um export em andamento
             if (Cache::get($cacheKey)) {
@@ -1761,7 +1746,7 @@ class TreinamentoController extends Controller
                     $message = match ($status) {
                         'processing' => "Exportação em andamento (tentativa {$attempts}/{$maxTries}). Aguarde a conclusão.",
                         'retrying' => "Exportação tentando novamente (tentativa {$attempts}/{$maxTries}). Aguarde.",
-                        default => "Já existe uma Exportação em andamento. Aguarde a conclusão."
+                        default => 'Já existe uma Exportação em andamento. Aguarde a conclusão.'
                     };
 
                     return response()->json([
@@ -1770,11 +1755,11 @@ class TreinamentoController extends Controller
                         'initiated_at' => $cacheData['initiated_at'] ?? null,
                         'attempts' => $attempts,
                         'max_tries' => $maxTries,
-                        'last_error' => $cacheData['last_error'] ?? null
+                        'last_error' => $cacheData['last_error'] ?? null,
                     ], 200);
                 }
             }
-            $nameArquivo = "treinamentos-exportado" . rand(1000, 9999) . "_" . date('YmdHis') . ".csv";
+            $nameArquivo = 'treinamentos-exportado'.rand(1000, 9999).'_'.date('YmdHis').'.csv';
             $expiresAt = now()->addMinutes(15);
 
             // Armazenar no cache com tempo de expiração definido
@@ -1786,7 +1771,7 @@ class TreinamentoController extends Controller
                 'status' => 'queued', // Status inicial
                 'attempt' => 0,
                 'max_tries' => 3,
-                'progress' => 0
+                'progress' => 0,
             ], $expiresAt);
 
             // Dispatch do job
@@ -1800,11 +1785,11 @@ class TreinamentoController extends Controller
             return response()->json([
                 'msg' => 'Estamos gerando seu arquivo excel, assim que finalizado você será notificado.',
                 'export_id' => $cacheKey,
-                'estimated_time' => '5-15 minutos'
+                'estimated_time' => '5-15 minutos',
             ]);
 
         } catch (\Exception $e) {
-            \Log::error("Erro no controller de export treinamentos: " . $e->getMessage() . " " . $e->getFile() . " on line " . $e->getLine());
+            \Log::error('Erro no controller de export treinamentos: '.$e->getMessage().' '.$e->getFile().' on line '.$e->getLine());
 
             // Limpar cache em caso de erro
             if (isset($cacheKey)) {
@@ -1820,7 +1805,7 @@ class TreinamentoController extends Controller
         $tipo = $request->tipo;
         // Aceita selecionados[] (form) ou selecionados (array/único) em POST
         $rawSelecionados = $request->input('selecionados', $request->query('selecionados', []));
-        if (!is_array($rawSelecionados)) {
+        if (! is_array($rawSelecionados)) {
             $rawSelecionados = [$rawSelecionados];
         }
         $selecionados = collect($rawSelecionados)
@@ -1945,7 +1930,7 @@ class TreinamentoController extends Controller
         $padraoIdsFaltantes = $colecao
             ->map(function ($item) {
                 $admissao = $item->FeedbackCurriculo->Admissao;
-                if (!$admissao || $admissao->PadraoTreinamento) {
+                if (! $admissao || $admissao->PadraoTreinamento) {
                     return null;
                 }
 
@@ -1981,7 +1966,7 @@ class TreinamentoController extends Controller
             $padraoId = $padrao
                 ? (int) $padrao->id
                 : (optional($admissao)->padrao_treinamento_id ? (int) $admissao->padrao_treinamento_id : null);
-            if (!$padrao && $padraoId) {
+            if (! $padrao && $padraoId) {
                 $padrao = $padroesExtras->get($padraoId);
             }
 
@@ -2013,10 +1998,10 @@ class TreinamentoController extends Controller
                 ? (optional($padrao->CarteiraTreinamento)->slug ?: $padrao->slug)
                 : 'padrao';
 
-            $pathCabecalho = !empty($segmentoConfig['cabecalho_img'])
+            $pathCabecalho = ! empty($segmentoConfig['cabecalho_img'])
                 ? $segmentoConfig['cabecalho_img']
                 : 'images/carteira/cabecalho_carteira_alumar.webp';
-            $pathVerso = !empty($segmentoConfig['verso_img'])
+            $pathVerso = ! empty($segmentoConfig['verso_img'])
                 ? $segmentoConfig['verso_img']
                 : 'images/carteira/verso_carteira_alumar.webp';
             if ($embedBase64) {
@@ -2047,14 +2032,14 @@ class TreinamentoController extends Controller
             $alertaSemCargoVinculo = $vagaId === null;
 
             $vencimentosNaoVinculadosCargo = collect();
-            if (!$alertaSemCargoVinculo) {
+            if (! $alertaSemCargoVinculo) {
                 $vencimentosNaoVinculadosCargo = $vencimentosFiltrados
                     ->filter(function ($v) use ($vagaId) {
                         if ($v->vinculo_todos_cargos) {
                             return false;
                         }
 
-                        return !$v->Vagas->contains(fn ($vaga) => (int) $vaga->id === (int) $vagaId);
+                        return ! $v->Vagas->contains(fn ($vaga) => (int) $vaga->id === (int) $vagaId);
                     })
                     ->values()
                     ->map(function ($v) {
@@ -2154,7 +2139,7 @@ class TreinamentoController extends Controller
             $chavePadrao = $assinatura->padrao_treinamento_id !== null
                 ? (string) (int) $assinatura->padrao_treinamento_id
                 : 'null';
-            $chave = $assinatura->tipo . ':' . $chavePadrao;
+            $chave = $assinatura->tipo.':'.$chavePadrao;
             $mapa[$chave] = CarteiraImagemCache::assinaturaParaArray($assinatura, $embedBase64);
         }
 
@@ -2170,13 +2155,13 @@ class TreinamentoController extends Controller
     private function assinaturaDoMapa(array $mapa, ?int $padraoId, string $tipo): ?array
     {
         if ($padraoId) {
-            $especifica = $mapa[$tipo . ':' . $padraoId] ?? null;
+            $especifica = $mapa[$tipo.':'.$padraoId] ?? null;
             if ($especifica) {
                 return $especifica;
             }
         }
 
-        return $mapa[$tipo . ':null'] ?? null;
+        return $mapa[$tipo.':null'] ?? null;
     }
 
     /**
@@ -2194,27 +2179,28 @@ class TreinamentoController extends Controller
 
     public function enviarCarteiraEmail(Request $request)
     {
+        $request->validate(['email' => ['required', 'email'], 'token' => ['required', 'string']]);
         $dados = $request->input();
         try {
             Mail::send('email.treinamento.carteira', $dados, function ($m) use ($dados) {
                 $m->from('naoresponda@mybp.com.br', 'MyBPIN');
-                $m->subject("Carteira e etiqueta de treinamentos");
+                $m->subject('Carteira e etiqueta de treinamentos');
                 $m->to(trim(mb_strtolower($dados['email'])));
             });
 
-            $treinamento = Treinamento::find(\Crypt::decrypt($dados['token']));
+            $treinamento = Treinamento::findOrFail(\Crypt::decrypt($dados['token']));
 
             $treinamento->update([
                 'enviado_email' => true,
                 'email_envio' => $dados['email'],
                 'enviou_id' => auth()->id(),
-                'data_envio' => (new DataHora())->dataHoraInsert()
+                'data_envio' => (new DataHora)->dataHoraInsert(),
             ]);
+
             return response()->json(['enviado' => true], 200);
         } catch (\Exception $e) {
-            $msg = "Error ao enviar e-maill de Revisão no Cloud: {$e->getMessage()}, {$e->getFile()}, {$e->getLine()}, {$e->getCode()}, {$e->getTrace()} ";
-            \Log::debug($msg);
-//            return response()->json(['msg' => $msg], 400);
+            report($e);
+
             return response()->json(['enviado' => false], 400);
         }
     }
@@ -2224,16 +2210,16 @@ class TreinamentoController extends Controller
         $treinamentos = Treinamento::whereId(\Crypt::decrypt($curriculo))->get();
         $treinamentos->first()->update([
             'email_aberto' => true,
-            'data_email_aberto' => (new DataHora())->dataHoraInsert()
+            'data_email_aberto' => (new DataHora)->dataHoraInsert(),
         ]);
 
         return view('pdf.treinamento.carteira.pdf', compact('treinamentos'));
-//        return view('pdf.treinamento.carteira.individualEmail', compact('treinamento'));
+        //        return view('pdf.treinamento.carteira.individualEmail', compact('treinamento'));
     }
 
     public function treinamentoProximoVencimento(Request $request)
     {
-        $hoje = new DataHora();
+        $hoje = new DataHora;
         $trintaDias = new DataHora($hoje->addDia(60));
 
         $treinamentos = Treinamento::whereHas('FeedbackCurriculo', function ($q) {
@@ -2241,7 +2227,6 @@ class TreinamentoController extends Controller
         })->whereHas('Vencimentos', function ($q) use ($trintaDias) {
             $q->where('data_vencimento', '<=', $trintaDias->dataInsert());
         })->with('Curriculo', 'Vencimentos.PadroesTreinamento:id', 'FeedbackCurriculo.Admissao.PadraoTreinamento:id');
-
 
         if ($treinamentos->count() >= 1) {
             $data = $request->input();
@@ -2258,18 +2243,21 @@ class TreinamentoController extends Controller
                     : collect();
 
                 $treinamento->setRelation('Vencimentos', $vencimentosFiltrados->values());
+
                 return $treinamento;
             })];
             try {
-                Mail::send('email.treinamento.vencendo', $dados, function ($m) use ($dados, $data) {
+                Mail::send('email.treinamento.vencendo', $dados, function ($m) use ($data) {
                     $m->from('naoresponda@mybp.com.br', 'MyBPIN - E-mail Automatico');
-                    $m->subject("Treinamentos Vencidos ou próximo ao vencimento");
+                    $m->subject('Treinamentos Vencidos ou próximo ao vencimento');
                     $m->to(trim(mb_strtolower($data['email'])));
                 });
                 \Log::info("E-mail enviado com sucesso de treinamento  vencidos ou vencendo total de {$treinamentos->count()}");
+
                 return response()->json(['enviado' => true], 200);
             } catch (\Exception $e) {
                 \Log::debug("Error ao enviar e-mail de Vencimento de Servicos: {$e->getMessage()}, {$e->getFile()}, {$e->getLine()}, {$e->getCode()}, {$e->getTrace()} ");
+
                 return response()->json(['enviado' => false], 400);
             }
         }
@@ -2314,7 +2302,7 @@ class TreinamentoController extends Controller
      */
     protected function autorizarArquivoFat(string $arquivo): Arquivo
     {
-        if (!auth()->check()) {
+        if (! auth()->check()) {
             abort(401, 'Não autenticado');
         }
 
@@ -2327,7 +2315,7 @@ class TreinamentoController extends Controller
             })
             ->first();
 
-        if (!$model) {
+        if (! $model) {
             abort(404);
         }
 
@@ -2346,7 +2334,7 @@ class TreinamentoController extends Controller
             ->where('f.empresa_id', $user->empresa_id)
             ->exists();
 
-        if (!$autorizado && Schema::hasTable('treinamento_vencimento_anexos')) {
+        if (! $autorizado && Schema::hasTable('treinamento_vencimento_anexos')) {
             $autorizado = DB::table('treinamento_vencimento_anexos as tva')
                 ->join('treinamentos as t', 't.id', '=', 'tva.treinamento_id')
                 ->join('feedback_curriculos as f', 'f.id', '=', 't.feedback_id')
@@ -2355,7 +2343,7 @@ class TreinamentoController extends Controller
                 ->exists();
         }
 
-        if (!$autorizado) {
+        if (! $autorizado) {
             abort(403, 'Sem permissão para acessar este arquivo');
         }
 
@@ -2388,7 +2376,7 @@ class TreinamentoController extends Controller
      */
     protected function respostaAnexoPrivado(mixed $response): mixed
     {
-        if (!method_exists($response, 'headers')) {
+        if (! method_exists($response, 'headers')) {
             return $response;
         }
 
@@ -2400,5 +2388,4 @@ class TreinamentoController extends Controller
 
         return $response;
     }
-
 }

@@ -6,6 +6,7 @@ use App\Events\WeeklyReport\ListaEvent;
 use App\Http\Controllers\Concerns\GuardsWeeklyReportTenant;
 use App\Http\Requests\Operacional\StoreListaTarefaRequest;
 use App\Http\Requests\Operacional\UpdateListaTarefaRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\ListaTarefa;
 use App\Models\LogWeekly;
 use App\Models\Quadro;
@@ -67,7 +68,7 @@ class ListaTarefaController extends Controller
         } catch (\Exception $e) {
             \DB::rollBack();
 
-            return response()->json(['msg' => $e->getMessage()], 400);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
@@ -86,7 +87,7 @@ class ListaTarefaController extends Controller
         } catch (\Exception $e) {
             \DB::rollBack();
 
-            return response()->json(['msg' => $e->getMessage()], 400);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
@@ -115,7 +116,7 @@ class ListaTarefaController extends Controller
             \DB::rollBack();
 
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
                 'lista' => WeeklyReportEagerLoads::finalizeBoardListas(
                     $quadro->Listas()->orderBy('ordem')->with([
                         'Tarefas' => function ($q) {
@@ -133,7 +134,7 @@ class ListaTarefaController extends Controller
 
         foreach ($request->novaLista ?? [] as $obj) {
             $id = $obj['id'] ?? null;
-            if (!$id) {
+            if (! $id) {
                 continue;
             }
             $payload = array_intersect_key($obj, array_flip(['ordem', 'titulo']));

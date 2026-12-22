@@ -4,7 +4,7 @@ namespace App\Infrastructure\Ai;
 
 use App\Domain\Ai\LlmClient;
 use App\Domain\Ai\RateLimitedException;
-use App\Domain\Support\SafeOutboundUrl;
+use App\Domain\Shared\Security\SafeOutboundUrl;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -18,8 +18,7 @@ final class GeminiHttpClient implements LlmClient
 
     public function __construct(
         private readonly SafeOutboundUrl $safeOutboundUrl,
-    ) {
-    }
+    ) {}
 
     public function isConfigured(): bool
     {

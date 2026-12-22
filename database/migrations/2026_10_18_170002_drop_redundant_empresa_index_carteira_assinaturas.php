@@ -29,7 +29,7 @@ return new class extends Migration
 
     private function indexExists(string $table, string $indexName): bool
     {
-        if (!Schema::hasTable($table)) {
+        if (! Schema::hasTable($table)) {
             return false;
         }
 
@@ -40,7 +40,7 @@ return new class extends Migration
 
     private function dropIndexIfExists(string $table, string $indexName): void
     {
-        if (!$this->indexExists($table, $indexName)) {
+        if (! $this->indexExists($table, $indexName)) {
             return;
         }
 
@@ -54,7 +54,7 @@ return new class extends Migration
      */
     private function addIndexIfMissing(string $table, string $indexName, array $columns): void
     {
-        if (!Schema::hasTable($table) || $this->indexExists($table, $indexName)) {
+        if (! Schema::hasTable($table) || $this->indexExists($table, $indexName)) {
             return;
         }
 

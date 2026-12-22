@@ -12,7 +12,7 @@ class AdmissaoProcessoEditPresenterTest extends TestCase
     #[Test]
     public function presenter_instancia_e_expoe_montar(): void
     {
-        $presenter = new AdmissaoProcessoEditPresenter();
+        $presenter = new AdmissaoProcessoEditPresenter;
         $this->assertInstanceOf(AdmissaoProcessoEditPresenter::class, $presenter);
         $this->assertTrue(method_exists($presenter, 'montar'));
         $this->assertTrue(is_a(FeedbackCurriculo::class, FeedbackCurriculo::class, true));

@@ -2,7 +2,17 @@ import { createApp } from 'vue'
 import { registerGlobals } from '../../../registerGlobals'
 import FiltroListagem from '../../../components/ui/FiltroListagem'
 import ComboboxAutoComplete from '../../../components/ComboboxAutoComplete'
-import { lerFiltrosDaUrl, lerPaginacaoDaUrl, sincronizarFiltrosNaUrl, criarWatchQueryParams, montarExtrasPaginacao, aplicarPaginaInicialListagem, buscarListagem, temFiltrosPreenchidos, limparFiltrosListagem } from '../../../utils/listagemQueryParams'
+import {
+    lerFiltrosDaUrl,
+    lerPaginacaoDaUrl,
+    sincronizarFiltrosNaUrl,
+    criarWatchQueryParams,
+    montarExtrasPaginacao,
+    aplicarPaginaInicialListagem,
+    buscarListagem,
+    temFiltrosPreenchidos,
+    limparFiltrosListagem
+} from '../../../utils/listagemQueryParams'
 import { lerVisualizacaoListagem } from '../../../utils/visualizacaoListagem'
 import { posicionarMenuAcoes } from '../../../utils/posicionarMenuAcoes'
 
@@ -93,11 +103,7 @@ const app = createApp({
             lerFiltrosDaUrl(this.controle.dados, CAMPOS_FILTRO_URL)
         },
         syncUrlFiltros() {
-            sincronizarFiltrosNaUrl(
-                this.controle.dados,
-                CAMPOS_FILTRO_URL,
-                montarExtrasPaginacao(this, { pagesDefault: PAGES_DEFAULT })
-            )
+            sincronizarFiltrosNaUrl(this.controle.dados, CAMPOS_FILTRO_URL, montarExtrasPaginacao(this, { pagesDefault: PAGES_DEFAULT }))
         },
         onSubmitFiltro() {
             this.atualizar()
@@ -147,13 +153,11 @@ const app = createApp({
 
             return lista.map((item) => {
                 const padroes = item.padroes_treinamento || item.PadroesTreinamento || []
-                const nomes = (Array.isArray(padroes) ? padroes : [])
-                    .map((p) => p?.nome)
-                    .filter(Boolean)
+                const nomes = (Array.isArray(padroes) ? padroes : []).map((p) => p?.nome).filter(Boolean)
                 return {
                     id: item.id,
                     label: item.label,
-                    padrao_nome: nomes.length ? nomes.join(', ') : (item.padrao_nome || 'Geral'),
+                    padrao_nome: nomes.length ? nomes.join(', ') : item.padrao_nome || 'Geral'
                 }
             })
         },
@@ -167,9 +171,7 @@ const app = createApp({
             }
 
             if (vinculados === 0 && globais > 0) {
-                return globais === 1
-                    ? '1 treinamento (todos os cargos)'
-                    : `${globais} treinamentos (todos os cargos)`
+                return globais === 1 ? '1 treinamento (todos os cargos)' : `${globais} treinamentos (todos os cargos)`
             }
 
             if (globais === 0) {
@@ -201,10 +203,7 @@ const app = createApp({
             const msg = error?.response?.data?.msg || `Erro ao ${acao} cargo.`
 
             if (erros && typeof erros === 'object') {
-                const detalhes = Object.values(erros)
-                    .flat()
-                    .filter(Boolean)
-                    .join(' ')
+                const detalhes = Object.values(erros).flat().filter(Boolean).join(' ')
                 mostraErro('', detalhes || msg)
                 return
             }

@@ -1,9 +1,9 @@
 <template>
     <div>
-        <p class="mt-2" v-if="controle.carregando"><i class="fa fa-spinner fa-pulse"></i> Aguarde ...</p>
+        <p class="mt-2" v-if="controle.carregando"><i class="fa fa-spinner fa-pulse"/> Aguarde ...</p>
         <div v-if="!controle.carregando" :id="`form_${hash}`">
             <div class="alert alert-warning" v-show="!controle.carregando && log_historico.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
             <div class="table-responsive" v-if="!controle.carregando && log_historico.length > 0">
                 <table class="tabela">
@@ -31,9 +31,9 @@
             :url="urlPaginacao"
             :por-pagina="qntPag"
             :dados="controle.dados"
-            v-on:carregou="carregou"
-            v-on:carregando="carregando"
-        ></controle-paginacao>
+            @carregou="carregou"
+            @carregando="carregando"
+        />
     </div>
 </template>
 

@@ -475,14 +475,9 @@ const app = createApp({
                 return ''
             }
 
-            const escaped = mensagem
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
+            const escaped = mensagem.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-            return escaped
-                .replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>')
-                .replace(/\n/g, '<br>')
+            return escaped.replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>')
         },
         abrirModalWhatsapp(entrevista) {
             if (!entrevista?.parecer_rota?.id) {

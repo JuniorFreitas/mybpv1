@@ -3,36 +3,37 @@
 namespace App\Http\Controllers;
 
 use App\Exports\ClientesExport;
-use App\Mail\Movimentacao\FeriasPrevista\SaidaMail;
-use App\Mail\Movimentacao\FeriasPrevista\VencimentoMail;
+use App\Http\Requests\Cadastros\StoreClienteRequest;
+use App\Http\Requests\Cadastros\UpdateClienteRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
+use App\Jobs\JobStoreMaatwebsiteExport;
 use App\Models\Area;
 use App\Models\Arquivo;
 use App\Models\Cliente;
 use App\Models\ClienteConfig;
-use App\Models\FeriasPrevista;
 use App\Models\Habilidade;
 use App\Models\Papel;
 use App\Models\Servico;
 use App\Models\Sistema;
 use App\Models\User;
 use App\Services\AssinaturaDigital\AssinaturaCotaService;
+use App\Services\Auth\MfaLoginService;
 use DB;
-use App\Http\Requests\Cadastros\StoreClienteRequest;
-use App\Http\Requests\Cadastros\UpdateClienteRequest;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Mail;
 use MasterTag\DataHora;
 use PDF;
 
-
 class ClientesController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -42,7 +43,7 @@ class ClientesController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -52,8 +53,7 @@ class ClientesController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param StoreClienteRequest $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function store(StoreClienteRequest $request)
     {
@@ -61,198 +61,188 @@ class ClientesController extends Controller
         $dados = $request->all();
 
         try {
-                DB::beginTransaction();
-                $user = User::create([
-                    'nome' => $dados['tipo'] == Cliente::TIPO_PESSOA_JURIDICA ? $dados['razao_social'] : $dados['nome'],
-                    'password' => bcrypt(sha1(Str::random(100))),
-                    'login' => $dados['email'],
-                    'tipo' => 'Empresa',
-                    'temp' => false,
-                    'empresa_id' => auth()->user()->empresa_id,
-                    'ativo' => true,
-                ]);
+            DB::beginTransaction();
+            $user = User::create([
+                'nome' => $dados['tipo'] == Cliente::TIPO_PESSOA_JURIDICA ? $dados['razao_social'] : $dados['nome'],
+                'password' => bcrypt(sha1(Str::random(100))),
+                'login' => $dados['email'],
+                'tipo' => 'Empresa',
+                'temp' => false,
+                'empresa_id' => auth()->user()->empresa_id,
+                'ativo' => true,
+            ]);
 
-                User::find($user->id)->update(['empresa_id' => $user->id]);
+            User::findOrFail($user->id)->update(['empresa_id' => $user->id]);
 
-                auth()->user()->ClientesEmpresa()->attach($user->id);
+            auth()->user()->ClientesEmpresa()->attach($user->id);
 
-                $cliente = $user->Cliente()->create($dados);
+            $cliente = $user->Cliente()->create($dados);
 
-                /**ToDo VER PORQUE TA ZERADO **/
-                $cliente->id = $user->id;
-                $cliente->save();
+            /**ToDo VER PORQUE TA ZERADO **/
+            $cliente->id = $user->id;
+            $cliente->save();
 
-                foreach ($dados['telefones'] as $linha) {
-                    $linha['cliente_id'] = $cliente->id;
-                    $cliente->Telefones()->create($linha);
-                }
-                // Se tem Cliente
-                if (isset($dados['servicos_cliente'])) {
-                    foreach ($dados['servicos_cliente'] as $linha) {
-                        $linha['ativo'] = $linha['ativo'] == 'true' ? true : false;
-                        $clienteServico = $cliente->ServicosCliente()->create($linha);
-                        if (isset($linha['anexos'])) {
-                            foreach ($linha['anexos'] as $index => $anexo) {
-                                //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
-                                if ($anexo['chave'] == null) {
-                                    Arquivo::whereId($anexo['id'])->update([
-                                        'nome' => $anexo['nome'],
-                                    ]);
-                                } else {
-                                    $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
-                                    if ($arquivo) {
-                                        $arquivo->temporario = false;
-                                        $arquivo->chave = '';
-                                        $arquivo->save();
-                                        $clienteServico->Anexos()->attach($arquivo->id);
-                                    }
-                                }
-
-                            }
-                        }
-                    }
-                }
-
-                // Se tem Prospect
-                if (isset($dados['servicos_prospect'])) {
-                    foreach ($dados['servicos_prospect'] as $linha) {
-                        $prospect = $cliente->ServicosProspect()->create($linha);
-                        if (isset($linha['anexos'])) {
-                            foreach ($linha['anexos'] as $index => $anexo) {
-                                //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
-                                if ($anexo['chave'] == null) {
-                                    Arquivo::whereId($anexo['id'])->update([
-                                        'nome' => $anexo['nome'],
-                                    ]);
-                                } else {
-                                    $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
-                                    if ($arquivo) {
-                                        $arquivo->temporario = false;
-                                        $arquivo->chave = '';
-                                        $arquivo->save();
-                                        $prospect->Anexos()->attach($arquivo->id);
-                                    }
+            foreach ($dados['telefones'] as $linha) {
+                $linha['cliente_id'] = $cliente->id;
+                $cliente->Telefones()->create($linha);
+            }
+            // Se tem Cliente
+            if (isset($dados['servicos_cliente'])) {
+                foreach ($dados['servicos_cliente'] as $linha) {
+                    $linha['ativo'] = $linha['ativo'] == 'true' ? true : false;
+                    $clienteServico = $cliente->ServicosCliente()->create($linha);
+                    if (isset($linha['anexos'])) {
+                        foreach ($linha['anexos'] as $index => $anexo) {
+                            // Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
+                            if ($anexo['chave'] == null) {
+                                Arquivo::whereId($anexo['id'])->update([
+                                    'nome' => $anexo['nome'],
+                                ]);
+                            } else {
+                                $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
+                                if ($arquivo) {
+                                    $arquivo->temporario = false;
+                                    $arquivo->chave = '';
+                                    $arquivo->save();
+                                    $clienteServico->Anexos()->attach($arquivo->id);
                                 }
                             }
+
                         }
                     }
                 }
+            }
 
-                if (isset($linha['logo'])) {
-                    foreach ($linha['logo'] as $index => $anexo) {
-                        //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
-                        if ($anexo['chave'] == null) {
-                            Arquivo::whereId($anexo['id'])->update([
-                                'nome' => $anexo['nome'],
-                            ]);
-                        } else {
-                            $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
-                            if ($arquivo) {
-                                $arquivo->temporario = false;
-                                $arquivo->chave = '';
-                                $arquivo->save();
-                                $cliente->Logo()->attach($arquivo->id);
+            // Se tem Prospect
+            if (isset($dados['servicos_prospect'])) {
+                foreach ($dados['servicos_prospect'] as $linha) {
+                    $prospect = $cliente->ServicosProspect()->create($linha);
+                    if (isset($linha['anexos'])) {
+                        foreach ($linha['anexos'] as $index => $anexo) {
+                            // Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
+                            if ($anexo['chave'] == null) {
+                                Arquivo::whereId($anexo['id'])->update([
+                                    'nome' => $anexo['nome'],
+                                ]);
+                            } else {
+                                $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
+                                if ($arquivo) {
+                                    $arquivo->temporario = false;
+                                    $arquivo->chave = '';
+                                    $arquivo->save();
+                                    $prospect->Anexos()->attach($arquivo->id);
+                                }
                             }
                         }
                     }
                 }
+            }
 
-                if (isset($linha['mascote'])) {
-                    foreach ($linha['mascote'] as $index => $anexo) {
-                        //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
-                        if ($anexo['chave'] == null) {
-                            Arquivo::whereId($anexo['id'])->update([
-                                'nome' => $anexo['nome'],
-                            ]);
-                        } else {
-                            $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
-                            if ($arquivo) {
-                                $arquivo->temporario = false;
-                                $arquivo->chave = '';
-                                $arquivo->save();
-                                $cliente->Mascote()->attach($arquivo->id);
-                            }
+            if (isset($linha['logo'])) {
+                foreach ($linha['logo'] as $index => $anexo) {
+                    // Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
+                    if ($anexo['chave'] == null) {
+                        Arquivo::whereId($anexo['id'])->update([
+                            'nome' => $anexo['nome'],
+                        ]);
+                    } else {
+                        $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
+                        if ($arquivo) {
+                            $arquivo->temporario = false;
+                            $arquivo->chave = '';
+                            $arquivo->save();
+                            $cliente->Logo()->attach($arquivo->id);
                         }
                     }
                 }
+            }
 
-                if (isset($dados['cliente_config'])) {
-                    $dados['cliente_config']['envia_whatsapp'] = $dados['cliente_config']['envia_whatsapp'] == 'true' ? true : false;
-                    $dadosClienteConfig = [
-                        'verifica_mes_vencimento' => $dados['cliente_config']['verifica_mes_vencimento'],
-                        'envia_whatsapp' => $dados['cliente_config']['envia_whatsapp'],
-                        'vencimento_aso' => $dados['cliente_config']['vencimento_aso'],
-                        'cliente_id' => $cliente->id,
-                        'supervisor_etiqueta_bloqueio' => $dados['cliente_config']['supervisor_etiqueta_bloqueio'],
-                    ];
-                    if (Schema::hasColumn('cliente_configs', 'treinamento_permitir_desmarcar_realizado')) {
-                        $dadosClienteConfig['treinamento_permitir_desmarcar_realizado'] = filter_var($dados['cliente_config']['treinamento_permitir_desmarcar_realizado'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            if (isset($linha['mascote'])) {
+                foreach ($linha['mascote'] as $index => $anexo) {
+                    // Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
+                    if ($anexo['chave'] == null) {
+                        Arquivo::whereId($anexo['id'])->update([
+                            'nome' => $anexo['nome'],
+                        ]);
+                    } else {
+                        $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
+                        if ($arquivo) {
+                            $arquivo->temporario = false;
+                            $arquivo->chave = '';
+                            $arquivo->save();
+                            $cliente->Mascote()->attach($arquivo->id);
+                        }
                     }
-                    if (Schema::hasColumn('cliente_configs', 'configuracoes')) {
-                        $dadosClienteConfig['configuracoes'] = $this->normalizarConfiguracoes($dados['cliente_config']['configuracoes'] ?? []);
-                    }
-                    $dadosClienteConfig = array_merge($dadosClienteConfig, $this->dadosConfigAssinatura($dados['cliente_config']));
-                    $dadosClienteConfig = array_merge($dadosClienteConfig, $this->dadosAniversarioWhatsapp($dados['cliente_config']));
-                    $dadosClienteConfig = array_merge($dadosClienteConfig, $this->dadosConfigMfaLogin($dados['cliente_config']));
-                    ClienteConfig::create($dadosClienteConfig);
-
                 }
+            }
 
-                $dados_papel = [
-                    'empresa_id' => $cliente->id,
-                    'nome' => $dados['tipo'] == Cliente::TIPO_PESSOA_JURIDICA ? $dados['razao_social'] . ' - MASTER' : $dados['nome'] . ' - MASTER',
-                    'descricao' => 'MASTER',
-                    'email' => $dados['email'],
-                    'ativo' => true,
-                    'master' => true
+            if (isset($dados['cliente_config'])) {
+                $dados['cliente_config']['envia_whatsapp'] = $dados['cliente_config']['envia_whatsapp'] == 'true' ? true : false;
+                $dadosClienteConfig = [
+                    'verifica_mes_vencimento' => $dados['cliente_config']['verifica_mes_vencimento'],
+                    'envia_whatsapp' => $dados['cliente_config']['envia_whatsapp'],
+                    'vencimento_aso' => $dados['cliente_config']['vencimento_aso'],
+                    'cliente_id' => $cliente->id,
+                    'supervisor_etiqueta_bloqueio' => $dados['cliente_config']['supervisor_etiqueta_bloqueio'],
                 ];
+                if (Schema::hasColumn('cliente_configs', 'treinamento_permitir_desmarcar_realizado')) {
+                    $dadosClienteConfig['treinamento_permitir_desmarcar_realizado'] = filter_var($dados['cliente_config']['treinamento_permitir_desmarcar_realizado'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                }
+                if (Schema::hasColumn('cliente_configs', 'configuracoes')) {
+                    $dadosClienteConfig['configuracoes'] = $this->normalizarConfiguracoes($dados['cliente_config']['configuracoes'] ?? []);
+                }
+                $dadosClienteConfig = array_merge($dadosClienteConfig, $this->dadosConfigAssinatura($dados['cliente_config']));
+                $dadosClienteConfig = array_merge($dadosClienteConfig, $this->dadosAniversarioWhatsapp($dados['cliente_config']));
+                $dadosClienteConfig = array_merge($dadosClienteConfig, $this->dadosConfigMfaLogin($dados['cliente_config']));
+                ClienteConfig::create($dadosClienteConfig);
 
-                $papel = Papel::create($dados_papel);
+            }
 
-                Sistema::grupoClinicaExame($cliente->id);
+            $dados_papel = [
+                'empresa_id' => $cliente->id,
+                'nome' => $dados['tipo'] == Cliente::TIPO_PESSOA_JURIDICA ? $dados['razao_social'].' - MASTER' : $dados['nome'].' - MASTER',
+                'descricao' => 'MASTER',
+                'email' => $dados['email'],
+                'ativo' => true,
+                'master' => true,
+            ];
 
-                $habilidades = collect($request->listaDeHabilidades)->filter(function ($habilidade) {
-                    if ($habilidade['acesso'] == 'true') {
-                        return $habilidade;
-                    }
-                })->pluck('id');
+            $papel = Papel::create($dados_papel);
 
-                $papel->habilidades()->attach($habilidades);
+            Sistema::grupoClinicaExame($cliente->id);
 
-                $this->criaOuAtualizaEmpresaCliente($cliente->id);
-                $this->criaOuAtualizaGrupoAdm($cliente->id);
+            $habilidades = collect($request->listaDeHabilidades)->filter(function ($habilidade) {
+                if ($habilidade['acesso'] == 'true') {
+                    return $habilidade;
+                }
+            })->pluck('id');
 
-                \Artisan::call('mybp:grupoClinicaExame ' . $cliente->id);
+            $papel->habilidades()->attach($habilidades);
 
-                DB::commit();
-                return response()->json([], 201);
+            $this->criaOuAtualizaEmpresaCliente($cliente->id);
+            $this->criaOuAtualizaGrupoAdm($cliente->id);
+
+            \Artisan::call('mybp:grupoClinicaExame '.$cliente->id);
+
+            DB::commit();
+
+            return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
-            $msg = "error STORE CLIENTES:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error STORE CLIENTES:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json([
-                'msg' => $msg,
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\Cliente $clientes
-     * @return \Illuminate\Http\Response
-     */
-    public function show(Cliente $clientes)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\Cliente $cliente
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function edit(Cliente $cliente)
     {
@@ -260,25 +250,28 @@ class ClientesController extends Controller
         $cliente->areas_etiquetas_del = [];
         $cliente->ServicosCliente->transform(function ($item) {
             $item->anexosDel = [];
+
             return $item;
         });
         $cliente->ServicosProspect->transform(function ($item) {
             $item->anexosDel = [];
+
             return $item;
         });
 
         $listaDeHabilidades = Habilidade::orderBy('nome', 'asc')->get()->map(function ($habilidade) {
             $habilidade->caracter = substr_count($habilidade->nome, '_');
             $habilidade->acesso = false;
-            $habilidade->menu = strstr($habilidade->nome, "_", true) == false ? $habilidade->nome : strstr($habilidade->nome, "_", true);
+            $habilidade->menu = strstr($habilidade->nome, '_', true) == false ? $habilidade->nome : strstr($habilidade->nome, '_', true);
             if ($habilidade->caracter >= 2) {
-                $habilidade->submenu = strstr($habilidade->nome, "_", false) == false ? $habilidade->nome : substr(strstr($habilidade->nome, "_", false), 1);
+                $habilidade->submenu = strstr($habilidade->nome, '_', false) == false ? $habilidade->nome : substr(strstr($habilidade->nome, '_', false), 1);
             }
+
             return $habilidade;
         });
 
         $todosMenu = array_unique(array_column($listaDeHabilidades->toArray(), 'menu'));
-        $dadosAssinatura = (new AssinaturaCotaService())->listarUsuariosEGrupos((int) $cliente->id);
+        $dadosAssinatura = (new AssinaturaCotaService)->listarUsuariosEGrupos((int) $cliente->id);
 
         if ($cliente->ClienteConfig) {
             $cliente->ClienteConfig->configuracoes = $this->normalizarConfiguracoes(
@@ -299,9 +292,7 @@ class ClientesController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param UpdateClienteRequest $request
-     * @param \App\Models\Cliente $cliente
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function update(UpdateClienteRequest $request, Cliente $cliente)
     {
@@ -312,7 +303,6 @@ class ClientesController extends Controller
             DB::beginTransaction();
 
             $cliente->update($dados);
-
 
             if (isset($dados['telefonesDelete'])) {
                 foreach ($dados['telefonesDelete'] as $telefonesDelete) {
@@ -335,10 +325,9 @@ class ClientesController extends Controller
                 }
             }
 
-
             if (isset($dados['logo'])) {
                 foreach ($dados['logo'] as $index => $anexo) {
-                    //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
+                    // Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
                     if ($anexo['chave'] == null) {
                         Arquivo::whereId($anexo['id'])->update([
                             'nome' => $anexo['nome'],
@@ -355,17 +344,15 @@ class ClientesController extends Controller
                 }
             }
 
-
             if (isset($dados['mascoteDel'])) {
                 foreach ($dados['mascoteDel'] as $id) {
                     $cliente->Mascote()->find($id)->delete();
                 }
             }
 
-
             if (isset($dados['mascote'])) {
                 foreach ($dados['mascote'] as $index => $anexo) {
-                    //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
+                    // Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
                     if ($anexo['chave'] == null) {
                         Arquivo::whereId($anexo['id'])->update([
                             'nome' => $anexo['nome'],
@@ -381,7 +368,6 @@ class ClientesController extends Controller
                     }
                 }
             }
-
 
             if (isset($dados['servicos_clienteDelete'])) {
                 foreach ($dados['servicos_clienteDelete'] as $id) {
@@ -403,7 +389,7 @@ class ClientesController extends Controller
 
                     if (isset($linha['anexosDel'])) {
                         foreach ($linha['anexosDel'] as $id_anexo) {
-                            $arquivo = Arquivo::find($id_anexo);
+                            $arquivo = Arquivo::findOrFail($id_anexo);
                             $arquivo->excluir();
                         }
                     }
@@ -411,7 +397,7 @@ class ClientesController extends Controller
                     if (isset($linha['id'])) {
                         $cliente->ServicosCliente()->find($linha['id'])->update($linha);
                         foreach ($linha['anexos'] as $index => $anexo) {
-                            //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
+                            // Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
                             if ($anexo['chave'] == null) {
                                 Arquivo::whereId($anexo['id'])->update([
                                     'nome' => $anexo['nome'],
@@ -430,7 +416,7 @@ class ClientesController extends Controller
                         $servico = $cliente->ServicosCliente()->create($linha);
                         if (isset($linha['anexos'])) {
                             foreach ($linha['anexos'] as $index => $anexo) {
-                                //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
+                                // Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
                                 if ($anexo['chave'] == null) {
                                     Arquivo::whereId($anexo['id'])->update([
                                         'nome' => $anexo['nome'],
@@ -454,13 +440,12 @@ class ClientesController extends Controller
                 }
             }
 
-
             if (isset($dados['servicos_prospect'])) {
                 foreach ($dados['servicos_prospect'] as $linha) {
 
                     if (isset($linha['anexosDel'])) {
                         foreach ($linha['anexosDel'] as $id_anexo) {
-                            $arquivo = Arquivo::find($id_anexo);
+                            $arquivo = Arquivo::findOrFail($id_anexo);
                             $arquivo->excluir();
                         }
                     }
@@ -470,7 +455,7 @@ class ClientesController extends Controller
                         $cliente->ServicosProspect()->find($linha['id'])->update($linha);
                         if (isset($linha['anexos'])) {
                             foreach ($linha['anexos'] as $index => $anexo) {
-                                //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
+                                // Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
                                 if ($anexo['chave'] == null) {
                                     Arquivo::whereId($anexo['id'])->update([
                                         'nome' => $anexo['nome'],
@@ -490,7 +475,7 @@ class ClientesController extends Controller
                         $servico = $cliente->ServicosProspect()->create($linha);
                         if (isset($linha['anexos'])) {
                             foreach ($linha['anexos'] as $index => $anexo) {
-                                //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
+                                // Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
                                 if ($anexo['chave'] == null) {
                                     Arquivo::whereId($anexo['id'])->update([
                                         'nome' => $anexo['nome'],
@@ -510,7 +495,7 @@ class ClientesController extends Controller
                 }
             }
 
-            if (isset($dados['cliente_config']) && !empty($dados['cliente_config']['id'])) {
+            if (isset($dados['cliente_config']) && ! empty($dados['cliente_config']['id'])) {
                 $config = ClienteConfig::where('id', (int) $dados['cliente_config']['id'])
                     ->where('cliente_id', $cliente->id)
                     ->first();
@@ -546,7 +531,7 @@ class ClientesController extends Controller
                     'supervisor_etiqueta_bloqueio' => $dados['cliente_config']['supervisor_etiqueta_bloqueio'],
                     'schedule_avaliacao_experiencia' => $dados['cliente_config']['schedule_avaliacao_experiencia'] ?? true,
                     'schedule_treinamento_vencimento' => $dados['cliente_config']['schedule_treinamento_vencimento'] ?? true,
-                    'cliente_id' => $cliente->id
+                    'cliente_id' => $cliente->id,
                 ];
                 if (Schema::hasColumn('cliente_configs', 'treinamento_permitir_desmarcar_realizado')) {
                     $dadosClienteConfig['treinamento_permitir_desmarcar_realizado'] = filter_var($dados['cliente_config']['treinamento_permitir_desmarcar_realizado'] ?? false, FILTER_VALIDATE_BOOLEAN);
@@ -586,17 +571,19 @@ class ClientesController extends Controller
             $this->criaOuAtualizaEmpresaCliente($cliente->id);
             $this->criaOuAtualizaGrupoAdm($cliente->id);
 
-            (new Cliente())->Cnpjs($cliente->id);
+            (new Cliente)->Cnpjs($cliente->id);
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
 
             DB::rollBack();
-            $msg = "error STORE CLIENTES:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error STORE CLIENTES:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json([
-                'msg' => $msg,
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
 
@@ -618,7 +605,7 @@ class ClientesController extends Controller
 
     private function parseListaInteiros($lista): array
     {
-        if (!is_array($lista)) {
+        if (! is_array($lista)) {
             return [];
         }
 
@@ -644,6 +631,7 @@ class ClientesController extends Controller
             $config['transferencia_exigir_aprovacao_gestor_origem'] ?? true,
             FILTER_VALIDATE_BOOLEAN
         );
+
         return $config;
     }
 
@@ -692,7 +680,7 @@ class ClientesController extends Controller
      */
     private function dadosConfigMfaLogin(array $dadosConfig): array
     {
-        if (!Schema::hasColumn('cliente_configs', 'mfa_login_habilitado')) {
+        if (! Schema::hasColumn('cliente_configs', 'mfa_login_habilitado')) {
             return [];
         }
 
@@ -700,25 +688,25 @@ class ClientesController extends Controller
         $email = filter_var($dadosConfig['mfa_login_email'] ?? true, FILTER_VALIDATE_BOOLEAN);
         $whatsapp = filter_var($dadosConfig['mfa_login_whatsapp'] ?? false, FILTER_VALIDATE_BOOLEAN);
         $enviaWhatsapp = filter_var($dadosConfig['envia_whatsapp'] ?? false, FILTER_VALIDATE_BOOLEAN);
-        $periodoDias = (int) ($dadosConfig['mfa_login_periodo_dias'] ?? \App\Services\Auth\MfaLoginService::PERIODO_DIAS_PADRAO);
+        $periodoDias = (int) ($dadosConfig['mfa_login_periodo_dias'] ?? MfaLoginService::PERIODO_DIAS_PADRAO);
 
-        if ($whatsapp && !$enviaWhatsapp) {
+        if ($whatsapp && ! $enviaWhatsapp) {
             throw new \InvalidArgumentException(
                 'Para usar MFA por WhatsApp, habilite também o envio de notificação no WhatsApp da empresa.'
             );
         }
 
-        if ($habilitado && !$email && !$whatsapp) {
+        if ($habilitado && ! $email && ! $whatsapp) {
             throw new \InvalidArgumentException(
                 'Com MFA habilitado, selecione ao menos um canal: e-mail ou WhatsApp.'
             );
         }
 
-        if (!$habilitado) {
+        if (! $habilitado) {
             $periodoDias = 0;
-        } elseif ($periodoDias < 0 || $periodoDias > \App\Services\Auth\MfaLoginService::PERIODO_DIAS_MAX) {
+        } elseif ($periodoDias < 0 || $periodoDias > MfaLoginService::PERIODO_DIAS_MAX) {
             throw new \InvalidArgumentException(
-                'O período de MFA deve ser entre 0 e ' . \App\Services\Auth\MfaLoginService::PERIODO_DIAS_MAX . ' dias.'
+                'O período de MFA deve ser entre 0 e '.MfaLoginService::PERIODO_DIAS_MAX.' dias.'
             );
         }
 
@@ -739,7 +727,7 @@ class ClientesController extends Controller
     {
         $empresa = DB::table('clientes')->find($empresa_id, ['id', 'nome_fantasia']);
 
-        $nomeGrupo = 'Administrador - ' . $empresa->nome_fantasia;
+        $nomeGrupo = 'Administrador - '.$empresa->nome_fantasia;
 
         $queryGrupoAdm = DB::table('papeis')
             ->where('empresa_id', $empresa_id)
@@ -759,7 +747,7 @@ class ClientesController extends Controller
                 'descricao' => 'Grupo para administradores',
                 'empresa_id' => $empresa_id,
                 'email' => '',
-                'ativo' => true
+                'ativo' => true,
             ]);
         } else {
             $idGP = $queryGrupoAdm->id;
@@ -772,11 +760,10 @@ class ClientesController extends Controller
         DB::table('papeis_habilidades')->insert(array_map(function ($habilidade) use ($idGP) {
             return [
                 'papel_id' => $idGP,
-                'habilidade_id' => $habilidade
+                'habilidade_id' => $habilidade,
             ];
         }, $queryHabilidadesEmpresa));
     }
-
 
     private function criaOuAtualizaEmpresaCliente($empresaId)
     {
@@ -789,10 +776,9 @@ class ClientesController extends Controller
     /**
      * Remove the specified resource from storage.
      *
-     * @param \App\Models\Cliente $clientes
-     * @return \Illuminate\Http\Response
+     * @param  Cliente  $clientes
+     * @return Response
      */
-
     public function destroy(Cliente $cliente)
     {
         $this->authorize('administracao_clientes_delete');
@@ -806,17 +792,18 @@ class ClientesController extends Controller
 
         $listaDeHabilidades = Habilidade::orderBy('nome', 'asc')->get()->map(function ($habilidade) {
             $habilidade->acesso = false;
+
             return $habilidade;
         });
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('nome', 'like', '%'.$request->campoBusca.'%');
 
-            $resultado->where('razao_social', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('nome_fantasia', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('cnpj', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('nome', 'like', '%' . $request->campoBusca . '%')
+            $resultado->where('razao_social', 'like', '%'.$request->campoBusca.'%')
+                ->orWhere('nome_fantasia', 'like', '%'.$request->campoBusca.'%')
+                ->orWhere('cnpj', 'like', '%'.$request->campoBusca.'%')
+                ->orWhere('cpf', 'like', '%'.$request->campoBusca.'%')
+                ->orWhere('nome', 'like', '%'.$request->campoBusca.'%')
                 ->orWhere('id', $request->campoBusca);
         }
 
@@ -841,14 +828,14 @@ class ClientesController extends Controller
                 'itens' => $resultado->items(),
                 'servicos' => $servicos,
                 'areas' => $areas,
-                'listaDeHabilidades' => $listaDeHabilidades
-            ]
+                'listaDeHabilidades' => $listaDeHabilidades,
+            ],
         ]);
     }
 
     public function ativaDesativa(Cliente $cliente)
     {
-        $cliente->ativo = !$cliente->ativo;
+        $cliente->ativo = ! $cliente->ativo;
         $cliente->save();
         $cliente->refresh();
 
@@ -902,10 +889,10 @@ class ClientesController extends Controller
         return Arquivo::anexoDelete(Arquivo::DISCO_CLIENTE, $arquivo);
     }
 
-    //anexo ou foto
+    // anexo ou foto
     public function download(Request $request, $arquivo)
     {
-        return Arquivo::download(Arquivo::DISCO_CLIENTE, $arquivo);
+        return Arquivo::anexoDownload(Arquivo::DISCO_CLIENTE, $arquivo);
     }
 
     // Logo-------------------------------------------------
@@ -924,7 +911,7 @@ class ClientesController extends Controller
         return Arquivo::anexoDelete(Arquivo::DISCO_CLIENTE, $arquivo);
     }
 
-    //foto
+    // foto
     public function logoDownload(Request $request, $arquivo)
     {
         return Arquivo::anexoDownload(Arquivo::DISCO_CLIENTE, $arquivo);
@@ -951,20 +938,21 @@ class ClientesController extends Controller
         return Arquivo::anexoDownload(Arquivo::DISCO_CLIENTE, $arquivo);
     }
 
-    //PDF
+    // PDF
     public function getFichaPdf(Cliente $cliente)
     {
         $dados = $cliente;
         $pdf = PDF::loadView('pdf.cliente.pdf', compact('dados'));
         $pdf->setPaper('A4', 'portrait');
-        return $pdf->stream("ficha_cliente_" . STR::slug($dados->tipo == 'Pessoa Jurídica' ? $dados->razao_social : $dados->nome) . ".pdf");
+
+        return $pdf->stream('ficha_cliente_'.Str::slug($dados->tipo == 'Pessoa Jurídica' ? $dados->razao_social : $dados->nome).'.pdf');
     }
 
     public function export()
     {
         $dataUnica = new DataHora(null);
-        $nomeArquivo = 'cliente_' . $dataUnica->nomeUnico() . '.xlsx';
-        \App\Jobs\JobStoreMaatwebsiteExport::dispatch(
+        $nomeArquivo = 'cliente_'.$dataUnica->nomeUnico().'.xlsx';
+        JobStoreMaatwebsiteExport::dispatch(
             auth()->id(),
             'Administração - Clientes',
             $nomeArquivo,
@@ -977,10 +965,10 @@ class ClientesController extends Controller
         ]);
     }
 
-    //Verifica Servicos Clientes Vencidos
+    // Verifica Servicos Clientes Vencidos
     public function clientesProximoVencimento()
     {
-        $hoje = new DataHora();
+        $hoje = new DataHora;
         $trintaDias = new DataHora($hoje->addDia(30));
 
         $clientes = Cliente::whereAtivo(true)->whereHas('ServicosCliente', function ($query) use ($trintaDias) {
@@ -993,15 +981,17 @@ class ClientesController extends Controller
         if ($clientes->count() >= 1) {
             $dados = ['dados' => $clientes->get(['id', 'razao_social', 'nome_fantasia', 'nome'])];
             try {
-                Mail::send('email.clientes.vencendo', $dados, function ($m) use ($dados) {
+                Mail::send('email.clientes.vencendo', $dados, function ($m) {
                     $m->from('naoresponda@mybp.com.br', 'SGIBPSE - E-mail Automatico');
-                    $m->subject("Serviços de Clientes Vencidos ou próximo ao vencimento");
+                    $m->subject('Serviços de Clientes Vencidos ou próximo ao vencimento');
                     $m->to('adm.sede@bpse.com.br');
                 });
                 \Log::info("E-mail enviado com sucesso para clientes vencidos total de {$clientes->count()}");
+
                 return response()->json(['enviado' => true], 200);
             } catch (\Exception $e) {
                 \Log::debug("Error ao enviar e-maill de Vencimento de Servicos: {$e->getMessage()}, {$e->getFile()}, {$e->getLine()}, {$e->getCode()}, {$e->getTrace()} ");
+
                 return response()->json(['enviado' => false], 400);
             }
         }

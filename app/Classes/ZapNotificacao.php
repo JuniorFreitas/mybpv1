@@ -3,25 +3,27 @@
 namespace App\Classes;
 
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
-use App\Domain\Whatsapp\Services\WhatsappBloqueioMetrics;
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
+use App\Infrastructure\Whatsapp\WhatsappBloqueioMetrics;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
 use App\Jobs\JobSendNotificacaoWhatsApp;
 use App\Services\Dynamus\ZapDynamusService;
-use Illuminate\Support\Facades\Log;
 
 class ZapNotificacao
 {
-
     public $Zap;
 
     public const DELAY_MIN_SEGUNDOS = 5;
+
     public const DELAY_MAX_SEGUNDOS = 10;
+
     public const DELAY_INTERVALO_LOTE_SEGUNDOS = 3;
 
     const TIPO_PDF = 'pdf';
+
     const TIPO_IMAGEM = 'imagem';
 
     const EXTENSAO_IMG = 'jpg';
+
     const EXTENSAO_PDF = 'pdf';
 
     const TIPOS = [
@@ -31,18 +33,18 @@ class ZapNotificacao
 
     public function __construct()
     {
-        $this->Zap = (new ZapDynamusService());
+        $this->Zap = (new ZapDynamusService);
     }
 
-//    public function status()
-//    {
-//        return $this->Zap->accountStatus();
-//    }
-//
-//    public function requestQRCode()
-//    {
-//        dd($this->Zap->requestQRCode());
-//    }
+    //    public function status()
+    //    {
+    //        return $this->Zap->accountStatus();
+    //    }
+    //
+    //    public function requestQRCode()
+    //    {
+    //        dd($this->Zap->requestQRCode());
+    //    }
 
     public static function meta(
         TipoMensagemWhatsapp $tipo,
@@ -63,7 +65,7 @@ class ZapNotificacao
 
     public function enviar(array $dados, ?int $delaySegundos = null): void
     {
-        if (!$this->deveEnviarWhatsapp($dados)) {
+        if (! $this->deveEnviarWhatsapp($dados)) {
             return;
         }
 
@@ -78,7 +80,7 @@ class ZapNotificacao
         $meta = $dados['_whatsapp_meta'] ?? null;
         $metrics = app(WhatsappBloqueioMetrics::class);
 
-        if (!is_array($meta)) {
+        if (! is_array($meta)) {
             $metrics->registrar(WhatsappBloqueioMetrics::MOTIVO_META_AUSENTE);
 
             return false;
@@ -89,7 +91,7 @@ class ZapNotificacao
         if (($meta['tipo'] ?? null) === 'aniversario') {
             $ok = $empresaId > 0
                 && app(WhatsappNotificationGateService::class)->podeEnviarAniversario($empresaId);
-            if (!$ok) {
+            if (! $ok) {
                 $metrics->registrar(WhatsappBloqueioMetrics::MOTIVO_GATE, $empresaId ?: null, [
                     'tipo' => 'aniversario',
                 ]);
@@ -101,7 +103,7 @@ class ZapNotificacao
         if (($meta['tipo'] ?? null) === 'mfa_login') {
             $ok = $empresaId > 0
                 && app(WhatsappNotificationGateService::class)->podeEnviarMfaLogin($empresaId);
-            if (!$ok) {
+            if (! $ok) {
                 $metrics->registrar(WhatsappBloqueioMetrics::MOTIVO_GATE, $empresaId ?: null, [
                     'tipo' => 'mfa_login',
                 ]);
@@ -112,7 +114,7 @@ class ZapNotificacao
 
         $tipo = TipoMensagemWhatsapp::tryFromString($meta['tipo'] ?? null);
 
-        if (!$tipo || $empresaId <= 0) {
+        if (! $tipo || $empresaId <= 0) {
             $metrics->registrar(WhatsappBloqueioMetrics::MOTIVO_META_INVALIDA, $empresaId ?: null, [
                 'tipo' => $meta['tipo'] ?? null,
             ]);
@@ -151,7 +153,7 @@ class ZapNotificacao
 
     public function SgiEnvia(array $dados)
     {
-        if (!$this->deveEnviarWhatsapp($dados)) {
+        if (! $this->deveEnviarWhatsapp($dados)) {
             return ['status' => false, 'msg' => 'Envio bloqueado pelas configurações de WhatsApp.'];
         }
 
@@ -159,7 +161,7 @@ class ZapNotificacao
 
         $upload = isset($dados['anexo']) ? [
             'file_content' => $dados['anexo']['arquivo'],
-            'file_extension' => $dados['anexo']['tipo'] == self::TIPO_IMAGEM ? self::EXTENSAO_IMG : self::EXTENSAO_PDF
+            'file_extension' => $dados['anexo']['tipo'] == self::TIPO_IMAGEM ? self::EXTENSAO_IMG : self::EXTENSAO_PDF,
         ] : [];
 
         return $this->send($dados, $upload);
@@ -173,6 +175,7 @@ class ZapNotificacao
         if (isset($dados['anexo']) && $dados['anexo']['tipo'] == self::TIPO_PDF) {
             return $this->Zap->sendPdf($dados['telefone'], $dados['mensagem'], $dados['anexo']['arquivo']);
         }
+
         return $this->Zap->sendMessage($dados['telefone'], $dados['mensagem']);
     }
 

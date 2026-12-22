@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Application\UseCases\ResponderDuvidaManual;
+use App\Application\Ajuda\UseCases\ResponderDuvidaManual;
 use App\Http\Requests\AssistenteManualPerguntaRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;

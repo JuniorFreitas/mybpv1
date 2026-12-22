@@ -2,14 +2,18 @@
 
 namespace App\Models;
 
-use App\Scopes\ScopeEmpresa;
+use App\Models\Concerns\HasActivitylogOptions;
+use App\Tenant\Traits\TenantTrait;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\Lancamento
@@ -22,20 +26,20 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property float $valor
  * @property float $saldo
  * @property string $operacao
- * @property \Illuminate\Support\Carbon $data_hora
- * @property \Illuminate\Support\Carbon|null $data_pendente quando vai receber ou pagar
- * @property \Illuminate\Support\Carbon|null $data_hora_concluido quando recebeu ou pagou
+ * @property Carbon $data_hora
+ * @property Carbon|null $data_pendente quando vai receber ou pagar
+ * @property Carbon|null $data_hora_concluido quando recebeu ou pagou
  * @property bool $concluido
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int $empresa_id
- * @property-read \App\Models\User|null $Empresa
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\LancamentoForma> $Formas
+ * @property-read User|null $Empresa
+ * @property-read Collection<int, LancamentoForma> $Formas
  * @property-read int|null $formas_count
- * @property-read \App\Models\PlanoConta|null $PlanoConta
- * @property-read \App\Models\User|null $QuemAlterou
- * @property-read \App\Models\User|null $QuemCadastrou
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read PlanoConta|null $PlanoConta
+ * @property-read User|null $QuemAlterou
+ * @property-read User|null $QuemCadastrou
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $credito
  * @property-read mixed $debito
@@ -44,6 +48,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property-read mixed $operacao_text
  * @property-read mixed $saldo_format
  * @property-read mixed $valor_format
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Lancamento newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Lancamento newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Lancamento query()
@@ -62,29 +67,39 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|Lancamento whereSaldo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Lancamento whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Lancamento whereValor($value)
+ *
  * @mixin \Eloquent
  */
-class Lancamento extends Model {
-    use HasFactory, LogsActivity, HasActivitylogOptions;
+class Lancamento extends Model
+{
+    use HasFactory, LogsActivity, HasActivitylogOptions, TenantTrait;
 
     protected static $logFillable = true;
+
     protected static $logName = 'lancamento';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
-    public function getDescriptionForEvent(string $eventName): string {
+    public function getDescriptionForEvent(string $eventName): string
+    {
         return $eventName;
     }
 
-    public function tapActivity(Activity $activity, string $eventName) {
-        $activity->descricao = "";
+    public function tapActivity(Activity $activity, string $eventName)
+    {
+        $activity->descricao = '';
     }
 
     public const DEBITO = 'D';
+
     public const CREDITO = 'C';
 
     public $timestamps = true;
+
     protected $table = 'lancamentos';
+
     protected $fillable = [
         'empresa_id',
         'quem_cadastrou',
@@ -100,6 +115,7 @@ class Lancamento extends Model {
         'concluido',
 
     ];
+
     protected $casts = [
         'id' => 'int',
         'empresa_id' => 'int',
@@ -119,7 +135,8 @@ class Lancamento extends Model {
         'updated_at' => 'datetime:d/m/Y à\s H:i:s',
     ];
 
-    protected function serializeDate(DateTimeInterface $date) {
+    protected function serializeDate(DateTimeInterface $date)
+    {
         return $date->format('Y-m-d H:i:s');
     }
 
@@ -133,48 +150,55 @@ class Lancamento extends Model {
         'diasAtrasoConcluido',
     ];
 
-
-    protected static function booted() {
+    protected static function booted()
+    {
         static::creating(function ($model) {
-            $model->empresa_id = auth()->user()->empresa_id;
-            $model->quem_cadastrou = auth()->id();
+            $model->quem_cadastrou = auth()->id() ?? $model->quem_cadastrou;
         });
 
         static::updating(function ($model) {
-            $model->empresa_id = auth()->user()->empresa_id;
-            $model->quem_alterou = auth()->id();
+            $model->quem_alterou = auth()->id() ?? $model->quem_alterou;
         });
-
-        static::addGlobalScope(new ScopeEmpresa());
     }
 
-    public function PlanoConta() {
+    /** @return HasOne<PlanoConta, $this> */
+    public function PlanoConta()
+    {
         return $this->hasOne(PlanoConta::class, 'id', 'plano_id');
     }
 
-    public function Formas() {
+    /** @return HasMany<LancamentoForma, $this> */
+    public function Formas()
+    {
         return $this->hasMany(LancamentoForma::class, 'lancamento_id', 'id');
     }
 
-    public function QuemCadastrou() {
+    /** @return HasOne<User, $this> */
+    public function QuemCadastrou()
+    {
         return $this->hasOne(User::class, 'id', 'quem_cadastrou');
     }
 
     // Retorna uma lista de id_lancamentos para poder trabalhar com editar e excluir
 
-    public function QuemAlterou() {
+    /** @return HasOne<User, $this> */
+    public function QuemAlterou()
+    {
         return $this->hasOne(User::class, 'id', 'quem_alterou');
     }
 
     // retorna um array com id_lancamentos numa determinada data/hora
 
-    public function Empresa() {
+    /** @return HasOne<User, $this> */
+    public function Empresa()
+    {
         return $this->hasOne(User::class, 'id', 'empresa_id');
     }
 
     // STATICOS
 
-    public static function cadastrar($dataHora, $EMPRESA_ID, $PLANO_ID, $descricao, $valor) {
+    public static function cadastrar($dataHora, $EMPRESA_ID, $PLANO_ID, $descricao, $valor)
+    {
 
         // 1° - Verificar se é um lançamento de repasse de aluguel para o locador, na conta do locador
         $cliente = Cliente::find($EMPRESA_ID);
@@ -182,21 +206,19 @@ class Lancamento extends Model {
         // 2° - Cadastrar o lançamento
         $hoje = new DataHora($dataHora);
 
-
         // saber como vai ficar o saldo, depois do lançamento
         /*$saldo =  self::saldoLancamentoAnterior($hoje->dataHoraInsert(),$ID_CONTA,$ID_IMOVEL,NULL);
         $saldoTotal =self::saldoLancamentoAnterior($hoje->dataHoraInsert(),$ID_CONTA,NULL,NULL);
         $saldo += $valor; // saldo com o valor que vai ser adicionado/removido
         $saldoTotal+= $valor;*/
 
-        $lancamento = new Lancamento();
+        $lancamento = new Lancamento;
         $lancamento->plano_id = $PLANO_ID;
         $lancamento->descricao = $descricao;
         $lancamento->valor = $valor;
         $lancamento->saldo = 0;
         $lancamento->operacao = $valor >= 0 ? self::CREDITO : self::DEBITO;
         $lancamento->data_hora = $hoje->dataHoraInsert();
-
 
         $lancamento->save();
         $lancamento->refresh();
@@ -216,9 +238,10 @@ class Lancamento extends Model {
 
     // retorna null ou o queryBuild de Id de lancamentos
 
-    public static function saldoLancamentoAnterior($dataHora, $EMPRESA_ID, $ID_LANCAMENTO_DESCONSIDERAR = NULL) {
+    public static function saldoLancamentoAnterior($dataHora, $EMPRESA_ID, $ID_LANCAMENTO_DESCONSIDERAR = null)
+    {
 
-        $campo = "saldo";
+        $campo = 'saldo';
 
         $dataHora = new DataHora($dataHora);
 
@@ -228,22 +251,22 @@ class Lancamento extends Model {
         $quantidadeDeLancamentos = self::quantidadeLancamentos($dataHora->dataHoraInsert(), $EMPRESA_ID);
 
         // 1.1 Se não tem nenhum lançamento para essa nova data, entao fica facil, é pegar algum lançamento anterior a essa dataHora
-        //if ($quantidadeDeLancamentos <= 1) {
+        // if ($quantidadeDeLancamentos <= 1) {
         if ($quantidadeDeLancamentos == 0) {
             $consulta
-                //->where('data_hora','<=',$dataHora->dataHoraInsert())
+                // ->where('data_hora','<=',$dataHora->dataHoraInsert())
                 ->where('data_hora', '<', $dataHora->dataHoraInsert());
-            if ($ID_LANCAMENTO_DESCONSIDERAR != NULL) {
+            if ($ID_LANCAMENTO_DESCONSIDERAR != null) {
                 $consulta->whereNotIn('id', [$ID_LANCAMENTO_DESCONSIDERAR]);
             }
             $consulta->orderByDesc('data_hora')->orderByDesc('id')->take(1);
 
-            //retornar
+            // retornar
             $total = 0.00;
             foreach ($consulta->get() as $registro) {
 
                 $id = $registro->id;
-                //$data_horaF = $registro->dataHoraLancamento();
+                // $data_horaF = $registro->dataHoraLancamento();
                 $data_horaF = $registro->data_hora;
                 if ($registro->id >= $ID_LANCAMENTO_DESCONSIDERAR) {
                     continue;
@@ -264,17 +287,18 @@ class Lancamento extends Model {
         }
         // 1.2 Se só tem 1, pode ser o mesmo lançamento, ou outro. Entao desconsidera o ID_LANCAMENTO_DESCONSIDERAR caso seja ele mesmo.
         if ($quantidadeDeLancamentos >= 1) {
-            //if ($quantidadeDeLancamentos >= 2) {
-            //fazer um distinct de data_hora menores e buscar apenas nesse intervalo. depois disso buscar o saldo do lançamento logo em seguinda.
+            // if ($quantidadeDeLancamentos >= 2) {
+            // fazer um distinct de data_hora menores e buscar apenas nesse intervalo. depois disso buscar o saldo do lançamento logo em seguinda.
             $consulta->select('data_hora')->distinct('data_hora')
                 ->where('data_hora', '<=', $dataHora->dataHoraInsert());
-            if ($ID_LANCAMENTO_DESCONSIDERAR != NULL) {
+            if ($ID_LANCAMENTO_DESCONSIDERAR != null) {
                 $consulta->whereNotIn('id', [$ID_LANCAMENTO_DESCONSIDERAR]);
             }
-            //-------------------
+            // -------------------
             $dataUnicas = $consulta->orderByDesc('data_hora')->take(2)->get()->transform(function (Lancamento $lan) {
                 $data = new DataHora($lan->data_hora);
                 $lan->data_horaTeste = $data->dataHoraInsert();
+
                 return $lan;
             })
                 ->pluck('data_horaTeste')->toArray();
@@ -285,12 +309,11 @@ class Lancamento extends Model {
                 $dataAnterior = $dataHora->dataHoraInsert();
             }
 
-
-            //------------------
-            //$consulta = Lancamento::select("$campo as saldo"); // repetir esse comando para nao dar erro no distinct
+            // ------------------
+            // $consulta = Lancamento::select("$campo as saldo"); // repetir esse comando para nao dar erro no distinct
             $consulta = Lancamento::select(['id', 'data_hora', 'saldo']); // repetir esse comando para nao dar erro no distinct
             $consulta
-                //->where('data_hora','<=',$dataHora->dataHoraInsert())
+                // ->where('data_hora','<=',$dataHora->dataHoraInsert())
                 ->whereBetween('data_hora', [$dataAnterior, $dataHora->dataHoraInsert()]);
 
             /*if ($ID_LANCAMENTO_DESCONSIDERAR != NULL) {
@@ -345,85 +368,94 @@ class Lancamento extends Model {
                 $total = $registro->saldo; // pode ser a coluna saldo ou saldo_total
             }
 
-
             return $total;
         }
     }
 
-    public static function quantidadeLancamentos($dataHora, $EMPRESA_ID) {
+    public static function quantidadeLancamentos($dataHora, $EMPRESA_ID)
+    {
         $dataHora = new DataHora($dataHora);
 
         $consulta = Lancamento::whereDataHora($dataHora->dataHoraInsert());
+
         return $consulta->orderBy('data_hora', 'asc')->count();
 
     }
 
-
-    public function getDiasAtrasoAttribute() {
+    public function getDiasAtrasoAttribute()
+    {
 
         if ($this->data_pendente == null) {
             return false;
         }
         $pendente = new DataHora($this->data_pendente);
-        $hoje = new DataHora();
+        $hoje = new DataHora;
+
         return DataHora::diferencaDias($pendente->dataInsert(), $hoje->dataInsert());
     }
 
-    public function getDiasAtrasoConcluidoAttribute() {
+    public function getDiasAtrasoConcluidoAttribute()
+    {
 
         if ($this->data_pendente == null) {
             return false;
         }
         $pendente = new DataHora($this->data_pendente);
         $hoje = new DataHora($this->data_hora_concluido);
+
         return DataHora::diferencaDias($pendente->dataInsert(), $hoje->dataInsert());
     }
 
-    public function getValorFormatAttribute() {
-        return number_format($this->valor, 2, ",", ".");
+    public function getValorFormatAttribute()
+    {
+        return number_format($this->valor, 2, ',', '.');
     }
 
     // Lançar um debito na conta do cliente
 
-    public function getSaldoFormatAttribute() {
-        return number_format($this->saldo, 2, ",", ".");
+    public function getSaldoFormatAttribute()
+    {
+        return number_format($this->saldo, 2, ',', '.');
     }
 
     // Getway de lancarCredito e lancarDebito
 
-    public function getDebitoAttribute() {
+    public function getDebitoAttribute()
+    {
         return $this->operacao == self::DEBITO ? true : false;
     }
 
     // Editar o lançamento ----------------------------------------------------------
 
-    public function getCreditoAttribute() {
+    public function getCreditoAttribute()
+    {
         return $this->operacao == self::CREDITO ? true : false;
     }
 
     // Deletar o lançamento--------------------------------------------------------
 
-    public function getOperacaoTextAttribute() {
+    public function getOperacaoTextAttribute()
+    {
         if ($this->credito) {
-            return "Crédito";
+            return 'Crédito';
         } else {
-            return "Debito";
+            return 'Debito';
         }
     }
 
     // retorna o idlancamento_ccl, retorna 0 se não encontrar
 
-    public function editar($PLANO_ID, $descricao, $novoValor, $OPERACAO, $dataHora, $feito = true, $data_hora_futura = '') {
+    public function editar($PLANO_ID, $descricao, $novoValor, $OPERACAO, $dataHora, $feito = true, $data_hora_futura = '')
+    {
         $dataHora = new DataHora($dataHora);
 
         $valorAtual = $this->valor;
         $data_hora_futura = new DataHora($data_hora_futura);
 
-
-        //$saldoAtual = $this->saldo(false);
-        //echo "valor atual (imóvel {$this->idImovel()}): ".$valorAtual."<br>";
-        //$saldoA = self::saldoLancamentoAnterior($dataHora->dataHoraInsert(),$this->Conta->id,$ID_IMOVEL,$this->id);
-        //echo "Saldo anterior antes (imóvel {$this->idImovel()}): $saldoA <br>";
+        // $saldoAtual = $this->saldo(false);
+        // echo "valor atual (imóvel {$this->idImovel()}): ".$valorAtual."<br>";
+        // $saldoA = self::saldoLancamentoAnterior($dataHora->dataHoraInsert(),$this->Conta->id,$ID_IMOVEL,$this->id);
+        // echo "Saldo anterior antes (imóvel {$this->idImovel()}): $saldoA <br>";
 
         $EMPRESA_ID = auth()->user()->cliente_id;
         // 2.1 - Remover isso nos saldos_totais na frente desse lançamento, pois irá mudar de data e de imovel. (desconsiderar o proprio lancamento)
@@ -436,13 +468,13 @@ class Lancamento extends Model {
 
         // 3° - Verificar o novo saldo, se esta colocando agora um ID_IMOVEL ou não
 
-        //$saldoAtual = $this->saldo;
-        //echo "valor atual: ".$saldoAtual."<br>";
+        // $saldoAtual = $this->saldo;
+        // echo "valor atual: ".$saldoAtual."<br>";
         $saldoLancamentoAnterior = self::saldoLancamentoAnterior($dataHora->dataHoraInsert(), $EMPRESA_ID, $this->id);
 
         $NOVO_SALDO = $saldoLancamentoAnterior + $novoValor; // se esta colocando agora um ID_IMOVEL, entao o saldo anterior é do imóvel
-        //echo "Saldo anterior (da nova data): ".$saldoLancamentoAnterior."<br>";
-        //echo "valor Atual + Saldo anterior (NOVO SALDO Atualizado): ".$NOVO_SALDO."<br>";
+        // echo "Saldo anterior (da nova data): ".$saldoLancamentoAnterior."<br>";
+        // echo "valor Atual + Saldo anterior (NOVO SALDO Atualizado): ".$NOVO_SALDO."<br>";
 
         // 4.1 - Atualizar os saldosTotais de todos os outros lançamentos da conta
         $lancamentosSeguintes = self::listaDeLancamentoSeguintes($this->id, $dataHora->dataHoraInsert(), $EMPRESA_ID);
@@ -453,7 +485,6 @@ class Lancamento extends Model {
             ->whereNotIn('id', [$this->id]) // desconsidera o proprio lançamento que ainda nao mudou de posição
             ->increment('saldo', $novoValor);
 
-
         // 5° - Finalmente atualizar este lançamento
         $this->data_hora = $dataHora->dataHoraInsert();
         $this->descricao = $descricao;
@@ -463,16 +494,15 @@ class Lancamento extends Model {
         $this->operacao = $OPERACAO;
         $this->save();
 
-
-        //echo "--------------------------------<BR>";
-        //echo "novoValor: $novoValor  -  novoSaldo: $NOVO_SALDO";
-
+        // echo "--------------------------------<BR>";
+        // echo "novoValor: $novoValor  -  novoSaldo: $NOVO_SALDO";
 
     }
 
     // retorna o Lancamento, retorn 0 se não encontrar
 
-    private static function listaDeLancamentoSeguintes($ID_LANCAMENTO, $dataHora, $EMPRESA_ID) {
+    private static function listaDeLancamentoSeguintes($ID_LANCAMENTO, $dataHora, $EMPRESA_ID)
+    {
 
         $LISTA = collect(); // lista de lancamentos
 
@@ -484,14 +514,14 @@ class Lancamento extends Model {
 
         if ($quantidadeLancamentos > 1) { // se tiver mais do que 1 (inclui o próprio $ID_LANCAMENTO )
             // trabalhar apenas com os lançamentos com data/hora iguais
-            //$consulta = Lancamento::whereEmpresaId($EMPRESA_ID);
-            //$consulta->where('data_hora','>=',$dataHora->dataHoraInsert())
+            // $consulta = Lancamento::whereEmpresaId($EMPRESA_ID);
+            // $consulta->where('data_hora','>=',$dataHora->dataHoraInsert())
             $consulta = Lancamento::whereDataHora($dataHora->dataHoraInsert())
-                //->where('id','>',$lancamento->id)
+                // ->where('id','>',$lancamento->id)
                 ->orderBy('data_hora', 'asc')
                 ->orderBy('id', 'asc');
 
-            //foreach ($consulta->select(['id'])->get()->pluck('id')->toArray() as $id_lancamento) {
+            // foreach ($consulta->select(['id'])->get()->pluck('id')->toArray() as $id_lancamento) {
             foreach ($consulta->get() as $objLancamento) {
                 $LISTA[] = $objLancamento;
             }
@@ -501,16 +531,16 @@ class Lancamento extends Model {
         $LISTA[] = $lancamento;
         $LISTA = $LISTA->sortBy('data_hora')->sortBy('id');
 
-        //todo: feito a correcao de bug aqui do saldo. verificar depois o metodo de cadastrar
+        // todo: feito a correcao de bug aqui do saldo. verificar depois o metodo de cadastrar
 
         // Trabalhar com os lançamentos seguintes
-        //$consulta = Lancamento::whereEmpresaId($EMPRESA_ID);
+        // $consulta = Lancamento::whereEmpresaId($EMPRESA_ID);
         $consulta = Lancamento::whereNotIn('id', [$lancamento->id]) // excluir esse lançamento dos seguinte, por é ele mesmo e nao pode.
-        ->where('data_hora', '>', $dataHora->dataHoraInsert())
+            ->where('data_hora', '>', $dataHora->dataHoraInsert())
             ->orderBy('data_hora', 'asc')
             ->orderBy('id', 'asc');
 
-        //foreach ($consulta->select(['id'])->get()->pluck('id')->toArray() as $id_lancamento) {
+        // foreach ($consulta->select(['id'])->get()->pluck('id')->toArray() as $id_lancamento) {
         foreach ($consulta->get() as $objLancamento) {
             $LISTA[] = $objLancamento;
         }
@@ -525,24 +555,26 @@ class Lancamento extends Model {
             if ($lancamento->id === $obj->id) {
                 return false;
             }
+
             return true;
         });
-        //$collection = collect($LISTA);
-        //$unique = $collection->unique();
+        // $collection = collect($LISTA);
+        // $unique = $collection->unique();
         $unique = $LISTA->unique();
         $teste = $unique->values()->pluck('id')->toArray();
-        return $unique->values()->pluck('id')->toArray();
 
+        return $unique->values()->pluck('id')->toArray();
 
     }
 
     // Returna idlancamento_ccl (apenas o ultimo) ou FALSE se tem lançamentos futuros à data informada
 
-    public function excluir() {
+    public function excluir()
+    {
 
         $valor = $this->valor;
 
-        //1° - Atualizar o saldo total
+        // 1° - Atualizar o saldo total
         $listaDeLancamentos = self::listaDeLancamentoSeguintes($this->id, $this->data_hora, $this->empresa_id);
         // Trabalhar com os lançamentos seguintes
         Lancamento::whereIn('id', $listaDeLancamentos)->decrement('saldo', $valor);
@@ -553,5 +585,4 @@ class Lancamento extends Model {
         return response()->json([], 200);
 
     }
-
 }

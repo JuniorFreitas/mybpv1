@@ -17,14 +17,21 @@ class JobNotificacaoAprovacaoExtra implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $timeout = 300;
 
     protected $feriasId;
+
     protected $emailsExtra; // Array de emails
+
     protected $usuarioDeId;
+
     protected $etapa;
+
     protected $tipo;
+
     protected $status;
+
     protected $empresaId;
 
     /**
@@ -59,7 +66,7 @@ class JobNotificacaoAprovacaoExtra implements ShouldQueue
             ->select('id', 'admissao_id')
             ->find($this->feriasId);
 
-        if (!$ferias) {
+        if (! $ferias) {
             return;
         }
 
@@ -68,7 +75,7 @@ class JobNotificacaoAprovacaoExtra implements ShouldQueue
             ->select('id', 'nome')
             ->find($this->usuarioDeId);
 
-        if (!$usuarioDe) {
+        if (! $usuarioDe) {
             return;
         }
 
@@ -84,7 +91,7 @@ class JobNotificacaoAprovacaoExtra implements ShouldQueue
 
         $dados = [
             'nome_de' => $usuarioDe->nome,
-            'nome_para' => 'Equipe ' . $this->etapa,
+            'nome_para' => 'Equipe '.$this->etapa,
             'email_para' => $emailPrincipal,
             'emails_bcc' => $this->emailsExtra, // Emails restantes vão como BCC
             'etapa' => $this->etapa,

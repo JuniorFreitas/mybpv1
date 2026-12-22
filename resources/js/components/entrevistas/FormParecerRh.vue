@@ -1,7 +1,7 @@
 <template>
     <div id="formParecerRh" class="mybp-modal-form mybp-filtros-compactos">
         <div v-if="!preload">
-            <dados-pessoais :form="form"></dados-pessoais>
+            <dados-pessoais :form="form"/>
 
             <fieldset v-if="!cliente_servico" class="mybp-modal-secao">
                 <legend>Tipo de entrevista</legend>
@@ -21,7 +21,7 @@
                                     :max-results="80"
                                     @opening="fecharOutrosComboboxes(`rh-tipo_entrevista-${hash}`)"
                                     @select="onRhComboSelect(`rh-tipo_entrevista-${hash}`, 'tipo')"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -31,7 +31,7 @@
             <fieldset v-if="provas > 0" class="mybp-modal-secao">
                 <legend>Provas</legend>
                 <div class="alert alert-warning" v-show="form.simulados.length < provas">
-                    <i class="fa fa-exclamation-triangle"></i> Atenção! Candidato(a) possuí prova pendente.
+                    <i class="fa fa-exclamation-triangle"/> Atenção! Candidato(a) possuí prova pendente.
                 </div>
 
                 <div
@@ -67,7 +67,7 @@
                                     :max-results="80"
                                     @opening="fecharOutrosComboboxes(`rh-nota_digitacao-${hash}`)"
                                     @select="onRhComboSelect(`rh-nota_digitacao-${hash}`)"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -92,7 +92,7 @@
                                     :max-results="80"
                                     @opening="fecharOutrosComboboxes(`rh-destro-${hash}`)"
                                     @select="onRhComboSelect(`rh-destro-${hash}`)"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -106,7 +106,7 @@
                                 :disabled="visualizar || disabledParecerRh"
                                 @opening="fecharOutrosComboboxes(`rh-ex_funcionario-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-ex_funcionario-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -119,7 +119,7 @@
                                 :disabled="visualizar || disabledParecerRh"
                                 @opening="fecharOutrosComboboxes(`rh-cnh-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-cnh-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -172,7 +172,7 @@
                                     :max-results="80"
                                     @opening="fecharOutrosComboboxes(`rh-dinamicadegrupo-${hash}`)"
                                     @select="onRhComboSelect(`rh-dinamicadegrupo-${hash}`)"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -210,7 +210,7 @@
                                     :max-results="80"
                                     @opening="fecharOutrosComboboxes(`rh-camisa_meia-${hash}`)"
                                     @select="onRhComboSelect(`rh-camisa_meia-${hash}`)"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -230,7 +230,7 @@
                                     :max-results="80"
                                     @opening="fecharOutrosComboboxes(`rh-camisa_protecao-${hash}`)"
                                     @select="onRhComboSelect(`rh-camisa_protecao-${hash}`)"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -250,7 +250,7 @@
                                     :max-results="80"
                                     @opening="fecharOutrosComboboxes(`rh-calca-${hash}`)"
                                     @select="onRhComboSelect(`rh-calca-${hash}`)"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -270,7 +270,7 @@
                                     :max-results="80"
                                     @opening="fecharOutrosComboboxes(`rh-bota-${hash}`)"
                                     @select="onRhComboSelect(`rh-bota-${hash}`)"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -307,7 +307,7 @@
                                 :disabled="visualizar || disabledParecerRh"
                                 @opening="fecharOutrosComboboxes(`rh-casado-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-casado-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -336,7 +336,7 @@
                                 :disabled="visualizar || disabledParecerRh"
                                 @opening="fecharOutrosComboboxes(`rh-filhos-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-filhos-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -366,7 +366,7 @@
                                 :disabled="visualizar || disabledParecerRh"
                                 @opening="fecharOutrosComboboxes(`rh-conjuge_trabalha-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-conjuge_trabalha-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -395,7 +395,7 @@
                                 :disabled="visualizar || disabledParecerRh"
                                 @opening="fecharOutrosComboboxes(`rh-religioso-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-religioso-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -424,7 +424,7 @@
                                 :disabled="visualizar || disabledParecerRh"
                                 @opening="fecharOutrosComboboxes(`rh-fuma-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-fuma-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -453,7 +453,7 @@
                                 :disabled="visualizar || disabledParecerRh"
                                 @opening="fecharOutrosComboboxes(`rh-bebe-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-bebe-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -482,7 +482,7 @@
                                 :disabled="visualizar || disabledParecerRh"
                                 @opening="fecharOutrosComboboxes(`rh-indicacao-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-indicacao-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -516,7 +516,7 @@
                                 :disabled="visualizar || disabledParecerRh"
                                 @opening="fecharOutrosComboboxes(`rh-alumar_experiencia-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-alumar_experiencia-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -545,7 +545,7 @@
                                 :disabled="visualizar || disabledParecerRh"
                                 @opening="fecharOutrosComboboxes(`rh-experiencia_callcenter-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-experiencia_callcenter-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -558,7 +558,7 @@
                                 cols="3"
                                 rows="2"
                                 v-model="form.parecer_rh.obs_call"
-                            ></textarea>
+                            />
                         </div>
                     </div>
 
@@ -589,7 +589,7 @@
                                 :disabled="visualizar || disabledParecerRh"
                                 @opening="fecharOutrosComboboxes(`rh-horaextra-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-horaextra-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -602,7 +602,7 @@
                                 :disabled="visualizar || disabledParecerRh"
                                 @opening="fecharOutrosComboboxes(`rh-turnos_seis_por_dois-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-turnos_seis_por_dois-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -615,7 +615,7 @@
                                 :disabled="visualizar || disabledParecerRh"
                                 @opening="fecharOutrosComboboxes(`rh-noturno-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-noturno-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -628,7 +628,7 @@
                                 :disabled="visualizar || disabledParecerRh"
                                 @opening="fecharOutrosComboboxes(`rh-acidente_trabalho-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-acidente_trabalho-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -659,7 +659,7 @@
                                 :disabled="visualizar || disabledParecerRh"
                                 @opening="fecharOutrosComboboxes(`rh-afastamento_inss-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-afastamento_inss-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -696,7 +696,7 @@
                                     :max-results="80"
                                     @opening="fecharOutrosComboboxes(`rh-disponibilidade_horarios-${hash}`)"
                                     @select="onRhComboSelect(`rh-disponibilidade_horarios-${hash}`)"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -710,7 +710,7 @@
                                 :disabled="visualizar || disabledParecerRh"
                                 @opening="fecharOutrosComboboxes(`rh-turnos_seis_por_um-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-turnos_seis_por_um-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -729,7 +729,7 @@
                                     :max-results="80"
                                     @opening="fecharOutrosComboboxes(`rh-horario_preferencial-${hash}`)"
                                     @select="onRhComboSelect(`rh-horario_preferencial-${hash}`)"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -743,7 +743,7 @@
                                 cols="3"
                                 rows="2"
                                 v-model="form.parecer_rh.obs_horario"
-                            ></textarea>
+                            />
                         </div>
                     </div>
 
@@ -761,7 +761,7 @@
                                         ? { onkeyup: 'valida_campo_vazio(this, 2)', onblur: 'valida_campo_vazio(this, 2)' }
                                         : {}
                                 "
-                            ></textarea>
+                            />
                         </div>
                     </div>
 
@@ -775,7 +775,7 @@
                                 mode="simnao"
                                 @opening="fecharOutrosComboboxes(`rh-nr_dez-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-nr_dez-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -789,7 +789,7 @@
                                 mode="simnao"
                                 @opening="fecharOutrosComboboxes(`rh-comportamento_seguro-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-comportamento_seguro-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -803,7 +803,7 @@
                                 mode="simnao"
                                 @opening="fecharOutrosComboboxes(`rh-energia_para_trabalho-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-energia_para_trabalho-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
 
@@ -817,7 +817,7 @@
                                 mode="simnao"
                                 @opening="fecharOutrosComboboxes(`rh-postura-${hash}`)"
                                     @select="limparComboboxInvalido(`rh-postura-${hash}`)"
-                            ></mybp-bool-combobox>
+                            />
                         </div>
                     </div>
                 </div>
@@ -828,7 +828,7 @@
                 <div class="row">
                     <div class="col-12">
                         <button class="btn btn-sm mr-1 btn-primary mb-2" :disabled="visualizar || disabledParecerRh" @click.prevent="addLINr($event.target)">
-                            <i class="fas fa-plus" aria-hidden="true"></i>
+                            <i class="fas fa-plus" aria-hidden="true"/>
                             Adicionar Certificado NR10
                         </button>
                     </div>
@@ -862,24 +862,24 @@
                     <div class="col-12 col-md-4">
                         <div class="form-group mybp-filtro-campo mybp-modal-campo-data">
                             <label class="mybp-label">Data de Emissão</label>
-                            <datepicker label="" :disabled="visualizar || disabledParecerRh" v-model="obj.nr_dez_emissao" formsm></datepicker>
+                            <datepicker label="" :disabled="visualizar || disabledParecerRh" v-model="obj.nr_dez_emissao" formsm/>
                         </div>
                     </div>
 
                     <div class="col-12 col-md-4">
                         <div class="form-group mybp-filtro-campo mybp-modal-campo-data">
                             <label class="mybp-label">Data de Validade</label>
-                            <datepicker label="" :disabled="visualizar || disabledParecerRh" v-model="obj.nr_dez_validade" formsm></datepicker>
+                            <datepicker label="" :disabled="visualizar || disabledParecerRh" v-model="obj.nr_dez_validade" formsm/>
                         </div>
                     </div>
 
                     <div class="col-12">
                         <button class="btn btn-sm mr-1 btn-primary" :disabled="visualizar || disabledParecerRh" @click.prevent="addLINr($event.target)">
-                            <i class="fas fa-plus" aria-hidden="true"></i>
+                            <i class="fas fa-plus" aria-hidden="true"/>
                             Certificado
                         </button>
                         <button class="btn btn-sm mr-1 btn-danger" :disabled="visualizar || disabledParecerRh" @click.prevent="removerLINr(index)">
-                            <i class="fa fa-times"></i> Remover
+                            <i class="fa fa-times"/> Remover
                         </button>
                     </div>
                 </div>
@@ -890,7 +890,7 @@
                 <div class="row">
                     <div class="col-12">
                         <button class="btn btn-sm mr-1 btn-primary mb-2" :disabled="visualizar || disabledParecerRh" @click.prevent="addLICurso($event.target)">
-                            <i class="fas fa-plus" aria-hidden="true"></i>
+                            <i class="fas fa-plus" aria-hidden="true"/>
                             Adicionar Curso de Formação
                         </button>
                     </div>
@@ -942,7 +942,7 @@
                     <div class="col-12 col-md-3">
                         <div class="form-group mybp-filtro-campo mybp-modal-campo-data">
                             <label class="mybp-label">Data de Emissão</label>
-                            <datepicker label="" :disabled="visualizar || disabledParecerRh" v-model="obj.emissao" formsm></datepicker>
+                            <datepicker label="" :disabled="visualizar || disabledParecerRh" v-model="obj.emissao" formsm/>
                         </div>
                     </div>
 
@@ -963,11 +963,11 @@
 
                     <div class="col-12">
                         <button class="btn btn-sm mr-1 btn-primary" :disabled="visualizar || disabledParecerRh" @click.prevent="addLICurso($event.target)">
-                            <i class="fas fa-plus" aria-hidden="true"></i>
+                            <i class="fas fa-plus" aria-hidden="true"/>
                             Curso de Formação
                         </button>
                         <button class="btn btn-sm mr-1 btn-danger" :disabled="visualizar || disabledParecerRh" @click.prevent="removerLICurso(index)">
-                            <i class="fa fa-times"></i> Remover
+                            <i class="fa fa-times"/> Remover
                         </button>
                     </div>
                 </div>
@@ -991,7 +991,7 @@
                                 "
                                 v-if="form.parecer_rh.tipo_entrevista === 'Fixo' && !cliente_servico"
                                 rows="3"
-                            ></textarea>
+                            />
 
                             <textarea
                                 class="form-control form-control-sm"
@@ -1000,7 +1000,7 @@
                                 cols="3"
                                 v-if="form.parecer_rh.tipo_entrevista === 'Parada' || cliente_servico"
                                 rows="3"
-                            ></textarea>
+                            />
                         </div>
                     </div>
                 </div>
@@ -1022,7 +1022,7 @@
                                 "
                                 v-if="form.parecer_rh.tipo_entrevista === 'Fixo' && !cliente_servico"
                                 rows="3"
-                            ></textarea>
+                            />
 
                             <textarea
                                 class="form-control form-control-sm"
@@ -1031,7 +1031,7 @@
                                 cols="3"
                                 v-if="form.parecer_rh.tipo_entrevista === 'Parada' || cliente_servico"
                                 rows="3"
-                            ></textarea>
+                            />
                         </div>
                     </div>
                 </div>
@@ -1053,7 +1053,7 @@
                                 v-model="form.parecer_rh.objetivos_expectativas"
                                 cols="3"
                                 rows="3"
-                            ></textarea>
+                            />
                         </div>
                     </div>
                 </div>
@@ -1074,7 +1074,7 @@
                                 v-model="form.parecer_rh.auto_imagem"
                                 cols="3"
                                 rows="3"
-                            ></textarea>
+                            />
                         </div>
                     </div>
                 </div>
@@ -1092,7 +1092,7 @@
                                 Ao contar o fato lembre-se de citar o contexto, a ação e o resultado, ou seja, o momento em que aconteceu, o que você fez para
                                 resolvê-la e o resultado da sua ação.
                             </label>
-                            <div class="clearfix"></div>
+                            <div class="clearfix"/>
                             <div class="form-check form-check-inline cursor-pointer">
                                 <input
                                     class="form-check-input"
@@ -1157,7 +1157,7 @@
                                 <br />
                                 Conte uma situação em que lhe foi solicitado agir em desacordo com a política da empresa.
                             </label>
-                            <div class="clearfix"></div>
+                            <div class="clearfix"/>
                             <div class="form-check form-check-inline cursor-pointer">
                                 <input
                                     class="form-check-input"
@@ -1221,7 +1221,7 @@
                                 Descreva um fato no qual a sua disciplina e organização foram essenciais para o sucesso de uma ação. <br />
                                 Conte-me uma situação em que você demonstrou disponibilidade para a empresa na qual trabalhava
                             </label>
-                            <div class="clearfix"></div>
+                            <div class="clearfix"/>
                             <div class="form-check form-check-inline cursor-pointer">
                                 <input
                                     class="form-check-input"
@@ -1285,7 +1285,7 @@
                                 instruções complicadas, etc. Conte uma situação vivenciada onde isso aconteceu com você. Como você solucionou? <br />
                                 Qual foi o pior problema de comunicação que você já enfrentou? Relate-nos essa experiência.
                             </label>
-                            <div class="clearfix"></div>
+                            <div class="clearfix"/>
                             <div class="form-check form-check-inline cursor-pointer">
                                 <input
                                     class="form-check-input"
@@ -1349,7 +1349,7 @@
                                 Cite uma situação que você precisou desenvolver uma nova metodologia ou um novo procedimento para resolver ou evitar algum
                                 problema na empresa.
                             </label>
-                            <div class="clearfix"></div>
+                            <div class="clearfix"/>
                             <div class="form-check form-check-inline cursor-pointer">
                                 <input
                                     class="form-check-input"
@@ -1415,7 +1415,7 @@
                                 Ao tratar com um cliente, cite uma situação na qual você conseguiu identificar a necessidade do cliente, surpreendendo-o com a
                                 sua iniciativa. O que você sentiu quando isso aconteceu?
                             </label>
-                            <div class="clearfix"></div>
+                            <div class="clearfix"/>
                             <div class="form-check form-check-inline cursor-pointer">
                                 <input
                                     class="form-check-input"
@@ -1478,7 +1478,7 @@
                                 sua iniciativa. <br />
                                 O que você fez recentemente para tornar seu trabalho mais interessante, desafiador, motivante?
                             </label>
-                            <div class="clearfix"></div>
+                            <div class="clearfix"/>
                             <div class="form-check form-check-inline cursor-pointer">
                                 <input
                                     class="form-check-input"
@@ -1540,7 +1540,7 @@
                                 <br />
                                 Fale sobre a meta mais desafiadora que você teve que alcançar. De que forma agiu? Quais foram os resultados?<br />
                             </label>
-                            <div class="clearfix"></div>
+                            <div class="clearfix"/>
                             <div class="form-check form-check-inline cursor-pointer">
                                 <input
                                     class="form-check-input"
@@ -1608,7 +1608,7 @@
                                 quando tem que interagir com outros colegas para a conclusão de uma tarefa? Cite uma situação real. Por que o trabalho em equipe
                                 traz resultados mais eficazes? Cite uma situação vivida por você que o faz afirmar isso.
                             </label>
-                            <div class="clearfix"></div>
+                            <div class="clearfix"/>
                             <div class="form-check form-check-inline cursor-pointer">
                                 <input
                                     class="form-check-input"
@@ -1677,7 +1677,7 @@
                                 v-model="form.parecer_rh.individual_rh.avaliacao_psicologica"
                                 cols="5"
                                 rows="4"
-                            ></textarea>
+                            />
                         </div>
                     </div>
                 </div>
@@ -1699,7 +1699,7 @@
                                 :formsm="true"
                                 @onblur="resetaCampoVagaModal"
                                 @onselect="selecionaVagaModal"
-                            ></autocomplete>
+                            />
                         </div>
                     </div>
 
@@ -1716,7 +1716,7 @@
                                 :formsm="true"
                                 @onblur="resetaCampoMunicipioModal"
                                 @onselect="selecionaMunicipioModal"
-                            ></autocomplete>
+                            />
                         </div>
                     </div>
 
@@ -1733,7 +1733,7 @@
                                 :formsm="true"
                                 @onblur="resetaCampoClienteModal"
                                 @onselect="selecionaClienteModal"
-                            ></autocomplete>
+                            />
                         </div>
                     </div>
                 </div>
@@ -1759,7 +1759,7 @@
                                     @opening="fecharOutrosComboboxes(`rh-parecer_final-${hash}`)"
                                     @select="onRhComboSelect(`rh-parecer_final-${hash}`)"
                                 v-if="!cliente_servico"
-                                ></combobox-auto-complete>
+                                />
                             </div>
 
                             <div class="mybp-combobox-wrap">
@@ -1775,7 +1775,7 @@
                                     @opening="fecharOutrosComboboxes(`rh-individual_rh-parecer-${hash}`)"
                                     @select="onRhComboSelect(`rh-individual_rh-parecer-${hash}`)"
                                 v-if="cliente_servico"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -1795,7 +1795,7 @@
                                     :max-results="80"
                                     @opening="fecharOutrosComboboxes(`rh-parecer_final_um-${hash}`)"
                                     @select="onRhComboSelect(`rh-parecer_final_um-${hash}`)"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -1816,7 +1816,7 @@
                                     @opening="fecharOutrosComboboxes(`rh-nota-${hash}`)"
                                     @select="onRhComboSelect(`rh-nota-${hash}`)"
                                 v-if="!cliente_servico"
-                                ></combobox-auto-complete>
+                                />
                             </div>
 
                             <div class="mybp-combobox-wrap">
@@ -1832,7 +1832,7 @@
                                     @opening="fecharOutrosComboboxes(`rh-individual_rh-nota-${hash}`)"
                                     @select="onRhComboSelect(`rh-individual_rh-nota-${hash}`)"
                                 v-if="cliente_servico"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -1873,7 +1873,7 @@
                                 cols="3"
                                 v-if="!cliente_servico"
                                 rows="3"
-                            ></textarea>
+                            />
 
                             <textarea
                                 class="form-control form-control-sm"
@@ -1882,7 +1882,7 @@
                                 cols="3"
                                 v-if="cliente_servico"
                                 rows="3"
-                            ></textarea>
+                            />
                         </div>
                     </div>
                 </div>
@@ -1906,7 +1906,7 @@
                                     :max-results="80"
                                     @opening="fecharOutrosComboboxes(`rh-gestor_rh-parecer-${hash}`)"
                                     @select="onRhComboSelect(`rh-gestor_rh-parecer-${hash}`)"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -1926,7 +1926,7 @@
                                     :max-results="80"
                                     @opening="fecharOutrosComboboxes(`rh-gestor_rh-indicado_para-${hash}`)"
                                     @select="onRhComboSelect(`rh-gestor_rh-indicado_para-${hash}`)"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -1946,7 +1946,7 @@
                                     :max-results="80"
                                     @opening="fecharOutrosComboboxes(`rh-gestor_rh-nota-${hash}`)"
                                     @select="onRhComboSelect(`rh-gestor_rh-nota-${hash}`)"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -1986,7 +1986,7 @@
                                 v-model="form.parecer_rh.gestor_rh.comentario"
                                 cols="3"
                                 rows="3"
-                            ></textarea>
+                            />
                         </div>
                     </div>
                 </div>
@@ -2010,7 +2010,7 @@
                                     :max-results="80"
                                     @opening="fecharOutrosComboboxes(`rh-entrevista_rh-parecer-${hash}`)"
                                     @select="onRhComboSelect(`rh-entrevista_rh-parecer-${hash}`)"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -2030,7 +2030,7 @@
                                     :max-results="80"
                                     @opening="fecharOutrosComboboxes(`rh-entrevista_rh-indicado_para-${hash}`)"
                                     @select="onRhComboSelect(`rh-entrevista_rh-indicado_para-${hash}`)"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -2050,7 +2050,7 @@
                                     :max-results="80"
                                     @opening="fecharOutrosComboboxes(`rh-entrevista_rh-nota-${hash}`)"
                                     @select="onRhComboSelect(`rh-entrevista_rh-nota-${hash}`)"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -2090,7 +2090,7 @@
                                 v-model="form.parecer_rh.entrevista_rh.comentario"
                                 cols="3"
                                 rows="3"
-                            ></textarea>
+                            />
                         </div>
                     </div>
                 </div>

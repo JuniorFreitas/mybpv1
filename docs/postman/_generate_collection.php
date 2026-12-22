@@ -46,10 +46,10 @@ function captureScript(string $var, string $path = 'data.0.public_id'): array
                 'if (pm.response.code === 200) {',
                 '  try {',
                 '    const j = pm.response.json();',
-                '    const parts = "' . $path . '".split(".");',
+                '    const parts = "'.$path.'".split(".");',
                 '    let cur = j;',
                 '    for (const p of parts) { if (cur == null) break; cur = cur[p]; }',
-                '    if (cur) { pm.collectionVariables.set("' . $var . '", cur); console.log("saved ' . $var . '=", cur); }',
+                '    if (cur) { pm.collectionVariables.set("'.$var.'", cur); console.log("saved '.$var.'=", cur); }',
                 '  } catch (e) { console.warn(e); }',
                 '}',
             ],
@@ -156,7 +156,7 @@ $folders[] = folder('0. Getting Started', "Rode nesta ordem:\n1) Obter token\n2)
                     'client_secret' => '{{client_secret}}',
                 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
             ],
-            'url' => $base . '/oauth/token',
+            'url' => $base.'/oauth/token',
             'description' => "## Autenticação\n\nTroca credenciais por Bearer.\n\n**Pré-requisito:** `client_id` e `client_secret` preenchidos.\n\nO script grava `access_token` na collection.",
         ],
         null,
@@ -187,7 +187,7 @@ $folders[] = folder('0. Getting Started', "Rode nesta ordem:\n1) Obter token\n2)
     ),
     item(
         '2. Listar processos ativos (captura IDs)',
-        req('GET', $base . '/processos/ativos?page={{page}}&per_page={{per_page}}'),
+        req('GET', $base.'/processos/ativos?page={{page}}&per_page={{per_page}}'),
         "## Processos ativos\n\nLista admitidos sem demissão.\n\nFiltros: `q`, `cpf`, `uf`, `empresa_public_id`, `tipo_admissao`, `data_admissao_de/ate`.\n\nScript salva `processo_public_id`, `curriculo_public_id`, `empresa_public_id`.",
         [[
             'listen' => 'test',
@@ -214,7 +214,7 @@ $folders[] = folder('0. Getting Started', "Rode nesta ordem:\n1) Obter token\n2)
     ),
     item(
         '3. Catálogo de relatórios',
-        req('GET', $base . '/relatorios'),
+        req('GET', $base.'/relatorios'),
         "Lista slugs. Scope: `relatorios:read`.\n\nDepois: `/relatorios/{slug}` (ex. efetivo, aniversariantes?mes=10).",
         null,
         [example('Catálogo', 200, [
@@ -228,7 +228,7 @@ $folders[] = folder('0. Getting Started', "Rode nesta ordem:\n1) Obter token\n2)
 ]);
 
 $folders[] = folder('Cloud', "Scope `cloud:read`.\n\n1) Listar → captura `cloud_public_id`\n2) Itens / pastas / download", [
-    item('Listar clouds', req('GET', $base . '/cloud?page={{page}}&per_page={{per_page}}&ativo=true'),
+    item('Listar clouds', req('GET', $base.'/cloud?page={{page}}&per_page={{per_page}}&ativo=true'),
         "Filtros: `q`, `ativo`.\n\nCampos: `public_id`, `nome`, `slug`, `usuarios_count`, `itens_count`.",
         captureScript('cloud_public_id'),
         [example('Clouds', 200, [
@@ -243,22 +243,22 @@ $folders[] = folder('Cloud', "Scope `cloud:read`.\n\n1) Listar → captura `clou
             ]],
             'meta' => ['current_page' => 1, 'per_page' => 20, 'total' => 1, 'last_page' => 1],
         ])]),
-    item('Detalhe cloud', req('GET', $base . '/cloud/{{cloud_public_id}}'), 'Membros admin/grupo e grupos ativos.'),
-    item('Buscar itens', req('GET', $base . '/cloud/{{cloud_public_id}}/buscar?q=contrato')),
-    item('Pastas', req('GET', $base . '/cloud/{{cloud_public_id}}/pastas')),
-    item('Resolver path', req('GET', $base . '/cloud/{{cloud_public_id}}/resolver-path?path=/RH/Contratos')),
-    item('Listar itens', req('GET', $base . '/cloud/{{cloud_public_id}}/itens?page={{page}}&per_page={{per_page}}'), null, captureScript('item_public_id')),
-    item('Detalhe item', req('GET', $base . '/cloud/{{cloud_public_id}}/itens/{{item_public_id}}')),
-    item('Download item', req('GET', $base . '/cloud/{{cloud_public_id}}/itens/{{item_public_id}}/download')),
-    item('Arquivo (stream)', req('GET', $base . '/cloud/{{cloud_public_id}}/itens/{{item_public_id}}/arquivo')),
-    item('Thumb', req('GET', $base . '/cloud/{{cloud_public_id}}/itens/{{item_public_id}}/thumb')),
+    item('Detalhe cloud', req('GET', $base.'/cloud/{{cloud_public_id}}'), 'Membros admin/grupo e grupos ativos.'),
+    item('Buscar itens', req('GET', $base.'/cloud/{{cloud_public_id}}/buscar?q=contrato')),
+    item('Pastas', req('GET', $base.'/cloud/{{cloud_public_id}}/pastas')),
+    item('Resolver path', req('GET', $base.'/cloud/{{cloud_public_id}}/resolver-path?path=/RH/Contratos')),
+    item('Listar itens', req('GET', $base.'/cloud/{{cloud_public_id}}/itens?page={{page}}&per_page={{per_page}}'), null, captureScript('item_public_id')),
+    item('Detalhe item', req('GET', $base.'/cloud/{{cloud_public_id}}/itens/{{item_public_id}}')),
+    item('Download item', req('GET', $base.'/cloud/{{cloud_public_id}}/itens/{{item_public_id}}/download')),
+    item('Arquivo (stream)', req('GET', $base.'/cloud/{{cloud_public_id}}/itens/{{item_public_id}}/arquivo')),
+    item('Thumb', req('GET', $base.'/cloud/{{cloud_public_id}}/itens/{{item_public_id}}/thumb')),
 ]);
 
-$folders[] = folder('Fornecedores', "Scope `fornecedores:read`. Detalhe captura `servico_public_id` e `arquivo_public_id`.", [
-    item('Listar fornecedores', req('GET', $base . '/fornecedores?page={{page}}&per_page={{per_page}}'), null, captureScript('fornecedor_public_id')),
-    item('Buscar fornecedores', req('GET', $base . '/fornecedores/buscar?q=forn&page={{page}}&per_page={{per_page}}'), 'Mínimo 2 caracteres em `q`.'),
-    item('Tipos de serviço', req('GET', $base . '/fornecedores/tipos-servico')),
-    item('Detalhe fornecedor', req('GET', $base . '/fornecedores/{{fornecedor_public_id}}'), null, [[
+$folders[] = folder('Fornecedores', 'Scope `fornecedores:read`. Detalhe captura `servico_public_id` e `arquivo_public_id`.', [
+    item('Listar fornecedores', req('GET', $base.'/fornecedores?page={{page}}&per_page={{per_page}}'), null, captureScript('fornecedor_public_id')),
+    item('Buscar fornecedores', req('GET', $base.'/fornecedores/buscar?q=forn&page={{page}}&per_page={{per_page}}'), 'Mínimo 2 caracteres em `q`.'),
+    item('Tipos de serviço', req('GET', $base.'/fornecedores/tipos-servico')),
+    item('Detalhe fornecedor', req('GET', $base.'/fornecedores/{{fornecedor_public_id}}'), null, [[
         'listen' => 'test',
         'script' => [
             'type' => 'text/javascript',
@@ -270,19 +270,19 @@ $folders[] = folder('Fornecedores', "Scope `fornecedores:read`. Detalhe captura 
             ],
         ],
     ]]),
-    item('Serviços', req('GET', $base . '/fornecedores/{{fornecedor_public_id}}/servicos')),
-    item('Detalhe serviço', req('GET', $base . '/fornecedores/{{fornecedor_public_id}}/servicos/{{servico_public_id}}')),
-    item('Download anexo fornecedor', req('GET', $base . '/fornecedores/{{fornecedor_public_id}}/anexos/{{arquivo_public_id}}/download')),
-    item('Download anexo serviço', req('GET', $base . '/fornecedores/{{fornecedor_public_id}}/servicos/{{servico_public_id}}/anexos/{{arquivo_public_id}}/download')),
+    item('Serviços', req('GET', $base.'/fornecedores/{{fornecedor_public_id}}/servicos')),
+    item('Detalhe serviço', req('GET', $base.'/fornecedores/{{fornecedor_public_id}}/servicos/{{servico_public_id}}')),
+    item('Download anexo fornecedor', req('GET', $base.'/fornecedores/{{fornecedor_public_id}}/anexos/{{arquivo_public_id}}/download')),
+    item('Download anexo serviço', req('GET', $base.'/fornecedores/{{fornecedor_public_id}}/servicos/{{servico_public_id}}/anexos/{{arquivo_public_id}}/download')),
 ]);
 
-$folders[] = folder('Avaliacoes', "Scope `avaliacoes:read`. Campanhas → feedbacks → resultado.", [
-    item('Listar avaliacoes', req('GET', $base . '/avaliacoes?page={{page}}&per_page={{per_page}}'), null, captureScript('avaliacao_public_id')),
-    item('Tipos de avaliacao', req('GET', $base . '/avaliacoes/tipos'), null, captureScript('tipo_public_id')),
-    item('Tipos de avaliador', req('GET', $base . '/avaliacoes/tipos-avaliador')),
-    item('Tópicos do tipo', req('GET', $base . '/avaliacoes/tipos/{{tipo_public_id}}/topicos')),
-    item('Detalhe avaliacao', req('GET', $base . '/avaliacoes/{{avaliacao_public_id}}')),
-    item('Feedbacks', req('GET', $base . '/avaliacoes/{{avaliacao_public_id}}/feedbacks?page={{page}}&per_page={{per_page}}'), null, [[
+$folders[] = folder('Avaliacoes', 'Scope `avaliacoes:read`. Campanhas → feedbacks → resultado.', [
+    item('Listar avaliacoes', req('GET', $base.'/avaliacoes?page={{page}}&per_page={{per_page}}'), null, captureScript('avaliacao_public_id')),
+    item('Tipos de avaliacao', req('GET', $base.'/avaliacoes/tipos'), null, captureScript('tipo_public_id')),
+    item('Tipos de avaliador', req('GET', $base.'/avaliacoes/tipos-avaliador')),
+    item('Tópicos do tipo', req('GET', $base.'/avaliacoes/tipos/{{tipo_public_id}}/topicos')),
+    item('Detalhe avaliacao', req('GET', $base.'/avaliacoes/{{avaliacao_public_id}}')),
+    item('Feedbacks', req('GET', $base.'/avaliacoes/{{avaliacao_public_id}}/feedbacks?page={{page}}&per_page={{per_page}}'), null, [[
         'listen' => 'test',
         'script' => [
             'type' => 'text/javascript',
@@ -295,9 +295,9 @@ $folders[] = folder('Avaliacoes', "Scope `avaliacoes:read`. Campanhas → feedba
             ],
         ],
     ]]),
-    item('Detalhe feedback', req('GET', $base . '/avaliacoes/{{avaliacao_public_id}}/feedbacks/{{feedback_public_id}}')),
-    item('Resultado consolidado', req('GET', $base . '/avaliacoes/{{avaliacao_public_id}}/feedbacks/{{feedback_public_id}}/resultado')),
-    item('Feedbacks do colaborador', req('GET', $base . '/avaliacoes/{{avaliacao_public_id}}/colaboradores/{{funcionario_public_id}}/feedbacks')),
+    item('Detalhe feedback', req('GET', $base.'/avaliacoes/{{avaliacao_public_id}}/feedbacks/{{feedback_public_id}}')),
+    item('Resultado consolidado', req('GET', $base.'/avaliacoes/{{avaliacao_public_id}}/feedbacks/{{feedback_public_id}}/resultado')),
+    item('Feedbacks do colaborador', req('GET', $base.'/avaliacoes/{{avaliacao_public_id}}/colaboradores/{{funcionario_public_id}}/feedbacks')),
 ]);
 
 $detalheData = $processoRow;
@@ -307,84 +307,84 @@ $detalheData['links']['fluxo'] = '/api/v3/fluxo/3fa85f64-5717-4562-b3fc-2c963f66
 $folders[] = folder('Processos', "Scope `processos:read`.\n\nListagens + nested. Use `processo_public_id` do Getting Started.", [
     item(
         'Ativos',
-        req('GET', $base . '/processos/ativos?page={{page}}&per_page={{per_page}}&q=&uf='),
+        req('GET', $base.'/processos/ativos?page={{page}}&per_page={{per_page}}&q=&uf='),
         "Admitidos sem demissão.\n\nExemplos:\n- `?q=Maria&uf=MA`\n- `?empresa_public_id={{empresa_public_id}}`\n- `?data_admissao_de=2026-01-01&data_admissao_ate=2026-12-31`",
         captureScript('processo_public_id'),
         [example('Ativos', 200, $processoExemplo)]
     ),
-    item('Em andamento', req('GET', $base . '/processos/em-andamento?page={{page}}&per_page={{per_page}}'), 'Filtros: `status_admissao`, `parecer_de/ate`.'),
-    item('Demitidos', req('GET', $base . '/processos/demitidos?page={{page}}&per_page={{per_page}}')),
-    item('Buscar', req('GET', $base . '/processos/buscar?q=Maria'), 'Mínimo 2 caracteres.'),
+    item('Em andamento', req('GET', $base.'/processos/em-andamento?page={{page}}&per_page={{per_page}}'), 'Filtros: `status_admissao`, `parecer_de/ate`.'),
+    item('Demitidos', req('GET', $base.'/processos/demitidos?page={{page}}&per_page={{per_page}}')),
+    item('Buscar', req('GET', $base.'/processos/buscar?q=Maria'), 'Mínimo 2 caracteres.'),
     item(
         'Detalhe',
-        req('GET', $base . '/processos/{{processo_public_id}}'),
-        "Payload completo. Apenas `empresa` (sem campo `cliente` duplicado).",
+        req('GET', $base.'/processos/{{processo_public_id}}'),
+        'Payload completo. Apenas `empresa` (sem campo `cliente` duplicado).',
         null,
         [example('Detalhe', 200, ['success' => true, 'data' => $detalheData])]
     ),
-    item('Etapas', req('GET', $base . '/processos/{{processo_public_id}}/etapas'), 'Mapa booleano das etapas do fluxo.'),
-    item('Exames', req('GET', $base . '/processos/{{processo_public_id}}/exames')),
-    item('Documentos', req('GET', $base . '/processos/{{processo_public_id}}/documentos')),
-    item('Ferias', req('GET', $base . '/processos/{{processo_public_id}}/ferias')),
-    item('Pre-admissao', req('GET', $base . '/processos/{{processo_public_id}}/pre-admissao')),
+    item('Etapas', req('GET', $base.'/processos/{{processo_public_id}}/etapas'), 'Mapa booleano das etapas do fluxo.'),
+    item('Exames', req('GET', $base.'/processos/{{processo_public_id}}/exames')),
+    item('Documentos', req('GET', $base.'/processos/{{processo_public_id}}/documentos')),
+    item('Ferias', req('GET', $base.'/processos/{{processo_public_id}}/ferias')),
+    item('Pre-admissao', req('GET', $base.'/processos/{{processo_public_id}}/pre-admissao')),
 ]);
 
-$folders[] = folder('Curriculos', "Scope `curriculos:read`.", [
-    item('Listar', req('GET', $base . '/curriculos?page={{page}}&per_page={{per_page}}'), null, captureScript('curriculo_public_id')),
-    item('Buscar', req('GET', $base . '/curriculos/buscar?q=Maria')),
-    item('Detalhe', req('GET', $base . '/curriculos/{{curriculo_public_id}}')),
-    item('Feedbacks', req('GET', $base . '/curriculos/{{curriculo_public_id}}/feedbacks?page={{page}}&per_page={{per_page}}')),
-    item('Documentos', req('GET', $base . '/curriculos/{{curriculo_public_id}}/documentos')),
-    item('Experiencias', req('GET', $base . '/curriculos/{{curriculo_public_id}}/experiencias')),
+$folders[] = folder('Curriculos', 'Scope `curriculos:read`.', [
+    item('Listar', req('GET', $base.'/curriculos?page={{page}}&per_page={{per_page}}'), null, captureScript('curriculo_public_id')),
+    item('Buscar', req('GET', $base.'/curriculos/buscar?q=Maria')),
+    item('Detalhe', req('GET', $base.'/curriculos/{{curriculo_public_id}}')),
+    item('Feedbacks', req('GET', $base.'/curriculos/{{curriculo_public_id}}/feedbacks?page={{page}}&per_page={{per_page}}')),
+    item('Documentos', req('GET', $base.'/curriculos/{{curriculo_public_id}}/documentos')),
+    item('Experiencias', req('GET', $base.'/curriculos/{{curriculo_public_id}}/experiencias')),
 ]);
 
-$folders[] = folder('Fluxo', "Scope `fluxo:read`.", [
-    item('Detalhe fluxo', req('GET', $base . '/fluxo/{{processo_public_id}}'), 'Detalhe completo + etapas.'),
+$folders[] = folder('Fluxo', 'Scope `fluxo:read`.', [
+    item('Detalhe fluxo', req('GET', $base.'/fluxo/{{processo_public_id}}'), 'Detalhe completo + etapas.'),
 ]);
 
-$folders[] = folder('Vagas Abertas', "Scope `vagas:read`.", [
-    item('Listar', req('GET', $base . '/vagas-abertas?page={{page}}&per_page={{per_page}}'), null, captureScript('vaga_aberta_public_id')),
-    item('Buscar', req('GET', $base . '/vagas-abertas/buscar?q=Oper')),
-    item('Detalhe', req('GET', $base . '/vagas-abertas/{{vaga_aberta_public_id}}')),
-    item('Simulados', req('GET', $base . '/vagas-abertas/{{vaga_aberta_public_id}}/simulados')),
-    item('Projetos', req('GET', $base . '/vagas-abertas/{{vaga_aberta_public_id}}/projetos')),
+$folders[] = folder('Vagas Abertas', 'Scope `vagas:read`.', [
+    item('Listar', req('GET', $base.'/vagas-abertas?page={{page}}&per_page={{per_page}}'), null, captureScript('vaga_aberta_public_id')),
+    item('Buscar', req('GET', $base.'/vagas-abertas/buscar?q=Oper')),
+    item('Detalhe', req('GET', $base.'/vagas-abertas/{{vaga_aberta_public_id}}')),
+    item('Simulados', req('GET', $base.'/vagas-abertas/{{vaga_aberta_public_id}}/simulados')),
+    item('Projetos', req('GET', $base.'/vagas-abertas/{{vaga_aberta_public_id}}/projetos')),
 ]);
 
-$folders[] = folder('Centros de Custo', "Scope `centros-custo:read`. Gestores sem login.", [
-    item('Listar', req('GET', $base . '/centros-custo?page={{page}}&per_page={{per_page}}'), null, captureScript('centro_custo_public_id')),
-    item('Buscar', req('GET', $base . '/centros-custo/buscar?q=CC')),
-    item('Detalhe', req('GET', $base . '/centros-custo/{{centro_custo_public_id}}')),
-    item('Filiais', req('GET', $base . '/centros-custo/{{centro_custo_public_id}}/filiais')),
-    item('Gestores', req('GET', $base . '/centros-custo/{{centro_custo_public_id}}/gestores')),
+$folders[] = folder('Centros de Custo', 'Scope `centros-custo:read`. Gestores sem login.', [
+    item('Listar', req('GET', $base.'/centros-custo?page={{page}}&per_page={{per_page}}'), null, captureScript('centro_custo_public_id')),
+    item('Buscar', req('GET', $base.'/centros-custo/buscar?q=CC')),
+    item('Detalhe', req('GET', $base.'/centros-custo/{{centro_custo_public_id}}')),
+    item('Filiais', req('GET', $base.'/centros-custo/{{centro_custo_public_id}}/filiais')),
+    item('Gestores', req('GET', $base.'/centros-custo/{{centro_custo_public_id}}/gestores')),
 ]);
 
-$folders[] = folder('CIH', "Scope `cih:read`.", [
-    item('Listar', req('GET', $base . '/cih?page={{page}}&per_page={{per_page}}'), null, captureScript('cih_public_id')),
-    item('Tags', req('GET', $base . '/cih/tags')),
-    item('Detalhe', req('GET', $base . '/cih/{{cih_public_id}}')),
-    item('Colaboradores', req('GET', $base . '/cih/{{cih_public_id}}/colaboradores')),
+$folders[] = folder('CIH', 'Scope `cih:read`.', [
+    item('Listar', req('GET', $base.'/cih?page={{page}}&per_page={{per_page}}'), null, captureScript('cih_public_id')),
+    item('Tags', req('GET', $base.'/cih/tags')),
+    item('Detalhe', req('GET', $base.'/cih/{{cih_public_id}}')),
+    item('Colaboradores', req('GET', $base.'/cih/{{cih_public_id}}/colaboradores')),
 ]);
 
-$folders[] = folder('Medidas Administrativas', "Scope `medidas:read`. Motivo só no detalhe.", [
-    item('Listar', req('GET', $base . '/medidas-administrativas?page={{page}}&per_page={{per_page}}'), null, captureScript('medida_public_id')),
-    item('Detalhe', req('GET', $base . '/medidas-administrativas/{{medida_public_id}}')),
+$folders[] = folder('Medidas Administrativas', 'Scope `medidas:read`. Motivo só no detalhe.', [
+    item('Listar', req('GET', $base.'/medidas-administrativas?page={{page}}&per_page={{per_page}}'), null, captureScript('medida_public_id')),
+    item('Detalhe', req('GET', $base.'/medidas-administrativas/{{medida_public_id}}')),
 ]);
 
-$folders[] = folder('Historico', "Scope `historico:read`.", [
-    item('Listar', req('GET', $base . '/historico?page={{page}}&per_page={{per_page}}'), null, captureScript('processo_public_id')),
-    item('Detalhe', req('GET', $base . '/historico/{{processo_public_id}}')),
-    item('Medidas', req('GET', $base . '/historico/{{processo_public_id}}/medidas')),
-    item('Afastamentos', req('GET', $base . '/historico/{{processo_public_id}}/afastamentos')),
+$folders[] = folder('Historico', 'Scope `historico:read`.', [
+    item('Listar', req('GET', $base.'/historico?page={{page}}&per_page={{per_page}}'), null, captureScript('processo_public_id')),
+    item('Detalhe', req('GET', $base.'/historico/{{processo_public_id}}')),
+    item('Medidas', req('GET', $base.'/historico/{{processo_public_id}}/medidas')),
+    item('Afastamentos', req('GET', $base.'/historico/{{processo_public_id}}/afastamentos')),
 ]);
 
-$folders[] = folder('Pos Admissao', "Scope `pos-admissao:read`. Entrevista sanitizada.", [
-    item('Listar', req('GET', $base . '/pos-admissao?page={{page}}&per_page={{per_page}}'), null, captureScript('processo_public_id')),
-    item('Detalhe', req('GET', $base . '/pos-admissao/{{processo_public_id}}')),
-    item('Entrevista desligamento', req('GET', $base . '/pos-admissao/{{processo_public_id}}/entrevista-desligamento')),
+$folders[] = folder('Pos Admissao', 'Scope `pos-admissao:read`. Entrevista sanitizada.', [
+    item('Listar', req('GET', $base.'/pos-admissao?page={{page}}&per_page={{per_page}}'), null, captureScript('processo_public_id')),
+    item('Detalhe', req('GET', $base.'/pos-admissao/{{processo_public_id}}')),
+    item('Entrevista desligamento', req('GET', $base.'/pos-admissao/{{processo_public_id}}/entrevista-desligamento')),
 ]);
 
 $relItems = [
-    item('Catalogo', req('GET', $base . '/relatorios'), 'Lista slugs + filtros sugeridos.'),
+    item('Catalogo', req('GET', $base.'/relatorios'), 'Lista slugs + filtros sugeridos.'),
 ];
 
 $slugs = [
@@ -401,7 +401,7 @@ $slugs = [
 ];
 
 foreach ($slugs as $slug => $desc) {
-    $url = $base . '/relatorios/' . $slug . '?page={{page}}&per_page={{per_page}}';
+    $url = $base.'/relatorios/'.$slug.'?page={{page}}&per_page={{per_page}}';
     if ($slug === 'aniversariantes') {
         $url .= '&mes={{mes}}';
     }
@@ -497,6 +497,6 @@ $collection = [
     'item' => $folders,
 ];
 
-$outPath = __DIR__ . '/Api-Externa-v3.postman_collection.json';
-file_put_contents($outPath, json_encode($collection, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) . "\n");
-echo "Wrote {$outPath} folders=" . count($folders) . PHP_EOL;
+$outPath = __DIR__.'/Api-Externa-v3.postman_collection.json';
+file_put_contents($outPath, json_encode($collection, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)."\n");
+echo "Wrote {$outPath} folders=".count($folders).PHP_EOL;

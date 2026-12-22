@@ -10,6 +10,8 @@
   </testsuites>
   <php>
     <server name="APP_ENV" value="testing"/>
+        <!-- Chave descartável, só para os testes (não é segredo). -->
+        <env name="APP_KEY" value="base64:MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="/>
     <server name="BCRYPT_ROUNDS" value="4"/>
     <server name="CACHE_DRIVER" value="array"/>
     <!-- Obrigatório: testes SEMPRE em memória; nunca usar base real nem dar refresh nela -->

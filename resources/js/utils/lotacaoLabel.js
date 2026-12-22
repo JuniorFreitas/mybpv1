@@ -24,8 +24,7 @@ export function resolverCnpjKeyViaListaCcs(listaCcs, centroCustoId, centroCustoF
     if (!listaCcs || !listaCcs.centros_custos) return ''
 
     const ccId = centroCustoId != null && centroCustoId !== '' ? String(centroCustoId) : ''
-    const ccfId =
-        centroCustoFilialId != null && centroCustoFilialId !== '' ? String(centroCustoFilialId) : ''
+    const ccfId = centroCustoFilialId != null && centroCustoFilialId !== '' ? String(centroCustoFilialId) : ''
     let cnpjKey = ''
 
     // 1) Match pelo id do centro de custo (cobre matriz e filial)
@@ -85,19 +84,9 @@ export function resolverLabelLotacaoViaListaCcs(listaCcs, centroCustoId, centroC
  * @returns {string}
  */
 export function resolverLabelLotacaoAtual(opts = {}) {
-    const {
-        centroCustoId,
-        filial,
-        centroCustoFilialId,
-        centroCustoSelecionado = [],
-        listaCcs = null,
-        authconfiguracao = null
-    } = opts
+    const { centroCustoId, filial, centroCustoFilialId, centroCustoSelecionado = [], listaCcs = null, authconfiguracao = null } = opts
 
-    if (
-        [undefined, null, ''].includes(centroCustoId) &&
-        [undefined, null, ''].includes(centroCustoFilialId)
-    ) {
+    if ([undefined, null, ''].includes(centroCustoId) && [undefined, null, ''].includes(centroCustoFilialId)) {
         return ''
     }
 

@@ -2,10 +2,7 @@
 
 namespace App\Jobs\Rotinas;
 
-use App\Mail\AniversariantesMail;
-use App\Models\Admissao;
 use App\Models\Intermitente;
-use App\Models\ParabensEnviado;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -29,11 +26,7 @@ class JobConvocacaoIntermitente implements ShouldQueue
      *
      * @return void
      */
-
-    public function __construct()
-    {
-
-    }
+    public function __construct() {}
 
     public function __invoke()
     {
@@ -43,13 +36,13 @@ class JobConvocacaoIntermitente implements ShouldQueue
     public function handle()
     {
         try {
-            \App\Models\Intermitente::withoutGlobalScopes()->whereNull('resposta_colaborador')
-                ->where('status',Intermitente::STATUS_ABERTO)
-                ->where('prazo_resposta_expiracao','<=',(new DataHora())->dataHoraInsert())
+            Intermitente::withoutGlobalScopes()->whereNull('resposta_colaborador')
+                ->where('status', Intermitente::STATUS_ABERTO)
+                ->where('prazo_resposta_expiracao', '<=', (new DataHora)->dataHoraInsert())
                 ->update([
                     'status' => Intermitente::STATUS_EXPIRADO,
                     'resposta_colaborador' => Intermitente::STATUS_EXPIRADO,
-                    'data_resposta_colaborador' => (new DataHora())->dataHoraInsert()
+                    'data_resposta_colaborador' => (new DataHora)->dataHoraInsert(),
                 ]);
         } catch (\Exception $e) {
             \Log::error($e->getMessage());

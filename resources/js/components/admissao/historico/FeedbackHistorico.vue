@@ -1,9 +1,9 @@
 <template>
     <div>
-        <p class="mt-2" v-if="preload"><i class="fa fa-spinner fa-pulse"></i> Aguarde ...</p>
+        <p class="mt-2" v-if="preload"><i class="fa fa-spinner fa-pulse"/> Aguarde ...</p>
         <modal :fechar="!preloadSalvar" id="janelaFeedback" size="g" modal-pai="janelaHistorico" titulo="Feedback" ref="modal_janelaFeedback">
             <template #conteudo>
-                <p class="mt-2" v-if="preloadSalvar"><i class="fa fa-spinner fa-pulse"></i> Salvando aguarde ...</p>
+                <p class="mt-2" v-if="preloadSalvar"><i class="fa fa-spinner fa-pulse"/> Salvando aguarde ...</p>
                 <fieldset v-show="!preloadSalvar">
                     <legend>Informações</legend>
                     <div class="row">
@@ -13,26 +13,26 @@
                         </div>
                         <div class="col-12 mb-2">
                             <label>Descrição</label>
-                            <tiny-mce-editor v-model="form.descricao" preset="simples"></tiny-mce-editor>
+                            <tiny-mce-editor v-model="form.descricao" preset="simples"/>
                         </div>
                         <div class="col-6">
-                            <date-picker formsm label="Data" :max="max" v-model="form.data"></date-picker>
+                            <date-picker formsm label="Data" :max="max" v-model="form.data"/>
                         </div>
                         <div class="col-12 mb-2">
                             <label>Compromisso</label>
-                            <tiny-mce-editor v-model="form.compromisso" preset="simples"></tiny-mce-editor>
+                            <tiny-mce-editor v-model="form.compromisso" preset="simples"/>
                         </div>
                     </div>
                 </fieldset>
             </template>
             <template #rodape>
-                <button class="btn btn-sm mr-1 btn-primary" v-if="!preloadSalvar" @click="salvar"><i class="fa fa-save"></i> Salvar</button>
+                <button class="btn btn-sm mr-1 btn-primary" v-if="!preloadSalvar" @click="salvar"><i class="fa fa-save"/> Salvar</button>
             </template>
         </modal>
 
         <div v-if="!preload" :id="`form_${hash}`">
             <button class="btn btn-sm mr-1 btn-primary mb-3" @click="addFeedback; $refs.modal_janelaFeedback && $refs.modal_janelaFeedback.abrirModal()">
-                <i class="fa fa-plus"></i> Adicionar Feedback
+                <i class="fa fa-plus"/> Adicionar Feedback
             </button>
 
             <fieldset v-if="feedback_historico.length > 0">
@@ -51,10 +51,10 @@
                             <tr v-for="item in feedback_historico" :key="item.id || item.data">
                                 <td class="text-center">{{ item.situacao }}</td>
                                 <td class="text-center">
-                                    <div v-html="item.descricao"></div>
+                                    <div v-html="htmlSeguro(item.descricao)"/>
                                 </td>
                                 <td class="text-center">
-                                    <div v-html="item.compromisso"></div>
+                                    <div v-html="htmlSeguro(item.compromisso)"/>
                                 </td>
                                 <td class="text-center">{{ item.data }}</td>
                             </tr>
@@ -67,6 +67,7 @@
 </template>
 
 <script>
+import { htmlSeguro } from '../../../utils/htmlSeguro'
 import Utils from '../../../mixins/Utils'
 import Validacoes from '../../../mixins/Validacoes'
 import DatePicker from '../../DatePicker'
@@ -117,6 +118,7 @@ export default {
         }
     },
     methods: {
+        htmlSeguro,
         addFeedback() {
             this.form = _.cloneDeep(this.formDefault)
             this.form.feedback_id = this.feedback_id

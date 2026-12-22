@@ -4,18 +4,25 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Treinamentos\StoreInstrutorRequest;
 use App\Http\Requests\Treinamentos\UpdateInstrutorRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\Arquivo;
 use App\Models\Instrutor;
 use App\Models\User;
 use DB;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class InstrutorController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View|\Illuminate\Http\Response
+     * @return Application|Factory|View|Response
      */
     public function index()
     {
@@ -25,7 +32,7 @@ class InstrutorController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -35,8 +42,8 @@ class InstrutorController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
     public function store(StoreInstrutorRequest $request)
     {
@@ -54,34 +61,24 @@ class InstrutorController extends Controller
                 }
             }
 
-
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error STORE INSTRUTOR:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error STORE INSTRUTOR:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
-            return response()->json(['msg' => $msg], 400);
-//                return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
-        }
-    }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        //
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
+            //                return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
+        }
     }
 
     /**
      * Show the form for editing the specified resource.
      *
-     * @param int $id
-     * @return Instrutor|\Illuminate\Database\Eloquent\Builder|\Illuminate\Http\Response
+     * @param  int  $id
+     * @return Instrutor|Builder|Response
      */
     public function edit($id)
     {
@@ -91,9 +88,9 @@ class InstrutorController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param int $id
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @param  int  $id
+     * @return JsonResponse|Response
      */
     public function update(UpdateInstrutorRequest $request, $id)
     {
@@ -103,22 +100,22 @@ class InstrutorController extends Controller
         try {
             DB::beginTransaction();
 
-            $instrutor = Instrutor::where('id', $id)->first();
+            $instrutor = Instrutor::where('id', $id)->firstOrFail();
 
             $instrutor->update($dados);
 
-//                // Excluir um Arquivo, falta a parte de deletar da tabela pivot
-//                if (isset($dados['anexosDel'])) {
-//                    foreach ($dados['anexosDel'] as $id_anexo) {
-//                        $arquivo = Arquivo::find($id_anexo);
-//                        $arquivo->excluir();
-//                    }
-//                }
+            //                // Excluir um Arquivo, falta a parte de deletar da tabela pivot
+            //                if (isset($dados['anexosDel'])) {
+            //                    foreach ($dados['anexosDel'] as $id_anexo) {
+            //                        $arquivo = Arquivo::find($id_anexo);
+            //                        $arquivo->excluir();
+            //                    }
+            //                }
 
             if (isset($dados['anexos'])) {
                 foreach ($dados['anexos'] as $index => $anexo) {
-//                    dd($anexo);
-                    //Se nao tem chave, entao é uma foto que já estava cadastrada no banco
+                    //                    dd($anexo);
+                    // Se nao tem chave, entao é uma foto que já estava cadastrada no banco
                     if ($anexo['chave'] == null) {
                         Arquivo::whereId($anexo['id'])->update([
                             'nome' => $anexo['nome'],
@@ -136,36 +133,25 @@ class InstrutorController extends Controller
                 }
             }
 
-
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error UPDATE INSTRUTOR:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error UPDATE INSTRUTOR:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
-            return response()->json(['msg' => $msg], 400);
-//                return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
+            //                return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
-    {
-        //
-    }
-
 
     public function atualizar(Request $request)
     {
         $resultado = Instrutor::whereNotNull('nome');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('nome', 'like', '%'.$request->campoBusca.'%');
         }
 
         $resultado = $resultado->paginate($request->pages);
@@ -174,17 +160,17 @@ class InstrutorController extends Controller
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
-            'dados' =>
-                [
-                    'items' => $resultado->items()
-                ]
+            'dados' => [
+                'items' => $resultado->items(),
+            ],
         ]);
     }
-
 
     // Anexos-------------------------------------------------
     public function uploadAnexos(Request $request)
     {
+        $request->validate(['arquivo' => 'required|file']);
+
         if ($request->file('arquivo')->isValid()) {
             $mimeType = $request->file('arquivo')->getMimeType();
             $permitidos = [
@@ -196,17 +182,18 @@ class InstrutorController extends Controller
             ];
             if (in_array($mimeType, $permitidos)) {
                 $arquivo = Arquivo::gravaArquivo($request, 'arquivo', 'disco-assinatura');
+
                 return response()->json($arquivo, 201);
             } else {
                 return response()->json([
                     'msg' => "O upload do arquivo \"{$request->file('arquivo')->getClientOriginalName()}\" falhou. Permitidos apenas imagens JPG/JPEG ou PDF.",
-                    'erros' => []
+                    'erros' => [],
                 ], 400);
             }
         } else {
             return response()->json([
-                'msg' => "O upload do anexo falhou",
-                'erros' => []
+                'msg' => 'O upload do anexo falhou',
+                'erros' => [],
             ], 400);
         }
     }
@@ -215,56 +202,57 @@ class InstrutorController extends Controller
     {
         $path = Arquivo::buscaPath($arquivo);
         if ($path == false) {
-            return response("", 404);
+            return response('', 404);
         } else {
             $conteudo = Arquivo::buscaConteudo($arquivo);
-            header("Content-type: " . Arquivo::getMimeType($path));
-            header('Content-Length: ' . filesize($path));
+            header('Content-type: '.Arquivo::getMimeType($path));
+            header('Content-Length: '.filesize($path));
             echo $conteudo;
         }
     }
 
     public function anexoDelete(Request $request, $arquivo)
     {
-        //Se esta apagando realmente um anexo_imovel
+        // Se esta apagando realmente um anexo_imovel
         $disco = Arquivo::nomeDisco($arquivo);
         $permitidos = [
-            Arquivo::DISCO_OCORRENCIA
+            Arquivo::DISCO_OCORRENCIA,
         ];
         if (in_array($disco, $permitidos) == false) {
-            return response("", 404);
+            return response('', 404);
         }
-        //Apagar
+        // Apagar
         $model = Arquivo::findByArquivo($arquivo);
         if ($model && $model->temporario) {
             Arquivo::apagar($arquivo);
-            return response("", 200);
+
+            return response('', 200);
 
         } else {
-            return response("Não foi possível apagar o anexo", 400);
+            return response('Não foi possível apagar o anexo', 400);
         }
 
     }
 
-    //anexo ou foto
+    // anexo ou foto
     public function download(Request $request, $arquivo)
     {
-        //Fazer a validacao (middleware) de download para anexos-cliente , anexos-ocorrencias, aqui se nescessario...
+        // Fazer a validacao (middleware) de download para anexos-cliente , anexos-ocorrencias, aqui se nescessario...
         $disco = Arquivo::nomeDisco($arquivo);
         $permitidos = [
-            Arquivo::DISCO_OCORRENCIA
+            Arquivo::DISCO_OCORRENCIA,
         ];
         if (in_array($disco, $permitidos) == false) {
-            return response("", 404);
+            return response('', 404);
         }
 
         $url = Arquivo::buscaPath($arquivo);
         if ($url) {
             $model = Arquivo::findByArquivo($arquivo);
-            return response()->download($url, $model->nome . $model->extensao);
+
+            return response()->download($url, $model->nome.$model->extensao);
         } else {
-            return response("", 404);
+            return response('', 404);
         }
     }
-
 }

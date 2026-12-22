@@ -20,7 +20,7 @@ class LotacaoLabelResolverTest extends TestCase
 
     public function test_from_filial_lê_campos_do_json_dados(): void
     {
-        $filial = new ClienteFilial();
+        $filial = new ClienteFilial;
         $filial->id = 1;
         $filial->setRawAttributes([
             'id' => 1,
@@ -51,7 +51,7 @@ class LotacaoLabelResolverTest extends TestCase
 
     public function test_resolve_prioriza_filial_quando_flag_filial(): void
     {
-        $filial = new ClienteFilial();
+        $filial = new ClienteFilial;
         $filial->setRawAttributes([
             'id' => 2,
             'dados' => json_encode(['nome_fantasia' => 'Filial A', 'cnpj' => '99.999.999/0001-11']),
@@ -70,7 +70,7 @@ class LotacaoLabelResolverTest extends TestCase
 
     public function test_resolve_com_filial_vinculada_nao_cai_na_matriz(): void
     {
-        $filial = new ClienteFilial();
+        $filial = new ClienteFilial;
         $filial->setRawAttributes([
             'id' => 4,
             'dados' => json_encode(['nome_fantasia' => 'Filial B', 'cnpj' => '88.888.888/0001-22']),

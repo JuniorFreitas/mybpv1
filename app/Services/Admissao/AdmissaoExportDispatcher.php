@@ -18,7 +18,7 @@ class AdmissaoExportDispatcher
      */
     public function dispatch(int $userId, array $requestData): array
     {
-        $cacheKey = 'export_admissoes_' . $userId . '_' . md5(json_encode($requestData));
+        $cacheKey = 'export_admissoes_'.$userId.'_'.md5(json_encode($requestData));
 
         $cacheData = Cache::get($cacheKey);
         if ($cacheData) {
@@ -49,7 +49,7 @@ class AdmissaoExportDispatcher
 
         try {
             // CSV streaming (PERF-MEM / padrão CIH) — evita PhpSpreadsheet no container 700MB
-            $nameArquivo = 'admissoes-exportado' . rand(1000, 9999) . '_' . date('YmdHis') . '.csv';
+            $nameArquivo = 'admissoes-exportado'.rand(1000, 9999).'_'.date('YmdHis').'.csv';
             $expiresAt = now()->addMinutes(15);
 
             Cache::put($cacheKey, [
@@ -79,7 +79,7 @@ class AdmissaoExportDispatcher
                 ],
             ];
         } catch (\Throwable $e) {
-            Log::error('Erro no dispatcher de export admissões: ' . $e->getMessage() . ' ' . $e->getFile() . ' on line ' . $e->getLine());
+            Log::error('Erro no dispatcher de export admissões: '.$e->getMessage().' '.$e->getFile().' on line '.$e->getLine());
             Cache::forget($cacheKey);
 
             return [

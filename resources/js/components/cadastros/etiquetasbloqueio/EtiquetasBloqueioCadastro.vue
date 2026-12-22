@@ -88,7 +88,8 @@
                     </div>
                     <div class="form-group">
                         <label class="mybp-label" for="etq_blade">Arquivo blade (opcional)</label>
-                        <input id="etq_blade" v-model="form.blade" class="form-control form-control-sm" type="text"
+                        <input
+id="etq_blade" v-model="form.blade" class="form-control form-control-sm" type="text"
                                placeholder="cart_bloqueio">
                         <small class="text-muted">Nome do arquivo em resources/views/pdf/treinamento/carteira/, sem .blade.php. Vazio usa o modelo padrão.</small>
                     </div>
@@ -186,24 +187,24 @@
             </template>
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="controle.carregando">
-                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i> Atualizar
+                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/> Atualizar
                 </button>
                 <button type="button" class="btn btn-sm btn-secondary" :disabled="controle.carregando" @click="abrirModalNovo">
-                    <i class="fa fa-plus"></i> Cadastrar
+                    <i class="fa fa-plus"/> Cadastrar
                 </button>
             </template>
         </FiltroListagem>
         <div class="d-flex justify-content-end my-2">
-            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-etiquetas-bloqueio"></mybp-visualizacao-listagem>
+            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-etiquetas-bloqueio"/>
         </div>
 
         <div id="conteudo">
             <p class="mt-2 text-center" v-if="controle.carregando">
-                <i class="fa fa-spinner fa-pulse fa-2x text-muted"></i>
+                <i class="fa fa-spinner fa-pulse fa-2x text-muted"/>
             </p>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="mybp-cards-lista" v-show="!controle.carregando && lista.length > 0 && visualizacao === 'lista'">
@@ -228,7 +229,7 @@
                                     :aria-expanded="isDropdownOpen(item.id) ? 'true' : 'false'"
                                     @click.prevent.stop="toggleDropdown(item.id)"
                                 >
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div
                                     class="dropdown-menu mybp-dropdown-menu dropdown-menu-right"
@@ -236,10 +237,10 @@
                                     @click="fecharDropdown"
                                 >
                                     <a class="dropdown-item" href="javascript://" title="Editar" @click.prevent="abrirModalAlterar(item)">
-                                        <i class="fa fa-edit mr-1"></i> Editar
+                                        <i class="fa fa-edit mr-1"/> Editar
                                     </a>
                                     <a class="dropdown-item" href="javascript://" title="Clonar" @click.prevent="clonar(item)">
-                                        <i class="fa fa-clone mr-1"></i> Clonar
+                                        <i class="fa fa-clone mr-1"/> Clonar
                                     </a>
                                 </div>
                             </div>
@@ -247,27 +248,27 @@
                     </div>
                     <div class="mybp-card-details-row">
                         <div class="mybp-detail-item">
-                            <i class="fas fa-globe text-muted"></i>
+                            <i class="fas fa-globe text-muted"/>
                             <span class="mybp-detail-label">Escopo</span>
                             <span class="mybp-detail-value">{{ labelEscopoItem(item) }}</span>
                         </div>
                         <div class="mybp-detail-item">
-                            <i class="fas fa-phone text-muted"></i>
+                            <i class="fas fa-phone text-muted"/>
                             <span class="mybp-detail-label">Ramal</span>
                             <span class="mybp-detail-value">{{ item.ramal_emergencia || 'Não informado' }}</span>
                         </div>
                         <div class="mybp-detail-item">
-                            <i class="fas fa-id-badge text-muted"></i>
+                            <i class="fas fa-id-badge text-muted"/>
                             <span class="mybp-detail-label">Identificador</span>
                             <span class="mybp-detail-value">{{ labelIdentificador(item.identificador) }}</span>
                         </div>
                         <div class="mybp-detail-item">
-                            <i class="fas fa-file-code text-muted"></i>
+                            <i class="fas fa-file-code text-muted"/>
                             <span class="mybp-detail-label">Blade</span>
                             <span class="mybp-detail-value">{{ item.blade || 'Padrão' }}</span>
                         </div>
                         <div class="mybp-detail-item mybp-detail-item--full">
-                            <i class="fas fa-ban text-muted"></i>
+                            <i class="fas fa-ban text-muted"/>
                             <span class="mybp-detail-label">Texto principal</span>
                             <span class="mybp-detail-value">{{ item.bloqueio_texto_nao_use || 'Não informado' }}</span>
                         </div>
@@ -302,11 +303,11 @@
                         <td data-label="Ações">
                             <div class="dropdown d-inline-block" :class="{ show: isDropdownOpen(item.id) }">
                                 <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(item.id); posicionarMenuAcoes($event)">
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div class="dropdown-menu mybp-dropdown-menu dropdown-menu-right" :class="{ show: isDropdownOpen(item.id) }" @click="fecharDropdown">
-                                    <a class="dropdown-item" href="javascript://" @click.prevent="abrirModalAlterar(item)"><i class="fa fa-edit mr-1"></i> Editar</a>
-                                    <a class="dropdown-item" href="javascript://" @click.prevent="clonar(item)"><i class="fa fa-clone mr-1"></i> Clonar</a>
+                                    <a class="dropdown-item" href="javascript://" @click.prevent="abrirModalAlterar(item)"><i class="fa fa-edit mr-1"/> Editar</a>
+                                    <a class="dropdown-item" href="javascript://" @click.prevent="clonar(item)"><i class="fa fa-clone mr-1"/> Clonar</a>
                                 </div>
                             </div>
                         </td>

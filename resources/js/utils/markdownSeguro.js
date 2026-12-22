@@ -34,35 +34,37 @@ export function markdownSeguro(texto) {
         }
     }
 
-    String(texto || '').split(/\r?\n/).forEach((linha) => {
-        // Linha recuada logo após um item (texto ou subitem) continua o item, sem quebrar a numeração.
-        if (lista && /^\s{2,}\S/.test(linha)) {
-            const subitem = linha.match(ITEM_SIMPLES)
-            lista.itens[lista.itens.length - 1] += '<br>' + (subitem ? '• ' + inline(subitem[1]) : inline(linha.trim()))
-            return
-        }
-
-        const ordenado = linha.match(ITEM_ORDENADO)
-        const simples = ordenado ? null : linha.match(ITEM_SIMPLES)
-        const tag = ordenado ? 'ol' : simples ? 'ul' : null
-
-        if (tag) {
-            if (!lista || lista.tag !== tag) {
-                fecharLista()
-                lista = { tag, itens: [], inicio: ordenado ? Number(ordenado[1]) : 1 }
+    String(texto || '')
+        .split(/\r?\n/)
+        .forEach((linha) => {
+            // Linha recuada logo após um item (texto ou subitem) continua o item, sem quebrar a numeração.
+            if (lista && /^\s{2,}\S/.test(linha)) {
+                const subitem = linha.match(ITEM_SIMPLES)
+                lista.itens[lista.itens.length - 1] += '<br>' + (subitem ? '• ' + inline(subitem[1]) : inline(linha.trim()))
+                return
             }
-            lista.itens.push(inline(ordenado ? ordenado[2] : simples[1]))
-            return
-        }
 
-        if (linha.trim() === '') {
-            // Linha em branco entre itens numerados não quebra a lista.
-            return
-        }
+            const ordenado = linha.match(ITEM_ORDENADO)
+            const simples = ordenado ? null : linha.match(ITEM_SIMPLES)
+            const tag = ordenado ? 'ol' : simples ? 'ul' : null
 
-        fecharLista()
-        blocos.push(`<p>${inline(linha.trim())}</p>`)
-    })
+            if (tag) {
+                if (!lista || lista.tag !== tag) {
+                    fecharLista()
+                    lista = { tag, itens: [], inicio: ordenado ? Number(ordenado[1]) : 1 }
+                }
+                lista.itens.push(inline(ordenado ? ordenado[2] : simples[1]))
+                return
+            }
+
+            if (linha.trim() === '') {
+                // Linha em branco entre itens numerados não quebra a lista.
+                return
+            }
+
+            fecharLista()
+            blocos.push(`<p>${inline(linha.trim())}</p>`)
+        })
 
     fecharLista()
 

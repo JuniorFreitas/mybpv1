@@ -38,12 +38,12 @@ class UsuarioController extends Controller
             $dataInicio = new DataHora(trim($periodo[0]));
             $dataFim = new DataHora(trim($periodo[1]));
             $resultado->where('created_at', '>=', $dataInicio->dataInsert())
-                ->where('created_at', '<=', $dataFim->dataInsert() . ' 23:59:59');
+                ->where('created_at', '<=', $dataFim->dataInsert().' 23:59:59');
         }
 
         if ($request->filled('campoBusca')) {
             $resultado->where(function ($q) use ($request) {
-                $q->where('nome', 'like', '%' . $request->campoBusca . '%')
+                $q->where('nome', 'like', '%'.$request->campoBusca.'%')
                     ->orWhere('id', $request->campoBusca);
             });
         }
@@ -86,6 +86,7 @@ class UsuarioController extends Controller
             return response()->json($user, 201);
         } catch (\Exception $e) {
             Log::warning('Erro ao criar usuário via API.', ['error' => $e->getMessage()]);
+
             return response()->json(['msg' => 'Erro ao processar solicitação.', 'error' => true], 400);
         }
     }
@@ -109,7 +110,7 @@ class UsuarioController extends Controller
             }
             unset($dados['papel_id']);
 
-            if (!$request->boolean('alterar_senha')) {
+            if (! $request->boolean('alterar_senha')) {
                 unset($dados['password']);
             } elseif (isset($dados['password'])) {
                 $dados['password'] = bcrypt($dados['password']);
@@ -123,16 +124,17 @@ class UsuarioController extends Controller
             return response()->json($usuario);
         } catch (\Exception $e) {
             Log::warning('Erro ao atualizar usuário via API.', ['error' => $e->getMessage()]);
+
             return response()->json(['msg' => 'Erro ao processar solicitação.', 'error' => true], 400);
         }
     }
 
     public function ativaDesativa(User $usuario)
     {
-        if (!SanctumAbilityGuard::can(auth()->user(), 'usuario_ativar_desativar')) {
+        if (! SanctumAbilityGuard::can(auth()->user(), 'usuario_ativar_desativar')) {
             return response()->json([
                 'msg' => 'Acesso negado',
-                'error' => true
+                'error' => true,
             ], 403);
         }
 

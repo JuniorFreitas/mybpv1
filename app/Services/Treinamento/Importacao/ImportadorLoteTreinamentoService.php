@@ -2,6 +2,7 @@
 
 namespace App\Services\Treinamento\Importacao;
 
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use Illuminate\Support\Facades\DB;
 use MasterTag\DataHora;
 use RuntimeException;
@@ -23,7 +24,7 @@ class ImportadorLoteTreinamentoService
     public const CHUNK_SIZE = 1000;
 
     /**
-     * @param list<array<string, mixed>> $linhas
+     * @param  list<array<string, mixed>>  $linhas
      * @return list<array{
      *   nome: string,
      *   cpf: string,
@@ -48,7 +49,7 @@ class ImportadorLoteTreinamentoService
             try {
                 $normalizadas[] = $this->normalizarLinha($linha, $index);
             } catch (\Throwable $e) {
-                $resultados[] = $this->resultadoFalha($linha, $e->getMessage());
+                $resultados[] = $this->resultadoFalha($linha, MensagemErroSegura::paraGravar($e));
             }
         }
 
@@ -73,11 +74,13 @@ class ImportadorLoteTreinamentoService
                     $item,
                     'Feedback ou vencimento não encontrado.'
                 );
+
                 continue;
             }
 
             if (($escrita['status'] ?? '') === 'FALHA') {
                 $resultados[] = $this->resultadoFalha($item, $escrita['mensagem'] ?? 'Falha ao persistir.');
+
                 continue;
             }
 
@@ -99,7 +102,7 @@ class ImportadorLoteTreinamentoService
     }
 
     /**
-     * @param array<string, mixed> $linha
+     * @param  array<string, mixed>  $linha
      * @return array<string, mixed>
      */
     private function normalizarLinha(array $linha, int $index): array
@@ -114,14 +117,14 @@ class ImportadorLoteTreinamentoService
         if ($cpf === '' || $vencimentoId < 1 || $dataTreinamentoBr === '') {
             throw new RuntimeException("Linha {$index}: cpf, vencimento_id e data_treinamento são obrigatórios.");
         }
-        if (!$this->dataBrValida($dataTreinamentoBr)) {
+        if (! $this->dataBrValida($dataTreinamentoBr)) {
             throw new RuntimeException("Linha {$index}: data_treinamento inválida. Use dd/mm/aaaa.");
         }
-        if ($dataVencimentoBr !== '' && !$this->dataBrValida($dataVencimentoBr)) {
+        if ($dataVencimentoBr !== '' && ! $this->dataBrValida($dataVencimentoBr)) {
             throw new RuntimeException("Linha {$index}: data_vencimento inválida. Use dd/mm/aaaa.");
         }
 
-        $chave = ($feedbackId > 0 ? (string) $feedbackId : $cpf) . '|' . $vencimentoId;
+        $chave = ($feedbackId > 0 ? (string) $feedbackId : $cpf).'|'.$vencimentoId;
 
         return [
             'chave' => $chave,
@@ -137,7 +140,7 @@ class ImportadorLoteTreinamentoService
     }
 
     /**
-     * @param list<array<string, mixed>> $itens
+     * @param  list<array<string, mixed>>  $itens
      * @return array<string, array<string, mixed>>
      */
     private function persistirLote(array $itens, int $empresaId, int $userId): array
@@ -172,16 +175,18 @@ class ImportadorLoteTreinamentoService
 
             if ($feedback === null) {
                 $erros[$chaveOriginal] = ['status' => 'FALHA', 'mensagem' => 'Feedback não encontrado'];
+
                 continue;
             }
-            if (!isset($prazoPorVencimento[$item['vencimento_id']]) && !isset($labels[$item['vencimento_id']])) {
+            if (! isset($prazoPorVencimento[$item['vencimento_id']]) && ! isset($labels[$item['vencimento_id']])) {
                 $erros[$chaveOriginal] = ['status' => 'FALHA', 'mensagem' => 'Vencimento não encontrado'];
+
                 continue;
             }
 
             $item['feedback_id'] = (int) $feedback->feedback_id;
-            $item['chave'] = $item['feedback_id'] . '|' . $item['vencimento_id'];
-            if ($item['nome'] === 'Não informado' && !empty($feedback->nome)) {
+            $item['chave'] = $item['feedback_id'].'|'.$item['vencimento_id'];
+            if ($item['nome'] === 'Não informado' && ! empty($feedback->nome)) {
                 $item['nome'] = (string) $feedback->nome;
             }
             // last-wins por chave de domínio; mantém referência à chave original do mapaFinal
@@ -199,7 +204,7 @@ class ImportadorLoteTreinamentoService
         $feedbacksParaCriar = [];
         foreach ($resolvidos as $item) {
             $fid = $item['feedback_id'];
-            if (!isset($treinamentos[$fid])) {
+            if (! isset($treinamentos[$fid])) {
                 $feedbacksParaCriar[$fid] = true;
             }
         }
@@ -249,10 +254,10 @@ class ImportadorLoteTreinamentoService
             foreach ($resolvidos as $chave => $item) {
                 $treinamentoId = (int) $treinamentos[$item['feedback_id']]->id;
                 $vencimentoId = (int) $item['vencimento_id'];
-                $pivotKey = $treinamentoId . '|' . $vencimentoId;
+                $pivotKey = $treinamentoId.'|'.$vencimentoId;
                 $existiaPivot = isset($pivots[$pivotKey]);
                 $criouTreinamento = isset($feedbacksParaCriar[$item['feedback_id']]);
-                $acao = ($criouTreinamento && !$existiaPivot) ? 'criado' : 'atualizado';
+                $acao = ($criouTreinamento && ! $existiaPivot) ? 'criado' : 'atualizado';
 
                 $dataTreinamentoSql = (new DataHora($item['data_treinamento_br']))->dataInsert();
                 if ($item['data_vencimento_br'] !== '') {
@@ -304,7 +309,7 @@ class ImportadorLoteTreinamentoService
                 $sucesso = [
                     'treinamento_id' => $treinamentoId,
                     'acao' => $acao,
-                    'label' => $labels[$vencimentoId] ?? ('Vencimento ' . $vencimentoId),
+                    'label' => $labels[$vencimentoId] ?? ('Vencimento '.$vencimentoId),
                     'data_vencimento_br' => $dataVencimentoBr,
                     'status' => 'SUCESSO',
                 ];
@@ -339,7 +344,7 @@ class ImportadorLoteTreinamentoService
      * Multi-update: delete + reinsert do lote (efeito detach+attach da carteira, em batch).
      * Preserva numero_fat/arquivo_id já embutidos nas linhas.
      *
-     * @param list<array<string, mixed>> $updates
+     * @param  list<array<string, mixed>>  $updates
      */
     private function multiUpdatePivots(array $updates): void
     {
@@ -364,8 +369,8 @@ class ImportadorLoteTreinamentoService
     }
 
     /**
-     * @param list<int> $feedbackIds
-     * @param list<string> $cpfs
+     * @param  list<int>  $feedbackIds
+     * @param  list<string>  $cpfs
      * @return array{by_id: array<int, object>, by_cpf: array<string, object>}
      */
     private function preloadFeedbacks(int $empresaId, array $feedbackIds, array $cpfs): array
@@ -403,7 +408,7 @@ class ImportadorLoteTreinamentoService
     }
 
     /**
-     * @param list<int> $feedbackIds
+     * @param  list<int>  $feedbackIds
      * @return array<int, object>
      */
     private function preloadTreinamentos(array $feedbackIds): array
@@ -420,7 +425,7 @@ class ImportadorLoteTreinamentoService
             ->get();
 
         foreach ($rows as $row) {
-            if (!isset($map[(int) $row->feedback_id])) {
+            if (! isset($map[(int) $row->feedback_id])) {
                 $map[(int) $row->feedback_id] = $row;
             }
         }
@@ -429,7 +434,7 @@ class ImportadorLoteTreinamentoService
     }
 
     /**
-     * @param list<int> $treinamentoIds
+     * @param  list<int>  $treinamentoIds
      * @return array<string, object>
      */
     private function preloadPivots(array $treinamentoIds): array
@@ -450,10 +455,10 @@ class ImportadorLoteTreinamentoService
             ->get();
 
         foreach ($rows as $row) {
-            if (!isset($row->arquivo_id)) {
+            if (! isset($row->arquivo_id)) {
                 $row->arquivo_id = null;
             }
-            $map[(int) $row->treinamento_id . '|' . (int) $row->vencimento_id] = $row;
+            $map[(int) $row->treinamento_id.'|'.(int) $row->vencimento_id] = $row;
         }
 
         return $map;
@@ -470,7 +475,7 @@ class ImportadorLoteTreinamentoService
     }
 
     /**
-     * @param list<int> $vencimentoIds
+     * @param  list<int>  $vencimentoIds
      * @return array<int, int>
      */
     private function preloadPrazos(array $vencimentoIds): array
@@ -488,7 +493,7 @@ class ImportadorLoteTreinamentoService
     }
 
     /**
-     * @param list<int> $vencimentoIds
+     * @param  list<int>  $vencimentoIds
      * @return array<int, string>
      */
     private function preloadLabels(array $vencimentoIds): array
@@ -499,7 +504,7 @@ class ImportadorLoteTreinamentoService
 
         $map = [];
         foreach (DB::table('vencimentos')->whereIn('id', $vencimentoIds)->select(['id', 'label'])->get() as $row) {
-            $map[(int) $row->id] = (string) ($row->label ?? ('Vencimento ' . $row->id));
+            $map[(int) $row->id] = (string) ($row->label ?? ('Vencimento '.$row->id));
         }
 
         return $map;
@@ -517,7 +522,7 @@ class ImportadorLoteTreinamentoService
 
     private function dataBrValida(string $data): bool
     {
-        if (!preg_match('/^\d{2}\/\d{2}\/\d{4}$/', $data)) {
+        if (! preg_match('/^\d{2}\/\d{2}\/\d{4}$/', $data)) {
             return false;
         }
         [$dia, $mes, $ano] = array_map('intval', explode('/', $data));
@@ -526,7 +531,7 @@ class ImportadorLoteTreinamentoService
     }
 
     /**
-     * @param array<string, mixed> $linha
+     * @param  array<string, mixed>  $linha
      * @return array{nome: string, cpf: string, treinamento: string, data_treinamento: string, data_vencimento: string, status: string, mensagem: string, treinamento_id: null}
      */
     private function resultadoFalha(array $linha, string $mensagem): array

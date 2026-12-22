@@ -1,10 +1,10 @@
 <template>
     <div>
-        <p class="mt-2 text-center" v-if="preload"><i class="fa fa-spinner fa-pulse"></i>Carregando...</p>
+        <p class="mt-2 text-center" v-if="preload"><i class="fa fa-spinner fa-pulse"/>Carregando...</p>
         <div v-if="!preload" id="formPesquisaClima">
             <div class="alert alert-warning alert-dismissible">
                 <h6 class="text-center">
-                    <strong><i class="fa fa-exclamation-triangle"></i> Atenção, responda todas as perguntas.</strong><br />
+                    <strong><i class="fa fa-exclamation-triangle"/> Atenção, responda todas as perguntas.</strong><br />
                 </h6>
             </div>
 
@@ -13,7 +13,7 @@
                 <div class="form-group" v-if="item.id !== 43">
                     <label>{{ item.pergunta }}</label>
 
-                    <div class="clearfix"></div>
+                    <div class="clearfix"/>
 
                     <div class="form-check form-check-inline" v-for="res in item.resposta" :key="res.id">
                         <input
@@ -30,11 +30,11 @@
                 </div>
                 <div class="form-group" v-if="item.id === 43">
                     <label>{{ item.pergunta }}</label>
-                    <textarea class="form-control" type="text" cols="3" v-model="item.respostacandidato"></textarea>
+                    <textarea class="form-control" type="text" cols="3" v-model="item.respostacandidato"/>
                 </div>
             </fieldset>
         </div>
-        <button @click="salvar" class="btn btn-primary"><i class="fa fa-save"></i> Salvar</button>
+        <button @click="salvar" class="btn btn-primary"><i class="fa fa-save"/> Salvar</button>
     </div>
 </template>
 <script>

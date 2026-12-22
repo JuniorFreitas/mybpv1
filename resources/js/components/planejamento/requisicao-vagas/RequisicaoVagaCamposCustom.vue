@@ -2,7 +2,7 @@
     <div class="container-fluid requisicao-vaga-campos-custom">
         <modal id="janelaCadastrar" :titulo="tituloJanela" :size="90" :mostrar-botao-fechar-no-rodape="false" ref="modal_janelaCadastrar">
             <template #conteudo>
-                <preload v-show="salvando" class="text-center"></preload>
+                <preload v-show="salvando" class="text-center"/>
                 <form v-if="!salvando" id="form-campo-custom" @submit.prevent>
                     <fieldset>
                         <legend>Informações</legend>
@@ -34,7 +34,7 @@
                                         rows="5"
                                         placeholder="Opção 1&#10;Opção 2&#10;Opção 3"
                                         style="white-space: pre-wrap; word-wrap: break-word"
-                                    ></textarea>
+                                    />
                                     <small class="text-muted">Digite cada opção em uma linha.</small>
                                 </div>
                             </div>
@@ -54,7 +54,7 @@
             <template #rodape>
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
                 <button type="button" class="btn btn-primary" @click="salvar" :disabled="salvando">
-                    <i :class="salvando ? 'fa fa-spinner fa-spin' : 'fa fa-save'"></i> Salvar
+                    <i :class="salvando ? 'fa fa-spinner fa-spin' : 'fa fa-save'"/> Salvar
                 </button>
             </template>
         </modal>
@@ -70,7 +70,7 @@
                 </div>
                 <div class="col-12 col-md-9">
                     <button type="button" class="btn btn-sm mr-1 btn-success" :disabled="carregando" @click="listar">
-                        <i :class="carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i> Atualizar
+                        <i :class="carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/> Atualizar
                     </button>
                     <button
                         type="button"
@@ -78,17 +78,17 @@
                         :disabled="carregando"
                         @click.prevent="abrirModal(); $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"
                     >
-                        <i class="fa fa-plus"></i> Novo campo
+                        <i class="fa fa-plus"/> Novo campo
                     </button>
                 </div>
             </form>
         </fieldset>
 
-        <preload class="text-center" v-if="carregando"></preload>
+        <preload class="text-center" v-if="carregando"/>
 
         <div class="conteudo-cards">
             <div class="alert alert-warning" v-show="!carregando && campos.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <draggable
@@ -107,7 +107,7 @@
                         <div class="card-header-row">
                             <div class="card-left">
                                 <span class="drag-handle" title="Arrastar para reordenar">
-                                    <i class="fas fa-grip-vertical text-muted"></i>
+                                    <i class="fas fa-grip-vertical text-muted"/>
                                 </span>
                                 <span class="badge-id">#{{ c.id }}</span>
                                 <div class="colaborador-principal">
@@ -115,14 +115,14 @@
                                     <strong>{{ c.label }}</strong>
                                 </div>
                                 <div class="data-info ml-3">
-                                    <i class="fas fa-sort-numeric-down text-muted" style="font-size: 0.75rem"></i>
+                                    <i class="fas fa-sort-numeric-down text-muted" style="font-size: 0.75rem"/>
                                     <small class="text-muted">Ordem {{ index + 1 }}</small>
                                 </div>
                             </div>
                             <div class="card-right">
                                 <div class="dropdown show">
                                     <a class="btn-actions-compact" href="#" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                        <i class="fas fa-ellipsis-v"></i>
+                                        <i class="fas fa-ellipsis-v"/>
                                     </a>
                                     <div class="dropdown-menu dropdown-menu-custom dropdown-menu-right">
                                         <a
@@ -131,10 +131,10 @@
                                             title="Editar"
                                             @click.prevent="abrirModal(c); $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"
                                         >
-                                            <i class="fa fa-edit mr-1"></i> Editar
+                                            <i class="fa fa-edit mr-1"/> Editar
                                         </a>
                                         <a class="dropdown-item text-danger" href="javascript://" title="Excluir" @click.prevent="excluir(c)">
-                                            <i class="fa fa-trash mr-1"></i> Excluir
+                                            <i class="fa fa-trash mr-1"/> Excluir
                                         </a>
                                     </div>
                                 </div>
@@ -142,24 +142,24 @@
                         </div>
                         <div class="card-details-row">
                             <div class="detail-item">
-                                <i class="fas fa-tag text-muted"></i>
+                                <i class="fas fa-tag text-muted"/>
                                 <span class="detail-label">Tipo:</span>
                                 <span class="detail-value">{{ tipoLabel(c.tipo) }}</span>
                             </div>
                             <div class="detail-item">
-                                <i class="fas fa-asterisk text-muted"></i>
+                                <i class="fas fa-asterisk text-muted"/>
                                 <span class="detail-label">Obrigatório:</span>
                                 <span class="detail-value">{{ c.obrigatorio ? 'Sim' : 'Não' }}</span>
                             </div>
                             <div class="detail-item">
-                                <i class="fas fa-sort-numeric-down text-muted"></i>
+                                <i class="fas fa-sort-numeric-down text-muted"/>
                                 <span class="detail-label">Ordem exibição:</span>
                                 <span class="detail-value">{{ index + 1 }}</span>
                             </div>
                         </div>
                         <div class="card-details-row" v-if="c.tipo === 'select' && c.opcoes && c.opcoes.length">
                             <div class="detail-item detail-item-full">
-                                <i class="fas fa-list text-muted"></i>
+                                <i class="fas fa-list text-muted"/>
                                 <span class="detail-label">Opções (select):</span>
                                 <span class="detail-value">{{ (c.opcoes || []).join(', ') }}</span>
                             </div>

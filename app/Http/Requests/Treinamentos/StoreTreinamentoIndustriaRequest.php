@@ -59,7 +59,7 @@ class StoreTreinamentoIndustriaRequest extends FormRequest
 
     private function normalizeIds($ids): array
     {
-        if (!is_array($ids)) {
+        if (! is_array($ids)) {
             return [];
         }
 

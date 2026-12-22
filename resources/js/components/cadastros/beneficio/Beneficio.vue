@@ -5,17 +5,17 @@
                 <div class="row">
                     <div class="col-12 col-md-12">
                         <button type="button" class="btn btn-sm mr-1 btn-success" @click="atualizar">
-                            <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                            <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                             Atualizar
                         </button>
 
                         <button type="button" class="btn btn-sm mr-1 btn-secondary" @click="formNovoTipo; $refs.modal_janelaFormTipo && $refs.modal_janelaFormTipo.abrirModal()">
-                            <i class="fa fa-plus"></i> Cadastrar Tipo de Beneficio
+                            <i class="fa fa-plus"/> Cadastrar Tipo de Beneficio
                         </button>
                     </div>
                 </div>
                 <br />
-                <p class="mt-2 text-center" v-if="controle.carregando && atualizado"><i class="fa fa-spinner fa-pulse"></i> Carregando...</p>
+                <p class="mt-2 text-center" v-if="controle.carregando && atualizado"><i class="fa fa-spinner fa-pulse"/> Carregando...</p>
 
                 <div v-if="!controle.carregando" class="table-responsive">
                     <table class="tabela">
@@ -30,7 +30,7 @@
                             <tr v-for="(item, index) in tipos" :key="index">
                                 <td class="text-center">{{ item.nome }}</td>
                                 <td class="text-center">
-                                    <bt-ativo :rota="`cadastro/beneficios/${item.id}/ativa-desativa`" :model="item"></bt-ativo>
+                                    <bt-ativo :rota="`cadastro/beneficios/${item.id}/ativa-desativa`" :model="item"/>
                                 </td>
                                 <td class="text-center">
                                     <button
@@ -38,7 +38,7 @@
                                         class="btn btn-sm mr-1 btn-primary"
                                         @click="alterarTipo(item.id); $refs.modal_janelaFormTipo && $refs.modal_janelaFormTipo.abrirModal()"
                                     >
-                                        <i class="fa fa-edit"></i>
+                                        <i class="fa fa-edit"/>
                                     </button>
                                 </td>
                             </tr>
@@ -50,7 +50,7 @@
 
         <modal :modal-pai="modal" :titulo="titulo_janela_form_tipo" :fechar="!preloadTipo" id="janelaFormTipo" ref="modal_janelaFormTipo">
             <template #conteudo>
-                <p class="mt-2 text-center" v-if="preloadTipo"><i class="fa fa-spinner fa-pulse"></i>Carregando...</p>
+                <p class="mt-2 text-center" v-if="preloadTipo"><i class="fa fa-spinner fa-pulse"/>Carregando...</p>
                 <fieldset v-if="!preloadTipo">
                     <legend>Cadastro de Tipo</legend>
                     <div class="row">
@@ -70,18 +70,18 @@
             </template>
             <template #rodape>
                 <button type="button" class="btn btn-sm mr-1 btn-primary" v-show="!cadastrado && !preloadTipo" @click="cadastraTipo">
-                    <i class="fa fa-save"></i>Cadastrar
+                    <i class="fa fa-save"/>Cadastrar
                 </button>
 
-                <button v-show="cadastrado" type="button" class="btn btn-sm mr-1 btn-primary" @click="alterarformTipo"><i class="fa fa-save"></i> Alterar</button>
+                <button v-show="cadastrado" type="button" class="btn btn-sm mr-1 btn-primary" @click="alterarformTipo"><i class="fa fa-save"/> Alterar</button>
             </template>
         </modal>
 
         <modal :modal-pai="modal" :titulo="titulo_janela_form_beneficio" id="janelaFormBeneficio" :size="65" ref="modal_janelaFormBeneficio">
             <template #conteudo>
-                <p class="mt-2 text-center" v-if="preload"><i class="fa fa-spinner fa-pulse"></i>Carregando...</p>
+                <p class="mt-2 text-center" v-if="preload"><i class="fa fa-spinner fa-pulse"/>Carregando...</p>
                 <div class="alert alert-success alert-dismissible" v-show="cadastrado">
-                    <h6 class="text-center"><i class="icon fa fa-check"></i> Cadastrado com sucesso!</h6>
+                    <h6 class="text-center"><i class="icon fa fa-check"/> Cadastrado com sucesso!</h6>
                 </div>
                 <div v-if="!preload && !cadastrado">
                     <fieldset>
@@ -216,29 +216,29 @@
 
             <template #acoes>
                 <button type="button" class="btn btn-sm btn-success" :disabled="controle.carregando" @click="atualizar">
-                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i> Atualizar
+                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/> Atualizar
                 </button>
                 <button
                     type="button"
                     class="btn btn-sm btn-secondary"
                     @click="formNovo(); $refs.modal_janelaFormBeneficio && $refs.modal_janelaFormBeneficio.abrirModal()"
                 >
-                    <i class="fa fa-plus"></i> Cadastrar Benefício
+                    <i class="fa fa-plus"/> Cadastrar Benefício
                 </button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" @click="$refs.modal_janelaFormTipoBeneficio && $refs.modal_janelaFormTipoBeneficio.abrirModal()">
-                    <i class="fa fa-tags"></i> Tipo de Benefício
+                    <i class="fa fa-tags"/> Tipo de Benefício
                 </button>
             </template>
         </FiltroListagem>
         <div class="d-flex justify-content-end my-2">
-            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-beneficios"></mybp-visualizacao-listagem>
+            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-beneficios"/>
         </div>
 
         <div id="conteudo">
-            <preload class="text-center" v-if="controle.carregando"></preload>
+            <preload class="text-center" v-if="controle.carregando"/>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="mybp-cards-lista" v-show="!controle.carregando && lista.length > 0 && visualizacao === 'lista'">
@@ -260,7 +260,7 @@
                                     :aria-expanded="isDropdownOpen(beneficio.id) ? 'true' : 'false'"
                                     @click.prevent.stop="toggleDropdown(beneficio.id)"
                                 >
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div
                                     class="dropdown-menu mybp-dropdown-menu dropdown-menu-right"
@@ -273,7 +273,7 @@
                                         title="Editar"
                                         @click.prevent="abrirEdicaoBeneficio(beneficio.id)"
                                     >
-                                        <i class="fa fa-edit mr-1"></i> Editar
+                                        <i class="fa fa-edit mr-1"/> Editar
                                     </a>
                                 </div>
                             </div>
@@ -282,17 +282,17 @@
 
                     <div class="mybp-card-details-row">
                         <div class="mybp-detail-item">
-                            <i class="fas fa-tag text-muted"></i>
+                            <i class="fas fa-tag text-muted"/>
                             <span class="mybp-detail-label">Tipo</span>
                             <span class="mybp-detail-value">{{ nomeTipoBeneficio(beneficio) }}</span>
                         </div>
                         <div class="mybp-detail-item">
-                            <i class="fas fa-money-bill-wave text-muted"></i>
+                            <i class="fas fa-money-bill-wave text-muted"/>
                             <span class="mybp-detail-label">Valor</span>
                             <span class="mybp-detail-value">R$ {{ beneficio.valor_format }}</span>
                         </div>
                         <div class="mybp-detail-item">
-                            <i class="fas fa-calendar-alt text-muted"></i>
+                            <i class="fas fa-calendar-alt text-muted"/>
                             <span class="mybp-detail-label">Periodicidade</span>
                             <span class="mybp-detail-value">{{ labelPeriodicidade(beneficio.periodicidade) }}</span>
                         </div>
@@ -300,14 +300,14 @@
 
                     <div class="mybp-card-secoes-row">
                         <div class="mybp-card-destaque mybp-card-destaque--primary">
-                            <i class="fas fa-calculator text-primary"></i>
+                            <i class="fas fa-calculator text-primary"/>
                             <div class="mybp-card-destaque-info">
                                 <small class="mybp-card-destaque-etapa">Aplicação</small>
                                 <strong class="mybp-card-destaque-valor">{{ labelAplicacao(beneficio.aplicacao) }}</strong>
                             </div>
                         </div>
                         <div class="mybp-card-destaque mybp-card-destaque--info">
-                            <i class="fas fa-percent text-info"></i>
+                            <i class="fas fa-percent text-info"/>
                             <div class="mybp-card-destaque-info">
                                 <small class="mybp-card-destaque-etapa">Desconto</small>
                                 <strong class="mybp-card-destaque-valor">
@@ -344,10 +344,10 @@
                         <td data-label="Ações">
                             <div class="dropdown d-inline-block" :class="{ show: isDropdownOpen(beneficio.id) }">
                                 <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(beneficio.id); posicionarMenuAcoes($event)">
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div class="dropdown-menu mybp-dropdown-menu dropdown-menu-right" :class="{ show: isDropdownOpen(beneficio.id) }" @click="fecharDropdown">
-                                    <a class="dropdown-item" href="javascript://" @click.prevent="abrirEdicaoBeneficio(beneficio.id)"><i class="fa fa-edit mr-1"></i> Editar</a>
+                                    <a class="dropdown-item" href="javascript://" @click.prevent="abrirEdicaoBeneficio(beneficio.id)"><i class="fa fa-edit mr-1"/> Editar</a>
                                 </div>
                             </div>
                         </td>
@@ -363,9 +363,9 @@
                 :url="urlPaginacao"
                 :por-pagina="qntPag"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

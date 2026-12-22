@@ -4,10 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Classes\ZapNotificacao;
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
-use App\Domain\Whatsapp\Services\WhatsappCurriculoTelefoneResolver;
 use App\Domain\Whatsapp\Services\WhatsappMessageFactory;
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
 use App\Http\Requests\PreAdmissao\EnviarEmailPreAdmissaoRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
+use App\Infrastructure\Whatsapp\WhatsappCurriculoTelefoneResolver;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
 use App\Jobs\ControleExames\JobExame;
 use App\Jobs\Entrevista\JobEnvioDocumento;
 use App\Jobs\Entrevista\JobEnvioFeedbackDocumento;
@@ -26,14 +27,16 @@ use App\Models\Formulario;
 use App\Models\Pcmso;
 use App\Models\RespostaAlternativas;
 use App\Models\Sistema;
+use App\Models\TelefoneCurriculo;
 use App\Models\User;
+use App\Services\Preadmissao\DocumentosPreAdmissaoAcessoService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use MasterTag\DataHora;
 
 class PreAdmissaoController extends Controller
 {
-
     public function index()
     {
         return view('g.admissao.preadmissao.index');
@@ -89,7 +92,6 @@ class PreAdmissaoController extends Controller
         ]);
     }
 
-
     public function atualizar(Request $request)
     {
         $resultado = $this->queryBaseResumoPreadmissao();
@@ -98,8 +100,8 @@ class PreAdmissaoController extends Controller
             $busca = $request->campoBusca;
             $resultado->whereHas('Curriculo', function ($query) use ($busca) {
                 $query->where(function ($query) use ($busca) {
-                    $query->where('nome', 'like', '%' . $busca . '%')
-                        ->orWhere('cpf', 'like', '%' . $busca . '%')
+                    $query->where('nome', 'like', '%'.$busca.'%')
+                        ->orWhere('cpf', 'like', '%'.$busca.'%')
                         ->orWhere('id', $busca);
                 });
             });
@@ -108,17 +110,17 @@ class PreAdmissaoController extends Controller
         if ($request->filled('status')) {
             $status = $request->status;
 
-            $resultado->whereHas('ResultadoIntegrado', fn($q) => $q->whereDocumentosEntregue(true));
+            $resultado->whereHas('ResultadoIntegrado', fn ($q) => $q->whereDocumentosEntregue(true));
 
             match ($status) {
-                'admitidos' => $resultado->whereHas('Admissao', fn($q) => $q->where('status', Admissao::STATUS_ADMISSAO_ADMITIDO)
+                'admitidos' => $resultado->whereHas('Admissao', fn ($q) => $q->where('status', Admissao::STATUS_ADMISSAO_ADMITIDO)
                 )->whereDoesntHave('Demissao'),
 
                 'demitidos' => $resultado->demitidos(),
 
                 'em_processo' => $resultado->where(function ($query) {
                     $query->whereDoesntHave('Admissao')
-                        ->orWhereHas('Admissao', fn($q) => $q->whereIn('status', Admissao::STATUS_EM_PROCESSO_SELECAO)
+                        ->orWhereHas('Admissao', fn ($q) => $q->whereIn('status', Admissao::STATUS_EM_PROCESSO_SELECAO)
                         );
                 })->whereDoesntHave('Demissao'),
 
@@ -200,36 +202,35 @@ class PreAdmissaoController extends Controller
 
     public function finalizarEncaminhar(Request $request)
     {
-        //TODO : Criar dados para feedback_preadmissao
+        // TODO : Criar dados para feedback_preadmissao
         try {
             \DB::beginTransaction();
             $token = Sistema::uuid();
-            $formulario_id = Formulario::whereTitulo('Exames')->first()->load('Setores.Alternativas.Opcoes')->id;
+            $formulario_id = Formulario::whereTitulo('Exames')->firstOrFail()->load('Setores.Alternativas.Opcoes')->id;
             $empExame = EmpresaExame::find($request->empresa_exame_id);
             $pcmso_id = $request->pcmso_id;
             $exame_tipo_id = 1; // Admissional
-            $data_encaminhamento_insert = (new DataHora())->dataHoraInsert();
-            $data_encaminhamento = (new DataHora())->dataHoraCompleta();
+            $data_encaminhamento_insert = (new DataHora)->dataHoraInsert();
+            $data_encaminhamento = (new DataHora)->dataHoraCompleta();
             $data_realizacao = (new DataHora($request->encaminhado_exame_data ?? $request->encaminhamento_data))->dataCompleta();
 
-            if (!$pcmso_id == "") {
+            if (! $pcmso_id == '') {
                 $exame = ExameFuncionario::create([
                     'feedback_id' => $request->feedback_id,
                     'empresa_exame_id' => $request->empresa_exame_id,
                     'formulario_id' => $formulario_id,
-                    'respostas' => (object)[],
+                    'respostas' => (object) [],
                     'token' => $token,
                     'pcmso' => true,
                     'pcmso_id' => $pcmso_id,
                     'exame_tipo_id' => $exame_tipo_id,
-                    'encaminhamento_data' => $data_encaminhamento_insert
+                    'encaminhamento_data' => $data_encaminhamento_insert,
                 ]);
 
                 $tipoExame = ExameTipo::find($exame_tipo_id);
             } else {
                 $tipoOrdem = AlternativaFormulario::whereNome('Tipo de ordem')->whereEmpresaId(auth()->user()->empresa_id)->first();
-                $tipoExame = RespostaAlternativas::whereValue($request->respostas['alternativa_id_' . $tipoOrdem['id']]['valor'])->first();
-
+                $tipoExame = RespostaAlternativas::whereValue($request->respostas['alternativa_id_'.$tipoOrdem['id']]['valor'])->first();
 
                 $exame = ExameFuncionario::create([
                     'feedback_id' => $request->feedback_id,
@@ -239,7 +240,7 @@ class PreAdmissaoController extends Controller
                     'token' => $token,
                     'pcmso' => false,
                     'encaminhamento_data' => $data_encaminhamento_insert,
-                    'exame_tipo_id' => (int)$tipoExame->value,
+                    'exame_tipo_id' => (int) $tipoExame->value,
                 ]);
             }
 
@@ -282,7 +283,7 @@ class PreAdmissaoController extends Controller
 
                 $dados_email = [
                     'dtEmailClinica' => $dtEmailClinica,
-                    'dtEmailColaborador' => $dtEmailColaborador
+                    'dtEmailColaborador' => $dtEmailColaborador,
                 ];
 
                 JobExame::dispatch($dados_email);
@@ -299,7 +300,7 @@ class PreAdmissaoController extends Controller
                     ? $colaborador->TelPrincipal
                     : null;
 
-                if ($podeEnviarWhatsapp && $telefonePrincipal && !is_null($empExame)) {
+                if ($podeEnviarWhatsapp && $telefonePrincipal && ! is_null($empExame)) {
                     $mensagem = app(WhatsappMessageFactory::class)->render(
                         TipoMensagemWhatsapp::ExameEncaminhamento,
                         (int) auth()->user()->empresa_id,
@@ -314,7 +315,7 @@ class PreAdmissaoController extends Controller
                         ]
                     );
 
-                    (new ZapNotificacao())->enviar([
+                    (new ZapNotificacao)->enviar([
                         'enviado_id' => $colaborador->curriculo_id,
                         'telefone' => $telefonePrincipal->sonumero,
                         'mensagem' => $mensagem,
@@ -327,13 +328,18 @@ class PreAdmissaoController extends Controller
             }
 
             \DB::commit();
-            return response()->json("", 201);
+
+            return response()->json('', 201);
         } catch (\ErrorException $e) {
             \DB::rollback();
-            $msg = "Erro ao Encaminhar para exame:  {$e->getMessage()} , CODIGO:  {$e->getCode()}, Linha: {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "Erro ao Encaminhar para exame:  {$e->getMessage()} , CODIGO:  {$e->getCode()}, Linha: {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             Sistema::LogFormatado($request->input());
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro ao encaminhar!'], 400);
+        } catch (\Throwable $e) {
+            \DB::rollback();
+            throw $e;
         }
     }
 
@@ -343,20 +349,20 @@ class PreAdmissaoController extends Controller
 
         if ($dados['email'] == Sistema::EMAILPADRAO) {
             return response()->json([
-                'msg' => 'O e-mail não pode ser ' . Sistema::EMAILPADRAO
+                'msg' => 'O e-mail não pode ser '.Sistema::EMAILPADRAO,
             ], 400);
         }
 
         try {
             DB::beginTransaction();
-            $feedback = FeedbackCurriculo::whereId($dados['id'])->first();
+            $feedback = FeedbackCurriculo::whereId($dados['id'])->firstOrFail();
             $feedback['email'] = $dados['email'];
             $curriculo = Curriculo::whereId($dados['curriculo_id'])->with('Pessoa')->first();
             $email_atual = $curriculo->email == $dados['email'];
             $email_padrao = $curriculo->email == Sistema::EMAILPADRAO;
             $Empresa = Cliente::select('nome_fantasia')->where('id', $feedback->empresa_id)->first();
 
-            if (!$email_atual) {
+            if (! $email_atual) {
                 $curriculo->update(['email' => $dados['email']]);
                 $curriculo->Pessoa->update(['login' => $dados['email']]);
             }
@@ -364,15 +370,15 @@ class PreAdmissaoController extends Controller
             $curriculo->EmailsPreAdmissao()->create([
                 'observacao' => $dados['observacao'],
                 'email_atual' => $email_atual,
-                'email_padrao' => $email_padrao
+                'email_padrao' => $email_padrao,
             ]);
 
             DB::commit();
 
-            $urlDocumentos = app(\App\Services\Preadmissao\DocumentosPreAdmissaoAcessoService::class)
+            $urlDocumentos = app(DocumentosPreAdmissaoAcessoService::class)
                 ->urlPublica((int) $feedback->empresa_id, (int) $curriculo->id, auth()->user()->Empresa->apelido);
 
-            if (auth()->user()->empresa_id == 65974) { //Equatorial
+            if (auth()->user()->empresa_id == 65974) { // Equatorial
                 JobEnvioFeedbackDocumento::dispatch([
                     'nome' => $curriculo->nome,
                     'email' => $feedback['email'],
@@ -401,7 +407,7 @@ class PreAdmissaoController extends Controller
                 if ($telefonePrincipal) {
                     $ambiente = config('app.ambiente', 'local') == 'prod' ?: 'local';
                     if ($ambiente != 'prod') {
-                        $zapTelAtivo = \DB::table("zap_numeros")->where("ativo", true)->first();
+                        $zapTelAtivo = \DB::table('zap_numeros')->where('ativo', true)->first();
                         $dados['telefone'] = $zapTelAtivo ? $zapTelAtivo->telefone : '559899023762';
                     }
 
@@ -412,7 +418,7 @@ class PreAdmissaoController extends Controller
                         [
                             'nome_destinatario' => $curriculo->nome,
                             'url_documentos' => $urlDocumentos,
-                            'observacao' => $observacao !== '' ? $observacao . "\n\n" : '',
+                            'observacao' => $observacao !== '' ? $observacao."\n\n" : '',
                         ]
                     );
 
@@ -421,7 +427,7 @@ class PreAdmissaoController extends Controller
                     }
 
                     if (strlen($mensagemWhats) > 0) {
-                        (new ZapNotificacao())->enviar([
+                        (new ZapNotificacao)->enviar([
                             'enviado_id' => $curriculo->id,
                             'telefone' => $telefonePrincipal->sonumero,
                             'mensagem' => $mensagemWhats,
@@ -433,11 +439,13 @@ class PreAdmissaoController extends Controller
                     }
                 }
             }
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            \Log::debug("Erro ao enviar e-mail: " . $e->getMessage());
-            return response()->json(['msg' => 'Erro ao enviar e-mail', 'erros' => $e->getMessage()], 400);
+            \Log::debug('Erro ao enviar e-mail: '.$e->getMessage());
+
+            return response()->json(['msg' => 'Erro ao enviar e-mail', 'erros' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
@@ -482,12 +490,12 @@ class PreAdmissaoController extends Controller
     }
 
     /**
-     * @param  \App\Models\TelefoneCurriculo|null  $telefone
+     * @param  TelefoneCurriculo|null  $telefone
      * @return array<string, mixed>|null
      */
     private function montarTelPrincipalLeitura($telefone): ?array
     {
-        if (!$telefone) {
+        if (! $telefone) {
             return null;
         }
 
@@ -509,7 +517,7 @@ class PreAdmissaoController extends Controller
             ?? null;
         $municipio = $item->VagaAberta?->Municipio;
         $localVaga = $municipio
-            ? trim(($municipio->nome ?? '') . ' - ' . ($municipio->uf ?? ''), ' -')
+            ? trim(($municipio->nome ?? '').' - '.($municipio->uf ?? ''), ' -')
             : null;
 
         return [
@@ -660,7 +668,7 @@ class PreAdmissaoController extends Controller
      * Finalização da pré-admissão em lote (1 query + join users).
      *
      * @param  array<int>  $feedbackIds
-     * @return \Illuminate\Support\Collection<int, object>
+     * @return Collection<int, object>
      */
     private function buscarFinalizacaoPreadmissao(array $feedbackIds)
     {

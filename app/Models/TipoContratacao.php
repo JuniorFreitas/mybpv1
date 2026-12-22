@@ -1,13 +1,15 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
-use App\Models\User;
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\TipoContratacao
@@ -29,11 +31,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $beneficio_excecao
  * @property string|null $treinamento
  * @property string|null $treinamento_excecao
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property-read User|null $GestorAprovacao
- * @property-read \App\Models\RequisicaoVaga|null $Requisicao
+ * @property-read RequisicaoVaga|null $Requisicao
  * @property-read mixed $salario_valor_format
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|TipoContratacao newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|TipoContratacao newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|TipoContratacao query()
@@ -56,8 +59,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|TipoContratacao whereTreinamento($value)
  * @method static \Illuminate\Database\Eloquent\Builder|TipoContratacao whereTreinamentoExcecao($value)
  * @method static \Illuminate\Database\Eloquent\Builder|TipoContratacao whereUpdatedAt($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class TipoContratacao extends Model
@@ -116,10 +121,9 @@ class TipoContratacao extends Model
 
     protected $appends = ['salario_valor_format'];
 
-
     public function getSalarioValorFormatAttribute($value)
     {
-        if (!is_null($this->attributes['salario_valor'])) {
+        if (! is_null($this->attributes['salario_valor'])) {
             return number_format($this->attributes['salario_valor'], 2, ',', '.');
         }
     }
@@ -131,11 +135,13 @@ class TipoContratacao extends Model
         }
     }
 
+    /** @return HasOne<RequisicaoVaga, $this> */
     public function Requisicao()
     {
         return $this->hasOne(RequisicaoVaga::class, 'id', 'requisicao_vaga_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function GestorAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'gestor_id');

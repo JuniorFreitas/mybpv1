@@ -18,7 +18,7 @@ class UpdatePerimetroRequest extends FormRequest
         $perimetro = $this->route('perimetro');
 
         return [
-            'descricao' => 'required|min:3|unique:empresa_perimetros,descricao,' . $perimetro?->id,
+            'descricao' => 'required|min:3|unique:empresa_perimetros,descricao,'.$perimetro?->id,
             'lat' => 'numeric',
             'long' => 'numeric',
             'obrigatorio' => 'required|boolean',

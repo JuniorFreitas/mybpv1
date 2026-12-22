@@ -2,6 +2,7 @@
 
 namespace App\Services\Cih;
 
+use App\Models\CentroCusto;
 use Illuminate\Database\Eloquent\Builder;
 use MasterTag\DataHora;
 
@@ -28,7 +29,7 @@ class CihFilterApplier
 
     private function applyPeriodFilter(Builder $query): void
     {
-        if (!($this->filtros['filtroPeriodo'] ?? false) || !isset($this->filtros['periodo'])) {
+        if (! ($this->filtros['filtroPeriodo'] ?? false) || ! isset($this->filtros['periodo'])) {
             return;
         }
 
@@ -37,12 +38,12 @@ class CihFilterApplier
             return;
         }
 
-        $dataInicio = new DataHora($periodo[0] . ' 00:00:00');
-        $dataFim = new DataHora($periodo[1] . ' 23:59:59');
+        $dataInicio = new DataHora($periodo[0].' 00:00:00');
+        $dataFim = new DataHora($periodo[1].' 23:59:59');
 
         $query->whereBetween('data_lancamento', [
             $dataInicio->dataHoraInsert(),
-            $dataFim->dataHoraInsert()
+            $dataFim->dataHoraInsert(),
         ]);
     }
 
@@ -59,7 +60,7 @@ class CihFilterApplier
 
         $query->where(function (Builder $q) use ($busca) {
             $q->whereHas('Colaboradores.Curriculo', function ($c) use ($busca) {
-                $c->where('nome', 'like', '%' . $busca . '%');
+                $c->where('nome', 'like', '%'.$busca.'%');
             })->orWhere('id', $busca);
         });
     }
@@ -79,6 +80,7 @@ class CihFilterApplier
         // CIH: status (gestor: aberto|aprovado|reprovado) + resposta_rh (null|aprovado|reprovado). Sem etapa extra.
         if (in_array($status, ['pendente_extra', 'aprovado_extra', 'reprovado_extra', 'aprovado_gestor'], true)) {
             $query->whereRaw('1 = 0');
+
             return;
         }
 
@@ -87,6 +89,7 @@ class CihFilterApplier
                 ->where(function (Builder $q) {
                     $q->whereNull('resposta_rh')->orWhere('resposta_rh', '');
                 });
+
             return;
         }
 
@@ -95,11 +98,13 @@ class CihFilterApplier
                 ->where(function (Builder $q) {
                     $q->whereNull('resposta_rh')->orWhere('resposta_rh', '');
                 });
+
             return;
         }
 
         if ($status === 'reprovado_gestor') {
             $query->where('status', 'reprovado');
+
             return;
         }
 
@@ -108,16 +113,19 @@ class CihFilterApplier
                 ->where(function (Builder $q) {
                     $q->whereNull('resposta_rh')->orWhere('resposta_rh', '');
                 });
+
             return;
         }
 
         if ($status === 'aprovado_rh') {
             $query->where('resposta_rh', 'aprovado');
+
             return;
         }
 
         if ($status === 'reprovado_rh') {
             $query->where('resposta_rh', 'reprovado');
+
             return;
         }
 
@@ -130,26 +138,27 @@ class CihFilterApplier
 
     private function applyTagFilter(Builder $query): void
     {
-        if (!isset($this->filtros['campoTags']) || $this->filtros['campoTags'] === '' || $this->filtros['campoTags'] === null) {
+        if (! isset($this->filtros['campoTags']) || $this->filtros['campoTags'] === '' || $this->filtros['campoTags'] === null) {
             return;
         }
 
         // 0 / "0" = tipo "Outro" (lançamentos sem tag_id)
         if ((string) $this->filtros['campoTags'] === '0') {
             $query->whereNull('tag_id');
+
             return;
         }
 
-        $query->whereHas('Tag', fn($q) => $q->whereId($this->filtros['campoTags']));
+        $query->whereHas('Tag', fn ($q) => $q->whereId($this->filtros['campoTags']));
     }
 
     private function applyAreaFilter(Builder $query): void
     {
-        if (!isset($this->filtros['campoAreas']) || empty($this->filtros['campoAreas'])) {
+        if (! isset($this->filtros['campoAreas']) || empty($this->filtros['campoAreas'])) {
             return;
         }
 
-        $query->whereHas('Area', fn($q) => $q->whereId($this->filtros['campoAreas']));
+        $query->whereHas('Area', fn ($q) => $q->whereId($this->filtros['campoAreas']));
     }
 
     private function applyCnpjFilter(Builder $query): void
@@ -159,21 +168,22 @@ class CihFilterApplier
         }
 
         // CC específico já restringe; CNPJ só amplia o conjunto quando CC não veio.
-        if (!empty($this->filtros['campoCentrosDeCusto'] ?? '')) {
+        if (! empty($this->filtros['campoCentrosDeCusto'] ?? '')) {
             return;
         }
 
         $empresaId = auth()->user()?->empresa_id;
-        if (!$empresaId) {
+        if (! $empresaId) {
             return;
         }
 
-        $lista = (new \App\Models\CentroCusto())->listaCentroCustoPorCnpj($empresaId);
+        $lista = (new CentroCusto)->listaCentroCustoPorCnpj($empresaId);
         $grupo = collect($lista['centros_custos'][$this->filtros['campoCnpj']] ?? []);
         $ids = $grupo->pluck('id')->filter()->values()->all();
 
         if ($ids === []) {
             $query->whereRaw('1 = 0');
+
             return;
         }
 
@@ -182,21 +192,21 @@ class CihFilterApplier
 
     private function applyCostCenterFilter(Builder $query): void
     {
-        if (!isset($this->filtros['campoCentrosDeCusto']) || empty($this->filtros['campoCentrosDeCusto'])) {
+        if (! isset($this->filtros['campoCentrosDeCusto']) || empty($this->filtros['campoCentrosDeCusto'])) {
             return;
         }
 
-        $query->whereHas('CentroDeCusto', fn($q) => $q->whereId($this->filtros['campoCentrosDeCusto'])
+        $query->whereHas('CentroDeCusto', fn ($q) => $q->whereId($this->filtros['campoCentrosDeCusto'])
         );
     }
 
     private function applyManagerFilter(Builder $query): void
     {
-        if (!isset($this->filtros['campoGestores']) || empty($this->filtros['campoGestores'])) {
+        if (! isset($this->filtros['campoGestores']) || empty($this->filtros['campoGestores'])) {
             return;
         }
 
-        $query->whereHas('GestorAprovacao', fn($q) => $q->whereId($this->filtros['campoGestores'])
+        $query->whereHas('GestorAprovacao', fn ($q) => $q->whereId($this->filtros['campoGestores'])
         );
     }
 }

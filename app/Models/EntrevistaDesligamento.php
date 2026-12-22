@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\EntrevistaDesligamento
@@ -34,11 +36,12 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int $user_entrevista
  * @property string|null $data_entrevista
  * @property string|null $preenchido_por
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $formulario_id
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|EntrevistaDesligamento newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|EntrevistaDesligamento newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|EntrevistaDesligamento query()
@@ -68,6 +71,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|EntrevistaDesligamento whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|EntrevistaDesligamento whereUserEntrevista($value)
  * @method static \Illuminate\Database\Eloquent\Builder|EntrevistaDesligamento whereValoresNormas($value)
+ *
  * @mixin \Eloquent
  */
 class EntrevistaDesligamento extends Model
@@ -75,8 +79,11 @@ class EntrevistaDesligamento extends Model
     use HasFactory, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'entrevista_desligamento';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -86,10 +93,11 @@ class EntrevistaDesligamento extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'entrevista_desligamentos';
+
     protected $fillable = [
         'feedback_id',
         'superior_imediato',
@@ -114,6 +122,7 @@ class EntrevistaDesligamento extends Model
         'data_entrevista',
         'preenchido_por',
     ];
+
     protected $casts = [
         'id' => 'int',
         'feedback_id' => 'int',

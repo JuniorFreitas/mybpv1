@@ -2,11 +2,13 @@
 
 namespace App\Services\DemissaoPrevista;
 
+use App\Models\CentroCusto;
 use App\Models\DemissaoPrevista;
 use App\Models\User;
 use App\Services\Concerns\AppliesApprovalFlowStatusFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Http\JsonResponse;
 use MasterTag\DataHora;
 
 /**
@@ -18,6 +20,7 @@ class DemissaoPrevistaFilterApplier
     use AppliesApprovalFlowStatusFilter;
 
     private array $filtros;
+
     private User $user;
 
     public function __construct(array $filtros, User $user)
@@ -46,7 +49,7 @@ class DemissaoPrevistaFilterApplier
     /**
      * Filtro por Lotação (CNPJ) e/ou Centro de Custo — usado na listagem e na exportação.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder  $query
+     * @param  Builder|QueryBuilder  $query
      * @param  string|null  $campoCnpj
      * @param  string|int|null  $campoCentroCusto
      */
@@ -55,7 +58,7 @@ class DemissaoPrevistaFilterApplier
         $temCnpj = $campoCnpj !== null && $campoCnpj !== '';
         $temCentro = $campoCentroCusto !== null && $campoCentroCusto !== '' && $campoCentroCusto !== 'todos';
 
-        if (!$temCnpj && !$temCentro) {
+        if (! $temCnpj && ! $temCentro) {
             return;
         }
 
@@ -65,10 +68,11 @@ class DemissaoPrevistaFilterApplier
 
         if ($temCnpj) {
             $empresaId = $empresaId ?: (auth()->user()->empresa_id ?? null);
-            $centros_custos = (new \App\Models\CentroCusto())->listaCentroCustoPorCnpj($empresaId);
+            $centros_custos = (new CentroCusto)->listaCentroCustoPorCnpj($empresaId);
 
-            if ($centros_custos instanceof \Illuminate\Http\JsonResponse) {
+            if ($centros_custos instanceof JsonResponse) {
                 $query->whereRaw('1 = 0');
+
                 return;
             }
 
@@ -77,14 +81,15 @@ class DemissaoPrevistaFilterApplier
                 ?? $centros_custos['centros_custos'][$cnpjKey]
                 ?? null;
 
-            if (!$cc || !isset($cc[0])) {
+            if (! $cc || ! isset($cc[0])) {
                 $query->whereRaw('1 = 0');
+
                 return;
             }
 
             $cc = collect($cc);
 
-            if (!$temCentro) {
+            if (! $temCentro) {
                 if ($cc[0]['matriz']) {
                     $query->where(function ($q) use ($cc, $colCc) {
                         $q->whereIn($colCc, $cc->pluck('id')->toArray())
@@ -96,6 +101,7 @@ class DemissaoPrevistaFilterApplier
                             ->orWhereNull($colFilialCc);
                     })->where($colFilial, true);
                 }
+
                 return;
             }
 
@@ -107,6 +113,7 @@ class DemissaoPrevistaFilterApplier
                     $q->whereIn($colCc, $ids)->orWhereIn($colFilialCc, $ids);
                 })->where($colFilial, true);
             }
+
             return;
         }
 
@@ -119,7 +126,7 @@ class DemissaoPrevistaFilterApplier
     private function applyPeriodo(Builder $query): void
     {
         $filtroPeriodo = ($this->filtros['filtroPeriodo'] ?? '') === 'true' || ($this->filtros['filtroPeriodo'] ?? false) === true;
-        if (!$filtroPeriodo) {
+        if (! $filtroPeriodo) {
             return;
         }
 
@@ -127,18 +134,19 @@ class DemissaoPrevistaFilterApplier
         $dataFim = $this->filtros['dataFim'] ?? null;
 
         if ($dataInicio && $dataFim) {
-            $inicio = new DataHora($dataInicio . ' 00:00:00');
-            $fim = new DataHora($dataFim . ' 23:59:59');
+            $inicio = new DataHora($dataInicio.' 00:00:00');
+            $fim = new DataHora($dataFim.' 23:59:59');
             $query->where('demissao_previstas.created_at', '>=', $inicio->dataHoraInsert())
                 ->where('demissao_previstas.created_at', '<=', $fim->dataHoraInsert());
+
             return;
         }
 
-        if (!empty($this->filtros['periodo'])) {
+        if (! empty($this->filtros['periodo'])) {
             $periodo = explode(' até ', $this->filtros['periodo']);
             if (count($periodo) === 2) {
-                $inicio = new DataHora(trim($periodo[0]) . ' 00:00:00');
-                $fim = new DataHora(trim($periodo[1]) . ' 23:59:59');
+                $inicio = new DataHora(trim($periodo[0]).' 00:00:00');
+                $fim = new DataHora(trim($periodo[1]).' 23:59:59');
                 $query->where('demissao_previstas.created_at', '>=', $inicio->dataHoraInsert())
                     ->where('demissao_previstas.created_at', '<=', $fim->dataHoraInsert());
             }
@@ -153,7 +161,7 @@ class DemissaoPrevistaFilterApplier
         $busca = $this->filtros['campoBusca'];
         $query->where(function ($q) use ($busca) {
             $q->whereHas('Colaborador', function ($c) use ($busca) {
-                $c->where('nome', 'like', '%' . $busca . '%')
+                $c->where('nome', 'like', '%'.$busca.'%')
                     ->orWhere('id', $busca);
             })
                 ->orWhere('demissao_previstas.id', $busca);
@@ -170,10 +178,10 @@ class DemissaoPrevistaFilterApplier
             return;
         }
         $query->whereHas('Colaborador.Curriculo', function ($c) use ($cpfDigits) {
-            $c->where('cpf', 'like', '%' . $cpfDigits . '%')
+            $c->where('cpf', 'like', '%'.$cpfDigits.'%')
                 ->orWhereRaw(
                     "REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(cpf,''), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ?",
-                    ['%' . $cpfDigits . '%']
+                    ['%'.$cpfDigits.'%']
                 );
         });
     }
@@ -181,7 +189,6 @@ class DemissaoPrevistaFilterApplier
     /**
      * Status na listagem (Query Builder com alias `dp`) e na exportação Eloquent.
      *
-     * @param  Builder|QueryBuilder  $query
      * @param  array{gestor: string, extra: string, rh: string}  $columns
      */
     public function applyStatusWithColumns(Builder|QueryBuilder $query, array $columns): void
@@ -212,7 +219,7 @@ class DemissaoPrevistaFilterApplier
 
     private function applyPermissoes(Builder $query): void
     {
-        if (!empty($this->filtros['_full_export_access'])) {
+        if (! empty($this->filtros['_full_export_access'])) {
             return;
         }
         if ($this->user->temPrivilegioGestaoRh() || $this->user->can('privilegio_aprovar_por_rh') || $this->user->can('privilegio_aprovar_rh')) {

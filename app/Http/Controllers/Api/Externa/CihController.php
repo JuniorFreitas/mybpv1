@@ -14,9 +14,7 @@ class CihController extends Controller
 {
     use ResolvesApiExternaContext;
 
-    public function __construct(private readonly CihApiService $service)
-    {
-    }
+    public function __construct(private readonly CihApiService $service) {}
 
     public function index(Request $request): JsonResponse
     {

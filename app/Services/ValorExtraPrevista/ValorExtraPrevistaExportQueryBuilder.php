@@ -26,6 +26,7 @@ class ValorExtraPrevistaExportQueryBuilder
         ])->where('empresa_id', $user->empresa_id)->whereNull('deleted_at');
 
         (new ValorExtraPrevistaFilterApplier($filtros, $user))->apply($query);
+
         return $query;
     }
 }

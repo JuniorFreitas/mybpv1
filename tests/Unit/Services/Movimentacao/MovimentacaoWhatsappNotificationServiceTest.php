@@ -3,8 +3,8 @@
 namespace Tests\Unit\Services\Movimentacao;
 
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
-use App\Domain\Whatsapp\Services\WhatsappUsuarioTelefoneResolver;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
+use App\Infrastructure\Whatsapp\WhatsappUsuarioTelefoneResolver;
 use App\Services\Movimentacao\MovimentacaoWhatsappNotificationService;
 use Illuminate\Support\Facades\Queue;
 use Mockery;

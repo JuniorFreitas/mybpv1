@@ -27,6 +27,7 @@ class FeriasPrevistaExportQueryBuilder
         ])->where('empresa_id', $user->empresa_id);
 
         (new FeriasPrevistaFilterApplier($filtros, $user))->apply($query);
+
         return $query;
     }
 }

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\CarregaHabilidades;
+use App\Http\Middleware\CheckPasswordReset;
 use App\Models\Afastamento;
 use App\Models\FeedbackCurriculo;
 use App\Models\User;
@@ -29,8 +31,8 @@ class AfastamentoUpdateTest extends TestCase
         // só com as tabelas do histórico. A permissão continua validada pelo middleware
         // `can:` (Authorize), via Gate definido abaixo.
         $this->withoutMiddleware([
-            \App\Http\Middleware\CarregaHabilidades::class,
-            \App\Http\Middleware\CheckPasswordReset::class,
+            CarregaHabilidades::class,
+            CheckPasswordReset::class,
         ]);
         $this->criarTabelas();
         Gate::define('admissao_historico_aba_afastamento', fn () => true);

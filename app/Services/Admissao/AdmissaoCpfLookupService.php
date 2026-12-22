@@ -35,7 +35,7 @@ class AdmissaoCpfLookupService
             return [
                 'status' => 400,
                 'body' => [
-                    'msg' => "Candidato {$admissao->first()->Feedback->Curriculo->id} - {$admissao->first()->Feedback->Curriculo->nome} ja possui cadastro de admissão desde " . DataHora::dataFormatada($admissao->first()->created_at),
+                    'msg' => "Candidato {$admissao->first()->Feedback->Curriculo->id} - {$admissao->first()->Feedback->Curriculo->nome} ja possui cadastro de admissão desde ".DataHora::dataFormatada($admissao->first()->created_at),
                 ],
             ];
         }
@@ -66,10 +66,10 @@ class AdmissaoCpfLookupService
 
         $curriculo->pcd = $curriculo->pcd ?: false;
 
-        $curriculo->autocomplete_label_municipio_modal = $curriculo->Cidade ? $curriculo->Cidade->nome . ' - ' . $curriculo->Cidade->uf : '';
-        $curriculo->autocomplete_label_municipio_modal_anterior = $curriculo->Cidade ? $curriculo->Cidade->nome . ' - ' . $curriculo->Cidade->uf : '';
+        $curriculo->autocomplete_label_municipio_modal = $curriculo->Cidade ? $curriculo->Cidade->nome.' - '.$curriculo->Cidade->uf : '';
+        $curriculo->autocomplete_label_municipio_modal_anterior = $curriculo->Cidade ? $curriculo->Cidade->nome.' - '.$curriculo->Cidade->uf : '';
 
-        $feedback = new \stdClass();
+        $feedback = new \stdClass;
         $feedback->vaga_id = '';
         $feedback->cliente_id = '';
         $feedback->interesse = true;
@@ -78,7 +78,7 @@ class AdmissaoCpfLookupService
         $feedback->autocomplete_label_cliente_modal = '';
         $feedback->autocomplete_label_cliente_modal_anterior = '';
 
-        $parecerRH = new \stdClass();
+        $parecerRH = new \stdClass;
         $parecerRH->ex_funcionario = $admissao->count() > 0;
         $parecerRH->calca = '';
         $parecerRH->bota = '';
@@ -88,22 +88,22 @@ class AdmissaoCpfLookupService
         $parecerRH->indicacao = '';
         $parecerRH->indicado_por = '';
 
-        $parecerTecnica = new \stdClass();
+        $parecerTecnica = new \stdClass;
         $parecerTecnica->experiencia_cargas_rigger = 'NÃO SE APLICA';
         $parecerTecnica->opera_plat_movel = 'NÃO SE APLICA';
         $parecerTecnica->opera_plat_ponte = 'NÃO SE APLICA';
         $parecerTecnica->indicado_area = '';
 
-        $parecerRota = new \stdClass();
+        $parecerRota = new \stdClass;
         $parecerRota->bairro_rota = '';
         $parecerRota->ponto_referencia_rota = '';
         $parecerRota->ponto_referencia_residencia = '';
 
-        $parecerTeste = new \stdClass();
+        $parecerTeste = new \stdClass;
         $parecerTeste->qual_teste = '';
         $parecerTeste->parecer_final_teste = '';
 
-        $resultadoIntegrado = new \stdClass();
+        $resultadoIntegrado = new \stdClass;
         $resultadoIntegrado->documentos_entregue = '';
         $resultadoIntegrado->documentos_entregue_data = '';
         $resultadoIntegrado->encaminhado_exame = '';
@@ -118,11 +118,11 @@ class AdmissaoCpfLookupService
         $admissaoDemitido = $demissao->with('DadosAdmissoes')->first();
 
         if ($admissaoDemitido && $admissaoDemitido->DadosAdmissoes) {
-            $dadosAdmissao = new \stdClass();
+            $dadosAdmissao = new \stdClass;
             $dadosAdmissao->pis = $admissaoDemitido->pis;
             $dadosAdmissao->dados_admissoes = $admissaoDemitido->DadosAdmissoes;
         } else {
-            $dadosAdmissao = new \stdClass();
+            $dadosAdmissao = new \stdClass;
             $dadosAdmissao->pis = '';
             $dadosAdmissao->dados_admissoes = (object) [
                 'ctps_numero' => '',
@@ -159,7 +159,7 @@ class AdmissaoCpfLookupService
                 ->where('feedback_id', $curriculo->FeedBack->id)
                 ->first();
             if ($demissao->count() > 0 && $entrevistaDesligamento) {
-                $podeVoltar = !$entrevistaDesligamento->pode_voltar; // Se for false, não pode voltar
+                $podeVoltar = ! $entrevistaDesligamento->pode_voltar; // Se for false, não pode voltar
             }
         }
 

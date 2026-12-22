@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\CartaOfertaTemplate;
 use App\Models\Cliente;
 use App\Models\Curriculo;
 use App\Models\VagasAbertas;
-use App\Services\CartaOferta\CartaOfertaTemplateRenderer;
 use App\Services\CartaOferta\CartaOfertaContextoBuilder;
+use App\Services\CartaOferta\CartaOfertaTemplateRenderer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use MasterTag\DataHora;
@@ -54,7 +55,7 @@ class CartaOfertaTemplateController extends Controller
             ->where('id', $id)
             ->first();
 
-        if (!$template) {
+        if (! $template) {
             return response()->json([
                 'success' => false,
                 'message' => 'Versão não encontrada.',
@@ -104,7 +105,7 @@ class CartaOfertaTemplateController extends Controller
         $request->validate([
             'titulo' => 'required|string|max:150',
             'conteudo_html' => 'required|string',
-            'status' => 'required|in:' . CartaOfertaTemplate::STATUS_PUBLICADO . ',' . CartaOfertaTemplate::STATUS_RASCUNHO,
+            'status' => 'required|in:'.CartaOfertaTemplate::STATUS_PUBLICADO.','.CartaOfertaTemplate::STATUS_RASCUNHO,
         ]);
 
         $empresaId = auth()->user()->empresa_id;
@@ -138,9 +139,10 @@ class CartaOfertaTemplateController extends Controller
             ], 201);
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
                 'success' => false,
-                'message' => 'Erro ao salvar template: ' . $e->getMessage(),
+                'message' => 'Erro ao salvar template: '.MensagemErroSegura::paraUsuario($e),
             ], 500);
         }
     }
@@ -176,7 +178,7 @@ class CartaOfertaTemplateController extends Controller
                 })
                 ->first();
 
-            if (!$curriculo) {
+            if (! $curriculo) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Currículo não encontrado nesta empresa.',

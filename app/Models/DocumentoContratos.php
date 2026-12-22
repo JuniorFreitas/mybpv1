@@ -1,13 +1,17 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\DocumentoContratos
@@ -16,11 +20,12 @@ use Spatie\Activitylog\Models\Activity;
  * @property int $empresa_id
  * @property array $dados_cadastrais
  * @property bool $ativo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Anexo
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, Arquivo> $Anexo
  * @property-read int|null $anexo_count
- * @property-read \App\Models\Cliente|null $Empresa
+ * @property-read Cliente|null $Empresa
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|DocumentoContratos newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|DocumentoContratos newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|DocumentoContratos query()
@@ -30,8 +35,10 @@ use Spatie\Activitylog\Models\Activity;
  * @method static \Illuminate\Database\Eloquent\Builder|DocumentoContratos whereEmpresaId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|DocumentoContratos whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|DocumentoContratos whereUpdatedAt($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class DocumentoContratos extends Model
@@ -47,7 +54,7 @@ class DocumentoContratos extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'documento_contratos';
@@ -55,19 +62,23 @@ class DocumentoContratos extends Model
     protected $fillable = [
         'dados_cadastrais',
         'empresa_id',
-        'ativo'
+        'ativo',
     ];
 
     protected $casts = [
         'dados_cadastrais' => 'json',
         'empresa_id' => 'int',
-        'ativo' => 'boolean'
+        'ativo' => 'boolean',
     ];
 
     public const TIPO_DOCUMENTOS_CONTRATO = 'Documentos Contrato';
+
     public const TIPO_DOCUMENTOS_EMPRESA = 'Documentos Empresa';
+
     public const TIPO_DOCUMENTOS_SSMA = 'Documentos SSMA';
+
     public const TIPO_PESSOA_JURIDICA = 'Pessoa Jurídica';
+
     public const TIPO_PESSOA_FISICA = 'Pessoa Física';
 
     public function getDadosCadastraisAttribute($value)
@@ -109,18 +120,20 @@ class DocumentoContratos extends Model
         return $endereco_completo;
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function Anexo()
     {
         return $this->belongsToMany(Arquivo::class, 'documento_legais_contratos_anexos', 'id', 'arquivo_id');
     }
 
+    /** @return HasOne<Cliente, $this> */
     public function Empresa()
     {
         return $this->hasOne(Cliente::class, 'id', 'empresa_id');
     }
 
-    public static function getContrato($id){
+    public static function getContrato($id)
+    {
         return self::find($id);
     }
-
 }

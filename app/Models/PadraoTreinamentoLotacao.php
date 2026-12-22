@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Lotação (Matriz ou Filial) em que o padrão é válido.
@@ -38,7 +39,7 @@ class PadraoTreinamentoLotacao extends Model
 
     public static function keyFilial(int $clienteFilialId): string
     {
-        return 'f:' . $clienteFilialId;
+        return 'f:'.$clienteFilialId;
     }
 
     protected static function booted()
@@ -54,11 +55,13 @@ class PadraoTreinamentoLotacao extends Model
         });
     }
 
+    /** @return BelongsTo<PadraoTreinamento, $this> */
     public function PadraoTreinamento()
     {
         return $this->belongsTo(PadraoTreinamento::class, 'padrao_treinamento_id', 'id');
     }
 
+    /** @return BelongsTo<ClienteFilial, $this> */
     public function ClienteFilial()
     {
         return $this->belongsTo(ClienteFilial::class, 'cliente_filial_id', 'id');

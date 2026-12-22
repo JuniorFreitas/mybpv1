@@ -14,6 +14,7 @@ class ValorExtraPrevistaFilterApplier
     use AppliesApprovalFlowStatusFilter;
 
     private array $filtros;
+
     private User $user;
 
     public function __construct(array $filtros, User $user)
@@ -63,23 +64,24 @@ class ValorExtraPrevistaFilterApplier
     private function applyPeriodo(Builder $query): void
     {
         $filtroPeriodo = ($this->filtros['filtroPeriodo'] ?? '') === 'true' || ($this->filtros['filtroPeriodo'] ?? false) === true;
-        if (!$filtroPeriodo) {
+        if (! $filtroPeriodo) {
             return;
         }
         $dataInicio = $this->filtros['dataInicio'] ?? null;
         $dataFim = $this->filtros['dataFim'] ?? null;
         if ($dataInicio && $dataFim) {
-            $inicio = new DataHora($dataInicio . ' 00:00:00');
-            $fim = new DataHora($dataFim . ' 23:59:59');
+            $inicio = new DataHora($dataInicio.' 00:00:00');
+            $fim = new DataHora($dataFim.' 23:59:59');
             $query->where('valor_extra_previstas.created_at', '>=', $inicio->dataHoraInsert())
                 ->where('valor_extra_previstas.created_at', '<=', $fim->dataHoraInsert());
+
             return;
         }
-        if (!empty($this->filtros['periodo'])) {
+        if (! empty($this->filtros['periodo'])) {
             $periodo = explode(' até ', $this->filtros['periodo']);
             if (count($periodo) === 2) {
-                $inicio = new DataHora(trim($periodo[0]) . ' 00:00:00');
-                $fim = new DataHora(trim($periodo[1]) . ' 23:59:59');
+                $inicio = new DataHora(trim($periodo[0]).' 00:00:00');
+                $fim = new DataHora(trim($periodo[1]).' 23:59:59');
                 $query->where('valor_extra_previstas.created_at', '>=', $inicio->dataHoraInsert())
                     ->where('valor_extra_previstas.created_at', '<=', $fim->dataHoraInsert());
             }
@@ -94,7 +96,7 @@ class ValorExtraPrevistaFilterApplier
         $busca = $this->filtros['campoBusca'];
         $query->where(function ($q) use ($busca) {
             $q->whereHas('Colaborador', function ($c) use ($busca) {
-                $c->where('nome', 'like', '%' . $busca . '%')->orWhere('id', $busca);
+                $c->where('nome', 'like', '%'.$busca.'%')->orWhere('id', $busca);
             })->orWhere('valor_extra_previstas.id', $busca);
         });
     }
@@ -109,10 +111,10 @@ class ValorExtraPrevistaFilterApplier
             return;
         }
         $query->whereHas('Colaborador.Curriculo', function ($c) use ($cpfDigits) {
-            $c->where('cpf', 'like', '%' . $cpfDigits . '%')
+            $c->where('cpf', 'like', '%'.$cpfDigits.'%')
                 ->orWhereRaw(
                     "REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(cpf,''), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ?",
-                    ['%' . $cpfDigits . '%']
+                    ['%'.$cpfDigits.'%']
                 );
         });
     }
@@ -140,7 +142,7 @@ class ValorExtraPrevistaFilterApplier
 
     private function applyPermissoes(Builder $query): void
     {
-        if (!empty($this->filtros['_full_export_access'])) {
+        if (! empty($this->filtros['_full_export_access'])) {
             return;
         }
         if ($this->user->temPrivilegioGestaoRh() || $this->user->can('privilegio_aprovar_por_rh') || $this->user->can('privilegio_aprovar_rh')) {

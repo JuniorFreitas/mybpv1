@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Services\Cloud\CloudMultipartUploadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -9,9 +10,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class CloudMultipartUploadController extends Controller
 {
-    public function __construct(private CloudMultipartUploadService $service)
-    {
-    }
+    public function __construct(private CloudMultipartUploadService $service) {}
 
     public function iniciar(Request $request): JsonResponse
     {
@@ -29,7 +28,7 @@ class CloudMultipartUploadController extends Controller
 
             return response()->json($resultado, 201);
         } catch (HttpException $e) {
-            return response()->json(['msg' => $e->getMessage()], $e->getStatusCode());
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], $e->getStatusCode());
         }
     }
 
@@ -48,7 +47,7 @@ class CloudMultipartUploadController extends Controller
 
             return response()->json($resultado);
         } catch (HttpException $e) {
-            return response()->json(['msg' => $e->getMessage()], $e->getStatusCode());
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], $e->getStatusCode());
         }
     }
 
@@ -69,7 +68,7 @@ class CloudMultipartUploadController extends Controller
 
             return response()->json($resultado);
         } catch (HttpException $e) {
-            return response()->json(['msg' => $e->getMessage()], $e->getStatusCode());
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], $e->getStatusCode());
         }
     }
 
@@ -90,7 +89,7 @@ class CloudMultipartUploadController extends Controller
 
             return response()->json($arquivo, 201);
         } catch (HttpException $e) {
-            return response()->json(['msg' => $e->getMessage()], $e->getStatusCode());
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], $e->getStatusCode());
         }
     }
 
@@ -105,7 +104,7 @@ class CloudMultipartUploadController extends Controller
 
             return response()->json(['ok' => true]);
         } catch (HttpException $e) {
-            return response()->json(['msg' => $e->getMessage()], $e->getStatusCode());
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], $e->getStatusCode());
         }
     }
 }

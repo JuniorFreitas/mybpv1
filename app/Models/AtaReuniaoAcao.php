@@ -1,12 +1,14 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use MasterTag\DataHora;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\AtaReuniaoAcao
@@ -20,7 +22,8 @@ use MasterTag\DataHora;
  * @property int|null $continuo
  * @property string|null $observacao
  * @property string $status
- * @property-read \App\Models\AtaReuniao|null $AtaReuniao
+ * @property-read AtaReuniao|null $AtaReuniao
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|AtaReuniaoAcao newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AtaReuniaoAcao newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AtaReuniaoAcao query()
@@ -33,16 +36,18 @@ use MasterTag\DataHora;
  * @method static \Illuminate\Database\Eloquent\Builder|AtaReuniaoAcao wherePrazo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AtaReuniaoAcao whereResponsavel($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AtaReuniaoAcao whereStatus($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class AtaReuniaoAcao extends Model
 {
-
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logName = 'AtaReuniaoAcao';
+
     protected $fillable = [
         'ata_reuniao_id',
         'responsavel',
@@ -64,16 +69,17 @@ class AtaReuniaoAcao extends Model
         $activity->descricao = '';
     }
 
-    //Acessor ->prazo
+    // Acessor ->prazo
     public function getPrazoAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['prazo']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->prazo
+    // Modificador ->prazo
     public function setPrazoAttribute($value)
     {
         if ($value) {
@@ -82,9 +88,9 @@ class AtaReuniaoAcao extends Model
         }
     }
 
-
     public $timestamps = false;
 
+    /** @return HasOne<AtaReuniao, $this> */
     public function AtaReuniao()
     {
         return $this->hasOne(AtaReuniao::class, 'id', 'ata_reuniao_id');

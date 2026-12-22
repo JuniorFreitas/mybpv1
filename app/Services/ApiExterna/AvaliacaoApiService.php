@@ -223,13 +223,13 @@ class AvaliacaoApiService
             'medias_por_topico' => $medias,
             'planos_acao' => $planos,
             'links' => [
-                'self' => url('/api/v3/avaliacoes/' . ApiExternaId::encode($avaliacaoId) . '/feedbacks/' . $feedback['public_id'] . '/resultado'),
-                'feedback' => url('/api/v3/avaliacoes/' . ApiExternaId::encode($avaliacaoId) . '/feedbacks/' . $feedback['public_id']),
-                'avaliacao' => url('/api/v3/avaliacoes/' . ApiExternaId::encode($avaliacaoId)),
+                'self' => url('/api/v3/avaliacoes/'.ApiExternaId::encode($avaliacaoId).'/feedbacks/'.$feedback['public_id'].'/resultado'),
+                'feedback' => url('/api/v3/avaliacoes/'.ApiExternaId::encode($avaliacaoId).'/feedbacks/'.$feedback['public_id']),
+                'avaliacao' => url('/api/v3/avaliacoes/'.ApiExternaId::encode($avaliacaoId)),
                 'colaborador_fluxo' => url(
-                    '/api/v3/avaliacoes/' . ApiExternaId::encode($avaliacaoId)
-                    . '/colaboradores/' . ($feedback['funcionario']['public_id'] ?? '')
-                    . '/feedbacks'
+                    '/api/v3/avaliacoes/'.ApiExternaId::encode($avaliacaoId)
+                    .'/colaboradores/'.($feedback['funcionario']['public_id'] ?? '')
+                    .'/feedbacks'
                 ),
             ],
         ];
@@ -267,8 +267,8 @@ class AvaliacaoApiService
             'funcionario_public_id' => $funcPid,
             'feedbacks' => $itens,
             'links' => [
-                'self' => url('/api/v3/avaliacoes/' . $avaliacaoPid . '/colaboradores/' . $funcPid . '/feedbacks'),
-                'avaliacao' => url('/api/v3/avaliacoes/' . $avaliacaoPid),
+                'self' => url('/api/v3/avaliacoes/'.$avaliacaoPid.'/colaboradores/'.$funcPid.'/feedbacks'),
+                'avaliacao' => url('/api/v3/avaliacoes/'.$avaliacaoPid),
             ],
         ];
     }
@@ -399,7 +399,7 @@ class AvaliacaoApiService
     {
         if (! empty($filtros['q'])) {
             $q = trim((string) $filtros['q']);
-            $query->where('a.titulo', 'like', '%' . $q . '%');
+            $query->where('a.titulo', 'like', '%'.$q.'%');
         }
 
         if (! empty($filtros['ano_avaliacao'])) {
@@ -455,8 +455,8 @@ class AvaliacaoApiService
         if (! empty($filtros['q'])) {
             $q = trim((string) $filtros['q']);
             $query->where(function ($inner) use ($q) {
-                $inner->where('func.nome', 'like', '%' . $q . '%')
-                    ->orWhere('aval.nome', 'like', '%' . $q . '%');
+                $inner->where('func.nome', 'like', '%'.$q.'%')
+                    ->orWhere('aval.nome', 'like', '%'.$q.'%');
             });
         }
     }
@@ -515,8 +515,8 @@ class AvaliacaoApiService
             'feedbacks_finalizados_count' => (int) ($counts->feedbacks_finalizados_count ?? 0),
             'colaboradores_count' => (int) ($counts->colaboradores_count ?? 0),
             'links' => [
-                'self' => url('/api/v3/avaliacoes/' . $pid),
-                'feedbacks' => url('/api/v3/avaliacoes/' . $pid . '/feedbacks'),
+                'self' => url('/api/v3/avaliacoes/'.$pid),
+                'feedbacks' => url('/api/v3/avaliacoes/'.$pid.'/feedbacks'),
             ],
         ];
 
@@ -564,11 +564,11 @@ class AvaliacaoApiService
                 'label' => $row->tipo_avaliador_label,
             ] : null,
             'links' => [
-                'self' => url('/api/v3/avaliacoes/' . $avaliacaoPid . '/feedbacks/' . $feedbackPid),
-                'avaliacao' => url('/api/v3/avaliacoes/' . $avaliacaoPid),
-                'resultado' => url('/api/v3/avaliacoes/' . $avaliacaoPid . '/feedbacks/' . $feedbackPid . '/resultado'),
+                'self' => url('/api/v3/avaliacoes/'.$avaliacaoPid.'/feedbacks/'.$feedbackPid),
+                'avaliacao' => url('/api/v3/avaliacoes/'.$avaliacaoPid),
+                'resultado' => url('/api/v3/avaliacoes/'.$avaliacaoPid.'/feedbacks/'.$feedbackPid.'/resultado'),
                 'colaborador_fluxo' => $funcPid
-                    ? url('/api/v3/avaliacoes/' . $avaliacaoPid . '/colaboradores/' . $funcPid . '/feedbacks')
+                    ? url('/api/v3/avaliacoes/'.$avaliacaoPid.'/colaboradores/'.$funcPid.'/feedbacks')
                     : null,
             ],
         ];

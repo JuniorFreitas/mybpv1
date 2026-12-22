@@ -13,7 +13,7 @@ class MapperLinhaPlanilhaParaPayloadTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->mapper = new MapperLinhaPlanilhaParaPayload();
+        $this->mapper = new MapperLinhaPlanilhaParaPayload;
     }
 
     public function testMapRetornaEstruturaCurriculoEAdmissao(): void

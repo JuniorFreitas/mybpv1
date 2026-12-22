@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\SimuladoCandidato
@@ -16,16 +19,17 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int|null $feedback_id
  * @property int $duracao_segundos
  * @property bool $finalizado
- * @property \Illuminate\Support\Carbon|null $data_finalizacao
+ * @property Carbon|null $data_finalizacao
  * @property int|null $acertos
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property string|null $status
  * @property int|null $empresa_id
- * @property-read \App\Models\FeedbackCurriculo|null $Candidato
- * @property-read \App\Models\SimuladoVaga|null $SimuladoVaga
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read FeedbackCurriculo|null $Candidato
+ * @property-read SimuladoVaga|null $SimuladoVaga
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|SimuladoCandidato newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|SimuladoCandidato newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|SimuladoCandidato query()
@@ -40,6 +44,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|SimuladoCandidato whereSimuladoVagaId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|SimuladoCandidato whereStatus($value)
  * @method static \Illuminate\Database\Eloquent\Builder|SimuladoCandidato whereUpdatedAt($value)
+ *
  * @mixin \Eloquent
  */
 class SimuladoCandidato extends Model
@@ -47,8 +52,11 @@ class SimuladoCandidato extends Model
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'SimuladoCandidato';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -58,7 +66,7 @@ class SimuladoCandidato extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $fillable = [
@@ -71,6 +79,7 @@ class SimuladoCandidato extends Model
         'status',
         'empresa_id',
     ];
+
     protected $casts = [
         'id' => 'int',
         'simulado_vaga_id' => 'int',
@@ -83,39 +92,42 @@ class SimuladoCandidato extends Model
         'empresa_id' => 'int',
     ];
 
-    //Acessor ->data_finalizacao
+    // Acessor ->data_finalizacao
     public function getDataFinalizacaoAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_finalizacao']);
-            return $data->dataCompleta() . ' ' . $data->hora() . ':' . $data->minuto();
+
+            return $data->dataCompleta().' '.$data->hora().':'.$data->minuto();
         }
     }
 
-    //Acessor ->data_finalizacao
+    // Acessor ->data_finalizacao
     public function setDataFinalizacaoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_finalizacao'] = $data->dataHoraInsert();
         }
+
         return null;
     }
 
-
+    /** @return HasOne<SimuladoVaga, $this> */
     public function SimuladoVaga()
     {
         return $this->hasOne(SimuladoVaga::class, 'id', 'simulado_vaga_id');
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function Candidato()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
-//    public function SimuladoAlunoResposta()
-//    {
-//        return
-//    }
+    //    public function SimuladoAlunoResposta()
+    //    {
+    //        return
+    //    }
 
 }

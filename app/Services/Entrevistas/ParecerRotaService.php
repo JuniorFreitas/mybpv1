@@ -4,6 +4,7 @@ namespace App\Services\Entrevistas;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class ParecerRotaService
 {
@@ -30,7 +31,7 @@ class ParecerRotaService
     /**
      * Get export data
      */
-    public function getExportData(Request $request): \Illuminate\Support\Collection
+    public function getExportData(Request $request): Collection
     {
         return $this->buildQuery($request)->get();
     }
@@ -38,7 +39,7 @@ class ParecerRotaService
     /**
      * Build export rows data
      */
-    public function buildExportRows(\Illuminate\Support\Collection $data): array
+    public function buildExportRows(Collection $data): array
     {
         $rows = [];
 
@@ -46,7 +47,7 @@ class ParecerRotaService
             $rows[] = [
                 'nome' => $row->Curriculo->nome ?? '',
                 'vaga' => $row->vaga_aberta_municipio ?? '',
-                'pcd' => ($row->Curriculo->pcd ?? false) ? "SIM" : "NÃO", // ✅ CORRIGIDO O BUG
+                'pcd' => ($row->Curriculo->pcd ?? false) ? 'SIM' : 'NÃO', // ✅ CORRIGIDO O BUG
                 'parecer_rh_nota' => $row->parecerRh->nota ?? '',
                 'observacao' => $row->obs ?? '',
                 'email' => $row->Curriculo->email ?? '',

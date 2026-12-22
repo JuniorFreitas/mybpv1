@@ -1,7 +1,7 @@
 <template>
     <div>
         <button type="button" class="btn btn-sm mr-1 btn-success" :disabled="preload">
-            <i :class="preload ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i> Atualizar
+            <i :class="preload ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/> Atualizar
         </button>
     </div>
 </template>

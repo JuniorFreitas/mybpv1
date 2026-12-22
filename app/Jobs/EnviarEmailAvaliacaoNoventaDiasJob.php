@@ -2,8 +2,8 @@
 
 namespace App\Jobs;
 
-use App\Services\AvaliacaoNoventaService;
 use App\Models\User;
+use App\Services\AvaliacaoNoventaService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -12,26 +12,26 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 
-class EnviarEmailAvaliacaoNoventaDiasJob implements ShouldQueue, ShouldBeUnique
+class EnviarEmailAvaliacaoNoventaDiasJob implements ShouldBeUnique, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $timeout = 120;
+
     public $uniqueFor = 3600; // 1 hora
 
     protected $usuario;
+
     protected $vencimentos;
+
     protected $empresaId;
+
     protected $arquivoS3;
 
     /**
      * Create a new job instance.
-     *
-     * @param User $usuario
-     * @param array $vencimentos
-     * @param int $empresaId
-     * @param array|null $arquivoS3
      */
     public function __construct(User $usuario, array $vencimentos, int $empresaId, ?array $arquivoS3 = null)
     {
@@ -60,7 +60,7 @@ class EnviarEmailAvaliacaoNoventaDiasJob implements ShouldQueue, ShouldBeUnique
                 'usuario_id' => $this->usuario->id,
                 'usuario_email' => $this->usuario->login,
                 'empresa_id' => $this->empresaId,
-                'total_vencimentos' => count($this->vencimentos)
+                'total_vencimentos' => count($this->vencimentos),
             ]);
 
             // Remove o job da fila após sucesso
@@ -73,7 +73,7 @@ class EnviarEmailAvaliacaoNoventaDiasJob implements ShouldQueue, ShouldBeUnique
                 'empresa_id' => $this->empresaId,
                 'attempt' => $this->attempts(),
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             // Re-lança exceção para que o Laravel tente novamente (retries)
@@ -88,13 +88,12 @@ class EnviarEmailAvaliacaoNoventaDiasJob implements ShouldQueue, ShouldBeUnique
      */
     public function uniqueId()
     {
-        return 'avaliacao_90_dias_email_' . $this->usuario->id . '_' . $this->empresaId . '_' . md5(serialize($this->vencimentos));
+        return 'avaliacao_90_dias_email_'.$this->usuario->id.'_'.$this->empresaId.'_'.md5(serialize($this->vencimentos));
     }
 
     /**
      * Handle a job failure.
      *
-     * @param  \Throwable  $exception
      * @return void
      */
     public function failed(\Throwable $exception)
@@ -105,7 +104,7 @@ class EnviarEmailAvaliacaoNoventaDiasJob implements ShouldQueue, ShouldBeUnique
             'empresa_id' => $this->empresaId,
             'total_attempts' => $this->attempts(),
             'error' => $exception->getMessage(),
-            'trace' => $exception->getTraceAsString()
+            'trace' => $exception->getTraceAsString(),
         ]);
 
         // Remove o job da fila após falha total

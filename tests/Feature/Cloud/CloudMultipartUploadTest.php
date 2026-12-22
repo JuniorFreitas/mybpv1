@@ -225,8 +225,8 @@ class CloudMultipartUploadTest extends TestCase
     private function criarUsuario(int $empresaId): User
     {
         $id = DB::table('users')->insertGetId([
-            'nome' => 'User ' . $empresaId,
-            'login' => 'user' . $empresaId . '@test.com',
+            'nome' => 'User '.$empresaId,
+            'login' => 'user'.$empresaId.'@test.com',
             'password' => bcrypt('secret'),
             'tipo' => 'admin',
             'ativo' => true,

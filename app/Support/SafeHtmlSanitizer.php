@@ -25,7 +25,7 @@ final class SafeHtmlSanitizer
                 $tag = strtolower($matches[1]);
                 $attrs = $matches[2] ?? '';
                 if ($attrs === '') {
-                    return '<' . $tag . '>';
+                    return '<'.$tag.'>';
                 }
 
                 if ($tag === 'a') {
@@ -37,13 +37,13 @@ final class SafeHtmlSanitizer
                         }
                     }
                     if ($href === null) {
-                        return '<' . $tag . '>';
+                        return '<'.$tag.'>';
                     }
 
-                    return '<' . $tag . ' href="' . $href . '">';
+                    return '<'.$tag.' href="'.$href.'">';
                 }
 
-                return '<' . $tag . '>';
+                return '<'.$tag.'>';
             },
             $clean
         );

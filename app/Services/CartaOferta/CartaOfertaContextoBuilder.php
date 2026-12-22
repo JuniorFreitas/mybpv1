@@ -81,14 +81,14 @@ class CartaOfertaContextoBuilder
                 'razao_social' => $this->valor($empresa?->razao_social ?? null),
                 'cnpj' => $this->valor($empresa?->cnpj ?? null),
             ],
-            'data_emissao' => (new DataHora())->dataCompletaExt() ?: now()->format('d/m/Y'),
+            'data_emissao' => (new DataHora)->dataCompletaExt() ?: now()->format('d/m/Y'),
             'bloco_salario' => $this->blocoSalarioHtml($salario),
         ];
     }
 
     public function paraCarta(CartaOferta $carta): array
     {
-        if (!$carta->relationLoaded('Curriculo') || !$carta->Curriculo) {
+        if (! $carta->relationLoaded('Curriculo') || ! $carta->Curriculo) {
             $carta->setRelation(
                 'Curriculo',
                 Curriculo::withoutGlobalScopes()
@@ -97,7 +97,7 @@ class CartaOfertaContextoBuilder
             );
         }
 
-        if ($carta->vagas_abertas_id && (!$carta->relationLoaded('vagaAberta') || !$carta->vagaAberta)) {
+        if ($carta->vagas_abertas_id && (! $carta->relationLoaded('vagaAberta') || ! $carta->vagaAberta)) {
             $carta->setRelation(
                 'vagaAberta',
                 VagasAbertas::withoutGlobalScopes()
@@ -149,7 +149,7 @@ class CartaOfertaContextoBuilder
                 'razao_social' => $this->valor($empresa->razao_social ?? null),
                 'cnpj' => $this->valor($empresa->cnpj ?? null),
             ],
-            'data_emissao' => (new DataHora())->dataCompletaExt() ?: now()->format('d/m/Y'),
+            'data_emissao' => (new DataHora)->dataCompletaExt() ?: now()->format('d/m/Y'),
             'bloco_salario' => $this->blocoSalarioHtml($salario),
         ];
     }
@@ -185,11 +185,11 @@ class CartaOfertaContextoBuilder
 
     protected function resolverProjetoNomeDaVagaAberta(?VagasAbertas $vagaAberta): ?string
     {
-        if (!$vagaAberta) {
+        if (! $vagaAberta) {
             return null;
         }
 
-        if (!$vagaAberta->relationLoaded('Projetos')) {
+        if (! $vagaAberta->relationLoaded('Projetos')) {
             $vagaAberta->loadMissing([
                 'Projetos:id,vaga_aberta_id,projeto_id',
                 'Projetos.Projeto:id,nome',
@@ -197,7 +197,7 @@ class CartaOfertaContextoBuilder
         }
 
         $projetos = $vagaAberta->Projetos;
-        if (!$projetos || $projetos->isEmpty()) {
+        if (! $projetos || $projetos->isEmpty()) {
             return null;
         }
 
@@ -234,7 +234,7 @@ class CartaOfertaContextoBuilder
         }
 
         if (stripos($trim, 'R$') === false) {
-            return 'R$ ' . $trim;
+            return 'R$ '.$trim;
         }
 
         return $trim;
@@ -253,7 +253,7 @@ class CartaOfertaContextoBuilder
             return '';
         }
 
-        return '<p style="line-height: 22pt;">Salário: <strong>' . e($salarioFormatado) . '</strong></p>';
+        return '<p style="line-height: 22pt;">Salário: <strong>'.e($salarioFormatado).'</strong></p>';
     }
 
     protected function valor(?string $value): string

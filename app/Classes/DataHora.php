@@ -24,37 +24,46 @@ namespace MasterTag;
 use DateInterval;
 use DateTime;
 
-date_default_timezone_set("America/Fortaleza");
+date_default_timezone_set('America/Fortaleza');
 
 // Recusa o horário de verao de SP (uma hora a mais);
 
-
 class DataHora
 {
-
     // Propriedades
 
-    private $dia = "dd";
-    private $mes = "mm";
-    private $ano = "aaaa";
-    private $hora = "hh";
-    private $minuto = "mm";
-    private $segundo = "ss";
+    private $dia = 'dd';
+
+    private $mes = 'mm';
+
+    private $ano = 'aaaa';
+
+    private $hora = 'hh';
+
+    private $minuto = 'mm';
+
+    private $segundo = 'ss';
 
     // nomes por extenso minúsculo
-    private $mes_extm = array("null", "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro");
-    private $dia_extm = array("null", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze", "treze", "quatorze", "quinze", "dezeseis", "dezesete", "dezoito", "dezenove", "vinte", "vinte e um", "vinte e dois", "vinte três", "vinte e quatro", "vinte e cinco", "vinte e seis", "vinte e sete", "vinte e oito", "vinte e nove", "trinta", "trinta e um");
-    private $dia_semana_extm = array("null", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo");
-    private $dia_semana_carac = array("null", "segunda", "terca", "quarta", "quinta", "sexta", "sabado", "domingo");
+    private $mes_extm = ['null', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+    private $dia_extm = ['null', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezeseis', 'dezesete', 'dezoito', 'dezenove', 'vinte', 'vinte e um', 'vinte e dois', 'vinte três', 'vinte e quatro', 'vinte e cinco', 'vinte e seis', 'vinte e sete', 'vinte e oito', 'vinte e nove', 'trinta', 'trinta e um'];
+
+    private $dia_semana_extm = ['null', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo'];
+
+    private $dia_semana_carac = ['null', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado', 'domingo'];
+
     // nomes por extenso maiúsculo
-    private $mes_extM = array("null", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro");
-    private $dia_extM = array("null", "Um", "Dois", "Três", "Quatro", "Cinco", "Seis", "Sete", "Oito", "Nove", "Dez", "Onze", "Doze", "Treze", "Quatorze", "Quinze", "Dezeseis", "Dezesete", "Dezoito", "Dezenove", "Vinte", "Vinte e um", "Vinte e dois", "Vinte três", "Vinte e quatro", "Vinte e cinco", "Vinte e seis", "Vinte e sete", "Vinte e oito", "Vinte e nove", "Trinta", "Trinta e um");
-    private $dia_semana_extM = array("null", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado", "Domingo");
+    private $mes_extM = ['null', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+    private $dia_extM = ['null', 'Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis', 'Sete', 'Oito', 'Nove', 'Dez', 'Onze', 'Doze', 'Treze', 'Quatorze', 'Quinze', 'Dezeseis', 'Dezesete', 'Dezoito', 'Dezenove', 'Vinte', 'Vinte e um', 'Vinte e dois', 'Vinte três', 'Vinte e quatro', 'Vinte e cinco', 'Vinte e seis', 'Vinte e sete', 'Vinte e oito', 'Vinte e nove', 'Trinta', 'Trinta e um'];
+
+    private $dia_semana_extM = ['null', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
 
     private $DateTime; // Objeto DateTime
 
-    //CONSTRUTOR
-    public function __construct($data_e_hora = NULL)
+    // CONSTRUTOR
+    public function __construct($data_e_hora = null)
     {
 
         if (isset($data_e_hora)) { // se for passado algum parametro...
@@ -66,8 +75,8 @@ class DataHora
             // TimeStamp
             if (preg_match("/^\d{1,9999}$/", $data_e_hora)) {
 
-                $date = new DateTime();
-                //$date->setTimestamp(1509392102);
+                $date = new DateTime;
+                // $date->setTimestamp(1509392102);
                 $date->setTimestamp($data_e_hora);
 
                 $this->DateTime = $date;
@@ -75,7 +84,7 @@ class DataHora
                 $this->dia = $this->DateTime->format('d');
                 $this->mes = $this->DateTime->format('m');
                 $this->ano = $this->DateTime->format('Y');
-                //----------------------------
+                // ----------------------------
                 $this->hora = $this->DateTime->format('H');
                 $this->minuto = $this->DateTime->format('i');
                 $this->segundo = $this->DateTime->format('s');
@@ -88,7 +97,7 @@ class DataHora
                 $this->dia = $this->DateTime->format('d');
                 $this->mes = $this->DateTime->format('m');
                 $this->ano = $this->DateTime->format('Y');
-                //----------------------------
+                // ----------------------------
                 $this->hora = $this->DateTime->format('H');
                 $this->minuto = $this->DateTime->format('i');
                 $this->segundo = $this->DateTime->format('s');
@@ -104,7 +113,7 @@ class DataHora
                 $MES = $pt_Data[1];
                 $ANO = $pt_Data[2];
 
-                $pt_Hora = explode(":", $partes[1]); // separa em hora , minuto e segundo
+                $pt_Hora = explode(':', $partes[1]); // separa em hora , minuto e segundo
                 $HORA = $pt_Hora[0];
                 $MINUTO = $pt_Hora[1];
                 $SEGUNDO = $pt_Hora[2];
@@ -115,7 +124,7 @@ class DataHora
                 $this->dia = $this->DateTime->format('d');
                 $this->mes = $this->DateTime->format('m');
                 $this->ano = $this->DateTime->format('Y');
-                //----------------------------
+                // ----------------------------
                 $this->hora = $this->DateTime->format('H');
                 $this->minuto = $this->DateTime->format('i');
                 $this->segundo = $this->DateTime->format('s');
@@ -132,7 +141,7 @@ class DataHora
                 $MES = $pt_Data[1];
                 $ANO = $pt_Data[2];
 
-                $pt_Hora = explode(":", $partes[1]); // separa em hora , minuto
+                $pt_Hora = explode(':', $partes[1]); // separa em hora , minuto
                 $HORA = $pt_Hora[0];
                 $MINUTO = $pt_Hora[1];
                 $SEGUNDO = 00;
@@ -143,14 +152,14 @@ class DataHora
                 $this->dia = $this->DateTime->format('d');
                 $this->mes = $this->DateTime->format('m');
                 $this->ano = $this->DateTime->format('Y');
-                //----------------------------
+                // ----------------------------
                 $this->hora = $this->DateTime->format('H');
                 $this->minuto = $this->DateTime->format('i');
                 $this->segundo = $this->DateTime->format('s');
 
             }
 
-            //-------------------------------------------------APENAS DATA OU HORA------------------------------------------------
+            // -------------------------------------------------APENAS DATA OU HORA------------------------------------------------
 
             // se for passado 00:00:00
             if (preg_match("/^\d{2}\:\d{2}\:\d{2}$/", $data_e_hora)) {
@@ -163,11 +172,10 @@ class DataHora
 
             }
 
-
             // se for passado 00:00
             if (preg_match("/^\d{2}\:\d{2}$/", $data_e_hora)) {
 
-                $this->DateTime = new DateTime($data_e_hora . ":00"); // completar com segundos
+                $this->DateTime = new DateTime($data_e_hora.':00'); // completar com segundos
 
                 $this->hora = $this->DateTime->format('H');
                 $this->minuto = $this->DateTime->format('i');
@@ -198,7 +206,7 @@ class DataHora
             }
 
             // se for passado 2011-03-13
-            if (!isset($this->DateTime) && preg_match("/^\d{4}-\d{2}-\d{2}$/", $data_e_hora)) {
+            if (! isset($this->DateTime) && preg_match("/^\d{4}-\d{2}-\d{2}$/", $data_e_hora)) {
                 try {
                     $this->DateTime = new DateTime($data_e_hora);
                 } catch (\Throwable $e) {
@@ -211,7 +219,7 @@ class DataHora
             }
 
             // formato yyyy-d-m ou yyyy-m-d (ex.: 1994-29-7 = 29/07/1994, 1980-26-10 = 26/10/1980)
-            if (!isset($this->DateTime) && preg_match('/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})$/', $data_e_hora, $m)) {
+            if (! isset($this->DateTime) && preg_match('/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})$/', $data_e_hora, $m)) {
                 $ano = (int) $m[1];
                 $a = (int) $m[2];
                 $b = (int) $m[3];
@@ -238,12 +246,12 @@ class DataHora
      * Converte string no formato yyyy-d-m (ex.: 1994-29-7) para Y-m-d.
      * Não altera valores já em Y-m-d, timestamps ou com hora.
      *
-     * @param mixed $data_e_hora
+     * @param  mixed  $data_e_hora
      * @return mixed
      */
     private static function normalizarDataInvalida($data_e_hora)
     {
-        if (!is_string($data_e_hora) || $data_e_hora === '') {
+        if (! is_string($data_e_hora) || $data_e_hora === '') {
             return $data_e_hora;
         }
         $data_e_hora = trim($data_e_hora);
@@ -255,7 +263,7 @@ class DataHora
         }
         // Normaliza espaços/caracteres entre números (ex.: "1994 - 29 - 7" -> "1994-29-7") para o regex
         $paraMatch = preg_replace('/\s+/', '', $data_e_hora);
-        if (!preg_match('/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})$/', $paraMatch, $m)) {
+        if (! preg_match('/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})$/', $paraMatch, $m)) {
             return $data_e_hora;
         }
         $ano = (int) $m[1];
@@ -267,6 +275,7 @@ class DataHora
         if ($b >= 1 && $b <= 12 && $a >= 1 && $a <= 31 && checkdate($b, $a, $ano)) {
             return sprintf('%04d-%02d-%02d', $ano, $b, $a);
         }
+
         return $data_e_hora;
     }
 
@@ -286,7 +295,7 @@ class DataHora
                 return null;
             }
 
-            return $m[1] . '/' . $m[2] . '/' . $m[3] . ' ' . $m[4] . ':00';
+            return $m[1].'/'.$m[2].'/'.$m[3].' '.$m[4].':00';
         }
 
         // "24/09/2026 18:00" / "24/09/2026 18:00:00"
@@ -297,58 +306,58 @@ class DataHora
                 return null;
             }
 
-            return $m[1] . '/' . $m[2] . '/' . $m[3] . ' ' . $m[4] . ':00';
+            return $m[1].'/'.$m[2].'/'.$m[3].' '.$m[4].':00';
         }
 
         // ISO / banco: "2026-09-24 18:00:00"
         if (preg_match('/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::\d{2})?/', $valor, $m)) {
-            return $m[1] . ' ' . $m[2] . ':00';
+            return $m[1].' '.$m[2].':00';
         }
 
         $partes = preg_split('/\s+às\s+/iu', $valor);
         if (is_array($partes) && count($partes) === 2) {
-            return trim($partes[0]) . ' ' . trim($partes[1]);
+            return trim($partes[0]).' '.trim($partes[1]);
         }
 
         return null;
     }
 
-    //METODOS
+    // METODOS
 
     // Formatos de data-----------------------------------------------------------
     public function dataInsert()
     {// cadastrar no banco
-        return $this->ano() . '-' . $this->mes() . '-' . $this->dia();
+        return $this->ano().'-'.$this->mes().'-'.$this->dia();
     }
 
     public function horaInsert()
     {// cadastrar no banco
-        return $this->hora() . ':' . $this->minuto() . ':' . $this->segundo();
+        return $this->hora().':'.$this->minuto().':'.$this->segundo();
     }
 
     public function dataHoraInsert()
     {// cadastrar no banco
-        return $this->dataInsert() . ' ' . $this->horaInsert();
+        return $this->dataInsert().' '.$this->horaInsert();
     }
 
     public function dataCompleta()
     {
-        return $this->dia . "/" . $this->mes . "/" . $this->ano;
+        return $this->dia.'/'.$this->mes.'/'.$this->ano;
     }
 
     public function dataHoraCompleta()
     {
-        return $this->dia . "/" . $this->mes . "/" . $this->ano . " às " . $this->hora . ":" . $this->minuto . "h";
+        return $this->dia.'/'.$this->mes.'/'.$this->ano.' às '.$this->hora.':'.$this->minuto.'h';
     }
 
     public function dataCompletaExt()
     {
-        return $this->dia . " de " . $this->mesExtM() . " de " . $this->ano();
+        return $this->dia.' de '.$this->mesExtM().' de '.$this->ano();
     }
 
     public function horaCompleta()
     {
-        return $this->hora . ":" . $this->minuto . ":" . $this->segundo;
+        return $this->hora.':'.$this->minuto.':'.$this->segundo;
     }
 
     // Dia----------------------------------------------------------------------------
@@ -399,7 +408,7 @@ class DataHora
 
     public function diaSemanaNum()
     { // retorna dia da semana atual em numero, 1 (segunda) e 7 (domingo)
-        return $this->DateTime->format("N");
+        return $this->DateTime->format('N');
     }
 
     public function finalDeSemana()
@@ -417,6 +426,7 @@ class DataHora
     {
         $data = new DateTime($this->dataInsert());
         $data->setDate($this->ano(), $this->mes(), 1);
+
         return $data->format('N');
     }
 
@@ -425,10 +435,10 @@ class DataHora
         return $this->dia_semana_extm[$this->primeiroDiaSemanaNum()]; // dia da semana de 1 a 7
     }
 
-
     public function ultimoDiaMes()
     {
         $data = new DateTime($this->dataInsert());
+
         return $data->format('t');
     }
 
@@ -528,13 +538,13 @@ class DataHora
 
     }
 
-
     // Pula logo para o proximo dia util. Caso nao seja, retorna a data normal
     public function proximoDiaUtil()
     {
         while ($this->finalDeSemana()) {
             $this->addDia(1);
         }
+
         return $this->dataCompleta();
     }
 
@@ -544,6 +554,7 @@ class DataHora
         while ($this->finalDeSemana()) {
             $this->subtrairDia(1);
         }
+
         return $this->dataCompleta();
     }
 
@@ -552,19 +563,20 @@ class DataHora
     $IGNORAR_IGUAL=TRUE, ignora se o dia já é o informado
     $FEVEREIRO = TRUE, tentar compensar o 30 de fevereiro por exemplo para dia 02/03
     */
-    public function proximoDia($dia, $NAO_ACEITA_IGUAL = TRUE, $FEVEREIRO = TRUE)
+    public function proximoDia($dia, $NAO_ACEITA_IGUAL = true, $FEVEREIRO = true)
     {
-        ;
+
         $hoje = new DataHora($this->dataCompleta());
-        if ($NAO_ACEITA_IGUAL === FALSE && $dia == $hoje->dia()) {
+        if ($NAO_ACEITA_IGUAL === false && $dia == $hoje->dia()) {
             $this->dia = $hoje->dia();
             $this->mes = $hoje->mes();
             $this->ano = $hoje->ano();
             $this->DateTime = new DateTime($this->dataInsert());
+
             return true;
         }
 
-        if ($NAO_ACEITA_IGUAL == TRUE && $dia == $hoje->dia()) {
+        if ($NAO_ACEITA_IGUAL == true && $dia == $hoje->dia()) {
             $hoje->addDia(1);
         }
         /*if($FEVEREIRO && $dia > 28) {
@@ -595,12 +607,13 @@ class DataHora
 
         }*/
 
-        if ($dia >= $hoje->dia()) { //se tiver dia para frente de hoje, vai esse mes
+        if ($dia >= $hoje->dia()) { // se tiver dia para frente de hoje, vai esse mes
             $teste = new DataHora("{$dia}/{$hoje->mes()}/{$hoje->ano()}");
             $this->dia = $teste->dia();
             $this->mes = $teste->mes();
             $this->ano = $teste->ano();
             $this->DateTime = new DateTime($this->dataInsert()); // adicionado para poder atualizar esse objeto interno
+
             return true;
         } else { // senao é dia do mes posterior
             $teste = new DataHora("{$dia}/{$hoje->mes()}/{$hoje->ano()}");
@@ -609,6 +622,7 @@ class DataHora
             $this->mes = $teste->mes();
             $this->ano = $teste->ano();
             $this->DateTime = new DateTime($this->dataInsert()); // adicionado para poder atualizar esse objeto interno
+
             return true;
         }
 
@@ -629,18 +643,18 @@ class DataHora
         $this->mes = $hoje->mes();
         $this->ano = $hoje->ano();*/
 
-
     }
 
     // Dia anterior mais proximo, com o dia informado
-    public function anteriorDia($dia, $NAO_ACEITA_IGUAL = FALSE)
+    public function anteriorDia($dia, $NAO_ACEITA_IGUAL = false)
     {
         $hoje = new DataHora($this->dataCompleta());
 
-        if ($NAO_ACEITA_IGUAL === FALSE && $dia == $hoje->dia()) {
+        if ($NAO_ACEITA_IGUAL === false && $dia == $hoje->dia()) {
             $this->dia = $hoje->dia();
             $this->mes = $hoje->mes();
             $this->ano = $hoje->ano();
+
             return true;
         }
         while ($hoje->dia() != $dia) {
@@ -656,9 +670,9 @@ class DataHora
     public function nomeUnico()
     {// auxilia em nomes de arquivos
         $this->atual();
-        return $this->dia() . $this->mes() . $this->ano() . $this->hora() . $this->minuto() . $this->segundo();
-    }
 
+        return $this->dia().$this->mes().$this->ano().$this->hora().$this->minuto().$this->segundo();
+    }
 
     // Manipulação de tempo
     public function addDia($dias, $atualizaObjetoAtual = true)
@@ -667,27 +681,29 @@ class DataHora
         $dias = intval($dias);
 
         if ($atualizaObjetoAtual) {
-            $this->DateTime->add(new DateInterval("P" . $dias . "D"));
+            $this->DateTime->add(new DateInterval('P'.$dias.'D'));
             $this->dia = $this->DateTime->format('d');
             $this->mes = $this->DateTime->format('m');
             $this->ano = $this->DateTime->format('Y');
+
             return $this->dataCompleta();
         } else {
             $data = new DateTime($this->dataInsert());
-            $data->add(new DateInterval("P" . $dias . "D"));
+            $data->add(new DateInterval('P'.$dias.'D'));
+
             return $data->format('d/m/Y');
         }
-
 
     }
 
     public function subtrairDia($dias)
     { // subtrai quantos dias vc quiser passando quantidade de dias.
         $dias = intval($dias);
-        $this->DateTime->sub(new DateInterval("P" . $dias . "D"));
+        $this->DateTime->sub(new DateInterval('P'.$dias.'D'));
         $this->dia = $this->DateTime->format('d');
         $this->mes = $this->DateTime->format('m');
         $this->ano = $this->DateTime->format('Y');
+
         return $this->dataCompleta();
     }
 
@@ -695,10 +711,11 @@ class DataHora
     {
         $meses = intval($meses);
 
-        $this->DateTime->add(new DateInterval("P" . $meses . "M"));
+        $this->DateTime->add(new DateInterval('P'.$meses.'M'));
         $this->dia = $this->DateTime->format('d');
         $this->mes = $this->DateTime->format('m');
         $this->ano = $this->DateTime->format('Y');
+
         return $this->dataCompleta();
     }
 
@@ -706,10 +723,11 @@ class DataHora
     {
         $meses = intval($meses);
 
-        $this->DateTime->sub(new DateInterval("P" . $meses . "M"));
+        $this->DateTime->sub(new DateInterval('P'.$meses.'M'));
         $this->dia = $this->DateTime->format('d');
         $this->mes = $this->DateTime->format('m');
         $this->ano = $this->DateTime->format('Y');
+
         return $this->dataCompleta();
     }
 
@@ -717,10 +735,11 @@ class DataHora
     {
         $anos = intval($anos);
 
-        $this->DateTime->add(new DateInterval("P" . $anos . "Y"));
+        $this->DateTime->add(new DateInterval('P'.$anos.'Y'));
         $this->dia = $this->DateTime->format('d');
         $this->mes = $this->DateTime->format('m');
         $this->ano = $this->DateTime->format('Y');
+
         return $this->dataCompleta();
     }
 
@@ -728,10 +747,11 @@ class DataHora
     {
         $anos = intval($anos);
 
-        $this->DateTime->sub(new DateInterval("P" . $anos . "Y"));
+        $this->DateTime->sub(new DateInterval('P'.$anos.'Y'));
         $this->dia = $this->DateTime->format('d');
         $this->mes = $this->DateTime->format('m');
         $this->ano = $this->DateTime->format('Y');
+
         return $this->dataCompleta();
     }
 
@@ -739,7 +759,7 @@ class DataHora
     {
         $segundos = intval($segundos);
 
-        $this->DateTime->add(new DateInterval("PT" . $segundos . "S"));
+        $this->DateTime->add(new DateInterval('PT'.$segundos.'S'));
 
         // pode ter mudado a data
         $this->dia = $this->DateTime->format('d');
@@ -749,6 +769,7 @@ class DataHora
         $this->hora = $this->DateTime->format('H');
         $this->minuto = $this->DateTime->format('i');
         $this->segundo = $this->DateTime->format('s');
+
         return $this->horaCompleta();
     }
 
@@ -756,7 +777,7 @@ class DataHora
     {
         $segundos = intval($segundos);
 
-        $this->DateTime->sub(new DateInterval("PT" . $segundos . "S"));
+        $this->DateTime->sub(new DateInterval('PT'.$segundos.'S'));
 
         // pode ter mudado a data
         $this->dia = $this->DateTime->format('d');
@@ -766,6 +787,7 @@ class DataHora
         $this->hora = $this->DateTime->format('H');
         $this->minuto = $this->DateTime->format('i');
         $this->segundo = $this->DateTime->format('s');
+
         return $this->horaCompleta();
     }
 
@@ -773,7 +795,7 @@ class DataHora
     {
         $minutos = intval($minutos);
 
-        $this->DateTime->add(new DateInterval("PT" . $minutos . "M"));
+        $this->DateTime->add(new DateInterval('PT'.$minutos.'M'));
 
         // pode ter mudado a data
         $this->dia = $this->DateTime->format('d');
@@ -783,6 +805,7 @@ class DataHora
         $this->hora = $this->DateTime->format('H');
         $this->minuto = $this->DateTime->format('i');
         $this->segundo = $this->DateTime->format('s');
+
         return $this->horaCompleta();
     }
 
@@ -790,7 +813,7 @@ class DataHora
     {
         $minutos = intval($minutos);
 
-        $this->DateTime->sub(new DateInterval("PT" . $minutos . "M"));
+        $this->DateTime->sub(new DateInterval('PT'.$minutos.'M'));
 
         // pode ter mudado a data
         $this->dia = $this->DateTime->format('d');
@@ -800,6 +823,7 @@ class DataHora
         $this->hora = $this->DateTime->format('H');
         $this->minuto = $this->DateTime->format('i');
         $this->segundo = $this->DateTime->format('s');
+
         return $this->horaCompleta();
     }
 
@@ -807,7 +831,7 @@ class DataHora
     {
         $horas = intval($horas);
 
-        $this->DateTime->add(new DateInterval("PT" . $horas . "H"));
+        $this->DateTime->add(new DateInterval('PT'.$horas.'H'));
         // pode ter mudado a data
         $this->dia = $this->DateTime->format('d');
         $this->mes = $this->DateTime->format('m');
@@ -816,6 +840,7 @@ class DataHora
         $this->hora = $this->DateTime->format('H');
         $this->minuto = $this->DateTime->format('i');
         $this->segundo = $this->DateTime->format('s');
+
         return $this->horaCompleta();
     }
 
@@ -823,7 +848,7 @@ class DataHora
     {
         $horas = intval($horas);
 
-        $this->DateTime->add(new DateInterval("PT" . $horas . "H"));
+        $this->DateTime->add(new DateInterval('PT'.$horas.'H'));
 
         // pode ter mudado a data
         $this->dia = $this->DateTime->format('d');
@@ -833,6 +858,7 @@ class DataHora
         $this->hora = $this->DateTime->format('H');
         $this->minuto = $this->DateTime->format('i');
         $this->segundo = $this->DateTime->format('s');
+
         return $this->horaCompleta();
     }
 
@@ -896,7 +922,7 @@ class DataHora
     // quantidade de minutos
     public static function diferencaMinutos($hora_menor, $hora_maior)
     {
-        $VALORES = array();
+        $VALORES = [];
 
         $hora_menor = new DataHora($hora_menor);
         $hora_maior = new DataHora($hora_maior);
@@ -909,40 +935,40 @@ class DataHora
             $maior = new DateTime($hora_maior->dataHoraInsert());
         }
 
-
         $dados_difereca = $menor->diff($maior, false);
 
         // 1- data invertida, 0 - normal. Porem eu uso sempre a dataMaior primeiro entao é ao contrario
         $invertido = $dados_difereca->invert;
         $VALORES['invert'] = $dados_difereca->invert;
 
-        //Dias
+        // Dias
         if ($invertido) {
             $VALORES['dia'] = $dados_difereca->d * -1;
         } else {
             $VALORES['dia'] = $dados_difereca->d;
         }
 
-        //Hora
+        // Hora
         if ($invertido) {
             $VALORES['hora'] = $dados_difereca->h * -1;
         } else {
             $VALORES['hora'] = $dados_difereca->h;
         }
 
-        //Minuto
+        // Minuto
         if ($invertido) {
             $VALORES['minuto'] = $dados_difereca->i * -1;
         } else {
             $VALORES['minuto'] = $dados_difereca->i;
         }
+
         return ($VALORES['dia'] * 1440) + ($VALORES['hora'] * 60) + ($VALORES['minuto']); // apenas em minutos
     }
 
     // quantidade de minutos
     public static function diferencaSegundos($hora_menor, $hora_maior)
     {
-        $VALORES = array();
+        $VALORES = [];
 
         $hora_menor = new DataHora($hora_menor);
         $hora_maior = new DataHora($hora_maior);
@@ -950,27 +976,26 @@ class DataHora
         $menor = new DateTime($hora_menor->horaInsert());
         $maior = new DateTime($hora_maior->horaInsert());
 
-
-        $dados_difereca = $menor->diff($maior, FALSE);
+        $dados_difereca = $menor->diff($maior, false);
         // 1- data invertida, 0 - normal. Porem eu uso sempre a dataMaior primeiro entao é ao contrario
         $invertido = $dados_difereca->invert;
         $VALORES['invert'] = $dados_difereca->invert;
 
-        //Hora
+        // Hora
         if ($invertido) {
             $VALORES['hora'] = $dados_difereca->h * -1;
         } else {
             $VALORES['hora'] = $dados_difereca->h;
         }
 
-        //Minuto
+        // Minuto
         if ($invertido) {
             $VALORES['minuto'] = $dados_difereca->i * -1;
         } else {
             $VALORES['minuto'] = $dados_difereca->i;
         }
 
-        //segundos
+        // segundos
         if ($invertido) {
             $VALORES['segundos'] = $dados_difereca->s * -1;
         } else {
@@ -982,17 +1007,15 @@ class DataHora
 
     public static function diferencaAnos($dataMenor, $dataMaior)
     {
-        $VALORES = array();
+        $VALORES = [];
 
         $dataMenor = new DataHora($dataMenor);
         $dataMaior = new DataHora($dataMaior);
 
-
         $menor = new DateTime($dataMenor->dataInsert());
         $maior = new DateTime($dataMaior->dataInsert());
 
-
-        $dados_difereca = $menor->diff($maior, FALSE);
+        $dados_difereca = $menor->diff($maior, false);
         // 1- data invertida, 0 - normal. Porem eu uso sempre a dataMaior primeiro entao é ao contrario
         $invertido = $dados_difereca->invert;
         $VALORES['invert'] = $dados_difereca->invert;
@@ -1009,7 +1032,7 @@ class DataHora
 
     public static function diferencaDias($dataMenor, $dataMaior)
     {
-        $VALORES = array();
+        $VALORES = [];
 
         $dataMenor = new DataHora($dataMenor);
         $dataMaior = new DataHora($dataMaior);
@@ -1017,18 +1040,17 @@ class DataHora
         $menor = new DateTime($dataMenor->dataInsert());
         $maior = new DateTime($dataMaior->dataInsert());
 
-        $dados_difereca = $menor->diff($maior, FALSE);
+        $dados_difereca = $menor->diff($maior, false);
         // 1- data invertida, 0 - normal. Porem eu uso sempre a dataMaior primeiro entao é ao contrario
         $invertido = $dados_difereca->invert;
         $VALORES['invert'] = $dados_difereca->invert;
 
-        //Total dias
+        // Total dias
         if ($invertido) {
             $VALORES['totalDias'] = $dados_difereca->days * -1;
         } else {
             $VALORES['totalDias'] = $dados_difereca->days;
         }
-
 
         return $VALORES['totalDias'];
 
@@ -1037,18 +1059,19 @@ class DataHora
     // Mes e ano de referencia do mes passado
     public function mesAnoReferencia()
     {
-        //echo "Aqui:".$this->dataCompleta()."<br>";
+        // echo "Aqui:".$this->dataCompleta()."<br>";
         $nova = new DataHora($this->dataCompleta());
         $nova->setDia(01); // joga pra incio de mes
         $nova->subtrairMes(1); // volta para o mes anterior
-        //echo "Nova:".$nova->dataCompleta()."<br>";
-        return $nova->mes() . "/" . $nova->ano();
+
+        // echo "Nova:".$nova->dataCompleta()."<br>";
+        return $nova->mes().'/'.$nova->ano();
     }
 
     public function atual()
     { // aplica data e hora atual
 
-        $this->DateTime = new DateTime();
+        $this->DateTime = new DateTime;
 
         $this->dia = $this->DateTime->format('d');
         $this->mes = $this->DateTime->format('m');
@@ -1059,7 +1082,7 @@ class DataHora
         $this->segundo = $this->DateTime->format('s');
     }
 
-    //----------------------------------------METODOS ESTATICOS-------------------------------------------------------
+    // ----------------------------------------METODOS ESTATICOS-------------------------------------------------------
 
     /*
         Retorna um array nominal com detalhes sobre a distancia do tempo (dd/mm/aaaa hh:mm:ss)
@@ -1067,16 +1090,14 @@ class DataHora
     */
     public static function distanciaTempo($tempoCompletoMenor, $tempoCompletoMaior)
     {
-        $VALORES = array();
+        $VALORES = [];
         $tempoCompletoMenor = new DataHora($tempoCompletoMenor);
         $tempoCompletoMaior = new DataHora($tempoCompletoMaior);
-
 
         $menor = new DateTime($tempoCompletoMenor->dataHoraInsert());
         $maior = new DateTime($tempoCompletoMaior->dataHoraInsert());
 
-
-        $dados_difereca = $menor->diff($maior, FALSE);
+        $dados_difereca = $menor->diff($maior, false);
         // 1- data invertida, 0 - normal. Porem eu uso sempre a dataMaior primeiro entao é ao contrario
         $invertido = $dados_difereca->invert;
         $VALORES['invert'] = $dados_difereca->invert;
@@ -1095,42 +1116,40 @@ class DataHora
             $VALORES['mes'] = $dados_difereca->m;
         }
 
-        //Dia
+        // Dia
         if ($invertido) {
             $VALORES['dia'] = $dados_difereca->d * -1;
         } else {
             $VALORES['dia'] = $dados_difereca->d;
         }
 
-        //Hora
+        // Hora
         if ($invertido) {
             $VALORES['hora'] = $dados_difereca->h * -1;
         } else {
             $VALORES['hora'] = $dados_difereca->h;
         }
 
-        //Minuto
+        // Minuto
         if ($invertido) {
             $VALORES['minuto'] = $dados_difereca->i * -1;
         } else {
             $VALORES['minuto'] = $dados_difereca->i;
         }
 
-        //Segundo
+        // Segundo
         if ($invertido) {
             $VALORES['segundo'] = $dados_difereca->s * -1;
         } else {
             $VALORES['segundo'] = $dados_difereca->s;
         }
 
-
-        //Total dias
+        // Total dias
         if ($invertido) {
             $VALORES['totalDias'] = $dados_difereca->days * -1;
         } else {
             $VALORES['totalDias'] = $dados_difereca->days;
         }
-
 
         return $VALORES;
 
@@ -1139,10 +1158,11 @@ class DataHora
     public static function formatarNumero($numero)
     {
         if ($numero < 10) {
-            if (strpos($numero, "0") === false) {
-                $numero = "0" . $numero;
+            if (strpos($numero, '0') === false) {
+                $numero = '0'.$numero;
             }
         }
+
         return $numero;
     }
 
@@ -1159,20 +1179,22 @@ class DataHora
             $ANO = $partes[2];
 
             // Saber quantos mes, e anos , vao ficar, para uma data invalida como 01/13/2013 por exemplo
-            $data = new DataHora("01/" . $MES . "/" . $ANO);
+            $data = new DataHora('01/'.$MES.'/'.$ANO);
 
             $novo_MES = $data->mes();
             $novo_ANO = $data->ano();
-            //return $data->dataCompleta();
+            // return $data->dataCompleta();
 
             if (checkdate($novo_MES, $DIA, $novo_ANO)) { // depois de calcular meses e anos, essa data existir, retorna
-                $data = new DataHora($DIA . "/" . $novo_MES . "/" . $novo_ANO);
+                $data = new DataHora($DIA.'/'.$novo_MES.'/'.$novo_ANO);
+
                 return $data->dataCompleta();
             } else { // senao, achar a ultima data , retirando a sobra de dias.
-                $data = new DataHora($DIA . "/" . $novo_MES . "/" . $novo_ANO);
-                //echo "Ficou a data depois: ".$data->dataCompleta()."<br>";
+                $data = new DataHora($DIA.'/'.$novo_MES.'/'.$novo_ANO);
+                // echo "Ficou a data depois: ".$data->dataCompleta()."<br>";
                 $dataMesPassado = new DataHora($data->dataCompleta());
                 $dataMesPassado->subtrairDia(intval($data->dia()));
+
                 return $dataMesPassado->dataCompleta();
             }
         }
@@ -1186,20 +1208,22 @@ class DataHora
             $ANO = $partes[0];
 
             // Saber quantos mes, e anos , vao ficar, para uma data invalida como 01/13/2013 por exemplo
-            $data = new DataHora("01/" . $MES . "/" . $ANO);
+            $data = new DataHora('01/'.$MES.'/'.$ANO);
 
             $novo_MES = $data->mes();
             $novo_ANO = $data->ano();
-            //return $data->dataCompleta();
+            // return $data->dataCompleta();
 
             if (checkdate($novo_MES, $DIA, $novo_ANO)) { // depois de calcular meses e anos, essa data existir, retorna
-                $data = new DataHora($DIA . "/" . $novo_MES . "/" . $novo_ANO);
+                $data = new DataHora($DIA.'/'.$novo_MES.'/'.$novo_ANO);
+
                 return $data->dataCompleta();
             } else { // senao, achar a ultima data , retirando a sobra de dias.
-                $data = new DataHora($DIA . "/" . $novo_MES . "/" . $novo_ANO);
-                //echo "Ficou a data depois: ".$data->dataCompleta()."<br>";
+                $data = new DataHora($DIA.'/'.$novo_MES.'/'.$novo_ANO);
+                // echo "Ficou a data depois: ".$data->dataCompleta()."<br>";
                 $dataMesPassado = new DataHora($data->dataCompleta());
                 $dataMesPassado->subtrairDia(intval($data->dia()));
+
                 return $dataMesPassado->dataCompleta();
             }
 
@@ -1210,6 +1234,7 @@ class DataHora
     public static function dataFormatada($data)
     {
         $dataH = new DataHora($data);
+
         return $dataH->dataCompleta();
     }
 
@@ -1217,8 +1242,6 @@ class DataHora
     {
         return $this->DateTime->getTimestamp();
     }
-
-
 }
 
 // FIM DA CLASSE
@@ -1234,46 +1257,46 @@ $antigaDataInicio = new DataHora($antigaDataVencimento->dataCompleta());
 $antigaDataInicio->subtrairMes(1); // 20/08/2013
 
 if($diaVencimento > $contrato){
-	//echo "Para frente<br>";
-	$novaDataInicioParcela = new DataHora($antigaDataInicio->proximoDia($diaVencimento));
-	$novaDataVencimento = new DataHora($antigaDataVencimento->proximoDia($diaVencimento));
-	echo "VAI JOGAR PARA FRENTE , o incio e o fim do contrato<br>";
+    //echo "Para frente<br>";
+    $novaDataInicioParcela = new DataHora($antigaDataInicio->proximoDia($diaVencimento));
+    $novaDataVencimento = new DataHora($antigaDataVencimento->proximoDia($diaVencimento));
+    echo "VAI JOGAR PARA FRENTE , o incio e o fim do contrato<br>";
 
-	echo "Novo inicio: ".$novaDataInicioParcela->dataCompleta()."<br>";
-	echo "Novo vencimento em: ".$novaDataVencimento->dataCompleta()."<br>";
+    echo "Novo inicio: ".$novaDataInicioParcela->dataCompleta()."<br>";
+    echo "Novo vencimento em: ".$novaDataVencimento->dataCompleta()."<br>";
 
 }
 
 if($diaVencimento < $contrato){
 
 
-	$novoVencimentoTeste = new DataHora($vencimetoParcela);
-	$novoVencimentoTeste->anteriorDia($diaVencimento);
-	$diferencaDias = DataHora::diferencaDias($hoje->dataCompleta(),$novoVencimentoTeste->dataCompleta());
+    $novoVencimentoTeste = new DataHora($vencimetoParcela);
+    $novoVencimentoTeste->anteriorDia($diaVencimento);
+    $diferencaDias = DataHora::diferencaDias($hoje->dataCompleta(),$novoVencimentoTeste->dataCompleta());
 
-	echo "Diferença de {$hoje->dataCompleta()} para {$novoVencimentoTeste->dataCompleta()} é: ".$diferencaDias."<br>";
+    echo "Diferença de {$hoje->dataCompleta()} para {$novoVencimentoTeste->dataCompleta()} é: ".$diferencaDias."<br>";
 
-	if( $diferencaDias < 0 ){ // se ficar atras do dia de hoje (vencida)
-		//echo "Diferença dias ($diferencaDias) >= a metada dos dias($metadeDosDias)<br>";
-		$novaDataInicioParcela = new DataHora($antigaDataInicio->proximoDia($diaVencimento));
-		$novaDataVencimento = new DataHora($antigaDataVencimento->proximoDia($diaVencimento));
-		echo "---VAI JOGAR PARA FRENTE , o incio e o fim do contrato<br>";
-	}
+    if( $diferencaDias < 0 ){ // se ficar atras do dia de hoje (vencida)
+        //echo "Diferença dias ($diferencaDias) >= a metada dos dias($metadeDosDias)<br>";
+        $novaDataInicioParcela = new DataHora($antigaDataInicio->proximoDia($diaVencimento));
+        $novaDataVencimento = new DataHora($antigaDataVencimento->proximoDia($diaVencimento));
+        echo "---VAI JOGAR PARA FRENTE , o incio e o fim do contrato<br>";
+    }
 
-	if( $diferencaDias >= 0 ){ // se ficar hoje, ou mais para frente, da tempo de chamar para mais perto
-		//echo "Diferença dias ($diferencaDias) < a metada dos dias($metadeDosDias)<br>";
-		// Se caso eu nunca comecei essa parcela, chamar para mais perto
-		$novaDataInicioParcela = new DataHora($antigaDataInicio->anteriorDia($diaVencimento));
-		$novaDataVencimento = new DataHora($antigaDataVencimento->anteriorDia($diaVencimento));
-		echo "---Vai jogar para TRAS, o incio e o fim do contrato<br>";
-	}
+    if( $diferencaDias >= 0 ){ // se ficar hoje, ou mais para frente, da tempo de chamar para mais perto
+        //echo "Diferença dias ($diferencaDias) < a metada dos dias($metadeDosDias)<br>";
+        // Se caso eu nunca comecei essa parcela, chamar para mais perto
+        $novaDataInicioParcela = new DataHora($antigaDataInicio->anteriorDia($diaVencimento));
+        $novaDataVencimento = new DataHora($antigaDataVencimento->anteriorDia($diaVencimento));
+        echo "---Vai jogar para TRAS, o incio e o fim do contrato<br>";
+    }
 
 
-	echo "Novo inicio: ".$novaDataInicioParcela->dataCompleta()."<br>";
-	echo "Novo vencimento em: ".$novaDataVencimento->dataCompleta()."<br>";
+    echo "Novo inicio: ".$novaDataInicioParcela->dataCompleta()."<br>";
+    echo "Novo vencimento em: ".$novaDataVencimento->dataCompleta()."<br>";
 
 }
 */
-//$data= new DataHora("30/09/2013");
-//$data->anteriorDia(5);
-//echo $data->dataCompleta();
+// $data= new DataHora("30/09/2013");
+// $data->anteriorDia(5);
+// echo $data->dataCompleta();

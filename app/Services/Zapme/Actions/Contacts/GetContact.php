@@ -13,9 +13,6 @@ class GetContact
 
     /**
      * Path related with the action.
-     *
-     * @param  int  $id
-     * @return string
      */
     public function path(int $id): string
     {
@@ -28,7 +25,7 @@ class GetContact
     public function __invoke(int $id)
     {
         $this->method('GET');
-        
+
         return $this->request($this->path($id));
     }
 }

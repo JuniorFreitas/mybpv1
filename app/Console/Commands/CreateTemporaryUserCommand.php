@@ -30,11 +30,12 @@ class CreateTemporaryUserCommand extends Command
         $existingUser = User::where('login', $email)->first();
         if ($existingUser) {
             $this->error("Usuário com email {$email} já existe!");
+
             return 1;
         }
 
         $password = Str::random(8);
-        
+
         $userData = [
             'nome' => $name,
             'login' => $email,
@@ -46,13 +47,13 @@ class CreateTemporaryUserCommand extends Command
         ];
 
         // Se não for primeiro acesso, define a data de alteração
-        if (!$isFirstAccess) {
+        if (! $isFirstAccess) {
             $userData['password_changed_at'] = now();
         }
 
         $user = User::create($userData);
 
-        $this->info("Usuário criado com sucesso!");
+        $this->info('Usuário criado com sucesso!');
         $this->table(
             ['Campo', 'Valor'],
             [
@@ -67,15 +68,15 @@ class CreateTemporaryUserCommand extends Command
         );
 
         $this->warn("IMPORTANTE: Anote a senha temporária: {$password}");
-        
+
         if ($isFirstAccess) {
-            $this->comment("Este usuário será obrigado a alterar a senha no primeiro login.");
+            $this->comment('Este usuário será obrigado a alterar a senha no primeiro login.');
         }
-        
+
         if ($isTemp) {
-            $this->comment("Este usuário tem senha temporária e será obrigado a alterá-la.");
+            $this->comment('Este usuário tem senha temporária e será obrigado a alterá-la.');
         }
 
         return 0;
     }
-} 
+}

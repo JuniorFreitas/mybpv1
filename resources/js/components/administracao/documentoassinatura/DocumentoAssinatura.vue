@@ -45,14 +45,13 @@
                             label="Filtrar por período (criação)"
                             :id-suffix="hash"
                             wrapper-class="w-100 mb-0"
-                        >
-                        </date-range-filter>
+                        />
                     </div>
                     <div class="col-12 col-md-6 col-lg-4 d-flex align-items-center flex-wrap">
                         <button type="submit" class="btn btn-sm mr-1 btn-success mr-2 mb-1" :disabled="controle.carregando">
-                            <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i> Atualizar
+                            <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/> Atualizar
                         </button>
-                        <button type="button" class="btn btn-sm mr-1 btn-secondary mb-1" @click="limparFiltros"><i class="fa fa-eraser"></i> Limpar</button>
+                        <button type="button" class="btn btn-sm mr-1 btn-secondary mb-1" @click="limparFiltros"><i class="fa fa-eraser"/> Limpar</button>
                     </div>
                 </div>
             </form>
@@ -81,7 +80,7 @@
             </div>
             <div class="uso-progress-wrap" v-if="resumoAssinaturas.limite_mensal !== null">
                 <div class="uso-progress">
-                    <div class="uso-progress-bar" :style="{ width: percentualUsoBar + '%' }"></div>
+                    <div class="uso-progress-bar" :style="{ width: percentualUsoBar + '%' }"/>
                 </div>
                 <span class="uso-progress-text">{{ percentualUsoBar }}% utilizado</span>
             </div>
@@ -91,10 +90,10 @@
             </div>
             <div class="uso-acoes">
                 <button type="button" class="btn btn-sm mr-1 btn-outline-primary mr-2" :disabled="exportandoXlsx" @click="exportarExtrato('xlsx')">
-                    <i :class="exportandoXlsx ? 'fa fa-spinner fa-spin' : 'fa fa-file-excel'"></i> Extrato XLSX
+                    <i :class="exportandoXlsx ? 'fa fa-spinner fa-spin' : 'fa fa-file-excel'"/> Extrato XLSX
                 </button>
                 <button type="button" class="btn btn-sm mr-1 btn-outline-danger" :disabled="exportandoPdf" @click="exportarExtrato('pdf')">
-                    <i :class="exportandoPdf ? 'fa fa-spinner fa-spin' : 'fa fa-file-pdf'"></i> Extrato PDF
+                    <i :class="exportandoPdf ? 'fa fa-spinner fa-spin' : 'fa fa-file-pdf'"/> Extrato PDF
                 </button>
             </div>
         </div>
@@ -132,16 +131,16 @@
                 </div>
                 <div class="col-12 col-md-1 mb-2 d-flex align-items-end">
                     <button type="button" class="btn btn-sm mr-1 btn-success w-100" :disabled="salvandoConfigCota" @click="salvarConfigCota">
-                        <i :class="salvandoConfigCota ? 'fa fa-spinner fa-spin' : 'fa fa-save'"></i>
+                        <i :class="salvandoConfigCota ? 'fa fa-spinner fa-spin' : 'fa fa-save'"/>
                     </button>
                 </div>
             </div>
         </div>
 
-        <preload class="mt-2 text-center" v-if="controle.carregando"></preload>
+        <preload class="mt-2 text-center" v-if="controle.carregando"/>
 
         <div class="empty-state" v-show="!controle.carregando && lista.length === 0">
-            <div class="empty-state-icon"><i class="fas fa-file-signature"></i></div>
+            <div class="empty-state-icon"><i class="fas fa-file-signature"/></div>
             <h3 class="empty-state-title">Nenhum registro encontrado</h3>
             <p class="empty-state-text">Ajuste os filtros ou aguarde documentos enviados para assinatura.</p>
         </div>
@@ -152,7 +151,7 @@
                     <div class="card-left">
                         <span class="badge-id">#{{ item.id }}</span>
                         <div class="colaborador-principal">
-                            <i class="fas fa-file-contract mr-1"></i>
+                            <i class="fas fa-file-contract mr-1"/>
                             <strong>{{ labelTipo(item.tipo_documento) }}</strong>
                         </div>
                         <span class="status-badge" :class="'status-' + (item.status || '')">
@@ -170,20 +169,20 @@
                                 aria-expanded="false"
                                 title="Opções"
                             >
-                                <i class="fas fa-ellipsis-v"></i>
+                                <i class="fas fa-ellipsis-v"/>
                             </a>
                             <div class="dropdown-menu dropdown-menu-custom dropdown-menu-right" :aria-labelledby="'dropdownDoc_' + item.id">
                                 <a class="dropdown-item" href="javascript://" @click.prevent="abrirDetalhe(item.id)">
-                                    <i class="fas fa-eye mr-2 text-primary"></i> Ver detalhes e eventos
+                                    <i class="fas fa-eye mr-2 text-primary"/> Ver detalhes e eventos
                                 </a>
                                 <a v-if="podeCancelar(item)" class="dropdown-item" href="javascript://" @click.prevent="confirmarCancelar(item)">
-                                    <i class="fas fa-times mr-2 text-danger"></i> Cancelar documento
+                                    <i class="fas fa-times mr-2 text-danger"/> Cancelar documento
                                 </a>
                                 <a v-if="podeReenviar(item)" class="dropdown-item" href="javascript://" @click.prevent="reenviarEmail(item)">
-                                    <i class="fas fa-envelope mr-2 text-warning"></i> Reenviar e-mail
+                                    <i class="fas fa-envelope mr-2 text-warning"/> Reenviar e-mail
                                 </a>
                                 <a v-if="podeBaixarAssinado(item)" class="dropdown-item" :href="urlDownloadAssinado(item.id)" target="_blank" rel="noopener">
-                                    <i class="fas fa-download mr-2 text-success"></i> Baixar documento assinado
+                                    <i class="fas fa-download mr-2 text-success"/> Baixar documento assinado
                                 </a>
                             </div>
                         </div>
@@ -191,30 +190,30 @@
                 </div>
                 <div class="card-details-row card-details-main" v-if="item.status === 'em_assinatura'">
                     <div class="detail-item detail-item-alerta">
-                        <i class="fas fa-hourglass-half"></i>
+                        <i class="fas fa-hourglass-half"/>
                         <span class="detail-value">Documento pendente de assinatura</span>
                     </div>
                 </div>
                 <div class="card-details-row card-details-main">
                     <div class="detail-item">
-                        <i class="fas fa-user"></i>
+                        <i class="fas fa-user"/>
                         <span class="detail-label">Solicitante</span>
                         <span class="detail-value" :class="{ 'detail-value-empty': !(item.solicitante && item.solicitante.nome) }">
                             {{ (item.solicitante && item.solicitante.nome) || 'Não informado' }}
                         </span>
                     </div>
                     <div class="detail-item">
-                        <i class="fas fa-calendar-plus"></i>
+                        <i class="fas fa-calendar-plus"/>
                         <span class="detail-label">Criado em</span>
                         <span class="detail-value">{{ formatarData(item.created_at) }}</span>
                     </div>
                 </div>
                 <div class="card-details-row card-signatarios" v-if="item.signatarios && item.signatarios.length > 0">
-                    <div class="signatarios-legend"><i class="fas fa-pen-fancy"></i> Signatários</div>
+                    <div class="signatarios-legend"><i class="fas fa-pen-fancy"/> Signatários</div>
                     <div class="signatarios-lista">
                         <div class="signatario-linha" v-for="s in item.signatarios" :key="s.id">
                             <span class="signatario-status" :class="statusSignatarioClass(s.status)" :title="statusSignatarioTitle(s.status)">
-                                <i class="fas" :class="statusSignatarioIcon(s.status)"></i>
+                                <i class="fas" :class="statusSignatarioIcon(s.status)"/>
                             </span>
                             <span class="signatario-nome">{{ s.nome || '—' }}</span>
                             <span class="signatario-email">{{ s.email || '—' }}</span>
@@ -223,21 +222,21 @@
                 </div>
                 <div class="card-details-row card-details-main" v-if="item.data_expiracao || item.ordem_assinatura">
                     <div class="detail-item" v-if="item.data_expiracao">
-                        <i class="fas fa-clock"></i>
+                        <i class="fas fa-clock"/>
                         <span class="detail-label">Expira em</span>
                         <span class="detail-value" :class="{ 'detail-value-expirado': isExpirado(item.data_expiracao) }">
                             {{ formatarData(item.data_expiracao) }}
                         </span>
                     </div>
                     <div class="detail-item" v-if="item.ordem_assinatura">
-                        <i class="fas fa-sort-amount-down"></i>
+                        <i class="fas fa-sort-amount-down"/>
                         <span class="detail-label">Ordem</span>
                         <span class="detail-value">{{ item.ordem_assinatura === 'sequencial' ? 'Sequencial' : 'Paralelo' }}</span>
                     </div>
                 </div>
                 <div class="card-details-row card-details-fixas">
                     <div class="detail-item" v-if="item.updated_at">
-                        <i class="fas fa-sync-alt"></i>
+                        <i class="fas fa-sync-alt"/>
                         <span class="detail-label">Última atualização</span>
                         <span class="detail-value">{{ formatarData(item.updated_at) }}</span>
                     </div>
@@ -252,9 +251,9 @@
             :url="urlPaginacao"
             :por-pagina="porPagina"
             :dados="controle.dados"
-            v-on:carregou="carregou"
-            v-on:carregando="carregando"
-        ></controle-paginacao>
+            @carregou="carregou"
+            @carregando="carregando"
+        />
 
         <!-- Modal detalhe: eventos e signatários -->
         <modal ref="modalDetalheDoc" :id="'modalDetalheDoc_' + hash" titulo="Documento para assinatura" :size="75">
@@ -269,11 +268,11 @@
                         {{ formatarData(detalhe.created_at) }}
                     </p>
                     <p v-if="detalhe.status === 'em_assinatura'" class="text-warning mb-2">
-                        <i class="fas fa-hourglass-half"></i> Documento pendente de assinatura
+                        <i class="fas fa-hourglass-half"/> Documento pendente de assinatura
                     </p>
                     <p v-else-if="podeBaixarAssinado(detalhe)" class="mb-2">
                         <a :href="urlDownloadAssinado(detalhe.id)" target="_blank" rel="noopener" class="btn btn-sm mr-1 btn-success"
-                            ><i class="fa fa-download"></i> Baixar documento assinado</a
+                            ><i class="fa fa-download"/> Baixar documento assinado</a
                         >
                     </p>
 
@@ -308,7 +307,7 @@
                         <div class="eventos-auditoria">
                             <div v-for="ev in detalhe.eventos || []" :key="ev.id" class="evento-item" :class="'evento-' + (ev.evento || '')">
                                 <div class="evento-cabecalho">
-                                    <span class="evento-icone"><i :class="iconeEvento(ev.evento)"></i></span>
+                                    <span class="evento-icone"><i :class="iconeEvento(ev.evento)"/></span>
                                     <span class="evento-titulo">{{ labelEvento(ev.evento) }}</span>
                                     <span class="evento-data">{{ formatarData(ev.created_at) }}</span>
                                 </div>
@@ -322,7 +321,7 @@
                         </div>
                     </fieldset>
                 </div>
-                <p v-else class="text-center"><i class="fa fa-spinner fa-pulse"></i> Carregando...</p>
+                <p v-else class="text-center"><i class="fa fa-spinner fa-pulse"/> Carregando...</p>
             </template>
             <template #rodape>
                 <button v-if="detalhe && podeCancelar(detalhe)" type="button" class="btn btn-sm mr-1 btn-danger mr-1" @click="cancelarNoModal">

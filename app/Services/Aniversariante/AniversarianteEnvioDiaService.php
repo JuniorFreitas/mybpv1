@@ -26,6 +26,7 @@ class AniversarianteEnvioDiaService
         self::CANAL_WHATSAPP,
         self::CANAL_AMBOS,
     ];
+
     /**
      * Dispara felicitações do dia (timezone da aplicação).
      *
@@ -75,13 +76,13 @@ class AniversarianteEnvioDiaService
         $ano = $ano ?? (int) now()->format('Y');
 
         $pendentes = DB::select(
-            "select c.id, c.nome, c.email, coalesce(p.empresa_id, u.empresa_id) as empresa_id
+            'select c.id, c.nome, c.email, coalesce(p.empresa_id, u.empresa_id) as empresa_id
                from parabens_enviados p
                inner join curriculos c on c.id = p.curriculo_id and c.deleted_at is null
                inner join users u on u.id = c.id
               where p.ano = ?
                 and p.status in (?, ?)
-              order by p.id asc",
+              order by p.id asc',
             [$ano, ParabensEnviado::STATUS_ENVIANDO, ParabensEnviado::STATUS_ERRO]
         );
 
@@ -113,7 +114,7 @@ class AniversarianteEnvioDiaService
      */
     public function buscarAniversariantesDoDia(int $ano, int $mes, int $dia): array
     {
-        $query = "select c.id, c.nome, c.email, u.empresa_id
+        $query = 'select c.id, c.nome, c.email, u.empresa_id
                     from curriculos c
                              inner join feedback_curriculos fc on c.id = fc.curriculo_id
                              inner join users u on c.id = u.id
@@ -134,7 +135,7 @@ class AniversarianteEnvioDiaService
                      and month(c.nascimento) = ?
                      and day(c.nascimento) = ?
                      and c.deleted_at is null
-                     and cl.ativo = true";
+                     and cl.ativo = true';
 
         return DB::select($query, [
             $ano,

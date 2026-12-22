@@ -19,23 +19,23 @@
                     </div>
                     <div class="col-12 col-md-12">
                         <button type="button" class="btn btn-sm mr-1 btn-success" :disabled="loading" @click="carregarConfigs()">
-                            <i :class="loading ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i> Atualizar
+                            <i :class="loading ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/> Atualizar
                         </button>
-                        <button type="button" class="btn btn-sm mr-1 btn-secondary" @click="abrirModal()"><i class="fa fa-plus"></i> Cadastrar</button>
+                        <button type="button" class="btn btn-sm mr-1 btn-secondary" @click="abrirModal()"><i class="fa fa-plus"/> Cadastrar</button>
                     </div>
                 </form>
             </fieldset>
 
             <div class="alert alert-info border-0 py-2" role="alert">
-                <i class="fa fa-info-circle me-2"></i>
+                <i class="fa fa-info-circle me-2"/>
                 <strong>Importante:</strong> O RH sempre é a última aprovação! <br />
                 O fluxo será: <strong>Gestor → Aprovação Extra → RH (final)</strong>
             </div>
 
-            <preload class="text-center" v-if="loading"></preload>
+            <preload class="text-center" v-if="loading"/>
 
             <div class="alert alert-warning text-center" v-show="!loading && configsFiltrados.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <!-- Cards no padrão processo admissão -->
@@ -49,7 +49,7 @@
                                 <strong>{{ config.nome_aprovacao }}</strong>
                             </div>
                             <div class="data-info ml-3">
-                                <i class="fas fa-calendar-plus text-muted" style="font-size: 0.75rem"></i>
+                                <i class="fas fa-calendar-plus text-muted" style="font-size: 0.75rem"/>
                                 <small class="text-muted">{{ config.created_at }}</small>
                             </div>
                         </div>
@@ -58,7 +58,7 @@
                                 :rota="`administracao/aprovacao-extra-config/${config.id}/ativa-desativa`"
                                 :model="config"
                                 @atualizou="carregarConfigs()"
-                            ></bt-ativo>
+                            />
                             <div class="dropdown" :class="{ show: isDropdownOpen(config.id) }">
                                 <a
                                     class="btn-actions-compact"
@@ -68,7 +68,7 @@
                                     :aria-expanded="isDropdownOpen(config.id) ? 'true' : 'false'"
                                     @click.prevent.stop="toggleDropdown(config.id)"
                                 >
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div
                                     class="dropdown-menu dropdown-menu-custom dropdown-menu-right"
@@ -76,7 +76,7 @@
                                     @click="fecharDropdown"
                                 >
                                     <a class="dropdown-item" href="javascript://" title="Editar" @click.prevent="abrirModal(config)">
-                                        <i class="fa fa-edit mr-1"></i> Editar
+                                        <i class="fa fa-edit mr-1"/> Editar
                                     </a>
                                 </div>
                             </div>
@@ -84,17 +84,17 @@
                     </div>
                     <div class="card-details-row">
                         <div class="detail-item">
-                            <i class="fas fa-calendar-alt text-muted"></i>
+                            <i class="fas fa-calendar-alt text-muted"/>
                             <span class="detail-label">Data criação:</span>
                             <span class="detail-value">{{ config.created_at }}</span>
                         </div>
                         <div class="detail-item" v-if="config.updated_at">
-                            <i class="fas fa-calendar-check text-muted"></i>
+                            <i class="fas fa-calendar-check text-muted"/>
                             <span class="detail-label">Última alteração:</span>
                             <span class="detail-value">{{ config.updated_at }}</span>
                         </div>
                         <div class="detail-item">
-                            <i class="fas fa-users text-muted"></i>
+                            <i class="fas fa-users text-muted"/>
                             <span class="detail-label">Usuários autorizados:</span>
                             <span class="detail-value">
                                 <template v-if="config.usuarios_autorizados && config.usuarios_autorizados.length > 0">
@@ -110,13 +110,13 @@
                     </div>
                     <div class="card-details-row card-fluxo">
                         <div class="detail-item detail-fluxo">
-                            <i class="fas fa-project-diagram text-primary"></i>
+                            <i class="fas fa-project-diagram text-primary"/>
                             <span class="detail-label">Fluxo:</span>
                             <span class="detail-value">
                                 <span class="fluxo-texto">Gestor</span>
-                                <i class="fas fa-chevron-right text-muted mx-1" style="font-size: 0.65rem"></i>
+                                <i class="fas fa-chevron-right text-muted mx-1" style="font-size: 0.65rem"/>
                                 <span class="fluxo-texto fluxo-extra">{{ config.nome_aprovacao }}</span>
-                                <i class="fas fa-chevron-right text-muted mx-1" style="font-size: 0.65rem"></i>
+                                <i class="fas fa-chevron-right text-muted mx-1" style="font-size: 0.65rem"/>
                                 <span class="fluxo-texto">RH (final)</span>
                             </span>
                         </div>
@@ -175,7 +175,7 @@
                                 v-model="autocomplete_colaborador"
                                 placeholder="Selecione um(a) colaborador(a)"
                                 @onselect="selecionaColaborador"
-                            ></autocomplete>
+                            />
                         </div>
 
                         <div class="table-responsive" v-if="form.usuarios_selecionados.length > 0">
@@ -193,7 +193,7 @@
                                         <td class="text-center">{{ colaborador.login }}</td>
                                         <td class="text-center">
                                             <a href="javascript://" class="btn btn-sm mr-1 btn-danger" @click.prevent="removerColaborador(index)">
-                                                <i class="fa fa-times" aria-hidden="true"></i>
+                                                <i class="fa fa-times" aria-hidden="true"/>
                                             </a>
                                         </td>
                                     </tr>
@@ -213,20 +213,20 @@
 
                     <!-- Alerta sobre fluxo -->
                     <div class="alert alert-warning border-0" role="alert">
-                        <i class="fa fa-info-circle me-2"></i>
+                        <i class="fa fa-info-circle me-2"/>
                         <strong>Lembre-se:</strong> O fluxo será
                         <strong>Gestor → {{ form.nome_aprovacao || 'Aprovação Extra' }} → RH (final)</strong>
                     </div>
                 </form>
             </template>
             <template #rodape>
-                <button type="button" class="btn btn-sm mr-1 btn-secondary" @click="fecharModal"><i class="fa fa-times"></i> Cancelar</button>
+                <button type="button" class="btn btn-sm mr-1 btn-secondary" @click="fecharModal"><i class="fa fa-times"/> Cancelar</button>
                 <button type="button" class="btn btn-sm mr-1 btn-primary" @click="salvar" :disabled="salvando">
                     <span v-if="salvando">
-                        <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                        <span class="spinner-border spinner-border-sm me-1" role="status"/>
                         Salvando...
                     </span>
-                    <span v-else> <i class="fa fa-save"></i> Salvar </span>
+                    <span v-else> <i class="fa fa-save"/> Salvar </span>
                 </button>
             </template>
         </modal>

@@ -17,7 +17,7 @@ class ValidatesTenantOwnedSoftDeletesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        \App\Http\Requests\Concerns\ValidatesTenantOwned::limparCacheSoftDeletes();
+        ValidatesTenantOwned::limparCacheSoftDeletes();
         $this->actingAs(new User(['empresa_id' => 10, 'id' => 1]));
 
         Schema::dropIfExists('users');
@@ -59,7 +59,7 @@ class ValidatesTenantOwnedSoftDeletesTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $request = new StoreValorExtraPrevistaRequest();
+        $request = new StoreValorExtraPrevistaRequest;
         $validator = Validator::make([
             'centro_custo_id' => 1,
             'colaborador_id' => 10,
@@ -89,7 +89,7 @@ class ValidatesTenantOwnedSoftDeletesTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $request = new StoreValorExtraPrevistaRequest();
+        $request = new StoreValorExtraPrevistaRequest;
         $validator = Validator::make([
             'centro_custo_id' => 1,
             'colaborador_id' => 10,
@@ -119,7 +119,7 @@ class ValidatesTenantOwnedSoftDeletesTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $request = new StoreValorExtraPrevistaRequest();
+        $request = new StoreValorExtraPrevistaRequest;
         $validator = Validator::make([
             'centro_custo_id' => 1,
             'colaborador_id' => 10,
@@ -140,7 +140,8 @@ class ValidatesTenantOwnedSoftDeletesTest extends TestCase
         });
         DB::table('plano_contas')->insert(['id' => 5, 'empresa_id' => 10, 'descricao' => 'Plano']);
 
-        $probe = new class extends FormRequest {
+        $probe = new class extends FormRequest
+        {
             use ValidatesTenantOwned;
 
             public function rules(): array

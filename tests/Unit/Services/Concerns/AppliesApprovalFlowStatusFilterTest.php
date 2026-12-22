@@ -5,20 +5,21 @@ namespace Tests\Unit\Services\Concerns;
 use App\Models\AdmissoesPrevista;
 use App\Models\User;
 use App\Services\AdmissoesPrevista\AdmissoesPrevistaFilterApplier;
+use Illuminate\Database\Eloquent\Builder;
 use Tests\TestCase;
 
 class AppliesApprovalFlowStatusFilterTest extends TestCase
 {
     private function userStub(): User
     {
-        $user = new User();
+        $user = new User;
         $user->id = 1;
         $user->empresa_id = 1;
 
         return $user;
     }
 
-    private function apply(string $status): \Illuminate\Database\Eloquent\Builder
+    private function apply(string $status): Builder
     {
         $query = AdmissoesPrevista::query();
         (new AdmissoesPrevistaFilterApplier([

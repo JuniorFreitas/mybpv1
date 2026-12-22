@@ -1,6 +1,6 @@
 <template>
     <!-- Host estável: TinyMCE não pode substituir o root do Vue (quebra insertBefore/__vnode) -->
-    <div ref="host" class="tiny-mce-host"></div>
+    <div ref="host" class="tiny-mce-host"/>
 </template>
 
 <script>

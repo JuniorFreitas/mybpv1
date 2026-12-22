@@ -1,13 +1,15 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\Pcmso
@@ -16,7 +18,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $empresa_id
  * @property string $label
  * @property bool $ativo
- * @property-read \App\Models\Cliente $Empresa
+ * @property-read Cliente $Empresa
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Pcmso newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Pcmso newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Pcmso query()
@@ -24,8 +27,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|Pcmso whereEmpresaId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Pcmso whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Pcmso whereLabel($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class Pcmso extends Model
@@ -45,6 +50,7 @@ class Pcmso extends Model
     }
 
     const TABELA = 'pcmsos';
+
     protected $table = self::TABELA;
 
     public $timestamps = false;
@@ -52,16 +58,17 @@ class Pcmso extends Model
     protected $fillable = [
         'empresa_id',
         'label',
-        'ativo'
+        'ativo',
     ];
 
     protected $casts = [
         'id' => 'int',
         'empresa_id' => 'int',
         'label' => 'string',
-        'ativo' => 'boolean'
+        'ativo' => 'boolean',
     ];
 
+    /** @return BelongsTo<Cliente, $this> */
     public function Empresa()
     {
         return $this->belongsTo(Cliente::class, 'empresa_id');

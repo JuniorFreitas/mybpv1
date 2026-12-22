@@ -1,9 +1,9 @@
 <template>
     <div>
-        <p class="mt-2" v-if="preload"><i class="fa fa-spinner fa-pulse"></i> Aguarde ...</p>
+        <p class="mt-2" v-if="preload"><i class="fa fa-spinner fa-pulse"/> Aguarde ...</p>
         <modal :fechar="!preloadSalvar" id="janelaMeta" size="g" modal-pai="janelaHistorico" titulo="Meta" ref="modal_janelaMeta">
             <template #conteudo>
-                <p class="mt-2" v-if="preloadSalvar"><i class="fa fa-spinner fa-pulse"></i> Salvando aguarde ...</p>
+                <p class="mt-2" v-if="preloadSalvar"><i class="fa fa-spinner fa-pulse"/> Salvando aguarde ...</p>
                 <fieldset v-show="!preloadSalvar">
                     <legend>Informações</legend>
                     <div class="row">
@@ -13,25 +13,25 @@
                         </div>
                         <div class="col-12">
                             <label>Descrição</label>
-                            <textarea type="text" cols="3" v-model="form.descricao" class="form-control" onblur="valida_campo_vazio(this, 2)"></textarea>
+                            <textarea type="text" cols="3" v-model="form.descricao" class="form-control" onblur="valida_campo_vazio(this, 2)"/>
                         </div>
                         <div class="col-6">
-                            <date-picker formsm label="Data Início" v-model="form.data_inicio"></date-picker>
+                            <date-picker formsm label="Data Início" v-model="form.data_inicio"/>
                         </div>
                         <div class="col-6">
-                            <date-picker formsm label="Data Fim" v-model="form.data_fim"></date-picker>
+                            <date-picker formsm label="Data Fim" v-model="form.data_fim"/>
                         </div>
                     </div>
                 </fieldset>
             </template>
             <template #rodape>
-                <button class="btn btn-sm mr-1 btn-primary" v-if="!preloadSalvar" @click="salvar"><i class="fa fa-save"></i> Salvar</button>
+                <button class="btn btn-sm mr-1 btn-primary" v-if="!preloadSalvar" @click="salvar"><i class="fa fa-save"/> Salvar</button>
             </template>
         </modal>
 
         <div v-if="!preload" :id="`form_${hash}`">
             <button class="btn btn-sm mr-1 btn-primary mb-3" @click="addMeta; $refs.modal_janelaMeta && $refs.modal_janelaMeta.abrirModal()">
-                <i class="fa fa-plus"></i> Adicionar Meta
+                <i class="fa fa-plus"/> Adicionar Meta
             </button>
 
             <fieldset v-if="meta.length > 0">

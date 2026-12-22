@@ -27,7 +27,7 @@ class StoreNpsRequest extends FormRequest
     {
         return [
             'respostas' => ['required', 'array', 'min:1'],
-            'respostas.*.nps_pergunta_id' => ['required', 'integer', 'in:' . implode(',', $this->idsAtivos ?: [0])],
+            'respostas.*.nps_pergunta_id' => ['required', 'integer', 'in:'.implode(',', $this->idsAtivos ?: [0])],
             'respostas.*.nota' => ['required', 'integer', 'min:1', 'max:5'],
         ];
     }

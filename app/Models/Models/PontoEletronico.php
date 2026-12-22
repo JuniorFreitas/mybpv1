@@ -2,17 +2,20 @@
 
 namespace App\Models\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Models\EmpresaEscala;
 use App\Models\EscalaJornada;
 use App\Models\OcorrenciaJornada;
 use App\Models\PeriodoJornada;
 use App\Models\User;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\Models\PontoEletronico
@@ -32,15 +35,16 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int $limite_tolerancia
  * @property string|null $justificativa
  * @property int $verificado
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property-read EmpresaEscala|null $Escala
  * @property-read User|null $Funcionario
  * @property-read EscalaJornada|null $Jornada
  * @property-read OcorrenciaJornada|null $OcorrenciaJornada
  * @property-read PeriodoJornada|null $Periodo
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|PontoEletronico newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PontoEletronico newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PontoEletronico query()
@@ -61,28 +65,37 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|PontoEletronico whereTipoFrequencia($value)
  * @method static \Illuminate\Database\Eloquent\Builder|PontoEletronico whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|PontoEletronico whereVerificado($value)
+ *
  * @mixin \Eloquent
  */
 class PontoEletronico extends Model
 {
     use HasFactory,LogsActivity, HasActivitylogOptions;
+
     protected static $logFillable = true;
+
     protected static $logName = 'ponto_eletronico';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
-    public $timestamps=true;
+
+    public $timestamps = true;
+
     protected $table = 'ponto_eletronicos';
+
     protected $fillable = [
         'funcionario_id',
         'escala_id',
         'jornada_id',
         'ocorrencia_jornada_id',
         'periodo_id',
-        'facial' ,
+        'facial',
         'lat',
         'long',
-        'justificativa' ,
+        'justificativa',
     ];
+
     protected $casts = [
         'id' => 'int',
         'autenticacao' => 'string',
@@ -100,35 +113,48 @@ class PontoEletronico extends Model
 
     ];
 
-    public function getDescriptionForEvent(string $eventName): string {
+    public function getDescriptionForEvent(string $eventName): string
+    {
         return $eventName;
     }
 
-    public function tapActivity(Activity $activity, string $eventName) {
-        $activity->descricao = "";
+    public function tapActivity(Activity $activity, string $eventName)
+    {
+        $activity->descricao = '';
     }
 
-    protected function serializeDate(DateTimeInterface $date) {
+    protected function serializeDate(DateTimeInterface $date)
+    {
         return $date->format('Y-m-d H:i:s');
     }
 
-    public function Funcionario(){
-        return $this->hasOne(User::class,'id','funcionario_id');
+    /** @return HasOne<User, $this> */
+    public function Funcionario()
+    {
+        return $this->hasOne(User::class, 'id', 'funcionario_id');
     }
 
-    public function Escala(){
-        return $this->hasOne(EmpresaEscala::class,'id','escala_id');
+    /** @return HasOne<EmpresaEscala, $this> */
+    public function Escala()
+    {
+        return $this->hasOne(EmpresaEscala::class, 'id', 'escala_id');
     }
 
-    public function Jornada(){
-        return $this->hasOne(EscalaJornada::class,'id','jornada_id');
+    /** @return HasOne<EscalaJornada, $this> */
+    public function Jornada()
+    {
+        return $this->hasOne(EscalaJornada::class, 'id', 'jornada_id');
     }
 
-    public function OcorrenciaJornada(){
-        return $this->hasOne(OcorrenciaJornada::class,'id','ocorrencia_jornada_id');
+    /** @return HasOne<OcorrenciaJornada, $this> */
+    public function OcorrenciaJornada()
+    {
+        return $this->hasOne(OcorrenciaJornada::class, 'id', 'ocorrencia_jornada_id');
     }
 
-    public function Periodo(){
-        return $this->hasOne(PeriodoJornada::class,'id','periodo_id');
+    /** @return HasOne<PeriodoJornada, $this> */
+    public function Periodo()
+    {
+        return $this->hasOne(PeriodoJornada::class, 'id', 'periodo_id');
     }
 }

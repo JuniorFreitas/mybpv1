@@ -14,9 +14,7 @@ class ProcessoController extends Controller
 {
     use ResolvesApiExternaContext;
 
-    public function __construct(private readonly ProcessoApiService $service)
-    {
-    }
+    public function __construct(private readonly ProcessoApiService $service) {}
 
     public function ativos(Request $request): JsonResponse
     {

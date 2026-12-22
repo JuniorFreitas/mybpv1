@@ -5,7 +5,7 @@
                 <div class="modal-content">
                     <div class="modal-header">
                         <div class="col-10">
-                            <slot v-if="topo" name="topo"> </slot>
+                            <slot v-if="topo" name="topo"/>
                             <h5 v-else class="modal-title">{{ titulo }}</h5>
                         </div>
                         <div class="col-2">
@@ -15,17 +15,17 @@
                         </div>
                     </div>
                     <div class="modal-body">
-                        <i class="fa fa-spinner" v-if="preload"></i> <span v-if="textoPreload !== ''">{{ textoPreload }}</span>
+                        <i class="fa fa-spinner" v-if="preload"/> <span v-if="textoPreload !== ''">{{ textoPreload }}</span>
 
                         <div v-if="!preload">
-                            <slot name="conteudo"></slot>
+                            <slot name="conteudo"/>
                         </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-sm mr-1 btn-outline-secondary" v-if="exibirFechar && mostrarBotaoFecharNoRodape" @click="fecharModal">
                             {{ labelFechar }}
                         </button>
-                        <slot name="rodape"></slot>
+                        <slot name="rodape"/>
                     </div>
                 </div>
             </div>

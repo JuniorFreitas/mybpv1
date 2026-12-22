@@ -14,6 +14,7 @@ final class WithoutEmpresaScope
 {
     /**
      * @template TModel of Model
+     *
      * @param  class-string<TModel>  $modelClass
      * @param  callable(Builder): mixed  $callback
      */

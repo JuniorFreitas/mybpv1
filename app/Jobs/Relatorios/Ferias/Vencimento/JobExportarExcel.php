@@ -4,6 +4,7 @@ namespace App\Jobs\Relatorios\Ferias\Vencimento;
 
 use App\Events\Notificacoes\NotificacaoEvent;
 use App\Exports\ModeloRowsExport;
+use App\Infrastructure\Shared\Queue\ComoQuemPediu;
 use App\Models\Exportacao;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -17,23 +18,24 @@ class JobExportarExcel implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
-//    public $delay;
-    public $queue;
-    public array $dados;
-    public string $local;
-    public string $usuario;
-    public int|string $usuario_id;
-    public string $nome_arquivo;
-    public int $timeout = 0;
 
+    //    public $delay;
+    public $queue;
+
+    public array $dados;
+
+    public string $local;
+
+    public string $usuario;
+
+    public int|string $usuario_id;
+
+    public string $nome_arquivo;
+
+    public int $timeout = 0;
 
     /**
      * Create a new job instance.
-     *
-     * @param string|int $usuario_id
-     * @param string $local
-     * @param array $dados
-     * @param string $nome_arquivo
      */
     public function __construct(string|int $usuario_id, string $local, array $dados, string $nome_arquivo)
     {
@@ -45,6 +47,12 @@ class JobExportarExcel implements ShouldQueue
 
     }
 
+    /** Roda como quem pediu, sem `login()` no worker. */
+    public function middleware(): array
+    {
+        return [new ComoQuemPediu($this->usuario_id)];
+    }
+
     /**
      * Execute the job.
      *
@@ -52,21 +60,21 @@ class JobExportarExcel implements ShouldQueue
      */
     public function handle()
     {
-        $Usuario = auth()->loginUsingId($this->usuario_id);
+        $Usuario = auth()->user();
 
         $head = [
-            "Nome do colaborador",
-            "Data de admissão",
-            "Cargo",
-            "Centro de Custo",
-            "Período aquisitivo",
-            "Quantidade de dias de atraso",
-            "Tempo atrasado",
-            "Situação",
-            "Data saida",
-            "Data retorno",
-            "Saldo",
-            "Última atualização",
+            'Nome do colaborador',
+            'Data de admissão',
+            'Cargo',
+            'Centro de Custo',
+            'Período aquisitivo',
+            'Quantidade de dias de atraso',
+            'Tempo atrasado',
+            'Situação',
+            'Data saida',
+            'Data retorno',
+            'Saldo',
+            'Última atualização',
         ];
 
         $rows = [];

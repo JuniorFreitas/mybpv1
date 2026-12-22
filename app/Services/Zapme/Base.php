@@ -3,42 +3,35 @@
 namespace ZapMeSdk;
 
 use Exception;
-use ZapMeSdk\Actions\Messages\GetMessage;
-use ZapMeSdk\Actions\Contacts\GetContact;
-use ZapMeSdk\Actions\Messages\SendMessage;
-use ZapMeSdk\Actions\Messages\GetMessages;
-use ZapMeSdk\Actions\Contacts\GetContacts;
 use ZapMeSdk\Actions\Account\AccountStatus;
 use ZapMeSdk\Actions\Contacts\CreateContact;
 use ZapMeSdk\Actions\Contacts\DestroyContact;
+use ZapMeSdk\Actions\Contacts\GetContact;
+use ZapMeSdk\Actions\Contacts\GetContacts;
+use ZapMeSdk\Actions\Messages\GetMessage;
+use ZapMeSdk\Actions\Messages\GetMessages;
+use ZapMeSdk\Actions\Messages\SendMessage;
 
 class Base
 {
     /**
      * The ZapMe API url.
-     *
-     * @var string
      */
     private string $url = 'https://api.zapme.com.br';
 
     /**
      * ZapMe API.
-     *
-     * @var string|null
      */
     private ?string $api = null;
 
     /**
      * ZapMe Secret Key.
-     *
-     * @var string|null
      */
     private ?string $secret = null;
 
     /**
      * Set the ZapMe URL dynamically.
      *
-     * @param string $url
      * @return $this
      */
     public function toUrl(string $url): Base
@@ -51,7 +44,6 @@ class Base
     /**
      * Set the user API dynamically.
      *
-     * @param string $api
      * @return $this
      */
     public function withApi(string $api): Base
@@ -64,7 +56,6 @@ class Base
     /**
      * Set the user Secret Key dynamically.
      *
-     * @param string $secret
      * @return $this
      */
     public function withSecret(string $secret): Base
@@ -77,12 +68,11 @@ class Base
     /**
      * Set the user credentials.
      *
-     * @param  array  $data
      * @return $this
      */
     public function withCredentials(array $data): Base
     {
-        $this->api    = $data['api'];
+        $this->api = $data['api'];
         $this->secret = $data['secret'];
 
         return $this;
@@ -92,6 +82,7 @@ class Base
      * Get the user account data.
      *
      * @return mixed
+     *
      * @throws Exception
      */
     public function accountStatus()
@@ -106,11 +97,9 @@ class Base
     /**
      * Send a message.
      *
-     * @param  string  $phone
-     * @param  string  $message
-     * @param  array  $attachment
      *
      * @return mixed
+     *
      * @throws Exception
      */
     public function sendMessage(string $phone, string $message, array $attachment = [])
@@ -125,11 +114,9 @@ class Base
     /**
      * Get messages.
      *
-     * @param  bool  $paginate
-     * @param  int  $page
-     * @param  int  $quantity
      *
      * @return mixed
+     *
      * @throws Exception
      */
     public function getMessages(bool $paginate = false, int $page = 1, int $quantity = 10)
@@ -144,8 +131,8 @@ class Base
     /**
      * Get single message.
      *
-     * @param  int  $id
      * @return mixed
+     *
      * @throws Exception
      */
     public function getMessage(int $id)
@@ -160,10 +147,8 @@ class Base
     /**
      * Create a contact.
      *
-     * @param  string  $name
-     * @param  string  $phone
-     * @param $group
      * @return mixed
+     *
      * @throws Exception
      */
     public function createContact(string $name, string $phone, string $status = 'active', $group = null)
@@ -178,10 +163,8 @@ class Base
     /**
      * Get contacts.
      *
-     * @param  bool  $paginate
-     * @param  int  $page
-     * @param  int  $quantity
      * @return mixed
+     *
      * @throws Exception
      */
     public function getContacts(bool $paginate = false, int $page = 1, int $quantity = 10)
@@ -196,8 +179,8 @@ class Base
     /**
      * Get single contact..
      *
-     * @param  int  $id
      * @return mixed
+     *
      * @throws Exception
      */
     public function getContact(int $id)
@@ -212,8 +195,8 @@ class Base
     /**
      * Destroy a contact.
      *
-     * @param  int  $id
      * @return mixed
+     *
      * @throws Exception
      */
     public function destroyContact(int $id)

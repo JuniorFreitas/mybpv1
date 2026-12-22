@@ -11,8 +11,7 @@ class FluxoRhApiService
 {
     public function __construct(
         private readonly AdmissaoApiAssembler $assembler
-    ) {
-    }
+    ) {}
 
     public function completo(int $empresaId, int $feedbackId): ?array
     {
@@ -57,9 +56,9 @@ class FluxoRhApiService
             'public_id' => $pid,
             'etapas' => $etapas,
             'links' => [
-                'self' => url('/api/v3/processos/' . $pid . '/etapas'),
-                'processo' => url('/api/v3/processos/' . $pid),
-                'fluxo' => url('/api/v3/fluxo/' . $pid),
+                'self' => url('/api/v3/processos/'.$pid.'/etapas'),
+                'processo' => url('/api/v3/processos/'.$pid),
+                'fluxo' => url('/api/v3/fluxo/'.$pid),
             ],
         ];
     }

@@ -132,10 +132,7 @@ const app = createApp({
          */
         podeMostrarWhatsappRecrutamento() {
             if (typeof this.whatsappTipoHabilitado === 'function') {
-                if (
-                    this.whatsappTipoHabilitado('recrutamento_selecao')
-                    || this.whatsappTipoHabilitado('recrutamento_provas')
-                ) {
+                if (this.whatsappTipoHabilitado('recrutamento_selecao') || this.whatsappTipoHabilitado('recrutamento_provas')) {
                     return true
                 }
             }
@@ -160,9 +157,7 @@ const app = createApp({
         },
         campoPagesCombo: {
             get() {
-                return this.controle.dados.pages === '' || this.controle.dados.pages == null
-                    ? 20
-                    : Number(this.controle.dados.pages)
+                return this.controle.dados.pages === '' || this.controle.dados.pages == null ? 20 : Number(this.controle.dados.pages)
             },
             set(v) {
                 this.controle.dados.pages = v === '' || v == null ? 20 : Number(v)
@@ -170,9 +165,33 @@ const app = createApp({
         },
         filtroUfOpcoes() {
             const ufs = [
-                'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA',
-                'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN',
-                'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'
+                'AC',
+                'AL',
+                'AP',
+                'AM',
+                'BA',
+                'CE',
+                'DF',
+                'ES',
+                'GO',
+                'MA',
+                'MT',
+                'MS',
+                'MG',
+                'PA',
+                'PB',
+                'PR',
+                'PE',
+                'PI',
+                'RJ',
+                'RN',
+                'RS',
+                'RO',
+                'RR',
+                'SC',
+                'SP',
+                'SE',
+                'TO'
             ]
             return [{ value: '', label: 'Todos os estados' }, ...ufs.map((uf) => ({ value: uf, label: uf }))]
         },
@@ -598,10 +617,7 @@ const app = createApp({
             }
 
             if (this.form_feedback.selecionado === 'nao') {
-                if (
-                    this.form_feedback.envia_mail_desclassificacao !== true &&
-                    this.form_feedback.envia_mail_desclassificacao !== false
-                ) {
+                if (this.form_feedback.envia_mail_desclassificacao !== true && this.form_feedback.envia_mail_desclassificacao !== false) {
                     if (
                         !this.exigirCombobox(this.form_feedback.envia_mail_desclassificacao, 'rec-modal-mail-desclass', {
                             toastMsg: 'Informe se envia e-mail de desclassificação'
@@ -774,7 +790,9 @@ const app = createApp({
             return `${day}/${m}/${y}`
         },
         formatarCpfDigitos(valor) {
-            const d = String(valor || '').replace(/\D/g, '').slice(0, 11)
+            const d = String(valor || '')
+                .replace(/\D/g, '')
+                .slice(0, 11)
             if (d.length <= 3) return d
             if (d.length <= 6) return `${d.slice(0, 3)}.${d.slice(3)}`
             if (d.length <= 9) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`
@@ -935,9 +953,9 @@ const app = createApp({
             this.previewWhatsappContexto = {
                 nome_destinatario: this.form.nome,
                 vaga_titulo: partes[0] || label,
-                vaga_cidade: partes.length >= 3 ? `${partes[1]}/${partes[2]}` : (partes[1] || ''),
+                vaga_cidade: partes.length >= 3 ? `${partes[1]}/${partes[2]}` : partes[1] || '',
                 data_entrevista: this.form_feedback.data_entrevista || '',
-                local_entrevista: this.form_feedback.local_entrevista || '',
+                local_entrevista: this.form_feedback.local_entrevista || ''
             }
             this.previewWhatsappTipo = 'recrutamento_selecao'
             this.previewWhatsappAberto = true

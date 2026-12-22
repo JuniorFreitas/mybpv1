@@ -1,43 +1,45 @@
 {
     "extends": [
         "eslint:recommended",
-        "@vue/eslint-config-prettier",
+        "plugin:prettier/recommended",
         "plugin:vue/vue3-recommended"
     ],
-
-    "plugins": ["vue"],
-
+    "plugins": [
+        "vue"
+    ],
     "parser": "vue-eslint-parser",
-
     "parserOptions": {
-        "parser": "@babel/eslint-parser",
-        "ecmaVersion": 2020,
+        "ecmaVersion": "latest",
         "sourceType": "module",
-        "requireConfigFile": false,
-        "babelOptions": {
-            "parserOpts": {
-                "plugins": ["jsx"]
-            }
+        "ecmaFeatures": {
+            "jsx": true
         }
     },
-
     "rules": {
         "prettier/prettier": "error",
         "vue/multi-word-component-names": "off",
         "vue/no-multiple-template-root": "off",
         "vue/no-v-model-argument": "off"
     },
-
     "env": {
         "browser": true,
         "es6": true,
         "node": true
     },
-
     "globals": {
         "defineProps": "readonly",
         "defineEmits": "readonly",
         "defineExpose": "readonly",
         "withDefaults": "readonly"
-    }
+    },
+    "overrides": [
+        {
+            "files": [
+                "*.vue"
+            ],
+            "rules": {
+                "prettier/prettier": "off"
+            }
+        }
+    ]
 }

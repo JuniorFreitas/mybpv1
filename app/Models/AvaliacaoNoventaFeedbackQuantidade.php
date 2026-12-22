@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\AvaliacaoNoventaFeedbackQuantidade
@@ -14,12 +17,13 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int $id
  * @property int $feedback_id
  * @property int $quantidade_avaliacao
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \App\Models\FeedbackCurriculo|null $Feedback
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read FeedbackCurriculo|null $Feedback
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property mixed $data_admissao
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoNoventaFeedbackQuantidade newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoNoventaFeedbackQuantidade newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoNoventaFeedbackQuantidade query()
@@ -28,18 +32,23 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoNoventaFeedbackQuantidade whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoNoventaFeedbackQuantidade whereQuantidadeAvaliacao($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoNoventaFeedbackQuantidade whereUpdatedAt($value)
+ *
  * @property string|null $definicao_contrato prorroga = prorroga contrato, finaliza = finaliza contrato
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AvaliacaoNoventaFeedbackQuantidade whereDefinicaoContrato($value)
+ *
  * @mixin \Eloquent
  */
 class AvaliacaoNoventaFeedbackQuantidade extends Model
 {
-
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'AvaliacaoNoventaFeedbackQuantidade';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName)
@@ -49,9 +58,8 @@ class AvaliacaoNoventaFeedbackQuantidade extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
-
 
     protected $fillable = [
         'id',
@@ -67,16 +75,17 @@ class AvaliacaoNoventaFeedbackQuantidade extends Model
 
     protected $table = 'avaliacao_noventa_feedback_quantidades';
 
-    //Acessor ->created_at
+    // Acessor ->created_at
     public function getDataAdmissaoAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_admissao']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->created_at
+    // Modificador ->created_at
     public function setDataAdmissaoAttribute($value)
     {
         if ($value) {
@@ -84,16 +93,18 @@ class AvaliacaoNoventaFeedbackQuantidade extends Model
             $this->attributes['data_admissao'] = $data->dataInsert();
         }
     }
-    //Acessor ->created_at
+
+    // Acessor ->created_at
     public function getCreatedAtAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['created_at']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->created_at
+    // Modificador ->created_at
     public function setCreatedAtAttribute($value)
     {
         if ($value) {
@@ -102,9 +113,9 @@ class AvaliacaoNoventaFeedbackQuantidade extends Model
         }
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function Feedback()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
-
 }

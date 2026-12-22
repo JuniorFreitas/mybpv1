@@ -2,14 +2,12 @@
 
 namespace App\Jobs\Movimentacao\TransferenciaPrevista;
 
-
-use App\Mail\Movimentacao\TransferenciaPrevista\AprovacaoMail;
 use App\Mail\Movimentacao\TransferenciaPrevista\AprovacaoRhMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobTransferenciaPrevistaAprovarRH implements ShouldQueue
 {
@@ -21,8 +19,11 @@ class JobTransferenciaPrevistaAprovarRH implements ShouldQueue
      * @return void
      */
     public $mail;
+
     public $mailGestor;
+
     public $tries = 3;
+
     public $timeout = 300;
 
     public function __construct($transferenciaPrevista)
@@ -34,7 +35,7 @@ class JobTransferenciaPrevistaAprovarRH implements ShouldQueue
             'status_aprovacao' => $transferenciaPrevista->resposta_rh,
             'ferias_id' => $transferenciaPrevista->id,
             'colaborador' => '',
-            'empresa_id' => auth()->user()->empresa_id
+            'empresa_id' => auth()->user()->empresa_id,
         ];
 
         $this->mailGestor = [
@@ -44,7 +45,7 @@ class JobTransferenciaPrevistaAprovarRH implements ShouldQueue
             'status_aprovacao' => $transferenciaPrevista->resposta_rh,
             'ferias_id' => $transferenciaPrevista->id,
             'colaborador' => '',
-            'empresa_id' => auth()->user()->empresa_id
+            'empresa_id' => auth()->user()->empresa_id,
         ];
 
     }

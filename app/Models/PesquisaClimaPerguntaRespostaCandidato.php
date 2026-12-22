@@ -1,11 +1,14 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\PesquisaClimaPerguntaRespostaCandidato
@@ -15,13 +18,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $pergunta_id
  * @property int|null $resposta_id
  * @property string|null $respostadigitada
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $cliente_id
- * @property-read \App\Models\Cliente|null $Cliente
- * @property-read \App\Models\FeedbackCurriculo|null $Feedback
- * @property-read \App\Models\PesquisaClimaPergunta|null $Pergunta
- * @property-read \App\Models\PesquisaClimaPerguntaResposta|null $Resposta
+ * @property-read Cliente|null $Cliente
+ * @property-read FeedbackCurriculo|null $Feedback
+ * @property-read PesquisaClimaPergunta|null $Pergunta
+ * @property-read PesquisaClimaPerguntaResposta|null $Resposta
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaPerguntaRespostaCandidato newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaPerguntaRespostaCandidato newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaPerguntaRespostaCandidato query()
@@ -33,16 +37,18 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaPerguntaRespostaCandidato whereRespostaId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaPerguntaRespostaCandidato whereRespostadigitada($value)
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaPerguntaRespostaCandidato whereUpdatedAt($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class PesquisaClimaPerguntaRespostaCandidato extends Model
 {
-
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logName = 'PesquisaClimaPerguntaRespostaCandidato';
+
     protected $fillable = [
         'feedback_id',
         'cliente_id',
@@ -66,23 +72,27 @@ class PesquisaClimaPerguntaRespostaCandidato extends Model
         'pergunta_id' => 'int',
     ];
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function Feedback()
     {
-        return $this->hasOne(FeedbackCurriculo::class, 'id','feedback_id');
+        return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
+    /** @return HasOne<PesquisaClimaPergunta, $this> */
     public function Pergunta()
     {
-        return $this->hasOne(PesquisaClimaPergunta::class, 'id','pergunta_id');
+        return $this->hasOne(PesquisaClimaPergunta::class, 'id', 'pergunta_id');
     }
 
+    /** @return HasOne<PesquisaClimaPerguntaResposta, $this> */
     public function Resposta()
     {
-        return $this->hasOne(PesquisaClimaPerguntaResposta::class, 'id','resposta_id');
+        return $this->hasOne(PesquisaClimaPerguntaResposta::class, 'id', 'resposta_id');
     }
 
+    /** @return HasOne<Cliente, $this> */
     public function Cliente()
     {
-        return $this->hasOne(Cliente::class, 'id','cliente_id');
+        return $this->hasOne(Cliente::class, 'id', 'cliente_id');
     }
 }

@@ -1,15 +1,13 @@
 <?php
 
-
 namespace App\Exports;
-
 
 use Illuminate\Contracts\View\View;
 use Maatwebsite\Excel\Concerns\FromView;
 
 class treinamentoExport implements FromView
 {
-//    use Exportable;
+    //    use Exportable;
 
     private $data;
 
@@ -21,7 +19,7 @@ class treinamentoExport implements FromView
     public function view(): View
     {
         $data = $this->data;
+
         return view('excel.portaria.exportExcel', compact('data'));
     }
-
 }

@@ -20,6 +20,7 @@ class CustomValidationServiceProvider extends ServiceProvider
                     return true;
                 }
             }
+
             return false;
         });
     }

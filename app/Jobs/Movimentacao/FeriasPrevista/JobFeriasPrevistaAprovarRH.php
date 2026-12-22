@@ -12,19 +12,26 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 
-class JobNotificacaoAprovacaoRH implements ShouldQueue
+class JobFeriasPrevistaAprovarRH implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $timeout = 300;
 
     protected $feriasId;
+
     protected $emailsRH; // Array de emails
+
     protected $usuarioDeId;
+
     protected $etapa;
+
     protected $tipo;
+
     protected $status;
+
     protected $empresaId;
 
     /**
@@ -59,7 +66,7 @@ class JobNotificacaoAprovacaoRH implements ShouldQueue
             ->select('id', 'admissao_id')
             ->find($this->feriasId);
 
-        if (!$ferias) {
+        if (! $ferias) {
             return;
         }
 
@@ -68,7 +75,7 @@ class JobNotificacaoAprovacaoRH implements ShouldQueue
             ->select('id', 'nome')
             ->find($this->usuarioDeId);
 
-        if (!$usuarioDe) {
+        if (! $usuarioDe) {
             return;
         }
 

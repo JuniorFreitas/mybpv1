@@ -1,13 +1,14 @@
 <?php
 
-use App\Models\Ferias;
+use App\Infrastructure\Ferias\AtualizadorAvosFerias;
+use App\Models\Sistema;
 use MasterTag\DataHora;
 
 function sdd()
 {
-    $data = new \MasterTag\DataHora();
-    $nomeUser = exec("whoami", $user);
-    $dataCompleta = $data->dataCompleta() . ' às ' . $data->horaCompleta();
+    $data = new DataHora;
+    $nomeUser = exec('whoami', $user);
+    $dataCompleta = $data->dataCompleta().' às '.$data->horaCompleta();
 
     if ($data->hora() >= 05 && $data->hora() < 12) {
         $saudacao = "Bom dia {$nomeUser}";
@@ -22,19 +23,21 @@ function sdd()
     return [
         'saudacao' => $saudacao,
         'user' => $nomeUser,
-        'data' => $dataCompleta
+        'data' => $dataCompleta,
     ];
 }
 
 Artisan::command('mybp:dump', function () {
-    if (!filter_var(config('app.dump_enabled', false), FILTER_VALIDATE_BOOLEAN)) {
+    if (! filter_var(config('app.dump_enabled', false), FILTER_VALIDATE_BOOLEAN)) {
         $this->error('mybp:dump desabilitado. Defina MYBP_DUMP_ENABLED=true e MYBP_DUMP_SSH_COMMAND apenas em ops controlado.');
+
         return 1;
     }
 
     $ssh = (string) config('app.dump_ssh_command', '');
     if ($ssh === '') {
         $this->error('MYBP_DUMP_SSH_COMMAND não configurado.');
+
         return 1;
     }
 
@@ -66,22 +69,22 @@ Artisan::command('mybp:model {nome}', function () {
             $this->info("Controller Criado com sucesso {$this->argument('nome')}");
         }
     } else {
-//        $choice = $this->choice('Você quer criar o controller "Api/JuniorController" com Resourse e Migration? ', ['sim', 'não'], 'sim');
-//        if ($choice == 'sim') {
-//            $this->info("Criando a Model {$this->argument('nome')}");
-//            exec("php artisan make:model {$this->argument('nome')} -m");
-//            $this->info("Model Criada com sucesso {$this->argument('nome')}");
-//            $this->info("Criando o Controller {$this->argument('nome')}Controller com Resource");
-//            exec("php artisan make:controller {$this->argument('nome')}Controller --resource --model=Models/{$this->argument('nome')}");
-//            $this->info("Controller Criado com sucesso {$this->argument('nome')}");
-//        } else {
-//            $this->info("Criando a Model {$this->argument('nome')}");
-//            exec("php artisan make:model {$this->argument('nome')} -m");
-//            $this->info("Model Criada com sucesso {$this->argument('nome')}");
-//            $this->info("Criando o Controller {$this->argument('nome')}Controller");
-//            exec("php artisan make:controller {$this->argument('nome')}Controller --model=Models/{$this->argument('nome')}");
-//            $this->info("Controller Criado com sucesso {$this->argument('nome')}");
-//        }
+        //        $choice = $this->choice('Você quer criar o controller "Api/JuniorController" com Resourse e Migration? ', ['sim', 'não'], 'sim');
+        //        if ($choice == 'sim') {
+        //            $this->info("Criando a Model {$this->argument('nome')}");
+        //            exec("php artisan make:model {$this->argument('nome')} -m");
+        //            $this->info("Model Criada com sucesso {$this->argument('nome')}");
+        //            $this->info("Criando o Controller {$this->argument('nome')}Controller com Resource");
+        //            exec("php artisan make:controller {$this->argument('nome')}Controller --resource --model=Models/{$this->argument('nome')}");
+        //            $this->info("Controller Criado com sucesso {$this->argument('nome')}");
+        //        } else {
+        //            $this->info("Criando a Model {$this->argument('nome')}");
+        //            exec("php artisan make:model {$this->argument('nome')} -m");
+        //            $this->info("Model Criada com sucesso {$this->argument('nome')}");
+        //            $this->info("Criando o Controller {$this->argument('nome')}Controller");
+        //            exec("php artisan make:controller {$this->argument('nome')}Controller --model=Models/{$this->argument('nome')}");
+        //            $this->info("Controller Criado com sucesso {$this->argument('nome')}");
+        //        }
     }
 });
 
@@ -89,107 +92,43 @@ Artisan::command('mybp:deploy', function () {
     $ambiente = $this->choice('Qual ambiente ?', ['Desenvolvimento', 'Produção'], 'Desenvolvimento');
     $this->info($ambiente);
     if ($ambiente == 'Desenvolvimento') {
-//        $this->line('Display this on the screen');
-//        $this->info('Display this on the screen');
-//        $this->comment('Display this on the screen');
-//        $this->question('Display this on the screen');
-//        $this->error('Something went wrong!');
+        //        $this->line('Display this on the screen');
+        //        $this->info('Display this on the screen');
+        //        $this->comment('Display this on the screen');
+        //        $this->question('Display this on the screen');
+        //        $this->error('Something went wrong!');
 
-//        exec('ssh  ubuntu@100.24.12.79 cd /home/ubuntu/www/mybp');
+        //        exec('ssh  ubuntu@100.24.12.79 cd /home/ubuntu/www/mybp');
     }
     if ($ambiente == 'Produção') {
 
     }
 
-    \App\Models\Sistema::telegram("[MyBP] -- Deploy no ambiente de [{$ambiente}] solicitado por " . sdd()['user'] . ' no dia ' . sdd()['data']);
-})->describe("Deploy em ambiente de Desenvolvimento ou Produção");
+    Sistema::telegram("[MyBP] -- Deploy no ambiente de [{$ambiente}] solicitado por ".sdd()['user'].' no dia '.sdd()['data']);
+})->describe('Deploy em ambiente de Desenvolvimento ou Produção');
 
 Artisan::command('mybp:syncfuncionarios', function () {
     $this->info('Sincronizando Funcionarios');
-    \App\Models\Sistema::syncFuncionarios();
-})->describe("Sincronizando Funcionarios");
+    Sistema::syncFuncionarios();
+})->describe('Sincronizando Funcionarios');
 
-Artisan::command('mybp:grupoClinicaExame {empresa_id?}', function () {
+Artisan::command('mybp:grupoClinicaExame {empresa_id?} {--simular : só mostra o que faria, sem gravar}', function () {
     $this->info('Sincronizando Clinica');
-    $empresa_id = (int)$this->arguments()['empresa_id'];
-    \App\Models\Sistema::grupoClinicaExame($empresa_id);
-})->describe("Sincronizando Funcionarios");
+    $empresa_id = (int) $this->arguments()['empresa_id'];
+    Sistema::grupoClinicaExame($empresa_id, fn (string $linha) => $this->line($linha), (bool) $this->option('simular'));
+})->describe('Cria o grupo Clinica Exame de cada empresa e completa as habilidades dos grupos que já existem (E1-18)');
 
 Artisan::command('mybp:syncAso', function () {
     $this->info('Sincronizando data ASOs');
-    \App\Models\Sistema::syncAso();
-})->describe("Sincronizando data ASOs");
+    Sistema::syncAso();
+})->describe('Sincronizando data ASOs');
 
-Artisan::command('mybp:calculoAvos', function () {
-    $admissoes = DB::select("SELECT
-            a.id as admissao_id, a.feedback_id, a.data_admissao, fc.empresa_id
-        FROM admissoes a
-            INNER JOIN feedback_curriculos fc on a.feedback_id = fc.id
-        WHERE a.data_admissao >= '1996-01-01'
-        AND a.feedback_id not in (SELECT feedback_id FROM demissaos)
-        AND fc.deleted_at is null
-        ORDER BY a.data_admissao ASC");
-
-    $cont = 1;
-    $periodos_aquisitivos = DB::select("SELECT * FROM periodos_aquisitivos WHERE ano_inicial >= 1996 ORDER BY ano_inicial ASC");
-    $periodo_aquisitivo = [];
-    foreach ($periodos_aquisitivos as $pa) {
-        $periodo_aquisitivo[$pa->ano_inicial] = [
-            'id' => $pa->id,
-            'label' => $pa->label,
-            'ano_inicial' => $pa->ano_inicial,
-            'ano_final' => $pa->ano_final,
-        ];
-    }
-
-    foreach ($admissoes as $key => $linha) {
-        $admissao_id = $linha->admissao_id;
-        $data_admissao = $linha->data_admissao;
-        $dia_admissao = (new DataHora($data_admissao))->dia();
-        $mes_admissao = (new DataHora($data_admissao))->mes();
-        $ano_admissao = (new DataHora($data_admissao))->ano();
-        $empresa_id = $linha->empresa_id;
-
-        $historico_avos = \App\Models\FeriasCalculoAvos::somaAvosScriptNew($dia_admissao, $mes_admissao, $ano_admissao, $periodo_aquisitivo);
-
-        foreach ($historico_avos as $chave => $historico) {
-            $ultimo_total_avos_admissao = $historico_avos[$chave]['total_avos'];
-            $historico_avos_admissao = $historico_avos[$chave];
-            unset($historico_avos_admissao['total_avos']);
-            $historico_avos_cad_admissao = json_encode(array_values(json_decode(json_encode($historico_avos_admissao), true)));
-            $calculo_avos_admissao = [
-                'empresa_id' => $empresa_id,
-                'admissao_id' => $admissao_id,
-                'periodo_aquisitivo_id' => $periodo_aquisitivo[$chave]['id'],
-                'total_avos' => $ultimo_total_avos_admissao,
-                'historico' => $historico_avos_cad_admissao,
-                'atualizado_via_script' => true,
-                'ultima_atualizacao' => (new DataHora())->dataHoraInsert(),
-            ];
-
-            try {
-                $periodo_aquisitivo_id = (int)$periodo_aquisitivo[$chave]['id'];
-                $cadastrado = DB::table('ferias_calculo_avos')
-                    ->where('admissao_id', $admissao_id)
-                    ->where('periodo_aquisitivo_id', $periodo_aquisitivo_id);
-
-                if ($cadastrado->count() == 0 && $ultimo_total_avos_admissao > 0) {
-                    DB::table('ferias_calculo_avos')->insert($calculo_avos_admissao);
-                    echo "ID : " . $linha->admissao_id . " | " . $cont++ . " CADASTRADA\n";
-                } else {
-                    $cadastrado->update($calculo_avos_admissao);
-                    echo "ID : " . $linha->admissao_id . " | " . $cont++ . " JÁ CADASTRADA\n";
-                }
-
-            } catch (Exception $exception) {
-                echo $exception->getMessage();
-                Log::error("ERRO AO RODAR O CALCULO DE AVOS " . print_r($exception->getTrace(), true));
-            }
-        }
-    }
-
-    Log::info("Fim do script de calculo de avos");
-
-})->describe("calculoAvos");
+Artisan::command('mybp:calculoAvos {--simular : só mostra o que faria, sem gravar}', function () {
+    app(AtualizadorAvosFerias::class)->atualizar(
+        ultimosPeriodos: null,
+        simular: (bool) $this->option('simular'),
+        saida: fn (string $linha) => $this->line($linha),
+    );
+})->describe('Recalcula os avos de férias de todos os períodos pela CLT');
 
 // Exportação Excel: usar JobExportaExcel / Sistema::exportaExcel (padrão CIH).

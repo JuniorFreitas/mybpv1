@@ -2,7 +2,7 @@
     <div :id="`telefones-${hash}`" class="mybp-telefones">
         <div class="mb-2" v-if="!disabled && model.length < qnt_max">
             <button class="btn btn-sm btn-secondary" type="button" @click.prevent="add">
-                <span class="fas fa-plus" aria-hidden="true"></span>
+                <span class="fas fa-plus" aria-hidden="true"/>
                 Adicionar
             </button>
         </div>
@@ -22,7 +22,7 @@
                             title="Remover telefone"
                             @click.prevent="remove(index)"
                         >
-                            <span class="fas fa-times" aria-hidden="true"></span>
+                            <span class="fas fa-times" aria-hidden="true"/>
                         </button>
                     </div>
                 </div>
@@ -44,7 +44,7 @@
                                 :max-results="10"
                                 @opening="fecharOutrosComboboxes(`tel-tipo-${hash}-${index}`)"
                                 @select="limparComboboxInvalido(`tel-tipo-${hash}-${index}`)"
-                            ></combobox-auto-complete>
+                            />
                         </div>
                     </div>
                 </div>

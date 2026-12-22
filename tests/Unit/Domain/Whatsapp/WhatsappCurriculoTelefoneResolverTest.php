@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Domain\Whatsapp;
 
-use App\Domain\Whatsapp\Services\WhatsappCurriculoTelefoneResolver;
+use App\Infrastructure\Whatsapp\WhatsappCurriculoTelefoneResolver;
 use App\Models\TelefoneCurriculo;
 use Tests\TestCase;
 
@@ -13,7 +13,7 @@ class WhatsappCurriculoTelefoneResolverTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->resolver = new WhatsappCurriculoTelefoneResolver();
+        $this->resolver = new WhatsappCurriculoTelefoneResolver;
     }
 
     public function testTelefonePrincipalPermiteWhatsappQuandoTipoWhatsapp(): void

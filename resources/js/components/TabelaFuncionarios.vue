@@ -8,9 +8,10 @@
                     <tr>
                         <th style="width: 40px;">
                             <div class="custom-control custom-checkbox">
-                                <input type="checkbox" class="custom-control-input" id="checkTodos"
+                                <input
+type="checkbox" class="custom-control-input" id="checkTodos"
                                        :checked="todosItensSelecionados" @change="selecionarTodos">
-                                <label class="custom-control-label" for="checkTodos"></label>
+                                <label class="custom-control-label" for="checkTodos"/>
                             </div>
                         </th>
                         <!--                        <th style="width: 40px;">-->
@@ -47,7 +48,8 @@
                         </tr>
 
                         <!-- Tabela de treinamentos do funcionário -->
-                        <tr :key="'tr-container-' + funcionario.id"
+                        <tr
+:key="'tr-container-' + funcionario.id"
                             v-if="funcionario.treinamento && funcionario.treinamento.vencimentos.length">
                             <td :colspan="temFilial ? 7 : 6" class="p-0">
                                 <table class="table mb-0">
@@ -55,22 +57,26 @@
                                     <tr class="bg-light">
                                         <th style="width: 40px;">
                                             <div class="custom-control custom-checkbox">
-                                                <input type="checkbox" class="custom-control-input"
+                                                <input
+type="checkbox" class="custom-control-input"
                                                        :id="'checkTreinamento' + indexFunc"
                                                        @change="selecionarTodosTreinamentos(funcionario.id, $event.target.checked)"
                                                        :checked="todosTreinamentosSelecionados(funcionario.id)">
-                                                <label class="custom-control-label"
-                                                       :for="'checkTreinamento' + indexFunc"></label>
+                                                <label
+class="custom-control-label"
+                                                       :for="'checkTreinamento' + indexFunc"/>
                                             </div>
                                         </th>
                                         <th style="width: 40px;">
                                             <div class="custom-control custom-checkbox">
-                                                <input type="checkbox" class="custom-control-input"
+                                                <input
+type="checkbox" class="custom-control-input"
                                                        :id="'checkTreinamentoMassa' + indexFunc"
                                                        @change="selecionarTodosTreinamentosMassa(funcionario.id, $event.target.checked)"
                                                        :checked="todosTreinamentosMassaSelecionados(funcionario.id)">
-                                                <label class="custom-control-label"
-                                                       :for="'checkTreinamentoMassa' + indexFunc"></label>
+                                                <label
+class="custom-control-label"
+                                                       :for="'checkTreinamentoMassa' + indexFunc"/>
                                             </div>
                                         </th>
                                         <th>Treinamento</th>
@@ -83,29 +89,34 @@
                                     <tbody>
                                     <!-- Loop pelos treinamentos de cada funcionário -->
                                      <template v-if="isColunaTreinamentoSelecionada(vencimento)">
-                                        <tr v-for="(vencimento, indexTr) in funcionario.treinamento.vencimentos"
+                                        <tr
+v-for="(vencimento, indexTr) in funcionario.treinamento.vencimentos"
                                             :key="'tr-' + funcionario.id + '-' + indexTr"
                                             :class="obterClasseTreinamento(vencimento)"
                                         >
                                             <td>
                                                 <div class="custom-control custom-checkbox">
-                                                    <input type="checkbox" class="custom-control-input"
+                                                    <input
+type="checkbox" class="custom-control-input"
                                                         :id="'checkTr' + funcionario.id + '-' + vencimento.id"
                                                         v-model="selecionados"
                                                         :value="funcionario.id"
                                                         :disabled="!vencimento.pivot.data_treinamento">
-                                                    <label class="custom-control-label"
-                                                        :for="'checkTr' + funcionario.id + '-' + vencimento.id"></label>
+                                                    <label
+class="custom-control-label"
+                                                        :for="'checkTr' + funcionario.id + '-' + vencimento.id"/>
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="custom-control custom-checkbox">
-                                                    <input type="checkbox" class="custom-control-input"
+                                                    <input
+type="checkbox" class="custom-control-input"
                                                         :id="'checkTrMassa' + funcionario.id + '-' + vencimento.id"
                                                         v-model="selecionadosMassa"
                                                         :value="funcionario.id">
-                                                    <label class="custom-control-label"
-                                                        :for="'checkTrMassa' + funcionario.id + '-' + vencimento.id"></label>
+                                                    <label
+class="custom-control-label"
+                                                        :for="'checkTrMassa' + funcionario.id + '-' + vencimento.id"/>
                                                 </div>
                                             </td>
                                             <td>{{ vencimento.label }}</td>
@@ -120,13 +131,15 @@
                                             </td>
                                             <td>
                                                 <div class="btn-group btn-group-sm">
-                                                    <button class="btn btn-outline-secondary" title="Visualizar"
+                                                    <button
+class="btn btn-outline-secondary" title="Visualizar"
                                                             @click="visualizarTreinamento(funcionario.id)">
-                                                        <i class="far fa-eye"></i>
+                                                        <i class="far fa-eye"/>
                                                     </button>
-                                                    <button class="btn btn-outline-secondary" title="Editar"
+                                                    <button
+class="btn btn-outline-secondary" title="Editar"
                                                             @click="editarTreinamento(funcionario.id)">
-                                                        <i class="far fa-edit"></i>
+                                                        <i class="far fa-edit"/>
                                                     </button>
                                                 </div>
                                             </td>

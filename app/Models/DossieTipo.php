@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Cache;
 class DossieTipo extends Model
 {
     public const CACHE_VERSION_KEY = 'dossie_tipos_cache_ver';
+
     public const CACHE_TTL_SEGUNDOS = 1;
 
     protected $table = 'dossie_tipos';
@@ -64,12 +65,12 @@ class DossieTipo extends Model
 
     protected static function cacheKeyAtivos(?int $empresaId): string
     {
-        return 'dossie_tipos_ativos_v1_' . self::cacheVersion() . '_' . ($empresaId ?? 'global');
+        return 'dossie_tipos_ativos_v1_'.self::cacheVersion().'_'.($empresaId ?? 'global');
     }
 
     protected static function cacheKeyTiposConhecidos(): string
     {
-        return 'dossie_tipos_conhecidos_v1_' . self::cacheVersion();
+        return 'dossie_tipos_conhecidos_v1_'.self::cacheVersion();
     }
 
     /**

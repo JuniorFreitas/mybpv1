@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\CurriculoQualificacao
@@ -17,9 +19,10 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string $instituicao
  * @property string $mes_conclusao
  * @property int $ano_conclusao
- * @property-read \App\Models\Curriculo|null $Curriculo
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Curriculo|null $Curriculo
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|CurriculoQualificacao newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|CurriculoQualificacao newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|CurriculoQualificacao query()
@@ -29,6 +32,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|CurriculoQualificacao whereInstituicao($value)
  * @method static \Illuminate\Database\Eloquent\Builder|CurriculoQualificacao whereMesConclusao($value)
  * @method static \Illuminate\Database\Eloquent\Builder|CurriculoQualificacao whereNome($value)
+ *
  * @mixin \Eloquent
  */
 class CurriculoQualificacao extends Model
@@ -36,21 +40,27 @@ class CurriculoQualificacao extends Model
     use HasFactory,LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'curriculo_qualificacao';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
-    public function getDescriptionForEvent(string $eventName): string {
+    public function getDescriptionForEvent(string $eventName): string
+    {
         return $eventName;
     }
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'curriculo_qualificacoes';
+
     public $timestamps = false;
+
     protected $fillable = [
         'nome',
         'curriculo_id',
@@ -58,6 +68,7 @@ class CurriculoQualificacao extends Model
         'mes_conclusao',
         'ano_conclusao',
     ];
+
     protected $casts = [
         'id' => 'int',
         'nome' => 'string',
@@ -67,8 +78,9 @@ class CurriculoQualificacao extends Model
         'ano_conclusao' => 'int',
     ];
 
+    /** @return HasOne<Curriculo, $this> */
     public function Curriculo()
     {
-        return $this->hasOne(Curriculo::class,'id','curriculo');
+        return $this->hasOne(Curriculo::class, 'id', 'curriculo');
     }
 }

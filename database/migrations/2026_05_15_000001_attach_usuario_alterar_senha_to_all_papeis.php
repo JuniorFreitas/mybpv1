@@ -11,7 +11,7 @@ return new class extends Migration
     public function up(): void
     {
         $habilidadeId = DB::table('habilidades')->where('nome', 'usuario_alterar-senha')->value('id');
-        if (!$habilidadeId) {
+        if (! $habilidadeId) {
             return;
         }
 
@@ -21,7 +21,7 @@ return new class extends Migration
                 ->where('papel_id', $papelId)
                 ->where('habilidade_id', $habilidadeId)
                 ->exists();
-            if (!$exists) {
+            if (! $exists) {
                 DB::table('papeis_habilidades')->insert([
                     'papel_id' => $papelId,
                     'habilidade_id' => $habilidadeId,
@@ -33,7 +33,5 @@ return new class extends Migration
     /**
      * Não remove vínculos em down (evita perda acidental em rollback).
      */
-    public function down(): void
-    {
-    }
+    public function down(): void {}
 };

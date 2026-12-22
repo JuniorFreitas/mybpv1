@@ -109,7 +109,7 @@
             </template>
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="preload">
-                    <i :class="preload ? 'fa fa-sync fa-spin' : 'fa fa-search'"></i>
+                    <i :class="preload ? 'fa fa-sync fa-spin' : 'fa fa-search'"/>
                     Buscar
                 </button>
                 <button
@@ -118,14 +118,14 @@
                     :disabled="preload || preloadExportacao || !dados.length"
                     @click.prevent="exportarExcel()"
                 >
-                    <i class="fas fa-file-excel"></i> Exportar Excel
+                    <i class="fas fa-file-excel"/> Exportar Excel
                 </button>
             </template>
         </FiltroListagem>
 
             <preload v-if="preload" />
             <template v-if="!preload">
-                <div class="alert alert-warning" v-show="!dados.length"><i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado</div>
+                <div class="alert alert-warning" v-show="!dados.length"><i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado</div>
 
                 <div v-for="(item, index) in dados" :key="index" class="mb-3" v-show="dados.length">
                     <div class="row">

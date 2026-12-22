@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\ParecerRota
@@ -33,14 +36,15 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int|null $aprovado_por
  * @property string|null $quem_entrevistou
  * @property string|null $observacao
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $formulario_id
- * @property-read \App\Models\FeedbackCurriculo|null $FeedbackCurriculo
- * @property-read \App\Models\User|null $QuemAprovou
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read FeedbackCurriculo|null $FeedbackCurriculo
+ * @property-read User|null $QuemAprovou
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $data_entrevista
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerRota newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerRota newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerRota query()
@@ -68,6 +72,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerRota whereTemRota($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerRota whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerRota whereValeTransporte($value)
+ *
  * @mixin \Eloquent
  */
 class ParecerRota extends Model
@@ -75,8 +80,11 @@ class ParecerRota extends Model
     use HasFactory, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'parecer_rota';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -86,10 +94,11 @@ class ParecerRota extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'parecer_rotas';
+
     protected $fillable = [
         'feedback_id',
         'formulario_id',
@@ -142,31 +151,34 @@ class ParecerRota extends Model
         'whatsapp_enviado_por' => 'int',
     ];
 
-    //Acessor ->datalido
+    // Acessor ->datalido
     public function getDataEntrevistaAttribute($value)
     {
         $data = new DataHora($this->attributes['created_at']);
-        return $data->dataCompleta() . ' ' . $data->hora() . ':' . $data->minuto() . 'h';
+
+        return $data->dataCompleta().' '.$data->hora().':'.$data->minuto().'h';
     }
 
-//    protected $appends = ['TemRotaFormat'];
-//
-//    public function getTemRotaFormatAttribute($value)
-//    {
-//        return $this->attributes['tem_rota'] == true ? 'Sim' : 'Não';
-//    }
+    //    protected $appends = ['TemRotaFormat'];
+    //
+    //    public function getTemRotaFormatAttribute($value)
+    //    {
+    //        return $this->attributes['tem_rota'] == true ? 'Sim' : 'Não';
+    //    }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function FeedbackCurriculo()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
-
+    /** @return HasOne<User, $this> */
     public function QuemAprovou()
     {
         return $this->hasOne(User::class, 'id', 'aprovado_por');
     }
 
+    /** @return HasOne<User, $this> */
     public function QuemEnviouWhatsapp()
     {
         return $this->hasOne(User::class, 'id', 'whatsapp_enviado_por');

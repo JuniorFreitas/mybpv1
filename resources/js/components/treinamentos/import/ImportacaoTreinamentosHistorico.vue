@@ -13,7 +13,7 @@
         :disabled="carregando"
         @click="carregar"
       >
-        <i class="fa fa-sync" :class="{ 'fa-spin': carregando }" aria-hidden="true"></i>
+        <i class="fa fa-sync" :class="{ 'fa-spin': carregando }" aria-hidden="true"/>
         Atualizar
       </button>
     </div>
@@ -21,13 +21,13 @@
     <div v-if="erro" class="alert alert-danger" role="alert">{{ erro }}</div>
 
     <div v-if="carregando && itens.length === 0" class="imp-hist-vazio" aria-live="polite">
-      <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
+      <i class="fa fa-spinner fa-spin" aria-hidden="true"/>
       Carregando histórico…
     </div>
 
     <div v-else-if="itens.length === 0" class="imp-hist-vazio">
       <div class="imp-hist-vazio-icone" aria-hidden="true">
-        <i class="fas fa-inbox"></i>
+        <i class="fas fa-inbox"/>
       </div>
       <strong>Nenhuma importação ainda</strong>
       <span>Envie uma planilha na aba Importação para ver o resultado aqui.</span>
@@ -71,7 +71,7 @@
             target="_blank"
             rel="noopener"
           >
-            <i class="fa fa-download" aria-hidden="true"></i> Sucesso
+            <i class="fa fa-download" aria-hidden="true"/> Sucesso
           </a>
           <a
             v-if="item.tem_csv_erro"
@@ -80,13 +80,13 @@
             target="_blank"
             rel="noopener"
           >
-            <i class="fa fa-download" aria-hidden="true"></i> Erro
+            <i class="fa fa-download" aria-hidden="true"/> Erro
           </a>
           <span
             v-if="!item.tem_csv_sucesso && !item.tem_csv_erro && item.status === 'processando'"
             class="imp-hist-aguardando"
           >
-            <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
+            <i class="fa fa-spinner fa-spin" aria-hidden="true"/>
             Processando…
           </span>
           <span

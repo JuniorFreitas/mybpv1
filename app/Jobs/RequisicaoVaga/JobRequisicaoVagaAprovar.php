@@ -4,10 +4,10 @@ namespace App\Jobs\RequisicaoVaga;
 
 use App\Mail\RequisicaoVagas\AprovacaoMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobRequisicaoVagaAprovar implements ShouldQueue
 {
@@ -19,6 +19,7 @@ class JobRequisicaoVagaAprovar implements ShouldQueue
      * @return void
      */
     public $mail;
+
     public $tries = 3;
 
     public function __construct($requisicaoVaga)
@@ -30,7 +31,7 @@ class JobRequisicaoVagaAprovar implements ShouldQueue
             'status_aprovacao' => $requisicaoVaga->status_aprovacao,
             'requisicao_id' => $requisicaoVaga->id,
             'cargo' => $requisicaoVaga->Cargo->nome,
-            'empresa_id' => auth()->user()->empresa_id
+            'empresa_id' => auth()->user()->empresa_id,
         ];
 
     }

@@ -16,7 +16,7 @@
                 label="Período"
                 wrapper-class="col-12 col-md-4 mybp-filtro-periodo"
                 @change="$emit('periodo')"
-            ></date-range-filter>
+            />
 
             <div class="col-12 col-md-4">
                 <div class="form-group mybp-filtro-campo">
@@ -61,7 +61,7 @@
                         placeholder="Por cargo"
                         @onblur="$emit('blur-vaga')"
                         @onselect="$emit('select-vaga', $event)"
-                    ></autocomplete>
+                    />
                 </div>
             </div>
 
@@ -75,7 +75,7 @@
                         <div class="mybp-filtros-avancados__block">
                             <p class="mybp-filtros-avancados__title">Outros filtros</p>
                             <div class="row">
-                                <slot name="avancados"></slot>
+                                <slot name="avancados"/>
                             </div>
                         </div>
                     </div>
@@ -85,7 +85,7 @@
 
         <template #acoes>
             <button type="submit" class="btn btn-sm btn-success" :disabled="carregando">
-                <i :class="carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                <i :class="carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                 Atualizar
             </button>
             <button
@@ -95,11 +95,11 @@
                 :aria-expanded="abertos ? 'true' : 'false'"
                 @click="$emit('update:abertos', !abertos)"
             >
-                <i class="fa" :class="abertos ? 'fa-chevron-up' : 'fa-sliders-h'"></i>
+                <i class="fa" :class="abertos ? 'fa-chevron-up' : 'fa-sliders-h'"/>
                 {{ abertos ? 'Menos filtros' : 'Mais filtros' }}
                 <span class="badge badge-light ml-1" v-if="totalAvancados">{{ totalAvancados }}</span>
             </button>
-            <slot name="acoes"></slot>
+            <slot name="acoes"/>
         </template>
     </filtro-listagem>
 </template>

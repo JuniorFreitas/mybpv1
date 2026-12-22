@@ -5,10 +5,10 @@
                 <h3 class="card-title mb-0">Periodicidade por tipo de exame</h3>
                 <div>
                     <button type="button" class="btn btn-sm btn-success mr-1" :disabled="carregando" @click="carregar">
-                        <i :class="carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i> Atualizar
+                        <i :class="carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/> Atualizar
                     </button>
                     <button type="button" class="btn btn-sm btn-primary" :disabled="carregando || salvando" @click="abrirModalAplicacao">
-                        <i class="fa fa-save"></i> Salvar
+                        <i class="fa fa-save"/> Salvar
                     </button>
                 </div>
             </div>
@@ -18,7 +18,7 @@
                     Em <strong>dias</strong>, a soma é exata.
                 </p>
 
-                <p class="text-center" v-if="carregando"><i class="fa fa-spinner fa-pulse"></i> Carregando...</p>
+                <p class="text-center" v-if="carregando"><i class="fa fa-spinner fa-pulse"/> Carregando...</p>
 
                 <div v-if="!carregando" class="table-responsive">
                     <table class="table table-sm table-hover">
@@ -68,11 +68,11 @@
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h3 class="card-title mb-0">Histórico</h3>
                 <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="carregandoHistorico" @click="carregarHistorico">
-                    <i :class="carregandoHistorico ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                    <i :class="carregandoHistorico ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                 </button>
             </div>
             <div class="card-body">
-                <p class="text-center" v-if="carregandoHistorico"><i class="fa fa-spinner fa-pulse"></i> Carregando...</p>
+                <p class="text-center" v-if="carregandoHistorico"><i class="fa fa-spinner fa-pulse"/> Carregando...</p>
                 <div v-else-if="!historico.length" class="text-muted">Nenhuma alteração registrada.</div>
                 <div v-else class="table-responsive">
                     <table class="table table-sm table-striped">
@@ -143,7 +143,7 @@
             <template #rodape>
                 <button type="button" class="btn btn-sm btn-outline-secondary" @click="fecharModalAplicacao">Cancelar</button>
                 <button type="button" class="btn btn-sm btn-primary" :disabled="salvando" @click="salvar">
-                    <i :class="salvando ? 'fa fa-spinner fa-pulse' : 'fa fa-check'"></i> Confirmar
+                    <i :class="salvando ? 'fa fa-spinner fa-pulse' : 'fa fa-check'"/> Confirmar
                 </button>
             </template>
         </modal>

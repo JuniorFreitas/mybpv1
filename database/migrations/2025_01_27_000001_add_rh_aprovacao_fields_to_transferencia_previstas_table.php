@@ -18,7 +18,7 @@ class AddRhAprovacaoFieldsToTransferenciaPrevistasTable extends Migration
             $table->string('status_aprovacao_rh')->nullable()->after('rh_aprovacao_id');
             $table->text('obs_rh')->nullable()->after('status_aprovacao_rh');
             $table->dateTime('data_aprovacao_rh')->nullable()->after('obs_rh');
-            
+
             $table->foreign('rh_aprovacao_id')->references('id')->on('users');
         });
     }
@@ -39,4 +39,3 @@ class AddRhAprovacaoFieldsToTransferenciaPrevistasTable extends Migration
         });
     }
 }
-

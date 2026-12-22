@@ -9,13 +9,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('resultado_integrados', function (Blueprint $table) {
-            if (!Schema::hasColumn('resultado_integrados', 'centro_custo_id')) {
+            if (! Schema::hasColumn('resultado_integrados', 'centro_custo_id')) {
                 $table->unsignedBigInteger('centro_custo_id')->nullable()->index();
             }
-            if (!Schema::hasColumn('resultado_integrados', 'filial')) {
+            if (! Schema::hasColumn('resultado_integrados', 'filial')) {
                 $table->boolean('filial')->default(false);
             }
-            if (!Schema::hasColumn('resultado_integrados', 'centro_custo_filial_id')) {
+            if (! Schema::hasColumn('resultado_integrados', 'centro_custo_filial_id')) {
                 $table->unsignedBigInteger('centro_custo_filial_id')->nullable()->index();
             }
         });

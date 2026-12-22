@@ -2,7 +2,6 @@
 
 namespace App\Events\WeeklyReport;
 
-use App\Models\TarefaComentario;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PresenceChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
@@ -14,14 +13,21 @@ class ComentarioTarefaEvent implements ShouldBroadcastNow
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     public const INSERT = 'insert';
+
     public const UPDATE = 'update';
+
     public const DELETE = 'delete';
 
     public $obj;
+
     public $evento;
+
     public $idDelete;
+
     public $afterCommit = true;
+
     public $tarefaId;
+
     public $listaId;
 
     public function __construct($obj, string $evento, $idDelete = null, ?int $tarefaId = null, ?int $listaId = null)
@@ -37,7 +43,7 @@ class ComentarioTarefaEvent implements ShouldBroadcastNow
     {
         $empresa_id = auth()->user()->empresa_id;
 
-        return new PresenceChannel('weekly-report.tarefas.comentarios.' . $empresa_id);
+        return new PresenceChannel('weekly-report.tarefas.comentarios.'.$empresa_id);
     }
 
     public function broadcastAs()

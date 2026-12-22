@@ -13,7 +13,7 @@ trait TenantTrait
      */
     protected static function bootTenantTrait(): void
     {
-        static::addGlobalScope(new ScopeEmpresa());
+        static::addGlobalScope(new ScopeEmpresa);
 
         static::registerModelEvent('creating', EmpresaObserver::class.'@creating');
         static::registerModelEvent('updating', EmpresaObserver::class.'@updating');

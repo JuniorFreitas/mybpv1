@@ -130,8 +130,8 @@ class CurriculoApiService
                 'created_at' => $row->created_at,
                 'updated_at' => $row->updated_at,
                 'links' => [
-                    'self' => url('/api/v3/curriculos/' . $pid),
-                    'feedbacks' => url('/api/v3/curriculos/' . $pid . '/feedbacks'),
+                    'self' => url('/api/v3/curriculos/'.$pid),
+                    'feedbacks' => url('/api/v3/curriculos/'.$pid.'/feedbacks'),
                 ],
             ];
         });
@@ -237,10 +237,10 @@ class CurriculoApiService
             'created_at' => $row->created_at,
             'updated_at' => $row->updated_at,
             'links' => [
-                'self' => url('/api/v3/curriculos/' . $pid),
-                'feedbacks' => url('/api/v3/curriculos/' . $pid . '/feedbacks'),
-                'documentos' => url('/api/v3/curriculos/' . $pid . '/documentos'),
-                'experiencias' => url('/api/v3/curriculos/' . $pid . '/experiencias'),
+                'self' => url('/api/v3/curriculos/'.$pid),
+                'feedbacks' => url('/api/v3/curriculos/'.$pid.'/feedbacks'),
+                'documentos' => url('/api/v3/curriculos/'.$pid.'/documentos'),
+                'experiencias' => url('/api/v3/curriculos/'.$pid.'/experiencias'),
             ],
         ];
     }
@@ -300,8 +300,8 @@ class CurriculoApiService
                     'created_at' => $f->created_at,
                     'updated_at' => $f->updated_at,
                     'links' => [
-                        'self' => url('/api/v3/processos/' . $fp),
-                        'curriculo' => url('/api/v3/curriculos/' . $pid),
+                        'self' => url('/api/v3/processos/'.$fp),
+                        'curriculo' => url('/api/v3/curriculos/'.$pid),
                     ],
                 ];
             });
@@ -353,8 +353,8 @@ class CurriculoApiService
             'public_id' => $pid,
             'documentos' => $porTipo,
             'links' => [
-                'self' => url('/api/v3/curriculos/' . $pid . '/documentos'),
-                'curriculo' => url('/api/v3/curriculos/' . $pid),
+                'self' => url('/api/v3/curriculos/'.$pid.'/documentos'),
+                'curriculo' => url('/api/v3/curriculos/'.$pid),
             ],
         ];
     }
@@ -389,8 +389,8 @@ class CurriculoApiService
             'public_id' => $pid,
             'experiencias' => $itens,
             'links' => [
-                'self' => url('/api/v3/curriculos/' . $pid . '/experiencias'),
-                'curriculo' => url('/api/v3/curriculos/' . $pid),
+                'self' => url('/api/v3/curriculos/'.$pid.'/experiencias'),
+                'curriculo' => url('/api/v3/curriculos/'.$pid),
             ],
         ];
     }
@@ -426,9 +426,9 @@ class CurriculoApiService
             $q = trim((string) $filtros['q']);
             $digits = preg_replace('/\D+/', '', $q) ?: '';
             $query->where(function ($inner) use ($q, $digits) {
-                $inner->where('c.nome', 'like', '%' . $q . '%');
+                $inner->where('c.nome', 'like', '%'.$q.'%');
                 if ($digits !== '') {
-                    $inner->orWhere('c.cpf', 'like', '%' . $digits . '%');
+                    $inner->orWhere('c.cpf', 'like', '%'.$digits.'%');
                 }
             });
         }
@@ -547,7 +547,7 @@ class CurriculoApiService
                     'empresa_public_id' => ApiExternaId::encode($f->cliente_id ?: $f->empresa_id),
                     'created_at' => $f->created_at,
                     'links' => [
-                        'self' => url('/api/v3/processos/' . $fp),
+                        'self' => url('/api/v3/processos/'.$fp),
                     ],
                 ];
             })

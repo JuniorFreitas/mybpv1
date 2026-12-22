@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\Log;
 class ZapDynamusService
 {
     protected $client;
+
     protected $baseUrl;
+
     protected $instancia;
 
     public function __construct()
@@ -38,13 +40,13 @@ class ZapDynamusService
     public function get(string $endpoint, array $params = [])
     {
         try {
-            $response = $this->client->get($this->baseUrl . "/" . $endpoint, [
-                'query' => $params
+            $response = $this->client->get($this->baseUrl.'/'.$endpoint, [
+                'query' => $params,
             ]);
 
             return json_decode($response->getBody()->getContents(), true);
         } catch (GuzzleException $e) {
-            Log::error('Erro na requisição GET ZapDynamus: ' . $e->getMessage());
+            Log::error('Erro na requisição GET ZapDynamus: '.$e->getMessage());
             throw $e;
         }
     }
@@ -55,13 +57,13 @@ class ZapDynamusService
     public function post(string $endpoint, array $data)
     {
         try {
-            $response = $this->client->post($this->baseUrl . "/" . $endpoint, [
-                'json' => $data
+            $response = $this->client->post($this->baseUrl.'/'.$endpoint, [
+                'json' => $data,
             ]);
 
             return json_decode($response->getBody()->getContents(), true);
         } catch (GuzzleException $e) {
-            Log::error('Erro na requisição POST ZapDynamus: ' . $e->getMessage());
+            Log::error('Erro na requisição POST ZapDynamus: '.$e->getMessage());
             throw $e;
         }
     }
@@ -69,13 +71,13 @@ class ZapDynamusService
     public function checkIsNumberWhatsapp(string $phone)
     {
         try {
-            $response = $this->client->post($this->baseUrl . "/chat/whatsappNumbers/" . $this->instancia, [
-                "numbers" => [$phone]
+            $response = $this->client->post($this->baseUrl.'/chat/whatsappNumbers/'.$this->instancia, [
+                'numbers' => [$phone],
             ]);
 
             return json_decode($response->getBody()->getContents(), true);
         } catch (GuzzleException $e) {
-            Log::error('Erro na verificação de número WhatsApp: ' . $e->getMessage());
+            Log::error('Erro na verificação de número WhatsApp: '.$e->getMessage());
             throw $e;
         }
     }
@@ -88,41 +90,41 @@ class ZapDynamusService
         $config = [
             'number' => $phone,
             'text' => $message,
-            'delay' => rand(2000, 4000)
+            'delay' => rand(2000, 4000),
         ];
 
-        return $this->post("message/sendText/" . $this->instancia, $config);
+        return $this->post('message/sendText/'.$this->instancia, $config);
     }
 
     public function sendImagem(string $phone, string $message, $path)
     {
-        return $this->post("message/sendMedia/" . $this->instancia, [
-//            'number' => $phone,
-//            'caption' => $message,
-//            'imagePath' => $path
+        return $this->post('message/sendMedia/'.$this->instancia, [
+            //            'number' => $phone,
+            //            'caption' => $message,
+            //            'imagePath' => $path
 
-            "number" => $phone,
-            "mediatype" => "image",
-            "mimetype" => "image/png",
-            "caption" => $message,
-            "media" => $path,
-            "fileName" => "image.png",
+            'number' => $phone,
+            'mediatype' => 'image',
+            'mimetype' => 'image/png',
+            'caption' => $message,
+            'media' => $path,
+            'fileName' => 'image.png',
             'delay' => rand(2000, 4000),
-            "linkPreview" => true,
+            'linkPreview' => true,
         ]);
     }
 
     public function sendPdf(string $phone, string $message, $path)
     {
-        return $this->post("send-pdf", [
-            "number" => $phone,
-            "mediatype" => "image",
-            "mimetype" => "pdf",
-            "caption" => $message,
-            "media" => $path,
-            "fileName" => "image.pdf",
+        return $this->post('send-pdf', [
+            'number' => $phone,
+            'mediatype' => 'image',
+            'mimetype' => 'pdf',
+            'caption' => $message,
+            'media' => $path,
+            'fileName' => 'image.pdf',
             'delay' => rand(2000, 4000),
-            "linkPreview" => true,
+            'linkPreview' => true,
         ]);
     }
 }

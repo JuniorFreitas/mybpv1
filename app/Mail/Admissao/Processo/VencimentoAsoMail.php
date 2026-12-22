@@ -3,7 +3,6 @@
 namespace App\Mail\Admissao\Processo;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 
@@ -16,8 +15,8 @@ class VencimentoAsoMail extends Mailable
      *
      * @return void
      */
-
     public $dados = [];
+
     public $subject;
 
     public function __construct($dados)

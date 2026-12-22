@@ -1,14 +1,16 @@
 <?php
 
 namespace App\Models\Pivot;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
 use App\Models\Arquivo;
+use App\Models\Concerns\HasActivitylogOptions;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use MasterTag\DataHora;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\Pivot\TreinamentoVencimento
@@ -19,6 +21,7 @@ use MasterTag\DataHora;
  * @property string|null $data_treinamento
  * @property string|null $numero_fat
  * @property int|null $arquivo_id
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|TreinamentoVencimento newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|TreinamentoVencimento newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|TreinamentoVencimento query()
@@ -28,16 +31,17 @@ use MasterTag\DataHora;
  * @method static \Illuminate\Database\Eloquent\Builder|TreinamentoVencimento whereTreinamentoId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|TreinamentoVencimento whereVencimentoId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|TreinamentoVencimento whereArquivoId($value)
+ *
  * @property-read Arquivo|null $arquivo
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $data_treinamento_default
  * @property-read mixed $data_vencimento_default
+ *
  * @mixin \Eloquent
  */
 class TreinamentoVencimento extends Pivot
 {
-
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logName = 'TreinamentoVencimento';
@@ -52,10 +56,10 @@ class TreinamentoVencimento extends Pivot
         $activity->descricao = '';
     }
 
-//    protected $dates = [
-//        'data_vencimento',
-//        'data_treinamento',
-//    ];
+    //    protected $dates = [
+    //        'data_vencimento',
+    //        'data_treinamento',
+    //    ];
 
     protected $fillable = [
         'vencimento_id',
@@ -63,8 +67,9 @@ class TreinamentoVencimento extends Pivot
         'data_vencimento',
         'data_treinamento',
         'numero_fat',
-        'arquivo_id'
+        'arquivo_id',
     ];
+
     protected $casts = [
         'vencimento_id' => 'int',
         'treinamento_id' => 'int',
@@ -87,12 +92,14 @@ class TreinamentoVencimento extends Pivot
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_vencimento']);
+
             return $data->dataCompleta();
         }
+
         return null;
     }
 
-    //Modificador ->data_vencimento
+    // Modificador ->data_vencimento
     public function setDataVencimentoAttribute($value)
     {
         if ($value) {
@@ -113,16 +120,16 @@ class TreinamentoVencimento extends Pivot
         return $this->attributes['data_treinamento'];
     }
 
-
     public function getDataTreinamentoAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_treinamento']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->data_treinamento
+    // Modificador ->data_treinamento
     public function setDataTreinamentoAttribute($value)
     {
         if ($value) {
@@ -133,6 +140,7 @@ class TreinamentoVencimento extends Pivot
         }
     }
 
+    /** @return BelongsTo<Arquivo, $this> */
     public function arquivo()
     {
         return $this->belongsTo(Arquivo::class, 'arquivo_id', 'id');

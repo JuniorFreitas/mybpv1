@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services\BpChamados;
 
+use App\Models\Cliente;
 use App\Models\User;
 use App\Services\BpChamados\BpChamadosWidgetTokenService;
 use RuntimeException;
@@ -24,13 +25,13 @@ class BpChamadosWidgetTokenServiceTest extends TestCase
 
     public function testMintGeraJwtHs256ComClaimsObrigatorios(): void
     {
-        $user = new User();
+        $user = new User;
         $user->id = 42;
         $user->nome = 'Maria Silva';
         $user->login = 'maria@empresa.com';
         $user->setRelation('Empresa', null);
 
-        $service = new BpChamadosWidgetTokenService();
+        $service = new BpChamadosWidgetTokenService;
         $result = $service->mintFor($user);
 
         $this->assertArrayHasKey('token', $result);
@@ -57,7 +58,7 @@ class BpChamadosWidgetTokenServiceTest extends TestCase
 
     public function testMintIncluiCompanyDaEmpresaDoUsuario(): void
     {
-        $empresa = new \App\Models\Cliente();
+        $empresa = new Cliente;
         $empresa->forceFill([
             'id' => 584,
             'nome_fantasia' => 'Empresa XPTO',
@@ -65,14 +66,14 @@ class BpChamadosWidgetTokenServiceTest extends TestCase
             'apelido' => 'XPTO',
         ]);
 
-        $user = new User();
+        $user = new User;
         $user->id = 42;
         $user->nome = 'Maria Silva';
         $user->login = 'maria@empresa.com';
         $user->setRelation('Empresa', $empresa);
 
         $payload = json_decode(
-            $this->base64UrlDecode(explode('.', (new BpChamadosWidgetTokenService())->mintFor($user)['token'])[1]),
+            $this->base64UrlDecode(explode('.', (new BpChamadosWidgetTokenService)->mintFor($user)['token'])[1]),
             true
         );
 
@@ -89,7 +90,7 @@ class BpChamadosWidgetTokenServiceTest extends TestCase
             'services.bp_chamados.widget_secret' => null,
         ]);
 
-        $user = new User();
+        $user = new User;
         $user->id = 1;
         $user->nome = 'Teste';
         $user->login = 'teste@x.com';
@@ -97,12 +98,12 @@ class BpChamadosWidgetTokenServiceTest extends TestCase
 
         $this->expectException(RuntimeException::class);
 
-        (new BpChamadosWidgetTokenService())->mintFor($user);
+        (new BpChamadosWidgetTokenService)->mintFor($user);
     }
 
     public function testIsEnabledExigeFlagEConfigCompleta(): void
     {
-        $service = new BpChamadosWidgetTokenService();
+        $service = new BpChamadosWidgetTokenService;
         $this->assertTrue($service->isEnabled());
 
         config(['services.bp_chamados.enabled' => false]);

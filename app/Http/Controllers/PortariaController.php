@@ -2,16 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Exports\treinamentoExport;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Jobs\JobExportaExcel;
 use App\Models\Arquivo;
-use App\Models\Curriculo;
 use App\Models\FeedbackCurriculo;
 use App\Models\ResultadoIntegrado;
-use App\Models\User;
 use App\Services\Treinamento\CarteiraImagemCache;
+use App\Support\EmBlocos;
 use Illuminate\Http\Request;
-use Maatwebsite\Excel\Facades\Excel;
 
 class PortariaController extends Controller
 {
@@ -22,16 +20,16 @@ class PortariaController extends Controller
 
     public function edit($resultado)
     {
-        $resultado = ResultadoIntegrado::whereFeedbackId($resultado)->first();
+        $resultado = ResultadoIntegrado::whereFeedbackId($resultado)->firstOrFail();
         $resultado->load('Feedback.Curriculo.FotoTres', 'Feedback.Admissao');
 
         $resultado->funcao = $resultado->Admissao ? $resultado->Admissao->funcao : '';
         $resultado->Feedback->Curriculo->foto_tresDel = [];
 
-        $resultado->Feedback->Curriculo->autocomplete_label_municipio_modal = $resultado->Feedback->Curriculo->Cidade ? $resultado->Feedback->Curriculo->Cidade->nome . ' - ' . $resultado->Feedback->Curriculo->Cidade->uf : '';
-        $resultado->Feedback->Curriculo->autocomplete_label_municipio_modal_anterior = $resultado->Feedback->Curriculo->Cidade ? $resultado->Feedback->Curriculo->Cidade->nome . ' - ' . $resultado->Feedback->Curriculo->Cidade->uf : '';
+        $resultado->Feedback->Curriculo->autocomplete_label_municipio_modal = $resultado->Feedback->Curriculo->Cidade ? $resultado->Feedback->Curriculo->Cidade->nome.' - '.$resultado->Feedback->Curriculo->Cidade->uf : '';
+        $resultado->Feedback->Curriculo->autocomplete_label_municipio_modal_anterior = $resultado->Feedback->Curriculo->Cidade ? $resultado->Feedback->Curriculo->Cidade->nome.' - '.$resultado->Feedback->Curriculo->Cidade->uf : '';
 
-        $resultado->Feedback->autocomplete_label_vaga_modal = $resultado->Feedback->VagaAberta->VagaSelecionada->nome . ' - ' . $resultado->Feedback->VagaAberta->Municipio->uf;
+        $resultado->Feedback->autocomplete_label_vaga_modal = $resultado->Feedback->VagaAberta->VagaSelecionada->nome.' - '.$resultado->Feedback->VagaAberta->Municipio->uf;
         $resultado->Feedback->autocomplete_label_vaga_modal_anterior = $resultado->Feedback->autocomplete_label_vaga_modal;
 
         return $resultado;
@@ -55,10 +53,10 @@ class PortariaController extends Controller
 
             $resultado->update($feedback);
 
-            //Remove a foto de anexo
+            // Remove a foto de anexo
             if (isset($curriculo['foto_tresDel'])) {
                 foreach ($curriculo['foto_tresDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
+                    $arquivo = Arquivo::findOrFail($id_anexo);
                     $arquivo->excluir();
                 }
             }
@@ -91,13 +89,15 @@ class PortariaController extends Controller
                 ]);
             }
             \DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             \DB::rollBack();
-            $msg = "error PORTARIA UPDATE:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error PORTARIA UPDATE:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
-            return response()->json(['msg' => $msg], 400);
-//            return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
+            //            return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
 
     }
@@ -111,8 +111,8 @@ class PortariaController extends Controller
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
             'dados' => [
-                'itens' => $resultado->items()
-            ]
+                'itens' => $resultado->items(),
+            ],
         ]);
 
     }
@@ -130,7 +130,7 @@ class PortariaController extends Controller
 
         if ($request->filled('campoBusca')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->where('nome', 'like', '%' . $request->campoBusca . '%')->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')->orWhere('id', $request->campoBusca);
+                $query->where('nome', 'like', '%'.$request->campoBusca.'%')->orWhere('cpf', 'like', '%'.$request->campoBusca.'%')->orWhere('id', $request->campoBusca);
             });
         }
 
@@ -159,7 +159,7 @@ class PortariaController extends Controller
 
     public function export(Request $request)
     {
-        $resultado = $this->filtro($request)->get();
+        $resultado = EmBlocos::de($this->filtro($request));
         $head = [
             'ID',
             'Nome',
@@ -168,7 +168,7 @@ class PortariaController extends Controller
             'Filiação',
             'Vaga',
             'Função',
-            'Endereço'
+            'Endereço',
         ];
 
         $rows = [];
@@ -178,23 +178,24 @@ class PortariaController extends Controller
                 $row->Admissao->id,
                 $row->Curriculo->nome,
                 $row->Curriculo->cpf,
-                $row->Curriculo->rg . ' ' . $row->Curriculo->orgao_expeditor,
-                'Mãe: ' . $row->Curriculo->filiacao_mae . ' - Pai: ' . $row->Curriculo->filiacao_pai,
+                $row->Curriculo->rg.' '.$row->Curriculo->orgao_expeditor,
+                'Mãe: '.$row->Curriculo->filiacao_mae.' - Pai: '.$row->Curriculo->filiacao_pai,
                 $row->Admissao->cargo,
                 $row->Admissao->funcao,
                 $row->Curriculo->endereco_completo,
             ];
         }
 
-        $nameArquivo = "portaria" . rand(1000, 9999) . "_" . date('YmdHis') . ".xlsx";
-        JobExportaExcel::dispatch(auth()->id(), "Portaria", $head, $rows, $nameArquivo);
+        $nameArquivo = 'portaria'.rand(1000, 9999).'_'.date('YmdHis').'.xlsx';
+        JobExportaExcel::dispatch(auth()->id(), 'Portaria', $head, $rows, $nameArquivo);
+
         return response()->json(['msg' => 'Estamos gerando seu arquivo excel, assim que finalizado você será notificado.']);
     }
-
 
     public function pdf(Request $request)
     {
         $this->authorize('treinamento_portaria');
+        $request->validate(['selecionados' => ['required', 'array']]);
         $feedbacks = FeedbackCurriculo::whereIn('id', $request->selecionados)
             ->with(['Curriculo.FotoTres'])
             ->get();
@@ -210,7 +211,7 @@ class PortariaController extends Controller
                 $firstFoto->setAttribute('url_base64', $dataUrl ?: asset('sem_foto.png'));
             }
         }
+
         return view('pdf.portaria.ficha', compact('feedbacks'));
     }
-
 }

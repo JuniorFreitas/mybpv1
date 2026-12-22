@@ -47,7 +47,7 @@ class AsoVencimentoRelatorioService
 
         return [
             'dias' => self::DIAS_CONFIG_PADRAO,
-            'extenso' => self::DIAS_CONFIG_PADRAO . ' dias',
+            'extenso' => self::DIAS_CONFIG_PADRAO.' dias',
             'chave' => null,
         ];
     }
@@ -69,9 +69,9 @@ class AsoVencimentoRelatorioService
 
         $config = $user->EmpresaConfiguracoes;
         $periodo = $this->resolverPeriodoConfig($config->vencimento_aso ?? null);
-        $cc = (new CentroCusto())->listaCentroCustoPorCnpj($user->empresa_id);
+        $cc = (new CentroCusto)->listaCentroCustoPorCnpj($user->empresa_id);
 
-        if (!$config || $periodo['chave'] === null) {
+        if (! $config || $periodo['chave'] === null) {
             return [
                 'dados' => [],
                 'cc' => $cc,
@@ -116,13 +116,13 @@ class AsoVencimentoRelatorioService
             return collect();
         }
 
-        $cc = (new CentroCusto())->listaCentroCustoPorCnpj($userContexto->empresa_id);
+        $cc = (new CentroCusto)->listaCentroCustoPorCnpj($userContexto->empresa_id);
         $request = Request::create('/', 'POST', []);
 
         // Inclui passado (vencidos) até o limite da config à frente
         $dadosFiltro = [
             'filtroVencimento' => true,
-            'campoVencimento' => '2000-01-01 até ' . date('Y-m-d', strtotime('+' . $periodo['dias'] . ' days')),
+            'campoVencimento' => '2000-01-01 até '.date('Y-m-d', strtotime('+'.$periodo['dias'].' days')),
             'campoTipoExame' => null,
             'campoBusca' => null,
             'campoVencido' => '',
@@ -167,13 +167,13 @@ class AsoVencimentoRelatorioService
     }
 
     /**
-     * @param  array|\Illuminate\Support\Collection  $cc
+     * @param  array|Collection  $cc
      * @return array<string, mixed>|null
      */
     public function mapearItem($feedback, $cc, int $diasAlerta): ?array
     {
         $ultimoAso = $feedback->UltimoAso;
-        if (!$ultimoAso || empty($ultimoAso->data_vencimento)) {
+        if (! $ultimoAso || empty($ultimoAso->data_vencimento)) {
             return null;
         }
 
@@ -185,8 +185,8 @@ class AsoVencimentoRelatorioService
             ?? '—';
 
         $diasVencer = DataHora::diferencaDias(
-            (new DataHora())->dataInsert() . ' 00:00:00',
-            (new DataHora($ultimoAso->data_vencimento))->dataInsert() . ' 23:59:59'
+            (new DataHora)->dataInsert().' 00:00:00',
+            (new DataHora($ultimoAso->data_vencimento))->dataInsert().' 23:59:59'
         );
 
         $categoria = $this->determinarCategoria((int) $diasVencer, $diasAlerta);
@@ -224,12 +224,12 @@ class AsoVencimentoRelatorioService
     }
 
     /**
-     * @param  array|\Illuminate\Support\Collection  $cc
+     * @param  array|Collection  $cc
      * @return array|mixed|null
      */
     private function resolverCentroCusto(?Admissao $admissao, $cc)
     {
-        if (!$admissao) {
+        if (! $admissao) {
             return null;
         }
 

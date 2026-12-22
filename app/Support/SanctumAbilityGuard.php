@@ -16,7 +16,7 @@ final class SanctumAbilityGuard
 {
     public static function can(?User $user, string $habilidade): bool
     {
-        if (!$user || !$user->ativo) {
+        if (! $user || ! $user->ativo) {
             return false;
         }
 
@@ -29,7 +29,7 @@ final class SanctumAbilityGuard
         // Sessão stateful (TransientToken ou ausência de PAT): valida contra o
         // Papel real e ativo do usuário, nunca confiando em TransientToken::can().
         $papel = $user->papel;
-        if (!$papel || !$papel->ativo) {
+        if (! $papel || ! $papel->ativo) {
             return false;
         }
 

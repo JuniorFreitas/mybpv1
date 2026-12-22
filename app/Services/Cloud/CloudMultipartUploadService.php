@@ -38,14 +38,14 @@ class CloudMultipartUploadService
             throw new HttpException(400, 'Metadados do arquivo inválidos');
         }
 
-        if (!Arquivo::permitidoNoCloud($mime, $nomeOriginal)) {
+        if (! Arquivo::permitidoNoCloud($mime, $nomeOriginal)) {
             throw new HttpException(400, "O upload do arquivo \"{$nomeOriginal}\" falhou. Arquivos executáveis não são permitidos.");
         }
 
         $extensao = $this->extrairExtensao($nomeOriginal);
         $nome = Arquivo::pegarNomeArquivo($nomeOriginal);
 
-        if (!$anteriorId) {
+        if (! $anteriorId) {
             $this->garantirNomeDisponivel($cloud->id, $pertenceId, $nome, $extensao);
         } else {
             $this->validarItemSubstituicao($anteriorId, $cloud->id);
@@ -63,7 +63,7 @@ class CloudMultipartUploadService
                 'ContentType' => $mime,
             ]);
             $s3UploadId = $result['UploadId'] ?? null;
-            if (!$s3UploadId) {
+            if (! $s3UploadId) {
                 throw new RuntimeException('Falha ao iniciar multipart no S3');
             }
         }
@@ -117,7 +117,7 @@ class CloudMultipartUploadService
                 'UploadId' => $sessao['s3_upload_id'],
                 'PartNumber' => $partNumber,
             ]);
-            $request = $this->s3Client()->createPresignedRequest($command, '+' . self::PRESIGN_TTL_SECONDS . ' seconds');
+            $request = $this->s3Client()->createPresignedRequest($command, '+'.self::PRESIGN_TTL_SECONDS.' seconds');
 
             return [
                 'modo' => 's3',
@@ -153,7 +153,7 @@ class CloudMultipartUploadService
             throw new HttpException(400, 'Falha ao ler parte');
         }
 
-        $path = $this->caminhoPartesLocais($sessionId) . '/part_' . $partNumber;
+        $path = $this->caminhoPartesLocais($sessionId).'/part_'.$partNumber;
         Storage::disk('local')->put($path, $conteudo);
 
         $etag = md5($conteudo);
@@ -199,7 +199,7 @@ class CloudMultipartUploadService
                 'nome' => $sessao['nome'],
                 'imagem' => false,
                 'layout' => null,
-                'extensao' => '.' . $sessao['extensao'],
+                'extensao' => '.'.$sessao['extensao'],
                 'file' => $sessao['file_relativo'],
                 'thumb' => null,
                 'bytes' => $sessao['bytes'],
@@ -208,7 +208,7 @@ class CloudMultipartUploadService
                 'disco' => Arquivo::DISCO_CLOUD,
             ]);
 
-            if (!empty($sessao['anterior_id'])) {
+            if (! empty($sessao['anterior_id'])) {
                 $this->substituirItemCloud($sessao, $arquivo);
             } else {
                 $this->criarItemCloud($sessao, $arquivo);
@@ -224,7 +224,7 @@ class CloudMultipartUploadService
     {
         $sessao = $this->obterSessaoAutorizada($sessionId);
 
-        if ($sessao['modo'] === 's3' && !empty($sessao['s3_upload_id'])) {
+        if ($sessao['modo'] === 's3' && ! empty($sessao['s3_upload_id'])) {
             try {
                 $this->s3Client()->abortMultipartUpload([
                     'Bucket' => $this->bucket(),
@@ -268,7 +268,7 @@ class CloudMultipartUploadService
             ->where('cloud_id', $sessao['cloud_id'])
             ->first();
 
-        if (!$itemAtual) {
+        if (! $itemAtual) {
             throw new HttpException(404, 'Arquivo não encontrado');
         }
 
@@ -297,10 +297,10 @@ class CloudMultipartUploadService
     private function montarArquivoLocalComSessao(string $sessionId, array $sessao, array $partes): void
     {
         $dir = $this->caminhoPartesLocais($sessionId);
-        $assembledRelative = $dir . '/assembled';
-        $fullAssembled = storage_path('app/' . $assembledRelative);
+        $assembledRelative = $dir.'/assembled';
+        $fullAssembled = storage_path('app/'.$assembledRelative);
 
-        if (!is_dir(dirname($fullAssembled))) {
+        if (! is_dir(dirname($fullAssembled))) {
             mkdir(dirname($fullAssembled), 0755, true);
         }
 
@@ -311,9 +311,9 @@ class CloudMultipartUploadService
 
         try {
             foreach ($partes as $parte) {
-                $partPath = $dir . '/part_' . (int) $parte['part_number'];
-                if (!Storage::disk('local')->exists($partPath)) {
-                    throw new HttpException(400, 'Parte ausente: ' . $parte['part_number']);
+                $partPath = $dir.'/part_'.(int) $parte['part_number'];
+                if (! Storage::disk('local')->exists($partPath)) {
+                    throw new HttpException(400, 'Parte ausente: '.$parte['part_number']);
                 }
                 $chunk = Storage::disk('local')->get($partPath);
                 fwrite($handle, $chunk);
@@ -334,7 +334,7 @@ class CloudMultipartUploadService
 
     private function validarPastaDestino(Cloud $cloud, $pertenceId): void
     {
-        if (!$pertenceId) {
+        if (! $pertenceId) {
             return;
         }
 
@@ -343,7 +343,7 @@ class CloudMultipartUploadService
             ->whereKey($pertenceId)
             ->first();
 
-        if (!$pastaDestino) {
+        if (! $pastaDestino) {
             throw new HttpException(404, 'Pasta de destino não encontrada neste Cloud');
         }
     }
@@ -356,7 +356,7 @@ class CloudMultipartUploadService
             ->whereDeletedAt(null)
             ->wherePertence($pertenceId)
             ->whereHas('Arquivo', function ($q) use ($extensao) {
-                $q->whereExtensao('.' . $extensao);
+                $q->whereExtensao('.'.$extensao);
             })
             ->count();
 
@@ -372,7 +372,7 @@ class CloudMultipartUploadService
             ->where('cloud_id', $cloudId)
             ->first();
 
-        if (!$itemAtual) {
+        if (! $itemAtual) {
             throw new HttpException(404, 'Arquivo não encontrado');
         }
     }
@@ -389,39 +389,39 @@ class CloudMultipartUploadService
 
     private function gerarNomeArquivoDisco(string $extensao): string
     {
-        return Str::random(40) . '.' . $extensao;
+        return Str::random(40).'.'.$extensao;
     }
 
     private function montarS3Key(string $fileRelativo): string
     {
-        $root = trim((string) config('filesystems.disks.' . Arquivo::DISCO_CLOUD . '.root'), '/');
+        $root = trim((string) config('filesystems.disks.'.Arquivo::DISCO_CLOUD.'.root'), '/');
 
-        return $root !== '' ? $root . '/' . $fileRelativo : $fileRelativo;
+        return $root !== '' ? $root.'/'.$fileRelativo : $fileRelativo;
     }
 
     private function usaS3(): bool
     {
-        return config('filesystems.disks.' . Arquivo::DISCO_CLOUD . '.driver') === 's3';
+        return config('filesystems.disks.'.Arquivo::DISCO_CLOUD.'.driver') === 's3';
     }
 
     private function bucket(): string
     {
-        return (string) config('filesystems.disks.' . Arquivo::DISCO_CLOUD . '.bucket');
+        return (string) config('filesystems.disks.'.Arquivo::DISCO_CLOUD.'.bucket');
     }
 
     private function s3Client(): S3Client
     {
         $config = [
             'version' => 'latest',
-            'region' => config('filesystems.disks.' . Arquivo::DISCO_CLOUD . '.region') ?: 'us-east-1',
+            'region' => config('filesystems.disks.'.Arquivo::DISCO_CLOUD.'.region') ?: 'us-east-1',
             'credentials' => [
-                'key' => config('filesystems.disks.' . Arquivo::DISCO_CLOUD . '.key'),
-                'secret' => config('filesystems.disks.' . Arquivo::DISCO_CLOUD . '.secret'),
+                'key' => config('filesystems.disks.'.Arquivo::DISCO_CLOUD.'.key'),
+                'secret' => config('filesystems.disks.'.Arquivo::DISCO_CLOUD.'.secret'),
             ],
         ];
 
-        $endpoint = config('filesystems.disks.' . Arquivo::DISCO_CLOUD . '.endpoint');
-        if (!empty($endpoint)) {
+        $endpoint = config('filesystems.disks.'.Arquivo::DISCO_CLOUD.'.endpoint');
+        if (! empty($endpoint)) {
             $config['endpoint'] = $endpoint;
             $config['use_path_style_endpoint'] = true;
         }
@@ -431,7 +431,7 @@ class CloudMultipartUploadService
 
     private function chaveCache(string $sessionId): string
     {
-        return 'cloud_multipart:' . $sessionId;
+        return 'cloud_multipart:'.$sessionId;
     }
 
     private function salvarSessao(string $sessionId, array $sessao): void
@@ -442,7 +442,7 @@ class CloudMultipartUploadService
     private function obterSessaoAutorizada(string $sessionId): array
     {
         $sessao = Cache::get($this->chaveCache($sessionId));
-        if (!$sessao || !is_array($sessao)) {
+        if (! $sessao || ! is_array($sessao)) {
             throw new HttpException(404, 'Sessão de upload não encontrada ou expirada');
         }
 
@@ -466,6 +466,6 @@ class CloudMultipartUploadService
 
     private function caminhoPartesLocais(string $sessionId): string
     {
-        return 'cloud-multipart/' . $sessionId;
+        return 'cloud-multipart/'.$sessionId;
     }
 }

@@ -35,7 +35,7 @@ class StoreCentroCustoRequest extends FormRequest
             'gestor_substituto_id' => $this->regraIdNaEmpresa('users', required: false, nullable: true),
         ];
 
-        if ((new ClienteFilial())->temFilial()) {
+        if ((new ClienteFilial)->temFilial()) {
             $rules['campoCnpj'] = ['required', 'string'];
         }
 

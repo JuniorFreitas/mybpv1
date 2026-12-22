@@ -7,11 +7,11 @@
                 :disabled="emAndamento || quantidadeMaxima"
                 @click="selecionar()"
             >
-                <i class="fas fa-upload"></i> {{ label }}
+                <i class="fas fa-upload"/> {{ label }}
             </button>
         </template>
         <span v-else @click="selecionar()">
-            <slot v-if="template" name="template"></slot>
+            <slot v-if="template" name="template"/>
         </span>
 
         <div
@@ -40,10 +40,10 @@
             <table class="table table-bordered table-hover table-condensed">
                 <thead>
                     <tr class="bg-default">
-                        <th class="text-center"></th>
+                        <th class="text-center"/>
                         <th class="text-center">Descrição</th>
                         <th class="text-center">Ações</th>
-                        <th class="text-center" v-if="!leitura"></th>
+                        <th class="text-center" v-if="!leitura"/>
                     </tr>
                 </thead>
 
@@ -94,7 +94,7 @@
                                 <img :src="arquivo.urlThumb" width="100" />
                             </span>
 
-                            <i class="fas fa-exclamation-triangle fa-4x" v-show="arquivo.falhou"></i>
+                            <i class="fas fa-exclamation-triangle fa-4x" v-show="arquivo.falhou"/>
                         </td>
                         <td class="text-center">
                             <div class="form-group">
@@ -116,7 +116,7 @@
                                 class="btn btn-sm mr-1 btn-secondary mb-1"
                                 v-show="!arquivo.chave || (arquivo.enviado && !arquivo.falhou)"
                             >
-                                <i class="fas fa-search"></i> Visualizar
+                                <i class="fas fa-search"/> Visualizar
                             </a>
                             <a
                                 :href="arquivo.urlDownload"
@@ -124,14 +124,14 @@
                                 target="_blank"
                                 v-show="!arquivo.chave || (arquivo.enviado && !arquivo.falhou)"
                             >
-                                <i class="fas fa-download"></i> Download
+                                <i class="fas fa-download"/> Download
                             </a>
                             <button
                                 class="btn btn-sm mr-1 btn-secondary mover mb-1"
                                 v-show="(!arquivo.chave && ordenar) || (arquivo.enviado && !arquivo.falhou && ordenar)"
                                 v-if="!leitura"
                             >
-                                <span> <i class="fas fa-arrows-alt-v"></i> Mover </span>
+                                <span> <i class="fas fa-arrows-alt-v"/> Mover </span>
                             </button>
 
                             <div class="progress" v-show="arquivo.enviando || arquivo.aguardando">
@@ -150,10 +150,10 @@
                         </td>
                         <td class="text-center" v-if="!leitura">
                             <button class="btn btn-sm mr-1 btn-secondary" @click="cancelar()" v-show="arquivo.enviando">
-                                <i class="fas fa-window-close"></i> Cancelar
+                                <i class="fas fa-window-close"/> Cancelar
                             </button>
                             <button class="btn btn-sm mr-1 btn-danger" @click="remover(index)" v-show="!arquivo.enviando">
-                                <i class="fas fa-trash-alt"></i> Apagar
+                                <i class="fas fa-trash-alt"/> Apagar
                             </button>
                         </td>
                     </tr>

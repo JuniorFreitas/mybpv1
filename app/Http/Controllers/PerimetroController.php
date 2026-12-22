@@ -8,35 +8,40 @@ use App\Http\Requests\Cadastros\UpdatePerimetroRequest;
 use App\Models\EmpresaPerimetro;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
-class PerimetroController extends Controller {
+class PerimetroController extends Controller
+{
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
-    public function index() {
-        //return auth()->user()->PerimetrosEmpresa;
+    public function index()
+    {
+        // return auth()->user()->PerimetrosEmpresa;
     }
 
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
-    public function create() {
+    public function create()
+    {
         //
     }
 
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
-    public function store(StorePerimetroRequest $request) {
+    public function store(StorePerimetroRequest $request)
+    {
         $dados = $request->only([
-            'descricao','lat','long','perimetro','obrigatorio'
+            'descricao', 'lat', 'long', 'perimetro', 'obrigatorio',
         ]);
 
         $perimetro = EmpresaPerimetro::create($dados);
@@ -45,35 +50,25 @@ class PerimetroController extends Controller {
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\EmpresaPerimetro $perimetro
-     * @return \Illuminate\Http\Response
-     */
-    public function show(EmpresaPerimetro $perimetro) {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\EmpresaPerimetro $perimetro
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
-    public function edit(EmpresaPerimetro $perimetro) {
+    public function edit(EmpresaPerimetro $perimetro)
+    {
         return $perimetro;
     }
 
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\EmpresaPerimetro $perimetro
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
-    public function update(UpdatePerimetroRequest $request, EmpresaPerimetro $perimetro) {
+    public function update(UpdatePerimetroRequest $request, EmpresaPerimetro $perimetro)
+    {
         $dados = $request->only([
-            'descricao','lat','long','perimetro','obrigatorio'
+            'descricao', 'lat', 'long', 'perimetro', 'obrigatorio',
         ]);
 
         $perimetro->update($dados);
@@ -84,19 +79,21 @@ class PerimetroController extends Controller {
     /**
      * Remove the specified resource from storage.
      *
-     * @param \App\Models\EmpresaPerimetro $perimetro
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
-    public function destroy(EmpresaPerimetro $perimetro) {
+    public function destroy(EmpresaPerimetro $perimetro)
+    {
         $this->authorize('controle_ponto_perimetros_delete');
         $perimetro->delete();
-        return response()->json([],200);
+
+        return response()->json([], 200);
     }
 
-    public function assosicarPerimetro(AssociarPerimetroRequest $request) {
+    public function assosicarPerimetro(AssociarPerimetroRequest $request)
+    {
         foreach ($request->funcionariosSelecionados as $funcnionario_id) {
             $user = User::find($funcnionario_id);
-            if (is_null($request->perimetro_id) && count($request->perimetrosSelecionados)>0) {
+            if (is_null($request->perimetro_id) && count($request->perimetrosSelecionados) > 0) {
                 $user->PerimetrosFuncionario()->sync($request->perimetrosSelecionados);
             } else {
                 $user->PerimetrosFuncionario()->detach();
@@ -106,7 +103,8 @@ class PerimetroController extends Controller {
         return response()->json([], 200);
     }
 
-    public function atualizarPerimetros(Request $request) {
+    public function atualizarPerimetros(Request $request)
+    {
 
         $resultado = auth()->user()->PerimetrosEmpresa();
 
@@ -114,7 +112,7 @@ class PerimetroController extends Controller {
         $busca = false;
         if ($request->filled('campoBusca')) {
             $busca = $request->get('campoBusca');
-            $resultado = $resultado->where('descricao', 'like', '%' . $busca . '%');
+            $resultado = $resultado->where('descricao', 'like', '%'.$busca.'%');
         } else {
             $resultado = $resultado->orderBy('descricao'); // senao busca tudo
         }
@@ -124,11 +122,11 @@ class PerimetroController extends Controller {
         ]);*/
 
         $resultado = $resultado->paginate($porPagina);
-        $perimetrosSelecionados = auth()->user()->PerimetrosEmpresa->map(function ($item){
+        $perimetrosSelecionados = auth()->user()->PerimetrosEmpresa->map(function ($item) {
             return [
                 'id' => $item->id,
                 'descricao' => $item->descricao,
-                'selecionado' => false
+                'selecionado' => false,
             ];
         });
 
@@ -138,9 +136,8 @@ class PerimetroController extends Controller {
             'total' => $resultado->total(),
             'dados' => [
                 'itens' => $resultado->items(),
-                'todos_perimetros' => $perimetrosSelecionados
+                'todos_perimetros' => $perimetrosSelecionados,
             ],
         ]);
     }
-
 }

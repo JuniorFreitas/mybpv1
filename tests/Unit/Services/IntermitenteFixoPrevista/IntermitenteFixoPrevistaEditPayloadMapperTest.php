@@ -85,7 +85,7 @@ class IntermitenteFixoPrevistaEditPayloadMapperTest extends TestCase
         $item->setRelation('VagaAbertaNova', $vagaNova);
         $item->setRelation('Anexos', collect([$anexo]));
 
-        $payload = (new IntermitenteFixoPrevistaEditPayloadMapper())->map($item);
+        $payload = (new IntermitenteFixoPrevistaEditPayloadMapper)->map($item);
 
         $this->assertSame(7, $payload['id']);
         $this->assertSame(10, $payload['colaborador_id']);

@@ -3,6 +3,7 @@
 namespace Tests\Unit\Services\Treinamento\Importacao;
 
 use App\Services\Treinamento\Importacao\LeitorPlanilhaImportacaoTreinamento;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use RuntimeException;
@@ -15,7 +16,7 @@ class LeitorPlanilhaImportacaoTreinamentoTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->tempPath = storage_path('app/test_import_treinamento_' . uniqid() . '.xlsx');
+        $this->tempPath = storage_path('app/test_import_treinamento_'.uniqid().'.xlsx');
     }
 
     protected function tearDown(): void
@@ -36,7 +37,7 @@ class LeitorPlanilhaImportacaoTreinamentoTest extends TestCase
             ],
         ]);
 
-        $leitor = new LeitorPlanilhaImportacaoTreinamento();
+        $leitor = new LeitorPlanilhaImportacaoTreinamento;
         $registros = $leitor->ler($this->tempPath, 103967);
 
         $this->assertCount(1, $registros);
@@ -63,7 +64,7 @@ class LeitorPlanilhaImportacaoTreinamentoTest extends TestCase
             ],
         ], comDataVencimento: true);
 
-        $leitor = new LeitorPlanilhaImportacaoTreinamento();
+        $leitor = new LeitorPlanilhaImportacaoTreinamento;
         $registros = $leitor->ler($this->tempPath, 1);
 
         $this->assertCount(1, $registros);
@@ -82,7 +83,7 @@ class LeitorPlanilhaImportacaoTreinamentoTest extends TestCase
             ],
         ], comDataVencimento: true);
 
-        $leitor = new LeitorPlanilhaImportacaoTreinamento();
+        $leitor = new LeitorPlanilhaImportacaoTreinamento;
         $registros = $leitor->ler($this->tempPath, 1);
 
         $this->assertNull($registros[0]['data_vencimento']);
@@ -98,7 +99,7 @@ class LeitorPlanilhaImportacaoTreinamentoTest extends TestCase
             ],
         ]);
 
-        $leitor = new LeitorPlanilhaImportacaoTreinamento();
+        $leitor = new LeitorPlanilhaImportacaoTreinamento;
         $registros = $leitor->ler($this->tempPath, 1);
 
         $this->assertCount(1, $registros);
@@ -108,10 +109,10 @@ class LeitorPlanilhaImportacaoTreinamentoTest extends TestCase
     public function testLerAceitaDataExcelComFormatoDataNativa20012020(): void
     {
         // Caso real: célula de data do Excel (serial), exibida como 20/01/2020
-        $serial = \PhpOffice\PhpSpreadsheet\Shared\Date::stringToExcel('2020-01-20');
+        $serial = Date::stringToExcel('2020-01-20');
         $this->assertNotFalse($serial);
 
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Dados');
         $sheet->setCellValue('A1', 'colaborador');
@@ -127,7 +128,7 @@ class LeitorPlanilhaImportacaoTreinamentoTest extends TestCase
         (new Xlsx($spreadsheet))->save($this->tempPath);
         $spreadsheet->disconnectWorksheets();
 
-        $leitor = new LeitorPlanilhaImportacaoTreinamento();
+        $leitor = new LeitorPlanilhaImportacaoTreinamento;
         $registros = $leitor->ler($this->tempPath, 1);
 
         $this->assertCount(1, $registros);
@@ -146,7 +147,7 @@ class LeitorPlanilhaImportacaoTreinamentoTest extends TestCase
             ],
         ], comDataVencimento: true);
 
-        $leitor = new LeitorPlanilhaImportacaoTreinamento();
+        $leitor = new LeitorPlanilhaImportacaoTreinamento;
         $registros = $leitor->ler($this->tempPath, 1);
 
         $this->assertSame('20/01/2020', $registros[0]['data_treinamento']);
@@ -166,7 +167,7 @@ class LeitorPlanilhaImportacaoTreinamentoTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('dd/mm/aaaa');
 
-        $leitor = new LeitorPlanilhaImportacaoTreinamento();
+        $leitor = new LeitorPlanilhaImportacaoTreinamento;
         $leitor->ler($this->tempPath, 1);
     }
 
@@ -175,23 +176,23 @@ class LeitorPlanilhaImportacaoTreinamentoTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('não encontrado');
 
-        $leitor = new LeitorPlanilhaImportacaoTreinamento();
+        $leitor = new LeitorPlanilhaImportacaoTreinamento;
         $leitor->ler('arquivo_inexistente_xyz.xlsx', 1);
     }
 
     public function testLerPlanilhaVaziaRetornaListaVazia(): void
     {
         $this->criarPlanilha([]);
-        $leitor = new LeitorPlanilhaImportacaoTreinamento();
+        $leitor = new LeitorPlanilhaImportacaoTreinamento;
         $this->assertSame([], $leitor->ler($this->tempPath, 1));
     }
 
     /**
-     * @param list<array{0:string,1:string,2:mixed,3?:mixed}> $linhas
+     * @param  list<array{0:string,1:string,2:mixed,3?:mixed}>  $linhas
      */
     private function criarPlanilha(array $linhas, bool $comDataVencimento = false): void
     {
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Dados');
         $sheet->setCellValue('A1', 'colaborador');
@@ -203,11 +204,11 @@ class LeitorPlanilhaImportacaoTreinamentoTest extends TestCase
 
         $row = 2;
         foreach ($linhas as $linha) {
-            $sheet->setCellValue('A' . $row, $linha[0]);
-            $sheet->setCellValue('B' . $row, $linha[1]);
-            $sheet->setCellValue('C' . $row, $linha[2]);
+            $sheet->setCellValue('A'.$row, $linha[0]);
+            $sheet->setCellValue('B'.$row, $linha[1]);
+            $sheet->setCellValue('C'.$row, $linha[2]);
             if ($comDataVencimento && array_key_exists(3, $linha)) {
-                $sheet->setCellValue('D' . $row, $linha[3]);
+                $sheet->setCellValue('D'.$row, $linha[3]);
             }
             $row++;
         }

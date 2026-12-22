@@ -4,10 +4,10 @@ namespace App\Jobs\Entrevista\ResultadoIntegrado;
 
 use App\Mail\Entrevista\ResultadoIntegrado\EncaminhamentoExameMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobEncaminhamentoExame implements ShouldQueue
 {
@@ -19,6 +19,7 @@ class JobEncaminhamentoExame implements ShouldQueue
      * @return void
      */
     public $mail;
+
     public $tries = 3;
 
     public function __construct($dados)
@@ -28,7 +29,7 @@ class JobEncaminhamentoExame implements ShouldQueue
             'cargo' => $dados['cargo'],
             'clinica' => $dados['clinica'],
             'tipo_pcmso' => $dados['tipo_pcmso'],
-            'empresa_id' => $dados['empresa_id']
+            'empresa_id' => $dados['empresa_id'],
         ];
 
     }

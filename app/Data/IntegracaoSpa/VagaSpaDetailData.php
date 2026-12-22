@@ -8,8 +8,7 @@ final class VagaSpaDetailData
 {
     private function __construct(
         private readonly VagaSpaListItem $item,
-    ) {
-    }
+    ) {}
 
     public static function fromVagasAbertas(VagasAbertas $vaga): self
     {

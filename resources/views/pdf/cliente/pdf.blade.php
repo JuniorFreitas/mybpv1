@@ -19,7 +19,7 @@
             CPF: <span style="font-weight: normal; line-height: 20px">{{ $dados->cpf }}</span> <br>
         @endif
         Área de Atuação: <span
-            style="font-weight: normal; line-height: 20px">{{ $dados->Area->label }}</span> |
+            style="font-weight: normal; line-height: 20px">{{ $dados->Area?->label ?? 'Não informado' }}</span> |
         Ramo: <span style="font-weight: normal; line-height: 20px">{{ $dados->ramo }}</span><br>
         Endereço: <span
             style="font-weight: normal; line-height: 20px">{{ $dados->endereco_completo }}</span><br>

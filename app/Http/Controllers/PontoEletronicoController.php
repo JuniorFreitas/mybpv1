@@ -2,295 +2,183 @@
 
 namespace App\Http\Controllers;
 
+use App\Application\Anexo\UseCases\ValidarAcessoAnexoUseCase;
+use App\Application\PontoEletronico\DTOs\RegistrarBatidaPontoInput;
+use App\Application\PontoEletronico\UseCases\ConsultarPeriodoPontoUseCase;
+use App\Application\PontoEletronico\UseCases\RegistrarBatidaPontoUseCase;
+use App\Domain\Anexo\Exceptions\AnexoNaoAutorizadoException;
+use App\Domain\Anexo\Exceptions\NomeArquivoInvalidoException;
+use App\Domain\PontoEletronico\Exceptions\CoordenadasPontoInvalidasException;
+use App\Domain\PontoEletronico\Exceptions\EscalaPontoNaoVinculadaException;
+use App\Domain\PontoEletronico\Exceptions\FotoPontoInvalidaException;
+use App\Domain\PontoEletronico\Exceptions\PeriodoPontoNaoAutorizadoException;
+use App\Domain\Shared\Contracts\TenantContext;
+use App\Domain\Shared\Exceptions\TenantNaoResolvidoException;
 use App\Http\Requests\Ponto\StorePontoEletronicoRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\Arquivo;
 use App\Models\PeriodoPontoEletronico;
 use App\Models\PontoEletronico;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use MasterTag\DataHora;
 
-class PontoEletronicoController extends Controller {
+class PontoEletronicoController extends Controller
+{
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
-    public function index() {
+    public function index()
+    {
         return view('g.controle-ponto.ponto-eletronico.index');
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create() {
-        //
     }
 
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
-    public function store(StorePontoEletronicoRequest $request) {
+    public function store(StorePontoEletronicoRequest $request)
+    {
+        $usuario = auth()->user();
 
-            try {
-                // verificar tambem inicio da primeiro periodos e o fim da ultimo periodo
-                \DB::beginTransaction();
-                $usuario = auth()->user();
-                $jornada = null;
-                if (isset($usuario->EscalasFuncionario[0])) {
-                    $jornada = PontoEletronico::getJornadaAtual($usuario->EscalasFuncionario[0]->id);
-                    $periodos = $jornada->periodos;
-                }
-                if($jornada==null){
-                    return response()->json(['msg' => 'Nenhuma escala de trabalhado vinculada ao funcionário'], 400);
-                }
+        if (! $usuario) {
+            return response()->json(['msg' => 'Usuário não autenticado.'], 403);
+        }
 
-                $hoje = new DataHora();
-                $foto = (string) $request->foto;
-                if (!preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,(.+)$/s', $foto, $matches)) {
-                    return response()->json(['msg' => 'Formato de imagem inválido. Permitidos: JPG, PNG ou WEBP.'], 422);
-                }
+        $jornada = null;
+        if (isset($usuario->EscalasFuncionario[0])) {
+            $jornada = PontoEletronico::getJornadaAtual($usuario->EscalasFuncionario[0]->id);
+        }
 
-                $image_type = strtolower($matches[1]) === 'jpeg' ? 'jpg' : strtolower($matches[1]);
-                $image_base64 = base64_decode($matches[2], true);
-                if ($image_base64 === false || strlen($image_base64) === 0 || strlen($image_base64) > 5 * 1024 * 1024) {
-                    return response()->json(['msg' => 'Imagem inválida ou acima do limite permitido.'], 422);
-                }
+        $hoje = new DataHora;
+        $config = $usuario->ConfigEmpresa;
 
-                $finfo = new \finfo(FILEINFO_MIME_TYPE);
-                $mimeReal = (string) $finfo->buffer($image_base64);
-                if (!in_array($mimeReal, ['image/jpeg', 'image/png', 'image/webp'], true)) {
-                    return response()->json(['msg' => 'Conteúdo da imagem inválido.'], 422);
-                }
+        $input = new RegistrarBatidaPontoInput(
+            funcionarioId: (int) $usuario->id,
+            jornadaId: $jornada?->id !== null ? (int) $jornada->id : null,
+            ocorrenciaId: $jornada?->ocorrencia_id !== null ? (int) $jornada->ocorrencia_id : null,
+            duracaoJornadaMinutos: $jornada ? (int) $jornada->getTotalMinutos() : 0,
+            configEmpresa: [
+                'tipo_frequencia' => $config?->tipo_frequencia,
+                'tempo_limite_falta' => $config?->tempo_limite_falta !== null ? (int) $config->tempo_limite_falta : null,
+                'tempo_limite_saida' => $config?->tempo_limite_saida !== null ? (int) $config->tempo_limite_saida : null,
+                'limite_tolerancia' => $config?->limite_tolerancia !== null ? (int) $config->limite_tolerancia : null,
+            ],
+            fotoDataUri: (string) $request->input('foto', ''),
+            latitude: $request->input('lat'),
+            longitude: $request->input('long'),
+            dataIso: $hoje->dataInsert(),
+            dataHoraIso: $hoje->dataHoraInsert(),
+        );
 
-                $nome = \Str::random(40) . ".$image_type";
-                \Storage::disk(Arquivo::DISCO_PONTO_ELETRONICO)->put($nome, $image_base64);
-                $ponto = PontoEletronico::periodoAberto($hoje->dataInsert()); // pegar o ponto com periodo ainda aberto
-                if(!$ponto){
-                    // se nao tem ponto aberto, verificar se tem pelo menos alum ponto aberto hoje
-                    $ponto = PontoEletronico::whereDate('created_at',$hoje->dataInsert())
-                        ->whereFuncionarioId($usuario->id)->first();
-                }
-                $arquivo=null;
-                if($ponto){
-                    $arquivo = Arquivo::create([
-                        'quem_enviou' => auth()->id(),
-                        'nome' => 'controle_ponto_id_'.$ponto->id,
-                        'imagem' => true,
-                        'layout' => 'retrato',
-                        'disco' => Arquivo::DISCO_PONTO_ELETRONICO,
-                        'extensao' => ".$image_type",
-                        'file' => $nome,
-                        'thumb' => $nome,
-                        'bytes' => \Storage::disk(Arquivo::DISCO_PONTO_ELETRONICO)->size($nome),
-                        'temporario' => false,
-                        'chave' => null,
-                    ]);
-                    $periodo = $ponto->PeriodosEmAberto()->first();
-                    if($periodo){
-                        $periodo->autenticacao_saida = \Str::random(40);
-                        $periodo->saida = $hoje->dataHoraInsert();
-                        $periodo->facial_saida = false;
-                        $periodo->lat_saida = $request->lat;
-                        $periodo->long_saida = $request->long;
-                        $periodo->minutos = DataHora::diferencaMinutos($periodo->entrada, $periodo->saida);
+        try {
+            app(RegistrarBatidaPontoUseCase::class)->executar($input);
 
-                        $periodo->arquivo_id_saida = $arquivo->id;
-                        $periodo->save();
+            $tenantId = app(TenantContext::class)->tenantIdAtual()->valor();
+            $inicio = new DataHora($hoje->dataCompleta().' 00:00:00');
+            $fim = new DataHora($hoje->dataCompleta().' 23:59:59');
+            $consulta = PontoEletronico::withoutGlobalScopes()
+                ->where('empresa_id', $tenantId)
+                ->where('funcionario_id', (int) $usuario->id)
+                ->whereBetween('created_at', [$inicio->dataHoraInsert(), $fim->dataHoraInsert()])
+                ->orderBy('created_at')
+                ->with('Periodos:id,ponto_id,entrada,saida')
+                ->get();
 
-                        // atualizando as duracoes realizadas na saida
-                        $ponto->recalcularDuracoes();
-                    }else{
-                        $periodo = $ponto->Periodos()->create([
-                            //'autenticacao_entrada'=>\Str::random(40),
-                            'entrada'=>$hoje->dataHoraInsert(),
-                            'facial_entrada'=>false,
-                            'arquivo_id_entrada'=>$arquivo->id,
-                            'lat_entrada'=>$request->lat,
-                            'long_entrada'=>$request->long,
-                            'minutos'=>0,
-                        ]);
-                        $periodo->autenticacao_entrada = \Str::random(40);
-                        $periodo->save();
-                    }
-
-                }else{
-                    $config = $usuario->ConfigEmpresa;
-                    $ponto = new PontoEletronico();
-                    $ponto->jornada_id = $jornada->id;
-                    $ponto->ocorrencia_id = $jornada->ocorrencia_id;
-
-                    $ponto->tipo_frequencia = $config->tipo_frequencia;
-                    $ponto->tempo_limite_falta = $config->tempo_limite_falta;
-                    $ponto->tempo_limite_saida = $config->tempo_limite_saida;
-                    $ponto->limite_tolerancia = $config->limite_tolerancia;
-                    $ponto->verificado = false;
-                    $ponto->duracao = $jornada->getTotalMinutos();
-
-                    $ponto->save();
-
-                    $arquivo = Arquivo::create([
-                        'quem_enviou' => auth()->id(),
-                        'nome' => 'controle_ponto_id_'.$ponto->id,
-                        'imagem' => true,
-                        'disco' => Arquivo::DISCO_PONTO_ELETRONICO,
-                        'layout' => 'retrato',
-                        'extensao' => ".$image_type",
-                        'file' => $nome,
-                        'thumb' => $nome,
-                        'bytes' => \Storage::disk(Arquivo::DISCO_PONTO_ELETRONICO)->size($nome),
-                        'temporario' => false,
-                        'chave' => null,
-                    ]);
-
-                    $periodo = $ponto->Periodos()->create([
-                        //'autenticacao_entrada'=>\Str::random(40),
-                        'entrada'=>$hoje->dataHoraInsert(),
-                        'facial_entrada'=>false,
-                        'arquivo_id_entrada'=>$arquivo->id,
-                        'lat_entrada'=>$request->lat,
-                        'long_entrada'=>$request->long,
-                        'minutos'=>0,
-                    ]);
-                    $periodo->autenticacao_entrada = \Str::random(40);
-                    $periodo->save();
-
-
-                }
-                \DB::commit();
-
-                $inicio = new DataHora($hoje->dataCompleta() . ' 00:00:00');
-                $fim = new DataHora($hoje->dataCompleta() . ' 23:59:59');
-                $consulta = PontoEletronico::whereFuncionarioId(auth()->id())
-                    ->whereBetween('created_at', [$inicio->dataHoraInsert(), $fim->dataHoraInsert()])
-                    ->orderBy('created_at')
-                    ->with('Periodos:id,ponto_id,entrada,saida')
-                    ->get();
-                $minutosTrabalhados = 0;
-                foreach ($consulta as $ponto){
-                    $minutosTrabalhados += intval($ponto->Periodos()->sum('minutos'));
-                }
-
-                return response()->json([
-                    'registrosHoje' => $consulta,
-                    'duracao' => $jornada ? PontoEletronico::duracaoJornada($jornada):null,
-                    'minutos_trabalhados' => $minutosTrabalhados
-                ], 200);
-
-            } catch (\Exception $exception) {
-                \DB::rollBack();
-                if (isset($arquivo)) {
-                    $arquivo->excluir();
-                }else{
-                    \Storage::disk(Arquivo::DISCO_PONTO_ELETRONICO)->delete($nome);
-                }
-
-
-                return response()->json(['msg' => $exception->getMessage()], 500);
+            $minutosTrabalhados = 0;
+            foreach ($consulta as $pontoItem) {
+                $minutosTrabalhados += intval($pontoItem->Periodos()->sum('minutos'));
             }
-    }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\Models\PontoEletronico $pontoEletronico
-     * @return \Illuminate\Http\Response
-     */
-    public function show(PontoEletronico $ponto) {
+            return response()->json([
+                'registrosHoje' => $consulta,
+                'duracao' => $jornada ? PontoEletronico::duracaoJornada($jornada) : null,
+                'minutos_trabalhados' => $minutosTrabalhados,
+            ], 200);
+        } catch (TenantNaoResolvidoException $e) {
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 403);
+        } catch (EscalaPontoNaoVinculadaException $e) {
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
+        } catch (FotoPontoInvalidaException|CoordenadasPontoInvalidasException $e) {
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 422);
+        } catch (\Throwable) {
+            \Log::error('Falha ao registrar ponto eletrônico', [
+                'usuario_id' => (int) $usuario->id,
+            ]);
 
-    }
-
-    public function showPeriodo(PontoEletronico $ponto,PeriodoPontoEletronico $periodo){
-        if($ponto->funcionario_id == auth()->id()){
-            $periodo->load(['FotoEntrada','FotoSaida']);
-            $periodo->justificativa = $ponto->justificativa;
-            return response($periodo,200);
-        }else{
-            return response([],403);
+            return response()->json(['msg' => 'Houve um erro ao registrar o ponto.'], 500);
         }
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param \App\Models\Models\PontoEletronico $pontoEletronico
-     * @return \Illuminate\Http\Response
-     */
-    public function edit(PontoEletronico $pontoEletronico) {
-        //
+    public function showPeriodo(PontoEletronico $ponto, PeriodoPontoEletronico $periodo)
+    {
+        try {
+            $autorizado = app(ConsultarPeriodoPontoUseCase::class)->executar(
+                (int) $ponto->id,
+                (int) $periodo->id,
+            );
+        } catch (TenantNaoResolvidoException|PeriodoPontoNaoAutorizadoException) {
+            return response([], 403);
+        }
+
+        $periodo->load(['FotoEntrada', 'FotoSaida']);
+        $periodo->justificativa = $autorizado->justificativa();
+
+        return response($periodo, 200);
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\Models\PontoEletronico $pontoEletronico
-     * @return \Illuminate\Http\Response
-     */
-    public function update(Request $request, PontoEletronico $pontoEletronico) {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\Models\PontoEletronico $pontoEletronico
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(PontoEletronico $pontoEletronico) {
-        //
-    }
-
-    public function atualizarHistorico(Request $request) {
-        $inicio = new DataHora($request->data . ' 00:00:00');
-        $fim = new DataHora($inicio->dataCompleta() . ' 23:59:59');
+    public function atualizarHistorico(Request $request)
+    {
+        $inicio = new DataHora($request->data.' 00:00:00');
+        $fim = new DataHora($inicio->dataCompleta().' 23:59:59');
         $usuario = auth()->user();
         $jornada = null;
         if (isset($usuario->EscalasFuncionario[0])) {
-            $jornada = PontoEletronico::getJornadaAtual($usuario->EscalasFuncionario[0]->id,$inicio->dataInsert());
+            $jornada = PontoEletronico::getJornadaAtual($usuario->EscalasFuncionario[0]->id, $inicio->dataInsert());
         }
         $historicos = PontoEletronico::whereFuncionarioId(auth()->id())
             ->whereBetween('created_at', [$inicio->dataHoraInsert(), $fim->dataHoraInsert()])
             ->orderBy('created_at')
             ->with(['Periodos:id,ponto_id,entrada,saida',
-                'Jornada.Ocorrencia'=> function($q){
+                'Jornada.Ocorrencia' => function ($q) {
                     return $q->withoutGlobalScopes();
-                }
-                ,'Ocorrencia'])
+                }, 'Ocorrencia'])
             ->get();
 
         $minutosTrabalhados = 0;
-        foreach ($historicos as $ponto){
+        foreach ($historicos as $ponto) {
             $minutosTrabalhados += intval($ponto->Periodos()->sum('minutos'));
         }
+
         return response()->json([
             'historicos' => $historicos,
-            'duracao' => $jornada ? PontoEletronico::duracaoJornada($jornada):null,
+            'duracao' => $jornada ? PontoEletronico::duracaoJornada($jornada) : null,
             'minutos_trabalhados' => $minutosTrabalhados,
         ]);
     }
 
-    public function init(Request $request) {
+    public function init(Request $request)
+    {
         $usuario = auth()->user();
         $usuario->load('EscalasFuncionario.Jornadas',
-        //'EscalasFuncionario.Jornadas.Periodos',
+            // 'EscalasFuncionario.Jornadas.Periodos',
         );
 
         $userEscala = $usuario->EscalasFuncionario[0] ?? null;
-        $periodos =  null;
+        $periodos = null;
         $jornada = null;
-        if (!is_null($userEscala)) {
+        if (! is_null($userEscala)) {
             $jornada = PontoEletronico::getJornadaAtual($userEscala->id);
             $periodos = $jornada->periodos;
         }
-        $hoje = new DataHora();
+        $hoje = new DataHora;
 
-        $inicio = new DataHora($hoje->dataCompleta() . ' 00:00:00');
-        $fim = new DataHora($hoje->dataCompleta() . ' 23:59:59');
+        $inicio = new DataHora($hoje->dataCompleta().' 00:00:00');
+        $fim = new DataHora($hoje->dataCompleta().' 23:59:59');
         $registrosHoje = PontoEletronico::whereFuncionarioId(auth()->id())
             ->whereBetween('created_at', [$inicio->dataHoraInsert(), $fim->dataHoraInsert()])
             ->orderBy('created_at')
@@ -298,7 +186,7 @@ class PontoEletronicoController extends Controller {
             ->get();
 
         $minutosTrabalhados = 0;
-        foreach ($registrosHoje as $ponto){
+        foreach ($registrosHoje as $ponto) {
             $minutosTrabalhados += intval($ponto->Periodos()->sum('minutos'));
         }
 
@@ -306,7 +194,7 @@ class PontoEletronicoController extends Controller {
             'lista_perimetros' => $usuario->PerimetrosFuncionario,
             'lista_escalas' => $userEscala,
             'periodos' => $periodos,
-            'duracao' => $jornada ? PontoEletronico::duracaoJornada($jornada):null,
+            'duracao' => $jornada ? PontoEletronico::duracaoJornada($jornada) : null,
             'registros' => $registrosHoje,
             'minutos_trabalhados' => $minutosTrabalhados,
             'agora' => $hoje->dataHoraInsert(),
@@ -315,21 +203,21 @@ class PontoEletronicoController extends Controller {
 
     public function fotoShow(Request $request, $arquivo)
     {
-        $arquivoLimpo = Arquivo::sanitizarPathStorage($arquivo);
-        $model = Arquivo::where('disco', Arquivo::DISCO_PONTO_ELETRONICO)
-            ->where(function ($q) use ($arquivoLimpo) {
-                $q->where('file', $arquivoLimpo)->orWhere('thumb', $arquivoLimpo);
-            })
-            ->first();
-
-        if (!$model || !auth()->check() || !$model->pertenceAEmpresa((int) auth()->user()->empresa_id)) {
+        try {
+            $tenantId = app(TenantContext::class)->tenantIdAtual();
+            $arquivoSeguro = app(ValidarAcessoAnexoUseCase::class)->handle(
+                (string) $arquivo,
+                Arquivo::DISCO_PONTO_ELETRONICO,
+                $tenantId,
+            );
+        } catch (TenantNaoResolvidoException|AnexoNaoAutorizadoException|NomeArquivoInvalidoException|\InvalidArgumentException) {
             return response('', 404);
         }
 
-        if (!\Storage::disk(Arquivo::DISCO_PONTO_ELETRONICO)->exists($arquivoLimpo)) {
+        if (! \Storage::disk(Arquivo::DISCO_PONTO_ELETRONICO)->exists($arquivoSeguro->valor())) {
             return response('', 404);
         }
 
-        return \Storage::disk(Arquivo::DISCO_PONTO_ELETRONICO)->response($arquivoLimpo);
+        return \Storage::disk(Arquivo::DISCO_PONTO_ELETRONICO)->response($arquivoSeguro->valor());
     }
 }

@@ -269,8 +269,7 @@ const app = createApp({
          * Atualiza flag auxiliar quando todas da lista completa estão permitidas.
          */
         syncFlagTodasHabilidades() {
-            this.todasHabilidades =
-                this.listaDeHabilidades.length > 0 && this.listaDeHabilidades.every((h) => h.acesso)
+            this.todasHabilidades = this.listaDeHabilidades.length > 0 && this.listaDeHabilidades.every((h) => h.acesso)
         },
 
         /**

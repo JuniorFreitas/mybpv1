@@ -22,7 +22,7 @@ class CacheSerializacaoModelTest extends TestCase
     {
         parent::setUp();
 
-        $this->diretorio = storage_path('framework/testing/cache-l13-' . uniqid());
+        $this->diretorio = storage_path('framework/testing/cache-l13-'.uniqid());
     }
 
     protected function tearDown(): void

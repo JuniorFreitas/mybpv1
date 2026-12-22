@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\CartaOferta
@@ -24,18 +28,19 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string $status
  * @property string $local
  * @property array|null $logs
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
- * @property-read \App\Models\Arquivo|null $anexo
- * @property-read \App\Models\Curriculo|null $curriculo
- * @property-read \App\Models\Cliente|null $empresa
- * @property-read \App\Models\FeedbackCurriculo|null $feedback
+ * @property-read Arquivo|null $anexo
+ * @property-read Curriculo|null $curriculo
+ * @property-read Cliente|null $empresa
+ * @property-read FeedbackCurriculo|null $feedback
  * @property-read mixed $log
  * @property-read mixed $ultima_atualizacao
- * @property-read \App\Models\VagasAbertas|null $vagaAberta
- * @property-read \App\Models\VagaProjeto|null $vagaProjeto
+ * @property-read VagasAbertas|null $vagaAberta
+ * @property-read VagaProjeto|null $vagaProjeto
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|CartaOferta newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|CartaOferta newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|CartaOferta query()
@@ -52,6 +57,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|CartaOferta whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|CartaOferta whereVagaProjetoId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|CartaOferta whereVagasAbertasId($value)
+ *
  * @mixin \Eloquent
  */
 class CartaOferta extends Model
@@ -59,8 +65,11 @@ class CartaOferta extends Model
     use HasFactory, LogsActivity, HasActivitylogOptions, TenantTrait;
 
     protected static $logFillable = true;
+
     protected static $logName = 'CartaOferta';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -70,7 +79,7 @@ class CartaOferta extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'curriculo_carta_oferta';
@@ -139,7 +148,7 @@ class CartaOferta extends Model
 
     public function getDataInicioBrAttribute()
     {
-        if (!$this->data_inicio) {
+        if (! $this->data_inicio) {
             return null;
         }
 
@@ -147,13 +156,19 @@ class CartaOferta extends Model
     }
 
     const STATUS_PENDENTE_ANEXO = 'Pendente Anexo';
+
     const STATUS_AGUARDANDO_RH = 'Aguardando RH';
+
     const STATUS_ACEITO_RH = 'Aceito pelo RH';
+
     const STATUS_RECUSADO_RH = 'Recusado pelo RH';
+
     const STATUS_EXPIRADO = 'Expirado';
+
     const STATUS_RECUSADO_CANDIDATO = 'Recusado pelo candidato';
 
     const LOCAL_MYBP = 'MyBPIN';
+
     const LOCAL_SGI = 'SGI';
 
     const STATUS = [
@@ -170,41 +185,49 @@ class CartaOferta extends Model
         return json_decode($value, 1);
     }
 
+    /** @return HasOne<Cliente, $this> */
     public function empresa()
     {
         return $this->hasOne(Cliente::class, 'id', 'empresa_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id', 'id');
     }
 
+    /** @return HasOne<Curriculo, $this> */
     public function curriculo()
     {
         return $this->hasOne(Curriculo::class, 'id', 'curriculo_id');
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function feedback()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
+    /** @return HasOne<VagasAbertas, $this> */
     public function vagaAberta()
     {
         return $this->hasOne(VagasAbertas::class, 'id', 'vagas_abertas_id');
     }
 
+    /** @return HasOne<VagaProjeto, $this> */
     public function vagaProjeto()
     {
         return $this->hasOne(VagaProjeto::class, 'id', 'vaga_projeto_id');
     }
 
+    /** @return HasOne<CartaOfertaAceite, $this> */
     public function aceite()
     {
         return $this->hasOne(CartaOfertaAceite::class, 'carta_oferta_id');
     }
 
+    /** @return HasOne<Arquivo, $this> */
     public function anexo()
     {
         return $this->hasOne(Arquivo::class, 'id', 'arquivo_id');
@@ -212,7 +235,7 @@ class CartaOferta extends Model
 
     public static function checklistArquivo($empresa_apelido): string
     {
-        return rtrim((string) config('filesystems.aws_url'), '/') . '/' . self::checklistStorageKey($empresa_apelido);
+        return rtrim((string) config('filesystems.aws_url'), '/').'/'.self::checklistStorageKey($empresa_apelido);
     }
 
     public static function checklistStorageKey(string $empresaApelido): string
@@ -221,5 +244,4 @@ class CartaOferta extends Model
 
         return "public/checklist_{$apelido}.pdf";
     }
-
 }

@@ -60,7 +60,7 @@ class AddDetalhesContratacaoToRequisicaoVagasMovimentacao extends Migration
                 'beneficio',
                 'beneficio_excecao',
                 'treinamento',
-                'treinamento_excecao'
+                'treinamento_excecao',
             ]);
         });
     }

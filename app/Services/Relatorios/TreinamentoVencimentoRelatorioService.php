@@ -46,9 +46,9 @@ class TreinamentoVencimentoRelatorioService
     public function periodoParaAlertaEmail(): array
     {
         $inicio = '2000-01-01';
-        $fim = date('Y-m-d', strtotime('+' . self::DIAS_ATENCAO . ' days'));
+        $fim = date('Y-m-d', strtotime('+'.self::DIAS_ATENCAO.' days'));
 
-        return $this->resolverPeriodo($inicio . ' até ' . $fim);
+        return $this->resolverPeriodo($inicio.' até '.$fim);
     }
 
     /**
@@ -57,19 +57,19 @@ class TreinamentoVencimentoRelatorioService
     public function resolverPeriodo(?string $periodoInput): array
     {
         $periodoInput = $periodoInput
-            ?: date('Y-m-d') . ' até ' . date('Y-m-d', strtotime('+' . self::DIAS_PERIODO_PADRAO . ' days'));
+            ?: date('Y-m-d').' até '.date('Y-m-d', strtotime('+'.self::DIAS_PERIODO_PADRAO.' days'));
 
         $periodo = explode(' até ', $periodoInput);
         if (count($periodo) < 2) {
             $periodo = [
                 date('Y-m-d'),
-                date('Y-m-d', strtotime('+' . self::DIAS_PERIODO_PADRAO . ' days')),
+                date('Y-m-d', strtotime('+'.self::DIAS_PERIODO_PADRAO.' days')),
             ];
-            $periodoInput = $periodo[0] . ' até ' . $periodo[1];
+            $periodoInput = $periodo[0].' até '.$periodo[1];
         }
 
-        $inicio = new DataHora(trim($periodo[0]) . ' 00:00:00');
-        $fim = new DataHora(trim($periodo[1]) . ' 23:59:59');
+        $inicio = new DataHora(trim($periodo[0]).' 00:00:00');
+        $fim = new DataHora(trim($periodo[1]).' 23:59:59');
 
         return [
             'periodo_input' => $periodoInput,
@@ -92,14 +92,14 @@ class TreinamentoVencimentoRelatorioService
             'campoVencimento' => 'true',
             'vencimento' => $filtrosRequest['vencimento']
                 ?? (($filtrosRequest['periodo'] ?? null)
-                    ?: ($dataInicio->dataInsert() . ' até ' . $dataFim->dataInsert())),
+                    ?: ($dataInicio->dataInsert().' até '.$dataFim->dataInsert())),
         ];
 
-        if (!empty($filtrosRequest['campoCnpj'])) {
+        if (! empty($filtrosRequest['campoCnpj'])) {
             $filtros['campoCnpj'] = $filtrosRequest['campoCnpj'];
         }
 
-        if (!empty($filtrosRequest['campoCentroCusto'])) {
+        if (! empty($filtrosRequest['campoCentroCusto'])) {
             $filtros['campoCentroCusto'] = $filtrosRequest['campoCentroCusto'];
         }
 
@@ -112,7 +112,7 @@ class TreinamentoVencimentoRelatorioService
         $query = $filter->getQuery();
 
         $padraoId = $filtrosRequest['padrao_treinamento_id'] ?? null;
-        if (!empty($padraoId)) {
+        if (! empty($padraoId)) {
             $query->whereHas('Admissao', function ($q) use ($padraoId) {
                 $q->where('padrao_treinamento_id', (int) $padraoId);
             });
@@ -133,16 +133,16 @@ class TreinamentoVencimentoRelatorioService
     }
 
     /**
-     * @param  array|\Illuminate\Support\Collection  $cc
+     * @param  array|Collection  $cc
      * @return array{itens: Collection, cc: mixed, periodo_consultado: string, total_registros: int}
      */
     public function listarParaTela(User $user, array $filtrosRequest): array
     {
         $periodo = $this->resolverPeriodo($filtrosRequest['periodo'] ?? null);
-        $filtrosRequest['vencimento'] = $periodo['inicio_str'] . ' até ' . $periodo['fim_str'];
+        $filtrosRequest['vencimento'] = $periodo['inicio_str'].' até '.$periodo['fim_str'];
         $filtrosRequest['periodo'] = $periodo['periodo_input'];
 
-        $cc = (new CentroCusto())->listaCentroCustoPorCnpj($user->empresa_id);
+        $cc = (new CentroCusto)->listaCentroCustoPorCnpj($user->empresa_id);
         $dados = $this->montarQuery($user, $filtrosRequest, $periodo['inicio'], $periodo['fim'])->get();
 
         $resultado = collect();
@@ -172,7 +172,7 @@ class TreinamentoVencimentoRelatorioService
     }
 
     /**
-     * @param  array|\Illuminate\Support\Collection  $cc
+     * @param  array|Collection  $cc
      * @return Collection<int, array{base: array, treinamento: array, categoria: string, status: string}>
      */
     public function mapearLinhasExcel(FeedbackCurriculo $feedback, $cc): Collection
@@ -218,12 +218,12 @@ class TreinamentoVencimentoRelatorioService
     }
 
     /**
-     * @param  array|\Illuminate\Support\Collection  $cc
+     * @param  array|Collection  $cc
      * @return array<string, mixed>|null
      */
     public function mapearItemTela(FeedbackCurriculo $feedback, $cc): ?array
     {
-        if (!$feedback->Treinamento || !$feedback->Treinamento->Vencimentos->isNotEmpty()) {
+        if (! $feedback->Treinamento || ! $feedback->Treinamento->Vencimentos->isNotEmpty()) {
             return null;
         }
 
@@ -238,13 +238,13 @@ class TreinamentoVencimentoRelatorioService
                     ? $vencimento->PadroesTreinamento
                     : $vencimento->PadroesTreinamento()->get(['padroes_treinamento.id']);
                 $noEscopo = $padroes->contains(fn ($p) => (int) $p->id === $padraoId);
-                if (!$noEscopo) {
+                if (! $noEscopo) {
                     continue;
                 }
             }
 
             $diasVencer = DataHora::diferencaDias(
-                (new DataHora())->dataInsert(),
+                (new DataHora)->dataInsert(),
                 $vencimento->pivot->data_vencimento
             );
 
@@ -284,12 +284,12 @@ class TreinamentoVencimentoRelatorioService
     }
 
     /**
-     * @param  array|\Illuminate\Support\Collection  $cc
+     * @param  array|Collection  $cc
      * @return array|mixed|null
      */
     private function resolverCentroCusto(?Admissao $admissao, $cc)
     {
-        if (!$admissao) {
+        if (! $admissao) {
             return null;
         }
 

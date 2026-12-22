@@ -4,10 +4,10 @@ namespace App\Jobs\Ocorrencias;
 
 use App\Mail\Ocorrencias\CriadaMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobOcorrenciaStore implements ShouldQueue
 {
@@ -31,7 +31,7 @@ class JobOcorrenciaStore implements ShouldQueue
             'email_para' => $userPara->login,
             'assunto_ocorrencia' => $ocorrencia->assunto,
             'ocorrencia_id' => $ocorrencia->id,
-            'empresa_id' => auth()->user()->empresa_id
+            'empresa_id' => auth()->user()->empresa_id,
         ];
 
     }

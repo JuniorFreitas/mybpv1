@@ -50,7 +50,7 @@ class CreatePlanejamentoMovimentacaoAnexosTable extends Migration
 
         Schema::create('intermitente_fixo_previstas_anexos', function (Blueprint $table) {
             $table->unsignedBigInteger('intermitente_fixo_prevista_id');
-            $table->foreign('intermitente_fixo_prevista_id','int_fixo_prev_id')->references('id')->on('intermitente_fixo_previstas')->onDelete('CASCADE');
+            $table->foreign('intermitente_fixo_prevista_id', 'int_fixo_prev_id')->references('id')->on('intermitente_fixo_previstas')->onDelete('CASCADE');
             $table->unsignedInteger('arquivo_id');
             $table->foreign('arquivo_id')->references('id')->on('arquivos')->onDelete('CASCADE');
         });

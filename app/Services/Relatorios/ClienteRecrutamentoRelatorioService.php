@@ -54,7 +54,7 @@ class ClienteRecrutamentoRelatorioService
     private function resolverCliente(int $empresaId): object
     {
         $cliente = DB::table('clientes')->where('id', $empresaId)->first();
-        if (!$cliente) {
+        if (! $cliente) {
             throw new \InvalidArgumentException("Cliente/empresa_id {$empresaId} não encontrado em clientes.");
         }
 

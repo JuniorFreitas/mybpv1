@@ -2,11 +2,11 @@
     <section class="co-card">
         <header class="co-card__cabecalho">
             <div class="co-passos" aria-hidden="true">
-                <span class="ativo"></span>
-                <span :class="{ ativo: passo === 'codigo' }"></span>
+                <span class="ativo"/>
+                <span :class="{ ativo: passo === 'codigo' }"/>
             </div>
             <div class="co-card__icone">
-                <i class="fa" :class="passo === 'cpf' ? 'fa-lock' : 'fa-envelope-open'"></i>
+                <i class="fa" :class="passo === 'cpf' ? 'fa-lock' : 'fa-envelope-open'"/>
             </div>
             <h1 class="co-card__titulo">{{ passo === 'cpf' ? titulo : 'Confirme o código' }}</h1>
             <p class="co-card__etapa">
@@ -16,7 +16,7 @@
 
         <div class="co-card__corpo">
         <!-- Contexto do acesso (ex.: quem enviou e o quê), fornecido pela tela. -->
-        <slot name="origem"></slot>
+        <slot name="origem"/>
 
         <form v-if="passo === 'cpf'" class="co-form" @submit.prevent="solicitarCodigo(false)" novalidate>
             <p class="co-card__texto">
@@ -45,7 +45,7 @@
                 <a href="#aviso-cpf" data-abre-aviso="aviso-cpf">Por que pedimos o CPF?</a>
             </p>
             <button type="submit" class="co-btn" :disabled="enviando">
-                <i class="fa" :class="enviando ? 'fa-spinner fa-spin' : 'fa-paper-plane'"></i>
+                <i class="fa" :class="enviando ? 'fa-spinner fa-spin' : 'fa-paper-plane'"/>
                 Enviar código
             </button>
             <button type="button" class="co-link co-link--ao-lado" :disabled="enviando" @click="solicitarCodigo(false, true)">
@@ -68,23 +68,23 @@
                 :invalido="codigoInvalido"
                 rotulo="Código de acesso"
                 @completo="validarCodigo"
-            ></mybp-codigo-input>
+            />
 
             <p v-if="bloqueado" class="co-timer co-timer--alerta" role="status">
-                <i class="fa fa-ban"></i>
+                <i class="fa fa-ban"/>
                 Bloqueado por tentativas. Tente novamente em <strong>{{ formatarTempo(bloqueioSegundos) }}</strong>
             </p>
             <p v-else-if="codigoExpirado" class="co-timer co-timer--alerta" role="status">
-                <i class="fa fa-clock"></i>
+                <i class="fa fa-clock"/>
                 O código expirou. Reenvie para receber um novo.
             </p>
             <p v-else class="co-timer" :class="{ 'co-timer--alerta': codigoSegundos <= 60 }">
-                <i class="fa fa-clock"></i>
+                <i class="fa fa-clock"/>
                 Código válido por <strong>{{ formatarTempo(codigoSegundos) }}</strong>
             </p>
 
             <button type="submit" class="co-btn" :disabled="!podeDigitarCodigo || codigo.length < tamanhoCodigo">
-                <i class="fa" :class="enviando ? 'fa-spinner fa-spin' : 'fa-check'"></i>
+                <i class="fa" :class="enviando ? 'fa-spinner fa-spin' : 'fa-check'"/>
                 Validar e continuar
             </button>
 

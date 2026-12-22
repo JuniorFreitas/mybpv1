@@ -13,8 +13,7 @@ class IntegracaoSpaV2Controller extends Controller
     public function __construct(
         private readonly EmpresaIntegracaoSpaQuery $empresas,
         private readonly VagaIntegracaoSpaQuery $vagas,
-    ) {
-    }
+    ) {}
 
     public function empresasAtivas(Request $request): JsonResponse
     {

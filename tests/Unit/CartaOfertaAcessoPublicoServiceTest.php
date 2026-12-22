@@ -4,7 +4,6 @@ namespace Tests\Unit;
 
 use App\Jobs\JobEnvioCodigoAcessoCartaOferta;
 use App\Models\CartaOferta;
-use App\Models\Curriculo;
 use App\Services\CartaOferta\CartaOfertaAcessoPublicoService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -118,6 +117,7 @@ class CartaOfertaAcessoPublicoServiceTest extends TestCase
         $job = null;
         Queue::assertPushed(JobEnvioCodigoAcessoCartaOferta::class, function ($j) use (&$job) {
             $job = $j;
+
             return true;
         });
         $codigo = $job->mail['codigo'];
@@ -212,6 +212,7 @@ class CartaOfertaAcessoPublicoServiceTest extends TestCase
         $codigo = null;
         Queue::assertPushed(JobEnvioCodigoAcessoCartaOferta::class, function ($j) use (&$codigo) {
             $codigo = $j->mail['codigo'];
+
             return true;
         });
 

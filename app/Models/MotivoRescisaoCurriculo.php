@@ -1,12 +1,13 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\MotivoRescisaoCurriculo
@@ -14,14 +15,17 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $motivo_id
  * @property int|null $feedback_id
  * @property string|null $outro
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|MotivoRescisaoCurriculo newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|MotivoRescisaoCurriculo newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|MotivoRescisaoCurriculo query()
  * @method static \Illuminate\Database\Eloquent\Builder|MotivoRescisaoCurriculo whereFeedbackId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|MotivoRescisaoCurriculo whereMotivoId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|MotivoRescisaoCurriculo whereOutro($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class MotivoRescisaoCurriculo extends Model
@@ -41,6 +45,7 @@ class MotivoRescisaoCurriculo extends Model
     }
 
     protected $table = 'motivo_rescisao_curriculo';
+
     public $timestamps = false;
 
     protected $fillable = [

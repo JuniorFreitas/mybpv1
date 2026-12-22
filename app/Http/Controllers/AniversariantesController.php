@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
 use App\Jobs\JobAniversariantes;
 use App\Jobs\JobExportaExcel;
 use App\Jobs\JobExportaPdf;
@@ -9,9 +10,10 @@ use App\Models\Admissao;
 use App\Models\Curriculo;
 use App\Models\ParabensEnviado;
 use App\Models\TelefoneCurriculo;
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
 use App\Services\Aniversariante\AniversarianteEnvioDiaService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use MasterTag\DataHora;
 
 class AniversariantesController extends Controller
@@ -19,39 +21,11 @@ class AniversariantesController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
         return view('g.administracao.aniversariantes.index');
-    }
-
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
-     */
-    public function store(Request $request)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function edit($id)
-    {
-        //
-    }
-
-    public function show()
-    {
-
     }
 
     public function enviaEmail(Request $request, AniversarianteEnvioDiaService $envioService)
@@ -99,7 +73,7 @@ class AniversariantesController extends Controller
     public function atualizar(Request $request)
     {
         $this->authorize('administracao_aniversariantes');
-        $dataHoje = new DataHora();
+        $dataHoje = new DataHora;
         $ano = intval($dataHoje->ano());
         $mes = (int) now()->format('m');
         $diaHoje = (int) now()->format('d');
@@ -122,7 +96,7 @@ class AniversariantesController extends Controller
                     'email' => $email,
                     'whatsapp' => $this->whatsappPrincipal($item),
                     'id' => $item->id,
-                    'aniversario' => $data_nascimento->dia() . '/' . $data_nascimento->mes(),
+                    'aniversario' => $data_nascimento->dia().'/'.$data_nascimento->mes(),
                     'enviado' => $item->Parabens->status ?? 'Não',
                     'hoje' => $diaHoje === $dia_nascimento,
                     'email_ignorado' => $envioService->emailIgnorado($email),
@@ -137,11 +111,10 @@ class AniversariantesController extends Controller
         ], 200);
     }
 
-
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function relatorioIndex()
     {
@@ -151,27 +124,28 @@ class AniversariantesController extends Controller
     public function relatorioAtualizar(Request $request)
     {
         $this->authorize('relatorio_aniversariantes');
-        $campoMes = (int)$request->campoMes;
-        $dataHoje = new DataHora();
+        $campoMes = (int) $request->campoMes;
+        $dataHoje = new DataHora;
         $ano = $dataHoje->ano();
         $ano = intval($ano);
 
         $funcionarios = Curriculo::select(['id', 'nome', 'email', 'nascimento', 'rg', 'orgao_expeditor'])
             ->whereHas('FeedBack', function ($q) {
                 $this->somenteAdmitidos($q);
-            })->whereRaw('month(nascimento) =' . $campoMes)
+            })->whereRaw('month(nascimento) ='.$campoMes)
             ->with($this->relacoesAniversariante($ano))
             ->orderByRaw('day(nascimento)')->get()->map(function ($item) {
                 $data_nascimento = new DataHora($item->nascimento);
                 $dia_nascimento = $data_nascimento->dia();
                 $mes_nascimento = $data_nascimento->mes();
+
                 return [
                     'idade' => $item->idade,
                     'nome' => $item->nome,
                     'email' => $item->email,
                     'whatsapp' => $this->whatsappPrincipal($item),
                     'id' => $item->id,
-                    'aniversario' => $data_nascimento->dia() . '/' . $data_nascimento->mes(),
+                    'aniversario' => $data_nascimento->dia().'/'.$data_nascimento->mes(),
                     'enviado' => $item->Parabens->status ?? 'Não',
                     'hoje' => date('d') == $dia_nascimento && date('m') == $mes_nascimento,
                 ];
@@ -185,40 +159,40 @@ class AniversariantesController extends Controller
         return response()->json(['dados' => $dados], 200);
     }
 
-
     /**
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function exporRelatorioPdf(Request $request)
     {
-        $campoMes = (int)$request->campoMes;
+        $request->validate(['campoMes' => ['required', 'integer', 'in:'.implode(',', array_keys(ParabensEnviado::LISTA_MESES))]]);
+        $campoMes = (int) $request->campoMes;
         $mes = ParabensEnviado::LISTA_MESES[$campoMes];
-        $dataHoje = new DataHora();
+        $dataHoje = new DataHora;
         $ano = $dataHoje->ano();
         $ano = intval($ano);
 
         $funcionarios = Curriculo::select(['id', 'nome', 'email', 'nascimento', 'rg', 'orgao_expeditor'])->whereHas('FeedBack', function ($q) {
             $this->somenteAdmitidos($q);
-        })->whereRaw('month(nascimento) =' . $campoMes)
+        })->whereRaw('month(nascimento) ='.$campoMes)
             ->with($this->relacoesAniversariante($ano))
             ->orderByRaw('day(nascimento)')->get()->map(function ($item) {
                 $data_nascimento = new DataHora($item->nascimento);
+
                 return [
                     'nome' => $item->nome,
                     'email' => $item->email,
                     'whatsapp' => $this->whatsappPrincipal($item),
-                    'aniversario' => $data_nascimento->dia() . '/' . $data_nascimento->mes()
+                    'aniversario' => $data_nascimento->dia().'/'.$data_nascimento->mes(),
                 ];
             });
 
         $dados = [
             'rows' => $funcionarios,
-            'mes' => $mes
+            'mes' => $mes,
         ];
 
         $view = 'pdf.relatorio.aniversariantes.aniversariantes';
-        $nameArquivo = "relatorio_aniversariantes_" . (new DataHora())->nomeUnico() . ".pdf";
+        $nameArquivo = 'relatorio_aniversariantes_'.(new DataHora)->nomeUnico().'.pdf';
 
         $usuario['empresa_id'] = auth()->user()->empresa_id;
         $usuario['id'] = auth()->user()->id;
@@ -231,41 +205,42 @@ class AniversariantesController extends Controller
             $usuario['logo'] = auth()->user()->ClientesLogo[0]->urlThumb;
         }
 
-        JobExportaPdf::dispatch($usuario, "Relatório - Aniversariantes de " . $mes . " (PDF)", $dados, $nameArquivo, $view);
+        JobExportaPdf::dispatch($usuario, 'Relatório - Aniversariantes de '.$mes.' (PDF)', $dados, $nameArquivo, $view);
+
         return response()->json(['msg' => 'Estamos gerando seu arquivo pdf, assim que finalizado você será notificado.']);
     }
 
-
     /**
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function exporRelatorioExcel(Request $request)
     {
+        $request->validate(['campoMes' => ['required', 'integer', 'in:'.implode(',', array_keys(ParabensEnviado::LISTA_MESES))]]);
         $head = [
-            "Nome",
-            "E-mail",
-            "WhatsApp",
-            "Data"
+            'Nome',
+            'E-mail',
+            'WhatsApp',
+            'Data',
         ];
 
-        $campoMes = (int)$request->campoMes;
+        $campoMes = (int) $request->campoMes;
         $mes = ParabensEnviado::LISTA_MESES[$campoMes];
-        $dataHoje = new DataHora();
+        $dataHoje = new DataHora;
         $ano = $dataHoje->ano();
         $ano = intval($ano);
 
         $funcionarios = Curriculo::select(['id', 'nome', 'email', 'nascimento', 'rg', 'orgao_expeditor'])->whereHas('FeedBack', function ($q) {
             $this->somenteAdmitidos($q);
-        })->whereRaw('month(nascimento) =' . $campoMes)
+        })->whereRaw('month(nascimento) ='.$campoMes)
             ->with($this->relacoesAniversariante($ano))
             ->orderByRaw('day(nascimento)')->get()->map(function ($item) {
                 $data_nascimento = new DataHora($item->nascimento);
+
                 return [
                     'nome' => $item->nome,
                     'email' => $item->email,
                     'whatsapp' => $this->whatsappPrincipal($item),
-                    'aniversario' => $data_nascimento->dia() . '/' . $data_nascimento->mes()
+                    'aniversario' => $data_nascimento->dia().'/'.$data_nascimento->mes(),
                 ];
             });
 
@@ -275,12 +250,13 @@ class AniversariantesController extends Controller
                 'nome' => $row['nome'],
                 'email' => $row['email'],
                 'whatsapp' => $row['whatsapp'],
-                'aniversario' => $row['aniversario']
+                'aniversario' => $row['aniversario'],
             ];
         }
 
-        $nameArquivo = "aniversariantes_" . mb_strtolower($mes) . '_' . rand(1000, 9999) . "_" . date('YmdHis') . ".xlsx";
-        JobExportaExcel::dispatch(auth()->id(), "Aniversarientes de " . $mes, $head, $rows, $nameArquivo);
+        $nameArquivo = 'aniversariantes_'.mb_strtolower($mes).'_'.rand(1000, 9999).'_'.date('YmdHis').'.xlsx';
+        JobExportaExcel::dispatch(auth()->id(), 'Aniversarientes de '.$mes, $head, $rows, $nameArquivo);
+
         return response()->json(['msg' => 'Estamos gerando seu arquivo excel, assim que finalizado você será notificado.']);
     }
 

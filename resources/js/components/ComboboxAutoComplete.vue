@@ -30,7 +30,7 @@
                     :disabled="disabled"
                     @mousedown.prevent.stop="abrirDropdown"
                 >
-                    <i class="fa fa-chevron-down"></i>
+                    <i class="fa fa-chevron-down"/>
                 </button>
             </div>
         </div>

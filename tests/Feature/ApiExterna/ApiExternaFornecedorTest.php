@@ -26,7 +26,7 @@ class ApiExternaFornecedorTest extends TestCase
 
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
 
-        $item = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $item = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v3/fornecedores')
             ->assertOk()
             ->assertJsonPath('success', true)
@@ -51,8 +51,8 @@ class ApiExternaFornecedorTest extends TestCase
         $publicId = ApiExternaId::encode($fornecedorId);
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
 
-        $data = $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->getJson('/api/v3/fornecedores/' . $publicId)
+        $data = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/v3/fornecedores/'.$publicId)
             ->assertOk()
             ->json('data');
 
@@ -74,7 +74,7 @@ class ApiExternaFornecedorTest extends TestCase
         $fornecedorId = $this->seedFornecedor($empresaId);
         $publicId = ApiExternaId::encode($fornecedorId);
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
-        $auth = ['Authorization' => 'Bearer ' . $token];
+        $auth = ['Authorization' => 'Bearer '.$token];
 
         $busca = $this->withHeaders($auth)
             ->getJson('/api/v3/fornecedores/buscar?q=Rico')
@@ -95,14 +95,14 @@ class ApiExternaFornecedorTest extends TestCase
         $this->assertSame('Consultoria', $tipos[0]['label']);
 
         $servicos = $this->withHeaders($auth)
-            ->getJson('/api/v3/fornecedores/' . $publicId . '/servicos')
+            ->getJson('/api/v3/fornecedores/'.$publicId.'/servicos')
             ->assertOk()
             ->json('data');
         $this->assertCount(1, $servicos);
         $this->assertArrayHasKey('self', $servicos[0]['links']);
 
         $servico = $this->withHeaders($auth)
-            ->getJson('/api/v3/fornecedores/' . $publicId . '/servicos/' . $servicos[0]['public_id'])
+            ->getJson('/api/v3/fornecedores/'.$publicId.'/servicos/'.$servicos[0]['public_id'])
             ->assertOk()
             ->json('data');
         $this->assertSame('Iniciado', $servico['status']);
@@ -164,7 +164,7 @@ class ApiExternaFornecedorTest extends TestCase
             'nome' => 'contrato.pdf',
             'extensao' => 'pdf',
             'bytes' => 1024,
-            'file' => 'contrato-' . $empresaId . '.pdf',
+            'file' => 'contrato-'.$empresaId.'.pdf',
             'disco' => 'disco-fornecedor',
             'created_at' => now(),
             'updated_at' => now(),
@@ -178,7 +178,7 @@ class ApiExternaFornecedorTest extends TestCase
             'nome' => 'escopo.pdf',
             'extensao' => 'pdf',
             'bytes' => 2048,
-            'file' => 'escopo-' . $empresaId . '.pdf',
+            'file' => 'escopo-'.$empresaId.'.pdf',
             'disco' => 'disco-servicofornecedor',
             'created_at' => now(),
             'updated_at' => now(),

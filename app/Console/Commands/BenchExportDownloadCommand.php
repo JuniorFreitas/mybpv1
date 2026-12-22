@@ -5,6 +5,8 @@ namespace App\Console\Commands;
 use App\Models\Arquivo;
 use App\Models\Exportacao;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -42,7 +44,7 @@ class BenchExportDownloadCommand extends Command
                 ->first();
         }
 
-        if (!$exportacao) {
+        if (! $exportacao) {
             $this->error('Nenhuma exportação encontrada para benchmark.');
 
             return self::FAILURE;
@@ -51,7 +53,7 @@ class BenchExportDownloadCommand extends Command
         $arquivo = $exportacao->arquivo;
         $disk = Storage::disk(Arquivo::DISCO_EXPORTACAO);
 
-        if (!$disk->exists($arquivo)) {
+        if (! $disk->exists($arquivo)) {
             $this->error("Arquivo não existe no storage: {$arquivo}");
 
             return self::FAILURE;
@@ -63,9 +65,9 @@ class BenchExportDownloadCommand extends Command
 
         $this->info('=== Bench download exportação ===');
         $this->line("arquivo     : {$arquivo}");
-        $this->line('tamanho     : ' . $this->formatBytes($size) . " ({$size} bytes)");
-        $this->line('bucket/disk : ' . (config('filesystems.disks.disco-exportacao.bucket') ?: 'local'));
-        $this->line("driver      : " . config('filesystems.disks.disco-exportacao.driver'));
+        $this->line('tamanho     : '.$this->formatBytes($size)." ({$size} bytes)");
+        $this->line('bucket/disk : '.(config('filesystems.disks.disco-exportacao.bucket') ?: 'local'));
+        $this->line('driver      : '.config('filesystems.disks.disco-exportacao.driver'));
         $this->line("iterations  : {$iterations}");
         $this->line("concurrency : {$concurrency}");
         $this->newLine();
@@ -76,10 +78,10 @@ class BenchExportDownloadCommand extends Command
             ['métrica', 'valor'],
             [
                 ['runs', (string) count($seq['times_ms'])],
-                ['min', round(min($seq['times_ms']), 1) . ' ms'],
-                ['avg', round(array_sum($seq['times_ms']) / count($seq['times_ms']), 1) . ' ms'],
-                ['max', round(max($seq['times_ms']), 1) . ' ms'],
-                ['throughput avg', $this->formatBytes((int) ($seq['avg_bps'])) . '/s'],
+                ['min', round(min($seq['times_ms']), 1).' ms'],
+                ['avg', round(array_sum($seq['times_ms']) / count($seq['times_ms']), 1).' ms'],
+                ['max', round(max($seq['times_ms']), 1).' ms'],
+                ['throughput avg', $this->formatBytes((int) ($seq['avg_bps'])).'/s'],
                 ['mem peak delta', $this->formatBytes((int) $seq['mem_peak_delta'])],
                 ['mem peak abs', $this->formatBytes((int) $seq['mem_peak_abs'])],
             ]
@@ -93,10 +95,10 @@ class BenchExportDownloadCommand extends Command
                 ['métrica', 'valor'],
                 [
                     ['workers', (string) $concurrency],
-                    ['wall clock', round($par['wall_ms'], 1) . ' ms'],
+                    ['wall clock', round($par['wall_ms'], 1).' ms'],
                     ['ok', (string) $par['ok']],
                     ['fail', (string) $par['fail']],
-                    ['throughput agregado', $this->formatBytes((int) $par['aggregate_bps']) . '/s'],
+                    ['throughput agregado', $this->formatBytes((int) $par['aggregate_bps']).'/s'],
                     ['mem peak processo', $this->formatBytes((int) $par['mem_peak_abs'])],
                 ]
             );
@@ -113,7 +115,7 @@ class BenchExportDownloadCommand extends Command
                     ['métrica', 'valor'],
                     [
                         ['status', (string) $http['status']],
-                        ['ttfb/total', round($http['total_ms'], 1) . ' ms'],
+                        ['ttfb/total', round($http['total_ms'], 1).' ms'],
                         ['bytes', $this->formatBytes((int) $http['bytes'])],
                         ['x-accel', $http['accel'] ? 'sim' : 'não/indeterminado'],
                     ]
@@ -134,7 +136,7 @@ class BenchExportDownloadCommand extends Command
     private function benchMaterialize($disk, string $arquivo, int $iterations): array
     {
         $dir = storage_path('app/accel-export-bench');
-        if (!is_dir($dir)) {
+        if (! is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
 
@@ -143,13 +145,13 @@ class BenchExportDownloadCommand extends Command
         $peakAbs = 0;
 
         for ($i = 0; $i < $iterations; $i++) {
-            $target = $dir . '/bench_' . Str::random(12) . '.bin';
+            $target = $dir.'/bench_'.Str::random(12).'.bin';
             $memBefore = memory_get_usage(true);
             $peakBefore = memory_get_peak_usage(true);
 
             $t0 = hrtime(true);
             $source = $disk->readStream($arquivo);
-            if (!is_resource($source)) {
+            if (! is_resource($source)) {
                 throw new \RuntimeException('readStream falhou');
             }
             $out = fopen($target, 'wb');
@@ -183,7 +185,7 @@ class BenchExportDownloadCommand extends Command
     private function benchMaterializeConcurrent($disk, string $arquivo, int $concurrency): array
     {
         $dir = storage_path('app/accel-export-bench');
-        if (!is_dir($dir)) {
+        if (! is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
 
@@ -200,11 +202,12 @@ class BenchExportDownloadCommand extends Command
                 $pid = pcntl_fork();
                 if ($pid === -1) {
                     $fail++;
+
                     continue;
                 }
                 if ($pid === 0) {
                     try {
-                        $target = $dir . '/bench_c_' . getmypid() . '.bin';
+                        $target = $dir.'/bench_c_'.getmypid().'.bin';
                         $source = $disk->readStream($arquivo);
                         $out = fopen($target, 'wb');
                         stream_copy_to_stream($source, $out);
@@ -231,7 +234,7 @@ class BenchExportDownloadCommand extends Command
             $this->warn('pcntl_fork indisponível — rodando concorrência simulada (sequencial).');
             for ($i = 0; $i < $concurrency; $i++) {
                 try {
-                    $target = $dir . '/bench_s_' . $i . '.bin';
+                    $target = $dir.'/bench_s_'.$i.'.bin';
                     $source = $disk->readStream($arquivo);
                     $out = fopen($target, 'wb');
                     stream_copy_to_stream($source, $out);
@@ -271,10 +274,10 @@ class BenchExportDownloadCommand extends Command
 
         // Login via session cookie é complexo aqui; usa HTTP kernel interno.
         auth()->loginUsingId($userId);
-        $request = \Illuminate\Http\Request::create($url, 'GET');
+        $request = Request::create($url, 'GET');
         $request->setUserResolver(fn () => auth()->user());
 
-        $kernel = app(\Illuminate\Contracts\Http\Kernel::class);
+        $kernel = app(Kernel::class);
         $t0 = hrtime(true);
         $response = $kernel->handle($request);
         $elapsedMs = (hrtime(true) - $t0) / 1e6;
@@ -283,7 +286,7 @@ class BenchExportDownloadCommand extends Command
         $bytes = 0;
         if ($accel) {
             $rel = basename((string) $response->headers->get('X-Accel-Redirect'));
-            $path = storage_path('app/accel-export/' . rawurldecode($rel));
+            $path = storage_path('app/accel-export/'.rawurldecode($rel));
             if (is_file($path)) {
                 $bytes = (int) filesize($path);
             }
@@ -305,12 +308,12 @@ class BenchExportDownloadCommand extends Command
     {
         $abs = abs($bytes);
         if ($abs < 1024) {
-            return $bytes . ' B';
+            return $bytes.' B';
         }
         if ($abs < 1048576) {
-            return round($bytes / 1024, 1) . ' KB';
+            return round($bytes / 1024, 1).' KB';
         }
 
-        return round($bytes / 1048576, 2) . ' MB';
+        return round($bytes / 1048576, 2).' MB';
     }
 }

@@ -63,14 +63,14 @@ class DossiePdfModelosReservadosTest extends TestCase
 
     private function garantirClientes(): void
     {
-        if (!Schema::hasTable('clientes')) {
+        if (! Schema::hasTable('clientes')) {
             Schema::create('clientes', function (Blueprint $table) {
                 $table->id();
                 $table->string('apelido')->nullable();
             });
         }
 
-        if (!Schema::hasColumn('clientes', 'apelido')) {
+        if (! Schema::hasColumn('clientes', 'apelido')) {
             Schema::table('clientes', function (Blueprint $table) {
                 $table->string('apelido')->nullable();
             });

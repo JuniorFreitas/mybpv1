@@ -72,7 +72,7 @@
                                 :disabled="controle.carregando"
                                 @click="removerCentro(ind)"
                             >
-                                <i class="fa fa-times" aria-hidden="true"></i>
+                                <i class="fa fa-times" aria-hidden="true"/>
                             </button>
                         </span>
                         <button
@@ -88,7 +88,7 @@
             </template>
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="controle.carregando">
-                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-search'"></i>
+                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-search'"/>
                     Buscar
                 </button>
                 <button
@@ -97,7 +97,7 @@
                     @click.prevent="exportaPdf()"
                     :disabled="controle.carregando || preloadExportacao || (!controle.carregando && lista.length === 0)"
                 >
-                    <i class="fas fa-file-pdf"></i> Exportar PDF
+                    <i class="fas fa-file-pdf"/> Exportar PDF
                 </button>
                 <button
                     type="button"
@@ -105,7 +105,7 @@
                     @click.prevent="exportaExcel()"
                     :disabled="controle.carregando || preloadExportacao || (!controle.carregando && lista.length === 0)"
                 >
-                    <i class="fas fa-file-excel"></i> Exportar Excel
+                    <i class="fas fa-file-excel"/> Exportar Excel
                 </button>
             </template>
         </FiltroListagem>
@@ -130,7 +130,7 @@
                     :class="{ 'aso-tab--active': abaAtiva === 'lista' }"
                     @click="abaAtiva = 'lista'"
                 >
-                    <span class="aso-tab__icon"><i class="fas fa-list"></i></span>
+                    <span class="aso-tab__icon"><i class="fas fa-list"/></span>
                     <span class="aso-tab__text">
                         <span class="aso-tab__title">Lista</span>
                         <span class="aso-tab__desc">Agrupado por centro de custo</span>
@@ -145,7 +145,7 @@
                     :class="{ 'aso-tab--active': abaAtiva === 'graficos' }"
                     @click="abrirGraficos"
                 >
-                    <span class="aso-tab__icon"><i class="fas fa-chart-pie"></i></span>
+                    <span class="aso-tab__icon"><i class="fas fa-chart-pie"/></span>
                     <span class="aso-tab__text">
                         <span class="aso-tab__title">Gráficos</span>
                         <span class="aso-tab__desc">Tipo de admissão e centros</span>
@@ -158,7 +158,7 @@
                     class="alert alert-warning text-center mt-3 mb-0"
                     v-show="lista.length === 0"
                 >
-                    <i class="fa fa-exclamation-triangle"></i>
+                    <i class="fa fa-exclamation-triangle"/>
                     {{
                         temFiltrosAtivos
                             ? 'Nenhum registro encontrado com os filtros atuais'
@@ -194,7 +194,7 @@
                                 class="alert alert-warning mb-0 mt-2"
                                 v-if="!qtdFuncionarios(centro_de_custo)"
                             >
-                                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
                             </div>
 
                             <div class="table-responsive mt-2" v-else>

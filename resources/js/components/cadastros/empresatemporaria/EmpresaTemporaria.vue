@@ -2,7 +2,7 @@
     <div :id="hash">
         <modal id="janelaCadastrar" :titulo="titulo_janela" :fechar="!preload" :size="90" ref="modal_janelaCadastrar">
             <template #conteudo>
-                <preload v-show="preload"></preload>
+                <preload v-show="preload"/>
                 <div v-if="!preload && !cadastrado">
                     <fieldset>
                         <legend>Informações</legend>
@@ -21,7 +21,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-12"></div>
+                            <div class="col-12"/>
 
                             <div class="col-12 col-md-6">
                                 <div class="form-group">
@@ -44,7 +44,7 @@
                             </div>
 
                             <div class="col-12 col-md-12">
-                                <endereco :model="form.dados.endereco"></endereco>
+                                <endereco :model="form.dados.endereco"/>
                             </div>
 
                             <div class="col-12 col-md-3">
@@ -74,7 +74,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-12"></div>
+                            <div class="col-12"/>
 
                             <div class="col-12 col-md-4">
                                 <div class="form-group">
@@ -126,25 +126,25 @@
             </template>
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="controle.carregando">
-                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                     Atualizar
                 </button>
                 <button type="button" class="btn btn-sm btn-secondary" :disabled="controle.carregando" @click="formNovo(); $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()">
-                    <i class="fa fa-plus"></i> Cadastrar
+                    <i class="fa fa-plus"/> Cadastrar
                 </button>
             </template>
         </FiltroListagem>
         <div class="d-flex justify-content-end my-2">
-            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-empresa-temporaria"></mybp-visualizacao-listagem>
+            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-empresa-temporaria"/>
         </div>
 
         <div id="conteudo">
             <p class="mt-2 text-center" v-if="controle.carregando">
-                <preload></preload>
+                <preload/>
             </p>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="mybp-cards-lista" v-show="!controle.carregando && lista.length > 0 && visualizacao === 'lista'">
@@ -155,11 +155,11 @@
                             <div class="mybp-card-titulo"><strong>{{ item.razao_social || 'Não informado' }}</strong></div>
                         </div>
                         <div class="mybp-card-right">
-                            <bt-ativo :rota="`cadastro/empresa-temporaria/${item.id}/ativa-desativa`" :model="item"></bt-ativo>
+                            <bt-ativo :rota="`cadastro/empresa-temporaria/${item.id}/ativa-desativa`" :model="item"/>
                             <div class="dropdown" :class="{ show: isDropdownOpen(item.id) }">
-                                <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(item.id)"><i class="fas fa-ellipsis-v"></i></a>
+                                <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(item.id)"><i class="fas fa-ellipsis-v"/></a>
                                 <div class="dropdown-menu mybp-dropdown-menu dropdown-menu-right" :class="{ show: isDropdownOpen(item.id) }">
-                                    <a class="dropdown-item" href="javascript://" @click.prevent="fecharDropdown(); alterarEmpresaExame(item.id); $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"><i class="fa fa-edit mr-1"></i> Editar</a>
+                                    <a class="dropdown-item" href="javascript://" @click.prevent="fecharDropdown(); alterarEmpresaExame(item.id); $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"><i class="fa fa-edit mr-1"/> Editar</a>
                                 </div>
                             </div>
                         </div>
@@ -186,13 +186,13 @@
                             <td class="text-center">{{ item.razao_social }}</td>
                             <td class="text-center">{{ item.dados.endereco.endereco_completo }}</td>
                             <td class="text-center">
-                                <bt-ativo :rota="`cadastro/empresa-temporaria/${item.id}/ativa-desativa`" :model="item"></bt-ativo>
+                                <bt-ativo :rota="`cadastro/empresa-temporaria/${item.id}/ativa-desativa`" :model="item"/>
                             </td>
                             <td data-label="Ações">
                                 <div class="dropdown d-inline-block" :class="{ show: isDropdownOpen(item.id) }">
-                                    <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(item.id); posicionarMenuAcoes($event)"><i class="fas fa-ellipsis-v"></i></a>
+                                    <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(item.id); posicionarMenuAcoes($event)"><i class="fas fa-ellipsis-v"/></a>
                                     <div class="dropdown-menu mybp-dropdown-menu dropdown-menu-right" :class="{ show: isDropdownOpen(item.id) }">
-                                        <a class="dropdown-item" href="javascript://" @click.prevent="fecharDropdown(); alterarEmpresaExame(item.id); $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"><i class="fa fa-edit mr-1"></i> Editar</a>
+                                        <a class="dropdown-item" href="javascript://" @click.prevent="fecharDropdown(); alterarEmpresaExame(item.id); $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"><i class="fa fa-edit mr-1"/> Editar</a>
                                     </div>
                                 </div>
                             </td>
@@ -208,9 +208,9 @@
                 :url="urlPaginacao"
                 :por-pagina="qntPag"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

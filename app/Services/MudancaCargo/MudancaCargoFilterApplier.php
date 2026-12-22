@@ -2,11 +2,13 @@
 
 namespace App\Services\MudancaCargo;
 
+use App\Models\CentroCusto;
 use App\Models\MudancaCargo;
 use App\Models\User;
 use App\Services\Concerns\AppliesApprovalFlowStatusFilter;
 use App\Services\DemissaoPrevista\DemissaoPrevistaFilterApplier;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use MasterTag\DataHora;
 
 class MudancaCargoFilterApplier
@@ -14,6 +16,7 @@ class MudancaCargoFilterApplier
     use AppliesApprovalFlowStatusFilter;
 
     private array $filtros;
+
     private User $user;
 
     public function __construct(array $filtros, User $user)
@@ -57,23 +60,24 @@ class MudancaCargoFilterApplier
     private function applyPeriodo(Builder $query): void
     {
         $filtroPeriodo = ($this->filtros['filtroPeriodo'] ?? '') === 'true' || ($this->filtros['filtroPeriodo'] ?? false) === true;
-        if (!$filtroPeriodo) {
+        if (! $filtroPeriodo) {
             return;
         }
         $dataInicio = $this->filtros['dataInicio'] ?? null;
         $dataFim = $this->filtros['dataFim'] ?? null;
         if ($dataInicio && $dataFim) {
-            $inicio = new DataHora($dataInicio . ' 00:00:00');
-            $fim = new DataHora($dataFim . ' 23:59:59');
+            $inicio = new DataHora($dataInicio.' 00:00:00');
+            $fim = new DataHora($dataFim.' 23:59:59');
             $query->where('created_at', '>=', $inicio->dataHoraInsert())
                 ->where('created_at', '<=', $fim->dataHoraInsert());
+
             return;
         }
-        if (!empty($this->filtros['periodo'])) {
+        if (! empty($this->filtros['periodo'])) {
             $periodo = explode(' até ', $this->filtros['periodo']);
             if (count($periodo) === 2) {
-                $inicio = new DataHora(trim($periodo[0]) . ' 00:00:00');
-                $fim = new DataHora(trim($periodo[1]) . ' 23:59:59');
+                $inicio = new DataHora(trim($periodo[0]).' 00:00:00');
+                $fim = new DataHora(trim($periodo[1]).' 23:59:59');
                 $query->where('created_at', '>=', $inicio->dataHoraInsert())
                     ->where('created_at', '<=', $fim->dataHoraInsert());
             }
@@ -88,10 +92,10 @@ class MudancaCargoFilterApplier
         $busca = $this->filtros['campoBusca'];
         $query->where(function ($q) use ($busca) {
             $q->whereHas('Admissao.Feedback.Curriculo', function ($c) use ($busca) {
-                $c->where('nome', 'like', '%' . $busca . '%')->orWhere('id', $busca);
+                $c->where('nome', 'like', '%'.$busca.'%')->orWhere('id', $busca);
             })
                 ->orWhereHas('Colaborador', function ($c) use ($busca) {
-                    $c->where('nome', 'like', '%' . $busca . '%')->orWhere('id', $busca);
+                    $c->where('nome', 'like', '%'.$busca.'%')->orWhere('id', $busca);
                 })
                 ->orWhere('mudanca_cargo.id', $busca);
         });
@@ -107,10 +111,10 @@ class MudancaCargoFilterApplier
             return;
         }
         $query->whereHas('Admissao.Feedback.Curriculo', function ($c) use ($cpfDigits) {
-            $c->where('cpf', 'like', '%' . $cpfDigits . '%')
+            $c->where('cpf', 'like', '%'.$cpfDigits.'%')
                 ->orWhereRaw(
                     "REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(cpf,''), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ?",
-                    ['%' . $cpfDigits . '%']
+                    ['%'.$cpfDigits.'%']
                 );
         });
     }
@@ -122,12 +126,12 @@ class MudancaCargoFilterApplier
         $temCnpj = $campoCnpj !== null && $campoCnpj !== '';
         $temCentro = $campoCentroCusto !== null && $campoCentroCusto !== '' && $campoCentroCusto !== 'todos';
 
-        if (!$temCnpj && !$temCentro) {
+        if (! $temCnpj && ! $temCentro) {
             return;
         }
 
-        $query->where(function ($q) use ($campoCnpj, $campoCentroCusto, $temCnpj, $temCentro) {
-            $q->where(function ($sub) use ($campoCnpj, $campoCentroCusto, $temCnpj, $temCentro) {
+        $query->where(function ($q) use ($campoCnpj, $campoCentroCusto, $temCentro) {
+            $q->where(function ($sub) use ($campoCnpj, $campoCentroCusto) {
                 $sub->where('mantem_centro_custo', true)
                     ->orWhereNull('novo_centro_custo_id');
                 $sub->whereHas('Admissao', function ($adm) use ($campoCnpj, $campoCentroCusto) {
@@ -148,20 +152,23 @@ class MudancaCargoFilterApplier
                         $inner->where('novo_centro_custo_id', $id)
                             ->orWhere('novo_centro_custo_filial_id', $id);
                     });
+
                     return;
                 }
                 if ($campoCnpj !== null && $campoCnpj !== '') {
-                    $centros = (new \App\Models\CentroCusto())->listaCentroCustoPorCnpj($this->user->empresa_id);
-                    if ($centros instanceof \Illuminate\Http\JsonResponse) {
+                    $centros = (new CentroCusto)->listaCentroCustoPorCnpj($this->user->empresa_id);
+                    if ($centros instanceof JsonResponse) {
                         $sub->whereRaw('1 = 0');
+
                         return;
                     }
                     $cnpjKey = preg_replace('/[^0-9]/', '', (string) $campoCnpj);
                     $cc = $centros['centros_custos'][$campoCnpj]
                         ?? $centros['centros_custos'][$cnpjKey]
                         ?? null;
-                    if (!$cc) {
+                    if (! $cc) {
                         $sub->whereRaw('1 = 0');
+
                         return;
                     }
                     $ccIds = collect($cc)->pluck('id')->filter()->map(fn ($v) => (int) $v)->values()->all();
@@ -202,7 +209,7 @@ class MudancaCargoFilterApplier
 
     private function applyPermissoes(Builder $query): void
     {
-        if (!empty($this->filtros['_full_export_access'])) {
+        if (! empty($this->filtros['_full_export_access'])) {
             return;
         }
         if ($this->user->can('privilegio_gestao_rh') || $this->user->can('privilegio_aprovar_por_rh') || $this->user->can('privilegio_aprovar_rh')) {

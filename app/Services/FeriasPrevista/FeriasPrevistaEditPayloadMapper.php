@@ -130,7 +130,7 @@ class FeriasPrevistaEditPayloadMapper
      */
     private function mapAnexos(Ferias $item): array
     {
-        if (!$item->relationLoaded('Anexos')) {
+        if (! $item->relationLoaded('Anexos')) {
             return [];
         }
 
@@ -159,7 +159,7 @@ class FeriasPrevistaEditPayloadMapper
      */
     private function mapUserResumo(?User $user): ?array
     {
-        if (!$user) {
+        if (! $user) {
             return null;
         }
 

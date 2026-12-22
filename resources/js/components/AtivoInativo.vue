@@ -2,13 +2,13 @@
 <template>
     <div>
         <button class="btn btn-sm mr-1 btnFormAlterar btn-success" @click.prevent="ativaDesativa()" v-if="isAtivo" :disabled="model.preload">
-            <span class="fas fa-check" aria-hidden="true" v-if="!model.preload"></span>
-            <span class="fas fa-redo fa-spin" aria-hidden="true" v-if="model.preload"></span>
+            <span class="fas fa-check" aria-hidden="true" v-if="!model.preload"/>
+            <span class="fas fa-redo fa-spin" aria-hidden="true" v-if="model.preload"/>
             {{ ativoLabel }}
         </button>
         <button class="btn btn-sm mr-1 btnFormAlterar btn-danger" @click.prevent="ativaDesativa()" v-if="!isAtivo" :disabled="model.preload">
-            <span class="fas fa-times" aria-hidden="true" v-if="!model.preload"></span>
-            <span class="fas fa-redo fa-spin" aria-hidden="true" v-if="model.preload"></span>
+            <span class="fas fa-times" aria-hidden="true" v-if="!model.preload"/>
+            <span class="fas fa-redo fa-spin" aria-hidden="true" v-if="model.preload"/>
             {{ inativoLabel }}
         </button>
     </div>

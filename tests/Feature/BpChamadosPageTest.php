@@ -25,7 +25,7 @@ class BpChamadosPageTest extends TestCase
 
     public function testIndexRetornaViewQuandoHabilitado(): void
     {
-        $response = (new BpChamadosController())->index(
+        $response = (new BpChamadosController)->index(
             app(BpChamadosWidgetTokenService::class)
         );
 
@@ -40,7 +40,7 @@ class BpChamadosPageTest extends TestCase
     {
         config(['services.bp_chamados.enabled' => false]);
 
-        $response = (new BpChamadosController())->index(
+        $response = (new BpChamadosController)->index(
             app(BpChamadosWidgetTokenService::class)
         );
 

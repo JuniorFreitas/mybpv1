@@ -1,9 +1,9 @@
 <template>
     <div>
-        <p class="mt-2" v-if="preload"><i class="fa fa-spinner fa-pulse"></i> Aguarde ...</p>
+        <p class="mt-2" v-if="preload"><i class="fa fa-spinner fa-pulse"/> Aguarde ...</p>
         <modal :fechar="!preloadSalvar" id="janelaPromocao" size="g" modal-pai="janelaHistorico" titulo="Promoção" ref="modal_janelaPromocao">
             <template #conteudo>
-                <p class="mt-2" v-if="preloadSalvar"><i class="fa fa-spinner fa-pulse"></i> Salvando aguarde ...</p>
+                <p class="mt-2" v-if="preloadSalvar"><i class="fa fa-spinner fa-pulse"/> Salvando aguarde ...</p>
                 <fieldset v-show="!preloadSalvar">
                     <legend>Outras Informações</legend>
                     <div class="row">
@@ -72,20 +72,20 @@
                                     class="form-control validacampo"
                                     @blur.prevent="valida_campo_vazio($event.target, 1)"
                                     @keyup.prevent="valida_campo_vazio($event.target, 1)"
-                                ></textarea>
+                                />
                             </div>
                         </div>
                     </div>
                 </fieldset>
             </template>
             <template #rodape>
-                <button class="btn btn-sm mr-1 btn-primary" v-if="!preloadSalvar" @click="salvar"><i class="fa fa-save"></i> Salvar</button>
+                <button class="btn btn-sm mr-1 btn-primary" v-if="!preloadSalvar" @click="salvar"><i class="fa fa-save"/> Salvar</button>
             </template>
         </modal>
 
         <div v-if="!preload" :id="`form_${hash}`">
             <button class="btn btn-sm mr-1 btn-primary mb-3" @click="addPromocao; $refs.modal_janelaPromocao && $refs.modal_janelaPromocao.abrirModal()">
-                <i class="fa fa-plus"></i> Adicionar Promoção
+                <i class="fa fa-plus"/> Adicionar Promoção
             </button>
 
             <fieldset v-if="promocao.length > 0">

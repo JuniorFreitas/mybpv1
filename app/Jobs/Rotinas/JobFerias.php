@@ -26,11 +26,7 @@ class JobFerias implements ShouldQueue
      *
      * @return void
      */
-
-    public function __construct()
-    {
-
-    }
+    public function __construct() {}
 
     public function __invoke()
     {
@@ -43,39 +39,38 @@ class JobFerias implements ShouldQueue
             $ferias_gozando_sistema = \DB::table('ferias')
                 ->where('status_aprovacao_gestor', Ferias::STATUS_APROVADO)
                 ->where('aprovado_via_script', true)
-                ->where('data_saida','<=',(new DataHora())->dataInsert())
-                ->where('data_retorno','>=',(new DataHora())->dataInsert())
+                ->where('data_saida', '<=', (new DataHora)->dataInsert())
+                ->where('data_retorno', '>=', (new DataHora)->dataInsert())
                 ->update([
                     'status_ferias' => Ferias::STATUS_GOZANDO,
-                    'data_status_ferias' => (new DataHora())->dataInsert()
+                    'data_status_ferias' => (new DataHora)->dataInsert(),
                 ]);
 
             $ferias_gozando_rh = \DB::table('ferias')
                 ->where('status_aprovacao_rh', Ferias::STATUS_APROVADO)
-                ->where('data_saida','<=',(new DataHora())->dataInsert())
-                ->where('data_retorno','>=',(new DataHora())->dataInsert())
+                ->where('data_saida', '<=', (new DataHora)->dataInsert())
+                ->where('data_retorno', '>=', (new DataHora)->dataInsert())
                 ->update([
                     'status_ferias' => Ferias::STATUS_GOZANDO,
-                    'data_status_ferias' => (new DataHora())->dataInsert()
+                    'data_status_ferias' => (new DataHora)->dataInsert(),
                 ]);
 
             $ferias_gozadas_sistema = \DB::table('ferias')
                 ->where('status_aprovacao_gestor', Ferias::STATUS_APROVADO)
                 ->where('aprovado_via_script', true)
-                ->where('data_retorno','<',(new DataHora())->dataInsert())
+                ->where('data_retorno', '<', (new DataHora)->dataInsert())
                 ->update([
                     'status_ferias' => Ferias::STATUS_GOZADA,
-                    'data_status_ferias' => (new DataHora())->dataInsert()
+                    'data_status_ferias' => (new DataHora)->dataInsert(),
                 ]);
 
             $ferias_gozadas_rh = \DB::table('ferias')
                 ->where('status_aprovacao_rh', Ferias::STATUS_APROVADO)
-                ->where('data_retorno','<',(new DataHora())->dataInsert())
+                ->where('data_retorno', '<', (new DataHora)->dataInsert())
                 ->update([
                     'status_ferias' => Ferias::STATUS_GOZADA,
-                    'data_status_ferias' => (new DataHora())->dataInsert()
+                    'data_status_ferias' => (new DataHora)->dataInsert(),
                 ]);
-
 
             // NAO FAZER AGORA - AGUARDANDO DEFINICAO DE REGRAS DE NEGOCIO (DANY)
         } catch (\Exception $e) {

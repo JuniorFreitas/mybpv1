@@ -12,6 +12,7 @@ use Maatwebsite\Excel\Concerns\WithHeadings;
 class ModeloRowsExport implements FromArray, WithHeadings
 {
     protected $headdings;
+
     protected $rows;
 
     public function __construct($headdings, $rows)

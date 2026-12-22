@@ -27,4 +27,3 @@ class JobFinalizarDocumentoAssinado implements ShouldQueue
         $service->processarPosConclusao($this->documentoId);
     }
 }
-

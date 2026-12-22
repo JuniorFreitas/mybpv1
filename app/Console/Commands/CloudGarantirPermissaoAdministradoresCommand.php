@@ -46,11 +46,13 @@ class CloudGarantirPermissaoAdministradoresCommand extends Command
 
         if ($total === 0) {
             $this->info('Nenhum item sem permissão de Administradores.');
+
             return self::SUCCESS;
         }
 
         if ($dryRun) {
             $this->warn("Dry-run: {$total} permissão(ões) seriam inseridas.");
+
             return self::SUCCESS;
         }
 

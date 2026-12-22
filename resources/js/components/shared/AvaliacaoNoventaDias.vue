@@ -1,12 +1,12 @@
 <template>
     <div class="avaliacao-noventa-dias-wrapper">
         <!-- Preloader -->
-        <p class="mt-2" v-if="preloadAvaliacao"><i class="fa fa-spinner fa-pulse"></i> Carregando...</p>
+        <p class="mt-2" v-if="preloadAvaliacao"><i class="fa fa-spinner fa-pulse"/> Carregando...</p>
 
         <!-- Modal de Formulário -->
         <modal v-if="exibirModal" :fechar="!preloadSalvarAvaliacao" :id="modalId" size="g" :modal-pai="modalPai" titulo="Formulário Avaliação de Experiência" ref="modal_modalId">
             <template #conteudo>
-                <p class="mt-2" v-if="preloadSalvarAvaliacao"><i class="fa fa-spinner fa-pulse"></i> Salvando, aguarde...</p>
+                <p class="mt-2" v-if="preloadSalvarAvaliacao"><i class="fa fa-spinner fa-pulse"/> Salvando, aguarde...</p>
                 <fieldset class="mb-2" v-show="!preloadSalvarAvaliacao">
                     <div class="form-group" v-for="(obj, index) in formAvaliacao.perguntas" :key="obj.id || index">
                         <label>{{ obj.id }}) {{ obj.pergunta }}</label>
@@ -23,12 +23,12 @@
                     </div>
                     <div class="form-group">
                         <label>Observação</label>
-                        <textarea class="form-control" rows="4" v-model="formAvaliacao.observacao"></textarea>
+                        <textarea class="form-control" rows="4" v-model="formAvaliacao.observacao"/>
                     </div>
                 </fieldset>
             </template>
             <template #rodape>
-                <button class="btn btn-primary" v-if="!preloadSalvarAvaliacao" @click="handleSalvar"><i class="fa fa-save"></i> Salvar</button>
+                <button class="btn btn-primary" v-if="!preloadSalvarAvaliacao" @click="handleSalvar"><i class="fa fa-save"/> Salvar</button>
             </template>
         </modal>
 
@@ -37,7 +37,7 @@
             <!-- Padrão relatório (individual): card + alerta de informações -->
             <template v-if="itemAvaliacaoExperiencia && urlBaseGerarLink">
                 <div class="alert alert-info mb-3">
-                    <i class="fas fa-info-circle"></i>
+                    <i class="fas fa-info-circle"/>
                     <strong>Informações:</strong>
                     <ul class="mb-0 mt-2">
                         <li>Os links de avaliação são gerados e têm validade de 60 dias.</li>
@@ -56,10 +56,10 @@
                         <div class="card-header-row">
                             <div class="card-left">
                                 <span :class="['status-badge', 'status-' + statusSlug(itemAvaliacaoExperiencia.status)]">
-                                    <i :class="statusIcon(itemAvaliacaoExperiencia.status)"></i> {{ itemAvaliacaoExperiencia.status }}
+                                    <i :class="statusIcon(itemAvaliacaoExperiencia.status)"/> {{ itemAvaliacaoExperiencia.status }}
                                 </span>
                                 <div class="colaborador-principal">
-                                    <i class="fas fa-user-circle mr-1"></i>
+                                    <i class="fas fa-user-circle mr-1"/>
                                     <strong>{{ itemAvaliacaoExperiencia.colaborador }}</strong>
                                 </div>
                             </div>
@@ -71,12 +71,12 @@
                                         class="btn btn-sm mr-1 btn-success"
                                         title="Abrir avaliação em nova aba"
                                     >
-                                        <i class="fas fa-external-link-alt"></i> Abrir avaliação
+                                        <i class="fas fa-external-link-alt"/> Abrir avaliação
                                     </a>
                                 </template>
                                 <template v-else>
                                     <span v-if="itemAvaliacaoExperiencia.status === 'FORA DO PRAZO'" class="text-muted small"
-                                        ><i class="fas fa-calendar-times"></i> Fora do prazo</span
+                                        ><i class="fas fa-calendar-times"/> Fora do prazo</span
                                     >
                                     <button
                                         v-else-if="!ehAvaliacaoCompletaItem(itemAvaliacaoExperiencia) && !preloadGerarLink"
@@ -84,16 +84,16 @@
                                         class="btn btn-sm mr-1 btn-outline-primary btn-gerar-link"
                                         @click="handleGerarLink"
                                     >
-                                        <i class="fa fa-link"></i> Gerar link
+                                        <i class="fa fa-link"/> Gerar link
                                     </button>
-                                    <span v-else-if="preloadGerarLink" class="text-muted small"><i class="fa fa-spinner fa-pulse"></i> Gerando...</span>
-                                    <span v-else class="text-muted small"><i class="fas fa-check-double"></i> Avaliação completa</span>
+                                    <span v-else-if="preloadGerarLink" class="text-muted small"><i class="fa fa-spinner fa-pulse"/> Gerando...</span>
+                                    <span v-else class="text-muted small"><i class="fas fa-check-double"/> Avaliação completa</span>
                                 </template>
                             </div>
                         </div>
                         <div class="card-details-row card-details-main">
                             <div class="detail-item">
-                                <i class="fas fa-user-tie"></i>
+                                <i class="fas fa-user-tie"/>
                                 <span class="detail-label">Gestor</span>
                                 <span class="detail-value"
                                     >{{ itemAvaliacaoExperiencia.gestor_nome || '—'
@@ -103,24 +103,24 @@
                                 >
                             </div>
                             <div class="detail-item">
-                                <i class="fas fa-briefcase"></i>
+                                <i class="fas fa-briefcase"/>
                                 <span class="detail-label">Cargo</span>
                                 <span class="detail-value">{{ itemAvaliacaoExperiencia.cargo || '—' }}</span>
                             </div>
                             <div class="detail-item">
-                                <i class="fas fa-tasks"></i>
+                                <i class="fas fa-tasks"/>
                                 <span class="detail-label">Função</span>
                                 <span class="detail-value">{{ itemAvaliacaoExperiencia.funcao || '—' }}</span>
                             </div>
                             <div class="detail-item">
-                                <i class="fas fa-building"></i>
+                                <i class="fas fa-building"/>
                                 <span class="detail-label">Centro de Custo</span>
                                 <span class="detail-value">{{ itemAvaliacaoExperiencia.centro_custo || '—' }}</span>
                             </div>
                         </div>
                         <div class="card-details-row card-details-fixas">
                             <div class="detail-item">
-                                <i class="fas fa-flag"></i>
+                                <i class="fas fa-flag"/>
                                 <span class="detail-label">Etapa</span>
                                 <span class="detail-value">
                                     <span v-if="itemAvaliacaoExperiencia.status === 'COMPLETA'" class="badge badge-secondary">Ciclo completo</span>
@@ -129,26 +129,26 @@
                                 </span>
                             </div>
                             <div class="detail-item">
-                                <i class="fas fa-calendar-check"></i>
+                                <i class="fas fa-calendar-check"/>
                                 <span class="detail-label">{{ itemAvaliacaoExperiencia.label_primeira || '1ª avaliação' }}</span>
                                 <span class="detail-value">
                                     {{ itemAvaliacaoExperiencia.prazo_primeira || '—' }}
-                                    <small v-if="itemAvaliacaoExperiencia.qnt_avaliacoes >= 1" class="text-success d-block"><i class="fas fa-check"></i> Realizada</small>
+                                    <small v-if="itemAvaliacaoExperiencia.qnt_avaliacoes >= 1" class="text-success d-block"><i class="fas fa-check"/> Realizada</small>
                                     <small v-else-if="itemAvaliacaoExperiencia.etapa_pendente === 'primeira'" class="text-warning d-block">Pendente</small>
                                 </span>
                             </div>
                             <div class="detail-item">
-                                <i class="fas fa-calendar-alt"></i>
+                                <i class="fas fa-calendar-alt"/>
                                 <span class="detail-label">{{ itemAvaliacaoExperiencia.label_segunda || '2ª avaliação' }}</span>
                                 <span class="detail-value">
                                     {{ itemAvaliacaoExperiencia.prazo_segunda || '—' }}
-                                    <small v-if="itemAvaliacaoExperiencia.qnt_avaliacoes >= 2" class="text-success d-block"><i class="fas fa-check"></i> Realizada</small>
+                                    <small v-if="itemAvaliacaoExperiencia.qnt_avaliacoes >= 2" class="text-success d-block"><i class="fas fa-check"/> Realizada</small>
                                     <small v-else-if="itemAvaliacaoExperiencia.etapa_pendente === 'segunda'" class="text-warning d-block">Pendente</small>
                                     <small v-else-if="!itemAvaliacaoExperiencia.prazo_segunda && itemAvaliacaoExperiencia.qnt_avaliacoes >= 1" class="text-muted d-block">Sem 2º prazo</small>
                                 </span>
                             </div>
                             <div class="detail-item">
-                                <i class="fas fa-hourglass-half"></i>
+                                <i class="fas fa-hourglass-half"/>
                                 <span class="detail-label">Dias (etapa atual)</span>
                                 <span class="detail-value">
                                     <span v-if="itemAvaliacaoExperiencia.status === 'FORA DO PRAZO'" class="badge badge-secondary">Fora do prazo</span>
@@ -159,11 +159,11 @@
                                 </span>
                             </div>
                             <div class="detail-item">
-                                <i class="fas fa-gavel"></i>
+                                <i class="fas fa-gavel"/>
                                 <span class="detail-label">Definição</span>
                                 <span class="detail-value">
-                                    <span v-if="itemAvaliacaoExperiencia.definicao_contrato === 'prorroga'" class="badge badge-success"><i class="fas fa-check-circle"></i> Prorroga o contrato</span>
-                                    <span v-else-if="itemAvaliacaoExperiencia.definicao_contrato === 'finaliza'" class="badge badge-danger"><i class="fas fa-times-circle"></i> Finaliza o contrato</span>
+                                    <span v-if="itemAvaliacaoExperiencia.definicao_contrato === 'prorroga'" class="badge badge-success"><i class="fas fa-check-circle"/> Prorroga o contrato</span>
+                                    <span v-else-if="itemAvaliacaoExperiencia.definicao_contrato === 'finaliza'" class="badge badge-danger"><i class="fas fa-times-circle"/> Finaliza o contrato</span>
                                     <span v-else class="text-muted">—</span>
                                 </span>
                             </div>
@@ -205,19 +205,19 @@
                     class="btn btn-outline-primary mb-3 mr-2"
                     @click="handleGerarLink"
                 >
-                    <i class="fa fa-link"></i> Gerar link
+                    <i class="fa fa-link"/> Gerar link
                 </button>
                 <span v-if="urlBaseGerarLink && precisaGerarLink() && preloadGerarLink" class="mb-3 mr-2"
-                    ><i class="fa fa-spinner fa-pulse"></i> Gerando link...</span
+                    ><i class="fa fa-spinner fa-pulse"/> Gerando link...</span
                 >
                 <button
                     v-if="exibirBotaoAdicionar && podeAdicionarAvaliacao() && temTokenValido()"
                     class="btn btn-primary mb-3"
                     @click="handleAdicionarAvaliacao"
                 >
-                    <i class="fa fa-plus"></i> Adicionar Avaliação de Experiência
+                    <i class="fa fa-plus"/> Adicionar Avaliação de Experiência
                 </button>
-                <div v-if="!podeAdicionarAvaliacao()" class="alert alert-info mb-3"><i class="fa fa-info-circle"></i> {{ getStatusAvaliacao() }}</div>
+                <div v-if="!podeAdicionarAvaliacao()" class="alert alert-info mb-3"><i class="fa fa-info-circle"/> {{ getStatusAvaliacao() }}</div>
             </template>
 
             <!-- Tabela de Avaliações Realizadas (sempre exibida quando houver dados) -->
@@ -236,7 +236,7 @@
                             <td class="text-center">{{ rotuloAvaliacaoRealizada(item.quantidade_avaliacao) }}</td>
                             <td class="text-center">{{ item.created_at }}</td>
                             <td class="text-center">
-                                <button class="btn btn-outline-default" @click="gerarPdfAvaliacao(item)"><i class="fas fa-file-pdf"></i> GERAR PDF</button>
+                                <button class="btn btn-outline-default" @click="gerarPdfAvaliacao(item)"><i class="fas fa-file-pdf"/> GERAR PDF</button>
                             </td>
                         </tr>
                     </tbody>
@@ -244,7 +244,7 @@
             </div>
 
             <!-- Mensagem quando não há avaliações -->
-            <div v-else class="alert alert-warning"><i class="fa fa-exclamation-triangle"></i> Nenhuma avaliação de experiência realizada ainda.</div>
+            <div v-else class="alert alert-warning"><i class="fa fa-exclamation-triangle"/> Nenhuma avaliação de experiência realizada ainda.</div>
         </div>
     </div>
 </template>

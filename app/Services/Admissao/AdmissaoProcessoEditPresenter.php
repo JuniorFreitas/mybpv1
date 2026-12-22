@@ -37,7 +37,7 @@ class AdmissaoProcessoEditPresenter
             'ResultadoIntegrado',
         );
 
-        if (!is_null($feedback->BancoConta)) {
+        if (! is_null($feedback->BancoConta)) {
             $feedback->BancoConta->banco = $feedback->BancoConta->banco ?: 'Banco do Brasil';
             $feedback->BancoConta->agencia = $feedback->BancoConta->agencia ?: '';
             $feedback->BancoConta->conta = $feedback->BancoConta->conta ?: '';
@@ -52,7 +52,7 @@ class AdmissaoProcessoEditPresenter
             $feedback->Curriculo->telefonesDelete = [];
         }
 
-        if (!is_null($feedback->Admissao)) {
+        if (! is_null($feedback->Admissao)) {
             $centroResultado = (int) ($feedback->ResultadoIntegrado?->centro_custo_id ?? 0);
             if (empty($feedback->Admissao->centro_custo_id) && $centroResultado > 0) {
                 $feedback->Admissao->centro_custo_id = $centroResultado;
@@ -90,7 +90,7 @@ class AdmissaoProcessoEditPresenter
             $feedback->parecerRh->camisa_meia = $feedback->parecerRh->camisa_meia ?: '';
         }
 
-        if (!is_null($feedback->parecerTecnica)) {
+        if (! is_null($feedback->parecerTecnica)) {
             $feedback->parecerTecnica->indicado_area = $feedback->parecerTecnica->indicado_area ?: '';
         }
 
@@ -99,8 +99,8 @@ class AdmissaoProcessoEditPresenter
             $vagaAberta = $feedback->VagaAberta;
             if ($vagaAberta && $vagaAberta->VagaSelecionada && $vagaAberta->Municipio) {
                 $labelVaga = $vagaAberta->VagaSelecionada->nome
-                    . ' - ' . $vagaAberta->Municipio->nome
-                    . ' - ' . $vagaAberta->Municipio->uf;
+                    .' - '.$vagaAberta->Municipio->nome
+                    .' - '.$vagaAberta->Municipio->uf;
             }
         }
         $feedback->autocomplete_label_vaga_modal = $labelVaga;

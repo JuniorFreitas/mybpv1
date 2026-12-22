@@ -4,31 +4,39 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Cadastros\StoreProjetoRequest;
 use App\Http\Requests\Cadastros\UpdateProjetoRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
+use App\Infrastructure\Shared\Log\SanitizadorDadosSensiveis;
 use App\Models\Projeto;
 use App\Models\Sistema;
 use App\Models\User;
 use App\Models\VagaProjeto;
 use App\Models\VagasAbertas;
-use Illuminate\Http\Request;
 use DB;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class ProjetoController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View|\Illuminate\Http\Response
+     * @return Application|Factory|View|Response
      */
     public function index()
     {
         $this->authorize('cadastro_projetos');
+
         return view('g.cadastros.projeto.index');
     }
 
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -38,8 +46,8 @@ class ProjetoController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @return JsonResponse
      */
     public function store(StoreProjetoRequest $request)
     {
@@ -50,52 +58,43 @@ class ProjetoController extends Controller
 
             $projeto = Projeto::create($dados);
 
-                if (isset($dados['vagas_projeto'])) {
-                    foreach ($dados['vagas_projeto'] as $vaga_projeto) {
-                        $vaga_projeto['projeto_id'] = $projeto->id;
-                        if (isset($vaga_projeto['novo'])) {
-                            VagaProjeto::create($vaga_projeto);
-                        } else {
-                            VagaProjeto::find($vaga_projeto['id'])->update($vaga_projeto);
-                        }
+            if (isset($dados['vagas_projeto'])) {
+                foreach ($dados['vagas_projeto'] as $vaga_projeto) {
+                    $vaga_projeto['projeto_id'] = $projeto->id;
+                    if (isset($vaga_projeto['novo'])) {
+                        VagaProjeto::create($vaga_projeto);
+                    } else {
+                        VagaProjeto::findOrFail($vaga_projeto['id'])->update($vaga_projeto);
                     }
                 }
+            }
 
-                $this->sincronizarRestanteProjeto($projeto);
+            $this->sincronizarRestanteProjeto($projeto);
 
-                DB::commit();
-                return response()->json([], 201);
+            DB::commit();
+
+            return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
-            $msg = "error PROJETO STORE: {$e->getFile()} , {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome . ' EMPRESA - ' . auth()->user()->Empresa->razao_social;
+            $msg = "error PROJETO STORE: {$e->getFile()} , {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome.' EMPRESA - '.auth()->user()->Empresa->razao_social;
             \Log::debug($msg);
             \Log::debug($e->getTraceAsString());
-            \Log::info("-------DADOS-------");
-            Sistema::telegram(print_r($dados, true));
-            \Log::info("-------FIM DE DADOS-------");
+            \Log::info('-------DADOS-------');
+            Sistema::telegram(print_r(SanitizadorDadosSensiveis::sanitizar($dados), true));
+            \Log::info('-------FIM DE DADOS-------');
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param int $id
-     * @return \Illuminate\Http\Response
+     * @param  int  $id
+     * @return Response
      */
     public function edit($id)
     {
@@ -113,9 +112,9 @@ class ProjetoController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param int $id
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @param  int  $id
+     * @return JsonResponse
      */
     public function update(UpdateProjetoRequest $request, $id)
     {
@@ -144,7 +143,7 @@ class ProjetoController extends Controller
         try {
             DB::beginTransaction();
 
-            if (!empty($dados['vagas_projetoDelete'])) {
+            if (! empty($dados['vagas_projetoDelete'])) {
                 VagaProjeto::query()
                     ->where('projeto_id', $projeto->id)
                     ->whereIn('id', $dados['vagas_projetoDelete'])
@@ -181,30 +180,21 @@ class ProjetoController extends Controller
             $this->sincronizarRestanteProjeto($projeto);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            $msg = "error PROJETO UPDATE: {$e->getFile()} , {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome . ' EMPRESA - ' . auth()->user()->Empresa->razao_social;
+            $msg = "error PROJETO UPDATE: {$e->getFile()} , {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome.' EMPRESA - '.auth()->user()->Empresa->razao_social;
             \Log::debug($msg);
             \Log::debug($e->getTraceAsString());
-            \Log::info("-------DADOS-------");
-            Sistema::telegram(print_r($dados, true));
-            \Log::info("-------FIM DE DADOS-------");
+            \Log::info('-------DADOS-------');
+            Sistema::telegram(print_r(SanitizadorDadosSensiveis::sanitizar($dados), true));
+            \Log::info('-------FIM DE DADOS-------');
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
-    }
-
-    /**
-     * Remove the specified resource from storage.∂
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
-    {
-        //
     }
 
     public function atualizar(Request $request)
@@ -218,7 +208,7 @@ class ProjetoController extends Controller
         if ($request->filled('campoBusca')) {
             $termo = trim((string) $request->campoBusca);
             $query->where(function ($q) use ($termo) {
-                $q->where('nome', 'like', '%' . $termo . '%');
+                $q->where('nome', 'like', '%'.$termo.'%');
 
                 if (is_numeric($termo)) {
                     $q->orWhere('id', (int) $termo);
@@ -296,7 +286,7 @@ class ProjetoController extends Controller
 
     private function formatVagaAbertaPayload(?VagasAbertas $vagaAberta): ?array
     {
-        if (!$vagaAberta) {
+        if (! $vagaAberta) {
             return null;
         }
 
@@ -333,7 +323,7 @@ class ProjetoController extends Controller
         ]);
     }
 
-    private function validarVagasProjetoDelete(array $ids, Projeto $projeto): ?\Illuminate\Http\JsonResponse
+    private function validarVagasProjetoDelete(array $ids, Projeto $projeto): ?JsonResponse
     {
         if (empty($ids)) {
             return null;
@@ -361,7 +351,7 @@ class ProjetoController extends Controller
         return null;
     }
 
-    private function validarVagasProjeto(array $vagas, Projeto $projeto): ?\Illuminate\Http\JsonResponse
+    private function validarVagasProjeto(array $vagas, Projeto $projeto): ?JsonResponse
     {
         $idsExistentes = VagaProjeto::query()
             ->where('projeto_id', $projeto->id)
@@ -389,7 +379,7 @@ class ProjetoController extends Controller
 
             if (empty($vaga['novo'])) {
                 $id = (int) ($vaga['id'] ?? 0);
-                if (!$id || !in_array($id, $idsExistentes, true)) {
+                if (! $id || ! in_array($id, $idsExistentes, true)) {
                     return response()->json([
                         'msg' => "Vínculo inválido na linha #{$linha}.",
                     ], 400);
@@ -409,12 +399,14 @@ class ProjetoController extends Controller
     public function buscaProjeto($vaga_aberta_id)
     {
         $dados = VagaProjeto::whereVagaAbertaId($vaga_aberta_id)->with('Projeto')->get();
-        return response()->json(['dados' => $dados, 'encontrou' => !empty($dados)], 201);
+
+        return response()->json(['dados' => $dados, 'encontrou' => ! empty($dados)], 201);
     }
 
     public function buscaTodosProjeto()
     {
         $dados = VagaProjeto::with('Projeto')->get();
+
         return response()->json(['dados' => $dados], 201);
     }
 }

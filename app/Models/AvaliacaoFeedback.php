@@ -2,14 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\AvaliacaoFeedback
@@ -28,13 +29,14 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string $status
  * @property string|null $estado_atual
  * @property string|null $estado_desejado
- * @property-read \App\Models\Avaliacao|null $Avaliacao
- * @property-read \App\Models\User|null $Avaliador
- * @property-read \App\Models\User|null $Funcionario
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\AvaliacaoResposta> $Respostas
+ * @property-read Avaliacao|null $Avaliacao
+ * @property-read User|null $Avaliador
+ * @property-read User|null $Funcionario
+ * @property-read Collection<int, AvaliacaoResposta> $Respostas
  * @property-read int|null $respostas_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoFeedback newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoFeedback newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoFeedback origemAvaliador()
@@ -53,11 +55,16 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoFeedback whereOrigemFeedback($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoFeedback wherePrincipal($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoFeedback whereStatus($value)
+ *
  * @property int|null $avaliacao_tipo_id
- * @property-read \App\Models\AvaliacaoAvaliadoresTipos|null $TipoAvaliador
+ * @property-read AvaliacaoAvaliadoresTipos|null $TipoAvaliador
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoFeedback whereAvaliacaoTipoId($value)
+ *
  * @property bool $tipo_pj
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoFeedback whereTipoPj($value)
+ *
  * @mixin \Eloquent
  */
 class AvaliacaoFeedback extends Model
@@ -65,8 +72,11 @@ class AvaliacaoFeedback extends Model
     use TenantTrait, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'avaliacoes_feedbacks';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -76,9 +86,8 @@ class AvaliacaoFeedback extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
-
 
     protected $table = 'avaliacoes_feedbacks';
 
@@ -98,7 +107,7 @@ class AvaliacaoFeedback extends Model
         'status',
         'estado_atual',
         'estado_desejado',
-        'tipo_pj'
+        'tipo_pj',
     ];
 
     protected $casts = [
@@ -118,29 +127,33 @@ class AvaliacaoFeedback extends Model
         'status' => 'string',
         'estado_atual' => 'string',
         'estado_desejado' => 'string',
-        'tipo_pj' => 'boolean'
+        'tipo_pj' => 'boolean',
     ];
 
     public $timestamps = false;
 
     const ORIGEM_FUNCIONARIO = 'Funcionario';
+
     const ORIGEM_AVALIADOR = 'Avaliador';
 
     const LISTA_ORIGEM = [
         self::ORIGEM_FUNCIONARIO,
-        self::ORIGEM_AVALIADOR
+        self::ORIGEM_AVALIADOR,
     ];
 
     const STATUS_AGUARDANDO = 'Pendente';
+
     const STATUS_CONCLUIDA = 'Avaliada';
+
     const STATUS_FINAL = 'Finalizada';
 
     const LISTA_STATUS = [
         self::STATUS_AGUARDANDO,
         self::STATUS_CONCLUIDA,
-        self::STATUS_FINAL
+        self::STATUS_FINAL,
     ];
 
+    /** @return HasOne<AvaliacaoAvaliadoresTipos, $this> */
     public function TipoAvaliador()
     {
         return $this->hasOne(AvaliacaoAvaliadoresTipos::class, 'id', 'avaliacao_tipo_id');
@@ -179,7 +192,6 @@ class AvaliacaoFeedback extends Model
     }
 
     /**
-     * @param $query
      * @return mixed
      */
     public function scopeOrigemAvaliador($query)
@@ -187,7 +199,7 @@ class AvaliacaoFeedback extends Model
         return $query->where('origem_feedback', AvaliacaoFeedback::ORIGEM_AVALIADOR);
     }
 
-    //criar um observer para atualizar definir se é tipo_pj ou não vindo da avaliacao_id
+    // criar um observer para atualizar definir se é tipo_pj ou não vindo da avaliacao_id
     protected static function booted()
     {
         static::creating(function ($model) {

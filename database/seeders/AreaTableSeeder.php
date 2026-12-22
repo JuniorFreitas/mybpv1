@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Area;
 use DB;
 use Exception;
 use Illuminate\Database\Seeder;
@@ -15,21 +16,22 @@ class AreaTableSeeder extends Seeder
      */
     public function run()
     {
-        try{
+        try {
             DB::beginTransaction();
             $areas = DB::connection('mysql_antes')->table('areas')->get();
-            foreach ($areas as $area){
-                \App\Models\Area::create(
+            foreach ($areas as $area) {
+                Area::create(
                     [
                         'id' => $area->id,
                         'label' => $area->label,
-                        'ativo' => $area->ativo
+                        'ativo' => $area->ativo,
                     ]
                 );
             }
             DB::commit();
-        }catch (Exception $e){
+        } catch (Exception $e) {
             DB::rollBack();
+
             return $e->getTrace().' - '.$e->getCode().' - '.$e->getCode().' - '.$e->getLine();
         }
     }

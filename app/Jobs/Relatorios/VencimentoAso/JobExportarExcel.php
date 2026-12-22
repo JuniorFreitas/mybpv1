@@ -4,6 +4,7 @@ namespace App\Jobs\Relatorios\VencimentoAso;
 
 use App\Events\Notificacoes\NotificacaoEvent;
 use App\Exports\ModeloRowsExport;
+use App\Infrastructure\Shared\Queue\ComoQuemPediu;
 use App\Models\Exportacao;
 use App\Models\User;
 use App\Services\Relatorios\AsoVencimentoRelatorioService;
@@ -13,7 +14,6 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Http\Request;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use MasterTag\DataHora;
 
@@ -26,11 +26,17 @@ class JobExportarExcel implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $queue;
+
     public $dados;
+
     public $local;
+
     public $usuario_id;
+
     public $nome_arquivo;
+
     public $timeout = 0;
 
     public function __construct($usuario_id, $local, $dados, $nome_arquivo)
@@ -41,11 +47,16 @@ class JobExportarExcel implements ShouldQueue
         $this->dados = is_array($dados) ? $dados : [];
     }
 
+    /** Roda como quem pediu, sem `login()` no worker. */
+    public function middleware(): array
+    {
+        return [new ComoQuemPediu($this->usuario_id)];
+    }
+
     public function handle(): void
     {
-        Auth::loginUsingId($this->usuario_id);
         $user = User::find($this->usuario_id);
-        if (!$user) {
+        if (! $user) {
             throw new \RuntimeException("Usuário {$this->usuario_id} não encontrado");
         }
 
@@ -102,7 +113,7 @@ class JobExportarExcel implements ShouldQueue
 
     private function formatarData($data): string
     {
-        if (!$data) {
+        if (! $data) {
             return '';
         }
         if (is_string($data) && str_contains($data, '/')) {

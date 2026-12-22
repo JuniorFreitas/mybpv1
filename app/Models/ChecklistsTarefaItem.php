@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\ChecklistsTarefaItem
@@ -18,14 +22,15 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string $titulo
  * @property bool $concluido
  * @property int $ordem
- * @property \Illuminate\Support\Carbon|null $datahora_entrega
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $datahora_entrega
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property-read mixed $datahora_entrega_br
  * @property-read mixed $em_atraso
- * @property-read \App\Models\ChecklistsTarefa|null $CheckList
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read ChecklistsTarefa|null $CheckList
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class ChecklistsTarefaItem extends Model
@@ -33,11 +38,17 @@ class ChecklistsTarefaItem extends Model
     use HasFactory,LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'checklists_tarefa_items';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
-    public $timestamps=true;
+
+    public $timestamps = true;
+
     protected $table = 'checklists_tarefa_items';
+
     protected $fillable = [
         'checklist_id',
         'titulo',
@@ -45,6 +56,7 @@ class ChecklistsTarefaItem extends Model
         'ordem',
         'datahora_entrega',
     ];
+
     protected $casts = [
         'id' => 'int',
         'checklist_id' => 'int',
@@ -61,7 +73,8 @@ class ChecklistsTarefaItem extends Model
         'em_atraso',
     ];
 
-    protected function serializeDate(DateTimeInterface $date) {
+    protected function serializeDate(DateTimeInterface $date)
+    {
         return $date->format('Y-m-d H:i:s');
     }
 
@@ -72,34 +85,37 @@ class ChecklistsTarefaItem extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     public function getDatahoraEntregaBrAttribute()
     {
-        if (!$this->datahora_entrega) {
+        if (! $this->datahora_entrega) {
             return null;
         }
         $datahora = new DataHora($this->datahora_entrega);
 
-        return $datahora->dataCompleta() . ' às ' . $datahora->hora() . ':' . $datahora->minuto();
+        return $datahora->dataCompleta().' às '.$datahora->hora().':'.$datahora->minuto();
     }
 
     public function getEmAtrasoAttribute()
     {
-        if (!$this->datahora_entrega || $this->concluido) {
+        if (! $this->datahora_entrega || $this->concluido) {
             return false;
         }
-        $agora = new DataHora();
+        $agora = new DataHora;
         $entrega = new DataHora($this->datahora_entrega);
 
         return (int) $agora->toTimeStamp() > (int) $entrega->toTimeStamp();
     }
 
-    public function CheckList(){
-        return $this->hasOne(ChecklistsTarefa::class,'id','checklist_id');
+    /** @return HasOne<ChecklistsTarefa, $this> */
+    public function CheckList()
+    {
+        return $this->hasOne(ChecklistsTarefa::class, 'id', 'checklist_id');
     }
 
+    /** @return BelongsToMany<User, $this> */
     public function Membros()
     {
         return $this->belongsToMany(

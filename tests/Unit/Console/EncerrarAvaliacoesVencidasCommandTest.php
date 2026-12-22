@@ -29,8 +29,8 @@ class EncerrarAvaliacoesVencidasCommandTest extends TestCase
     #[Test]
     public function encerra_aberta_e_aguardando_inicio_vencidas(): void
     {
-        $ontem = now()->subDay()->format('Y-m-d') . ' 23:59:59';
-        $amanha = now()->addDay()->format('Y-m-d') . ' 23:59:59';
+        $ontem = now()->subDay()->format('Y-m-d').' 23:59:59';
+        $amanha = now()->addDay()->format('Y-m-d').' 23:59:59';
 
         $idAbertaVencida = DB::table('avaliacoes')->insertGetId([
             'empresa_id' => 10,

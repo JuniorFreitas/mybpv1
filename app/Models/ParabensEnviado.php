@@ -1,12 +1,13 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\ParabensEnviado
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $empresa_id
  * @property int $ano
  * @property string|null $status
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|ParabensEnviado newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ParabensEnviado newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ParabensEnviado query()
@@ -24,8 +26,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|ParabensEnviado whereEmpresaId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ParabensEnviado whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ParabensEnviado whereStatus($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class ParabensEnviado extends Model
@@ -48,20 +52,23 @@ class ParabensEnviado extends Model
         'empresa_id',
         'curriculo_id',
         'ano',
-        'status'
+        'status',
     ];
 
     protected $casts = [
         'empresa_id' => 'int',
         'curriculo_id' => 'int',
         'ano' => 'int',
-        'status' => 'string'
+        'status' => 'string',
     ];
 
-    const STATUS_ENVIADO = "enviado";
-    const STATUS_ENVIANDO = "enviando";
-    const STATUS_NAO = "não";
-    const STATUS_ERRO = "erro";
+    const STATUS_ENVIADO = 'enviado';
+
+    const STATUS_ENVIANDO = 'enviando';
+
+    const STATUS_NAO = 'não';
+
+    const STATUS_ERRO = 'erro';
 
     const LISTA_MESES = [
         '1' => 'Janeiro',
@@ -81,5 +88,4 @@ class ParabensEnviado extends Model
     protected $table = 'parabens_enviados';
 
     public $timestamps = false;
-
 }

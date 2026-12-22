@@ -18,7 +18,7 @@ class EnviarWhatsappParecerRotaRequest extends FormRequest
     {
         return [
             'telefone' => ['required', 'string', 'min:10'],
-            'tipo' => ['required', 'in:' . TelefoneCurriculo::TIPO_WHATS],
+            'tipo' => ['required', 'in:'.TelefoneCurriculo::TIPO_WHATS],
         ];
     }
 

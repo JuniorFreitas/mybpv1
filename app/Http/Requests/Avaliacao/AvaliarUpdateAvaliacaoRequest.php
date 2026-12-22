@@ -31,7 +31,7 @@ class AvaliarUpdateAvaliacaoRequest extends FormRequest
             $respostas = collect($this->input('respostas'))->collapse()->all();
             foreach ($respostas as $resposta) {
                 $nota = $resposta['nota'] ?? null;
-                if ($nota === null || $nota === '' || !is_numeric($nota) || (float) $nota < 1 || (float) $nota > 5) {
+                if ($nota === null || $nota === '' || ! is_numeric($nota) || (float) $nota < 1 || (float) $nota > 5) {
                     $validator->errors()->add('respostas', 'Verifique as respostas, existe pergunta sem nota');
                     break;
                 }

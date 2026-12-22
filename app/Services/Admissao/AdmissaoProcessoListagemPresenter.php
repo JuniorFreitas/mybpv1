@@ -25,7 +25,7 @@ class AdmissaoProcessoListagemPresenter
     public function montarResposta(Request $request): array
     {
         $pg = app(AdmissaoProcessoFiltroQuery::class)->aplicar($request)->paginate($request->pages ?: 20);
-        $cc = (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
+        $cc = (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
         // listaCentroCustoPorCnpj retorna Collection (ou JsonResponse em erro); normaliza para array.
         if ($cc instanceof Collection) {
             $cc = $cc->all();
@@ -67,7 +67,6 @@ class AdmissaoProcessoListagemPresenter
      * Transforma os itens (FeedbackCurriculo) paginados da listagem do processo,
      * aplicando setVisible/setAppends e materializando os campos usados nos cards.
      *
-     * @param  iterable  $itens
      * @param  array<string, mixed>  $cc  Centros de custo por CNPJ (CentroCusto::listaCentroCustoPorCnpj).
      */
     public function transformarItens(iterable $itens, array $cc): Collection
@@ -196,7 +195,7 @@ class AdmissaoProcessoListagemPresenter
 
         $ccColaborador = collect($cc['centros_custos'] ?? [])->collapse()->where('id', $centroCustoId)->first();
 
-        if (!$ccColaborador) {
+        if (! $ccColaborador) {
             return $vazio;
         }
 

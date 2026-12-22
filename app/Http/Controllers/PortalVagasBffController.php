@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Contracts\IntegracaoSpa\EmpresaIntegracaoSpaQuery;
 use App\Http\Controllers\Api\VagaAbertaController;
 use App\Models\Cliente;
 use App\Models\Sistema;
 use App\Models\User;
 use App\Models\VagasAbertas;
-use Illuminate\Support\Facades\Cache;
-use App\Contracts\IntegracaoSpa\EmpresaIntegracaoSpaQuery;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * BFF público do portal de vagas: amarra empresa pela rota e delega aos sinks
@@ -42,7 +42,7 @@ class PortalVagasBffController extends Controller
         }
 
         $payload = $resposta->getData(true);
-        if (!empty($payload['curriculo']['id'])) {
+        if (! empty($payload['curriculo']['id'])) {
             // Prova de identidade na sessão: cadastra/atualiza só o currículo autenticado.
             $request->session()->put('portal_vagas', [
                 'empresa_id' => $empresa_id,
@@ -96,7 +96,8 @@ class PortalVagasBffController extends Controller
             }
         }
 
-        return app(VagaAbertaController::class)->store($request);
+        // O container monta o FormRequest a partir deste pedido (já com a empresa da rota) e o valida.
+        return app()->call([app(VagaAbertaController::class), 'store']);
     }
 
     /**
@@ -149,7 +150,7 @@ class PortalVagasBffController extends Controller
         // Vagas recentes (só cargo e local, sem identificar a empresa) para a vitrine.
         $ids = array_map(static fn ($dto) => (int) $dto->id, $lista);
         $destaques = Cache::remember(
-            'portal_vagas:recentes:' . md5(implode(',', $ids)),
+            'portal_vagas:recentes:'.md5(implode(',', $ids)),
             now()->addMinutes(5),
             static function () use ($ids): array {
                 if ($ids === []) {

@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
-use App\Scopes\ScopeEmpresa;
+use App\Models\Concerns\HasActivitylogOptions;
+use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\CategoriaPlanoConta
@@ -16,8 +17,9 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string $descricao
  * @property bool $ativo
  * @property int $empresa_id
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|CategoriaPlanoConta newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|CategoriaPlanoConta newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|CategoriaPlanoConta query()
@@ -25,15 +27,19 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|CategoriaPlanoConta whereDescricao($value)
  * @method static \Illuminate\Database\Eloquent\Builder|CategoriaPlanoConta whereEmpresaId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|CategoriaPlanoConta whereId($value)
+ *
  * @mixin \Eloquent
  */
 class CategoriaPlanoConta extends Model
 {
-    use HasFactory, LogsActivity, HasActivitylogOptions;
+    use HasFactory, LogsActivity, HasActivitylogOptions, TenantTrait;
 
     protected static $logFillable = true;
+
     protected static $logName = 'CategoriaPlanoConta';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -43,7 +49,7 @@ class CategoriaPlanoConta extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'categoria_plano_contas';
@@ -60,18 +66,5 @@ class CategoriaPlanoConta extends Model
         'ativo' => 'boolean',
     ];
 
-    public $timestamps=false;
-
-    protected static function booted()
-    {
-        static::creating(function ($model) {
-            $model->empresa_id = auth()->user()->empresa_id;
-        });
-
-        static::updating(function ($model) {
-            $model->empresa_id = auth()->user()->empresa_id;
-        });
-
-        static::addGlobalScope(new ScopeEmpresa());
-    }
+    public $timestamps = false;
 }

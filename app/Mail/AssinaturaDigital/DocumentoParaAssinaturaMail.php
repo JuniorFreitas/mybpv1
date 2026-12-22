@@ -11,8 +11,11 @@ class DocumentoParaAssinaturaMail extends Mailable
     use Queueable, SerializesModels;
 
     public $nome;
+
     public $linkAssinatura;
+
     public $nomeDocumento;
+
     public $nomeEmpresa;
 
     /** @var array dados para o layout do e-mail (ex.: ['empresa_id' => 123]) */
@@ -26,7 +29,7 @@ class DocumentoParaAssinaturaMail extends Mailable
         $this->nomeEmpresa = $nomeEmpresa;
         $this->dados = $empresaId !== null ? ['empresa_id' => $empresaId] : [];
         $this->from(config('mail.from.address', 'naoresponda@mybp.com.br'), config('mail.from.name', 'MyBPIN'));
-        $this->subject = 'Documento para assinatura digital: ' . $nomeDocumento;
+        $this->subject = 'Documento para assinatura digital: '.$nomeDocumento;
     }
 
     public function build()

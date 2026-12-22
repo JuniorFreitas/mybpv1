@@ -5,7 +5,6 @@ namespace App\Mail\Movimentacao\FeriasPrevista;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
 class AprovacaoMail extends Mailable
 {
@@ -23,10 +22,9 @@ class AprovacaoMail extends Mailable
         $this->dados = $dados;
         $this->to($this->dados['email_para'], $this->dados['nome_para']);
         $this->from('naoresponda@mybp.com.br', 'BPSE-BUSINESS PARTNERS SERVIÇOS EMPRESARIAIS');
-        $this->subject = "ATUALIZAÇÃO NA FÉRIAS PREVISTA - CÓD - ". $this->dados['ferias_id'];
+        $this->subject = 'ATUALIZAÇÃO NA FÉRIAS PREVISTA - CÓD - '.$this->dados['ferias_id'];
         $this->assunto = $this->subject;
     }
-
 
     /**
      * Build the message.

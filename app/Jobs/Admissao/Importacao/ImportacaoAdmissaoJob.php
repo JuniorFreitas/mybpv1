@@ -10,15 +10,15 @@ use App\Services\Admissao\Importacao\MapperLinhaPlanilhaParaPayload;
 use App\Services\Admissao\Importacao\PersistidorAdmissaoImportada;
 use App\Services\Admissao\Importacao\ResolvedorVagaAreaCentroCusto;
 use App\Services\Admissao\Importacao\ValidadorLinhaPlanilhaAdmissao;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Str;
 
@@ -48,19 +48,20 @@ class ImportacaoAdmissaoJob implements ShouldQueue
 
     public function handle(): void
     {
-        $lockKey = self::LOCK_KEY_PREFIX . $this->empresaId;
+        $lockKey = self::LOCK_KEY_PREFIX.$this->empresaId;
         $lock = Cache::lock($lockKey, $this->timeout);
-        if (!$lock->get()) {
+        if (! $lock->get()) {
             \Log::info('Importação de admissões: outra importação já está em execução para esta empresa (ECS/replicas). Job ignorado.', [
                 'empresa_id' => $this->empresaId,
                 'uuid' => $this->uuidImportacao,
             ]);
+
             return;
         }
 
         try {
             $path = $this->resolvePathForProcessamento();
-            if (!is_readable($path)) {
+            if (! is_readable($path)) {
                 throw new RuntimeException("Arquivo não encontrado ou não legível: {$this->pathArquivo}");
             }
 
@@ -74,24 +75,26 @@ class ImportacaoAdmissaoJob implements ShouldQueue
     {
         if ($this->s3Path !== null && $this->s3Path !== '') {
             $conteudo = Storage::disk('disco-exportacao')->get($this->s3Path);
-            $dir = storage_path('app/importacao_admissoes/' . $this->empresaId);
-            if (!is_dir($dir)) {
+            $dir = storage_path('app/importacao_admissoes/'.$this->empresaId);
+            if (! is_dir($dir)) {
                 mkdir($dir, 0755, true);
             }
-            $localPath = $dir . '/' . $this->uuidImportacao . '_from_s3.xlsx';
+            $localPath = $dir.'/'.$this->uuidImportacao.'_from_s3.xlsx';
             file_put_contents($localPath, $conteudo);
+
             return $localPath;
         }
+
         return $this->resolvePath($this->pathArquivo);
     }
 
     private function processarImportacao(string $path): void
     {
-        $leitor = new LeitorPlanilhaAdmissao();
-        $validador = new ValidadorLinhaPlanilhaAdmissao();
-        $resolvedor = new ResolvedorVagaAreaCentroCusto();
-        $mapper = new MapperLinhaPlanilhaParaPayload();
-        $persistidor = new PersistidorAdmissaoImportada();
+        $leitor = new LeitorPlanilhaAdmissao;
+        $validador = new ValidadorLinhaPlanilhaAdmissao;
+        $resolvedor = new ResolvedorVagaAreaCentroCusto;
+        $mapper = new MapperLinhaPlanilhaParaPayload;
+        $persistidor = new PersistidorAdmissaoImportada;
 
         $relatorio = [];
         $totalProcessadas = 0;
@@ -104,10 +107,11 @@ class ImportacaoAdmissaoJob implements ShouldQueue
             foreach ($chunk as $linha) {
                 if (trim((string) ($linha['cpf'] ?? '')) === '') {
                     $numeroLinhaGlobal++;
+
                     continue;
                 }
                 $errosLinha = $validador->validar($linha, $numeroLinhaGlobal, $this->empresaId);
-                if (!empty($errosLinha)) {
+                if (! empty($errosLinha)) {
                     foreach ($errosLinha as $campo => $dados) {
                         $relatorio[] = $this->linhaRelatorio(
                             $numeroLinhaGlobal,
@@ -137,7 +141,7 @@ class ImportacaoAdmissaoJob implements ShouldQueue
                         } else {
                             $payload = $mapper->map($linha, (int) $rVaga['id'], $areaId, (int) $rCc['id']);
                             $resultado = $persistidor->persistir($payload, $this->empresaId, $this->userId);
-                            if (!$resultado['sucesso']) {
+                            if (! $resultado['sucesso']) {
                                 $relatorio[] = $this->linhaRelatorio($numeroLinhaGlobal, $this->mascararCpfRelatorio($linha['cpf'] ?? ''), 'erro_persistencia', '', $resultado['erro'] ?? 'Erro ao persistir.', 'Verifique os dados e tente novamente.');
                                 $totalErros++;
                             } else {
@@ -176,7 +180,8 @@ class ImportacaoAdmissaoJob implements ShouldQueue
         if (str_starts_with($arquivo, '/') || preg_match('#^[A-Za-z]:\\\\#', $arquivo)) {
             return $arquivo;
         }
-        return storage_path('app/' . ltrim($arquivo, '/'));
+
+        return storage_path('app/'.ltrim($arquivo, '/'));
     }
 
     private function mascararCpfRelatorio($cpf): string
@@ -185,19 +190,20 @@ class ImportacaoAdmissaoJob implements ShouldQueue
         if (strlen($digitos) < 4) {
             return '***.***.***-**';
         }
-        return '***.***.***-' . substr($digitos, -4);
+
+        return '***.***.***-'.substr($digitos, -4);
     }
 
     /**
-     * @param array<int, array{linha_planilha: int, cpf_planilha: string, status: string, campo: string, mensagem: string, como_corrigir: string}> $relatorio
+     * @param  array<int, array{linha_planilha: int, cpf_planilha: string, status: string, campo: string, mensagem: string, como_corrigir: string}>  $relatorio
      */
     private function salvarRelatorio(array $relatorio, int $totalProcessadas, int $totalSucesso, int $totalErros): ?string
     {
-        $dir = storage_path('app/importacao_admissoes/relatorios/' . $this->empresaId);
-        if (!is_dir($dir)) {
+        $dir = storage_path('app/importacao_admissoes/relatorios/'.$this->empresaId);
+        if (! is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
-        $path = $dir . '/' . $this->uuidImportacao . '_resultado.csv';
+        $path = $dir.'/'.$this->uuidImportacao.'_resultado.csv';
         $fp = fopen($path, 'w');
         if ($fp === false) {
             return null;
@@ -214,6 +220,7 @@ class ImportacaoAdmissaoJob implements ShouldQueue
             ], ';');
         }
         fclose($fp);
+
         return $path;
     }
 
@@ -229,6 +236,7 @@ class ImportacaoAdmissaoJob implements ShouldQueue
         $email = $user->login ?? $user->email ?? null;
         if ($email === null || $email === '') {
             \Log::warning('Importação de admissões: usuário sem e-mail para notificação', ['user_id' => $this->userId]);
+
             return;
         }
         \Log::info('Importação de admissões concluída', [
@@ -262,11 +270,11 @@ class ImportacaoAdmissaoJob implements ShouldQueue
      */
     private function enviarRelatorioParaS3(string $pathLocal): void
     {
-        if (!is_readable($pathLocal) || !is_file($pathLocal)) {
+        if (! is_readable($pathLocal) || ! is_file($pathLocal)) {
             return;
         }
-        $nomeArquivo = $this->uuidImportacao . '_resultado.csv';
-        $caminhoS3 = 'importacao_admissoes/relatorios/' . $this->empresaId . '/' . $nomeArquivo;
+        $nomeArquivo = $this->uuidImportacao.'_resultado.csv';
+        $caminhoS3 = 'importacao_admissoes/relatorios/'.$this->empresaId.'/'.$nomeArquivo;
         try {
             $conteudo = file_get_contents($pathLocal);
             Storage::disk('disco-exportacao')->put($caminhoS3, $conteudo);
@@ -290,17 +298,17 @@ class ImportacaoAdmissaoJob implements ShouldQueue
      */
     private function enviarPlanilhaParaS3(string $pathLocal): void
     {
-        if (!is_readable($pathLocal) || !is_file($pathLocal)) {
+        if (! is_readable($pathLocal) || ! is_file($pathLocal)) {
             return;
         }
         $nomeArquivo = basename($pathLocal);
         $ext = pathinfo($nomeArquivo, PATHINFO_EXTENSION);
         if (strtolower($ext) !== 'xlsx' && strtolower($ext) !== 'xls') {
-            $nomeArquivo = $this->uuidImportacao . '.xlsx';
+            $nomeArquivo = $this->uuidImportacao.'.xlsx';
         } else {
-            $nomeArquivo = $this->uuidImportacao . '_' . $nomeArquivo;
+            $nomeArquivo = $this->uuidImportacao.'_'.$nomeArquivo;
         }
-        $caminhoS3 = 'importacao_admissoes/' . $this->empresaId . '/' . $nomeArquivo;
+        $caminhoS3 = 'importacao_admissoes/'.$this->empresaId.'/'.$nomeArquivo;
         try {
             $conteudo = file_get_contents($pathLocal);
             Storage::disk('disco-exportacao')->put($caminhoS3, $conteudo);

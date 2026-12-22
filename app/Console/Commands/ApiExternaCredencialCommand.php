@@ -34,11 +34,11 @@ class ApiExternaCredencialCommand extends Command
         }
 
         $this->info('Credencial API Externa gerada. Guarde o client_secret agora — ele não será exibido novamente.');
-        $this->line('empresa_id: ' . $resultado['empresa_id']);
-        $this->line('user_id: ' . $resultado['user_id']);
-        $this->line('client_id: ' . $resultado['client_id']);
-        $this->line('client_secret: ' . $resultado['client_secret']);
-        $this->line('scopes: ' . implode(' ', $resultado['scopes']));
+        $this->line('empresa_id: '.$resultado['empresa_id']);
+        $this->line('user_id: '.$resultado['user_id']);
+        $this->line('client_id: '.$resultado['client_id']);
+        $this->line('client_secret: '.$resultado['client_secret']);
+        $this->line('scopes: '.implode(' ', $resultado['scopes']));
 
         return self::SUCCESS;
     }

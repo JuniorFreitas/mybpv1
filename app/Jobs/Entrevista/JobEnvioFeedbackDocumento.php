@@ -2,7 +2,6 @@
 
 namespace App\Jobs\Entrevista;
 
-use App\Mail\Entrevista\EnvioDocumentosMail;
 use App\Mail\Entrevista\EnvioFeedbackDocumentosMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -21,6 +20,7 @@ class JobEnvioFeedbackDocumento implements ShouldQueue
      * @return void
      */
     public $mail;
+
     public $tries = 3;
 
     public function __construct($dados)

@@ -33,13 +33,13 @@ class WeeklyReportHtml
 
                 $nome = trim(preg_replace('/\s+/u', ' ', $nome) ?? $nome);
                 if ($userId < 1 || $nome === '') {
-                    return htmlspecialchars('@' . ($nome !== '' ? $nome : 'membro'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                    return htmlspecialchars('@'.($nome !== '' ? $nome : 'membro'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
                 }
 
                 $safeNome = htmlspecialchars($nome, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $token = '{{WRMENTION' . count($mentions) . '}}';
+                $token = '{{WRMENTION'.count($mentions).'}}';
                 $mentions[$token] = '<span class="wr-mention" contenteditable="false" data-user-id="'
-                    . $userId . '" data-nome="' . $safeNome . '">@' . $safeNome . '</span>';
+                    .$userId.'" data-nome="'.$safeNome.'">@'.$safeNome.'</span>';
 
                 return $token;
             },
@@ -69,7 +69,7 @@ class WeeklyReportHtml
                         return '<a>';
                     }
 
-                    return '<a href="' . htmlspecialchars($href, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" target="_blank" rel="noopener noreferrer">';
+                    return '<a href="'.htmlspecialchars($href, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" target="_blank" rel="noopener noreferrer">';
                 }
 
                 if ($tag === 'img') {
@@ -77,7 +77,7 @@ class WeeklyReportHtml
                     if (preg_match('/(?:^|[\s\/])src\s*=\s*("|\')([^"\']+)\1/i', $attrs, $srcMatch)) {
                         $src = trim($srcMatch[2]);
                     }
-                    if (!self::isAllowedImageSrc($src)) {
+                    if (! self::isAllowedImageSrc($src)) {
                         return '';
                     }
 
@@ -86,16 +86,16 @@ class WeeklyReportHtml
                         $alt = $altMatch[2];
                     }
 
-                    return '<img src="' . htmlspecialchars($src, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-                        . '" alt="' . htmlspecialchars($alt, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-                        . '" class="img-fluid">';
+                    return '<img src="'.htmlspecialchars($src, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                        .'" alt="'.htmlspecialchars($alt, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                        .'" class="img-fluid">';
                 }
 
                 if ($tag === 'span') {
                     return '';
                 }
 
-                return '<' . $tag . '>';
+                return '<'.$tag.'>';
             },
             $clean
         ) ?? $clean;
@@ -118,7 +118,7 @@ class WeeklyReportHtml
     public static function extractMentionUserIds(?string $html): array
     {
         $html = (string) $html;
-        if ($html === '' || !preg_match_all('/<span\b[^>]*\bwr-mention\b[^>]*>/i', $html, $spans)) {
+        if ($html === '' || ! preg_match_all('/<span\b[^>]*\bwr-mention\b[^>]*>/i', $html, $spans)) {
             return [];
         }
 
@@ -160,7 +160,7 @@ class WeeklyReportHtml
 
         // URL absoluta do próprio app
         $appUrl = rtrim((string) config('app.url'), '/');
-        if ($appUrl !== '' && str_starts_with($src, $appUrl . '/')) {
+        if ($appUrl !== '' && str_starts_with($src, $appUrl.'/')) {
             return str_contains($src, '/weekly-report/') && str_contains($src, '/anexo/');
         }
 

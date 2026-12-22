@@ -232,8 +232,7 @@ export function attachWeeklyMentions(editor, options = {}) {
 
         const nome = user.nome || user.label || 'membro'
         // Espaço normal após a menção (evita &nbsp; “grudado” + caret estranho)
-        const html =
-            `<span class="wr-mention" contenteditable="false" data-user-id="${Number(user.id)}" data-nome="${escapeHtml(nome)}">@${escapeHtml(nome)}</span> `
+        const html = `<span class="wr-mention" contenteditable="false" data-user-id="${Number(user.id)}" data-nome="${escapeHtml(nome)}">@${escapeHtml(nome)}</span> `
 
         editor.undoManager.transact(() => {
             try {

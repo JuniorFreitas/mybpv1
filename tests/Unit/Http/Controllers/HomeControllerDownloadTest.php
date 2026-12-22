@@ -10,7 +10,7 @@ class HomeControllerDownloadTest extends TestCase
 {
     public function test_content_type_csv_xlsx_e_pdf(): void
     {
-        $controller = new HomeController();
+        $controller = new HomeController;
         $metodo = new ReflectionMethod(HomeController::class, 'contentTypeExportacao');
         $metodo->setAccessible(true);
 
@@ -22,5 +22,4 @@ class HomeControllerDownloadTest extends TestCase
         $this->assertSame('application/pdf', $metodo->invoke($controller, 'doc.pdf'));
         $this->assertNull($metodo->invoke($controller, 'arquivo.bin'));
     }
-
 }

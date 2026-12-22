@@ -10,7 +10,7 @@
                     :aria-selected="abaAtiva === 'carteiras'"
                     @click.prevent="selecionarAba('carteiras')"
                 >
-                    <i class="fas fa-id-card mr-1"></i> Carteiras
+                    <i class="fas fa-id-card mr-1"/> Carteiras
                 </a>
             </li>
             <li class="nav-item">
@@ -22,7 +22,7 @@
                     :aria-selected="abaAtiva === 'etiquetas'"
                     @click.prevent="selecionarAba('etiquetas')"
                 >
-                    <i class="fas fa-ban mr-1"></i> Etiquetas de Bloqueio
+                    <i class="fas fa-ban mr-1"/> Etiquetas de Bloqueio
                 </a>
             </li>
         </ul>

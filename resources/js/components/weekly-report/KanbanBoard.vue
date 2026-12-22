@@ -2,7 +2,7 @@
     <div class="wr-kanban" :style="{ background: boardBg }">
         <div class="wr-kanban__topbar">
             <button type="button" class="wr-kanban__chip wr-kanban__chip--primary" @click="$emit('back')">
-                <i class="fas fa-th-large"></i>
+                <i class="fas fa-th-large"/>
                 <span>Quadros</span>
             </button>
 
@@ -47,7 +47,7 @@
                     +{{ membrosExtra }}
                 </span>
                 <button type="button" class="wr-kanban__chip wr-kanban__chip--primary" @click="shareOpen = true">
-                    <i class="fas fa-user-plus"></i>
+                    <i class="fas fa-user-plus"/>
                     <span>Compartilhar</span>
                 </button>
             </div>
@@ -82,7 +82,7 @@
                     <section class="wr-lista">
                         <header class="wr-lista__header">
                             <span v-if="canUpdateLista" class="wr-lista-handle text-muted" title="Arrastar lista">
-                                <i class="fas fa-grip-vertical"></i>
+                                <i class="fas fa-grip-vertical"/>
                             </span>
 
                             <input
@@ -118,7 +118,7 @@
                                     :aria-expanded="listaMenuId === lista.id"
                                     @click="toggleListaMenu(lista.id, $event)"
                                 >
-                                    <i class="fas fa-ellipsis-h"></i>
+                                    <i class="fas fa-ellipsis-h"/>
                                 </button>
                                 <div
                                     v-if="listaMenuId === lista.id"
@@ -133,7 +133,7 @@
                                         role="menuitem"
                                         @click="onListaMenuRename(lista)"
                                     >
-                                        <i class="fas fa-pen"></i> Renomear
+                                        <i class="fas fa-pen"/> Renomear
                                     </button>
                                     <button
                                         v-if="canDeleteLista"
@@ -142,7 +142,7 @@
                                         role="menuitem"
                                         @click="onListaMenuDelete(lista)"
                                     >
-                                        <i class="fas fa-trash"></i> Excluir lista
+                                        <i class="fas fa-trash"/> Excluir lista
                                     </button>
                                 </div>
                             </div>
@@ -183,13 +183,13 @@
                                     placeholder="Digite um título para este card…"
                                     @keydown.enter.exact.prevent="criarTarefa(lista)"
                                     @keydown.esc.prevent="cancelAdd"
-                                ></textarea>
+                                />
                                 <button class="btn btn-sm btn-success mr-1" type="submit" :disabled="!novaTarefaTitulo.trim() || savingTarefa">
-                                    <i v-if="savingTarefa" class="fa fa-spinner fa-pulse"></i>
+                                    <i v-if="savingTarefa" class="fa fa-spinner fa-pulse"/>
                                     Adicionar card
                                 </button>
                                 <button class="btn btn-sm btn-link text-muted p-0 px-1" type="button" @click="cancelAdd">
-                                    <i class="fas fa-times"></i>
+                                    <i class="fas fa-times"/>
                                 </button>
                             </form>
                             <button
@@ -198,7 +198,7 @@
                                 class="wr-lista__add-card"
                                 @click="startAdd(lista)"
                             >
-                                <i class="fas fa-plus"></i> Adicionar um card
+                                <i class="fas fa-plus"/> Adicionar um card
                             </button>
                         </footer>
                     </section>
@@ -220,7 +220,7 @@
                             type="submit"
                             :disabled="!novaListaTitulo.trim() || savingLista"
                         >
-                            <i v-if="savingLista" class="fa fa-spinner fa-pulse"></i>
+                            <i v-if="savingLista" class="fa fa-spinner fa-pulse"/>
                             <template v-else>Adicionar lista</template>
                         </button>
                         <button
@@ -230,7 +230,7 @@
                             aria-label="Cancelar"
                             @click="addingLista = false"
                         >
-                            <i class="fas fa-times"></i>
+                            <i class="fas fa-times"/>
                         </button>
                     </div>
                 </form>
@@ -240,7 +240,7 @@
                     class="wr-kanban__chip wr-kanban__chip--primary wr-kanban__chip--block"
                     @click="startAddLista"
                 >
-                    <i class="fas fa-plus"></i>
+                    <i class="fas fa-plus"/>
                     <span>Adicionar outra lista</span>
                 </button>
             </section>

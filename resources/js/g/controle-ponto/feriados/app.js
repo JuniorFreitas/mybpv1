@@ -135,7 +135,8 @@ const app = createApp({
 })
 
 registerGlobals(app)
-app.mount('#app')
+// `app` é a aplicação; o estado e os métodos da tela ficam no componente raiz, devolvido pelo mount.
+const raiz = app.mount('#app')
 
 $().ready(function () {
     $('#janelaCadastrar').on('shown.bs.modal', function () {
@@ -146,12 +147,12 @@ $().ready(function () {
 
     $('#formBusca').on('submit', function (e) {
         e.preventDefault()
-        app.controle.dados.campoBusca = $('#campoBusca').val()
+        raiz.controle.dados.campoBusca = $('#campoBusca').val()
         atualizar()
     })
 })
 
 function atualizar() {
-    app.$refs.componente.atual = 1
-    app.$refs.componente?.buscar?.()
+    raiz.$refs.componente.atual = 1
+    raiz.$refs.componente?.buscar?.()
 }

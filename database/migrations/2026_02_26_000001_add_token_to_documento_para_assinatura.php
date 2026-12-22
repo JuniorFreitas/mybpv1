@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\DocumentoParaAssinatura;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -19,10 +20,10 @@ class AddTokenToDocumentoParaAssinatura extends Migration
             $table->string('token', 64)->nullable()->unique()->after('id');
         });
 
-        $tableName = (new \App\Models\DocumentoParaAssinatura())->getTable();
-        $rows = \DB::table($tableName)->whereNull('token')->get(['id']);
+        $tableName = (new DocumentoParaAssinatura)->getTable();
+        $rows = DB::table($tableName)->whereNull('token')->get(['id']);
         foreach ($rows as $row) {
-            \DB::table($tableName)->where('id', $row->id)->update([
+            DB::table($tableName)->where('id', $row->id)->update([
                 'token' => Str::random(32),
             ]);
         }

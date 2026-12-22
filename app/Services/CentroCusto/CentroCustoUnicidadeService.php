@@ -13,8 +13,7 @@ class CentroCustoUnicidadeService
 {
     public function __construct(
         private readonly CentroCustoCnpjSyncService $cnpjSyncService
-    ) {
-    }
+    ) {}
 
     /**
      * Unicidade: mesmo label só bloqueia se for a mesma empresa, mesma lotação
@@ -29,18 +28,18 @@ class CentroCustoUnicidadeService
         $empresaId = $empresaId ?? auth()->user()->empresa_id;
         $label = $dados['label'] ?? '';
         $ativo = (bool) ($dados['ativo'] ?? false);
-        $temFilial ??= (new ClienteFilial())->temFilial($empresaId);
+        $temFilial ??= (new ClienteFilial)->temFilial($empresaId);
         $campoCnpj = $dados['campoCnpj'] ?? null;
 
         $clienteFilialId = null;
         $ehMatriz = true;
 
-        if ($temFilial && !empty($campoCnpj)) {
-            $listaCcs = (new CentroCusto())->listaCentroCustoPorCnpj($empresaId);
+        if ($temFilial && ! empty($campoCnpj)) {
+            $listaCcs = (new CentroCusto)->listaCentroCustoPorCnpj($empresaId);
             $info = $listaCcs['cnpjs'][$campoCnpj] ?? null;
             $ehMatriz = $this->cnpjSyncService->ehCnpjMatriz($campoCnpj, $empresaId, $info);
 
-            if (!$ehMatriz) {
+            if (! $ehMatriz) {
                 $clienteFilialId = $this->cnpjSyncService->resolverClienteFilialIdPorCnpj($campoCnpj, $empresaId);
             }
         }
@@ -57,11 +56,11 @@ class CentroCustoUnicidadeService
                 ->where('label', $label)
                 ->where('ativo', $ativo);
 
-            if (!$temFilial) {
+            if (! $temFilial) {
                 return $query;
             }
 
-            if ($ehMatriz || !$clienteFilialId) {
+            if ($ehMatriz || ! $clienteFilialId) {
                 return $query->whereNotExists(function ($sub) use ($empresaId) {
                     $sub->select(DB::raw(1))
                         ->from('centro_custo_filials')

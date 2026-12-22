@@ -13,6 +13,7 @@ use MasterTag\DataHora;
 class TransferenciaPrevistaFilterApplier
 {
     private array $filtros;
+
     private User $user;
 
     public function __construct(array $filtros, User $user)
@@ -56,23 +57,24 @@ class TransferenciaPrevistaFilterApplier
     private function applyPeriodo(Builder $query): void
     {
         $filtroPeriodo = ($this->filtros['filtroPeriodo'] ?? '') === 'true' || ($this->filtros['filtroPeriodo'] ?? false) === true;
-        if (!$filtroPeriodo) {
+        if (! $filtroPeriodo) {
             return;
         }
         $dataInicio = $this->filtros['dataInicio'] ?? null;
         $dataFim = $this->filtros['dataFim'] ?? null;
         if ($dataInicio && $dataFim) {
-            $inicio = new DataHora($dataInicio . ' 00:00:00');
-            $fim = new DataHora($dataFim . ' 23:59:59');
+            $inicio = new DataHora($dataInicio.' 00:00:00');
+            $fim = new DataHora($dataFim.' 23:59:59');
             $query->where('created_at', '>=', $inicio->dataHoraInsert())
                 ->where('created_at', '<=', $fim->dataHoraInsert());
+
             return;
         }
-        if (!empty($this->filtros['periodo'])) {
+        if (! empty($this->filtros['periodo'])) {
             $periodo = explode(' até ', $this->filtros['periodo']);
             if (count($periodo) === 2) {
-                $inicio = new DataHora(trim($periodo[0]) . ' 00:00:00');
-                $fim = new DataHora(trim($periodo[1]) . ' 23:59:59');
+                $inicio = new DataHora(trim($periodo[0]).' 00:00:00');
+                $fim = new DataHora(trim($periodo[1]).' 23:59:59');
                 $query->where('created_at', '>=', $inicio->dataHoraInsert())
                     ->where('created_at', '<=', $fim->dataHoraInsert());
             }
@@ -87,7 +89,7 @@ class TransferenciaPrevistaFilterApplier
         $busca = $this->filtros['campoBusca'];
         $query->where(function ($q) use ($busca) {
             $q->whereHas('Colaborador', function ($c) use ($busca) {
-                $c->where('nome', 'like', '%' . $busca . '%')->orWhere('id', $busca);
+                $c->where('nome', 'like', '%'.$busca.'%')->orWhere('id', $busca);
             })->orWhere('id', $busca);
         });
     }
@@ -102,10 +104,10 @@ class TransferenciaPrevistaFilterApplier
             return;
         }
         $query->whereHas('Colaborador', function ($c) use ($cpfDigits) {
-            $c->where('cpf', 'like', '%' . $cpfDigits . '%')
+            $c->where('cpf', 'like', '%'.$cpfDigits.'%')
                 ->orWhereRaw(
                     "REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(cpf,''), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ?",
-                    ['%' . $cpfDigits . '%']
+                    ['%'.$cpfDigits.'%']
                 );
         });
     }
@@ -117,11 +119,11 @@ class TransferenciaPrevistaFilterApplier
         $temCnpj = $campoCnpj !== null && $campoCnpj !== '';
         $temCentro = $campoCentroCusto !== null && $campoCentroCusto !== '' && $campoCentroCusto !== 'todos';
 
-        if (!$temCnpj && !$temCentro) {
+        if (! $temCnpj && ! $temCentro) {
             return;
         }
 
-        if ($temCentro && !$temCnpj) {
+        if ($temCentro && ! $temCnpj) {
             $id = (int) $campoCentroCusto;
             $query->where(function ($q) use ($id) {
                 $q->where('centro_custo_origem_id', $id)
@@ -131,7 +133,7 @@ class TransferenciaPrevistaFilterApplier
             return;
         }
 
-        $centrosCustos = (new CentroCusto())->listaCentroCustoPorCnpj($this->user->empresa_id);
+        $centrosCustos = (new CentroCusto)->listaCentroCustoPorCnpj($this->user->empresa_id);
         if ($centrosCustos instanceof JsonResponse) {
             $query->whereRaw('1 = 0');
 
@@ -143,7 +145,7 @@ class TransferenciaPrevistaFilterApplier
             ?? $centrosCustos['centros_custos'][$cnpjKey]
             ?? null;
 
-        if (!$ccLista || !isset($ccLista[0])) {
+        if (! $ccLista || ! isset($ccLista[0])) {
             $query->whereRaw('1 = 0');
 
             return;
@@ -162,7 +164,7 @@ class TransferenciaPrevistaFilterApplier
         }
 
         $ids = $cc->map(function (array $item) {
-            if (!empty($item['matriz'])) {
+            if (! empty($item['matriz'])) {
                 return (int) $item['id'];
             }
 
@@ -204,6 +206,7 @@ class TransferenciaPrevistaFilterApplier
         // reprova pode estar em destino, gestor único, extra ou RH.
         if ($status === 'aberto') {
             $this->whereEmAndamento($query);
+
             return;
         }
 
@@ -213,6 +216,7 @@ class TransferenciaPrevistaFilterApplier
             $this->whereModoPadrao($query);
             $this->whereCampoVazio($query, 'status_aprovacao');
             $this->whereExigeAprovacaoGestorOrigem($query);
+
             return;
         }
 
@@ -222,6 +226,7 @@ class TransferenciaPrevistaFilterApplier
             $query->where('exige_aprovacao_gestor_destino', true);
             $this->whereCampoVazio($query, 'status_aprovacao_gestor_destino');
             $this->whereOrigemConcluida($query);
+
             return;
         }
 
@@ -235,17 +240,20 @@ class TransferenciaPrevistaFilterApplier
                     ->orWhere('gestor_aprovacao_id', 0)
                     ->orWhereColumn('gestor_aprovacao_id', '!=', 'user_id');
             });
+
             return;
         }
 
         if ($status === 'pendente_extra') {
-            if (!$this->temAprovacaoExtraAtiva()) {
+            if (! $this->temAprovacaoExtraAtiva()) {
                 $query->whereRaw('1 = 0');
+
                 return;
             }
             $this->whereEmAndamento($query);
             $this->whereGestoresConcluidos($query);
             $this->whereCampoVazio($query, 'status_aprovacao_extra');
+
             return;
         }
 
@@ -255,18 +263,21 @@ class TransferenciaPrevistaFilterApplier
             if ($this->temAprovacaoExtraAtiva()) {
                 $query->where('status_aprovacao_extra', 'aprovado');
             }
+
             return;
         }
 
         if ($status === 'aprovado_gestor_origem') {
             $this->whereModoPadrao($query);
             $query->where('status_aprovacao', 'aprovado');
+
             return;
         }
 
         if ($status === 'reprovado_gestor_origem') {
             $this->whereModoPadrao($query);
             $query->where('status_aprovacao', 'reprovado');
+
             return;
         }
 
@@ -274,49 +285,58 @@ class TransferenciaPrevistaFilterApplier
             $this->whereModoPadrao($query);
             $query->where('exige_aprovacao_gestor_destino', true)
                 ->where('status_aprovacao_gestor_destino', 'aprovado');
+
             return;
         }
 
         if ($status === 'reprovado_gestor_destino') {
             $this->whereModoPadrao($query);
             $query->where('status_aprovacao_gestor_destino', 'reprovado');
+
             return;
         }
 
         if ($status === 'aprovado_gestor_unico') {
             $query->where('modo_aprovacao', TransferenciaPrevista::MODO_APROVACAO_GESTOR_UNICO)
                 ->where('status_aprovacao_gestor_unico', 'aprovado');
+
             return;
         }
 
         if ($status === 'reprovado_gestor_unico') {
             $query->where('modo_aprovacao', TransferenciaPrevista::MODO_APROVACAO_GESTOR_UNICO)
                 ->where('status_aprovacao_gestor_unico', 'reprovado');
+
             return;
         }
 
         if ($status === 'aprovado_extra') {
-            if (!$this->temAprovacaoExtraAtiva()) {
+            if (! $this->temAprovacaoExtraAtiva()) {
                 $query->whereRaw('1 = 0');
+
                 return;
             }
             $query->where('status_aprovacao_extra', 'aprovado');
+
             return;
         }
 
         if ($status === 'reprovado_extra') {
             $query->where('status_aprovacao_extra', 'reprovado');
+
             return;
         }
 
         if ($status === 'reprovado_rh') {
             $query->where('resposta_rh', 'reprovado');
+
             return;
         }
 
         // Aprovado = efetivado pelo RH (badge final da timeline).
         if ($status === 'aprovado' || $status === 'aprovado_rh') {
             $query->where('resposta_rh', 'aprovado');
+
             return;
         }
 
@@ -419,7 +439,7 @@ class TransferenciaPrevistaFilterApplier
             $q->orWhere('obs_aprovacao', 'like', '%não exigir aprovação do gestor de origem%');
 
             // Preferência atual da empresa: origem omitida no fluxo automático.
-            if (!$empresaExige) {
+            if (! $empresaExige) {
                 $q->orWhere(function ($omit) {
                     $omit->where('fluxo_gestores_automatico', true)
                         ->where(function ($s) {
@@ -491,7 +511,7 @@ class TransferenciaPrevistaFilterApplier
 
     private function applyPermissoes(Builder $query): void
     {
-        if (!empty($this->filtros['_full_export_access'])) {
+        if (! empty($this->filtros['_full_export_access'])) {
             return;
         }
         if ($this->user->can('privilegio_gestao_rh') || $this->user->can('privilegio_aprovar_por_rh') || $this->user->can('privilegio_aprovar_rh')) {

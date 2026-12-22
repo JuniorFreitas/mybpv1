@@ -35,7 +35,7 @@ return new class extends Migration
             // Índice composto antigo (não-unique) da migration de performance
             try {
                 $table->dropIndex('idx_wr_membros_tarefa');
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 // índice pode não existir em ambientes sem a migration anterior
             }
 

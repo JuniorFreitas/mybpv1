@@ -201,7 +201,7 @@
             </template>
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="controle.carregando">
-                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-search'"></i>
+                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-search'"/>
                     Buscar
                 </button>
                 <button
@@ -212,7 +212,7 @@
                     :aria-expanded="filtrosAvancadosAbertos ? 'true' : 'false'"
                     @click="filtrosAvancadosAbertos = !filtrosAvancadosAbertos"
                 >
-                    <i class="fa" :class="filtrosAvancadosAbertos ? 'fa-chevron-up' : 'fa-sliders-h'"></i>
+                    <i class="fa" :class="filtrosAvancadosAbertos ? 'fa-chevron-up' : 'fa-sliders-h'"/>
                     {{ filtrosAvancadosAbertos ? 'Menos filtros' : 'Mais filtros' }}
                     <span class="badge badge-light ml-1" v-if="totalFiltrosAtivosAvancados">{{ totalFiltrosAtivosAvancados }}</span>
                 </button>
@@ -222,25 +222,25 @@
                     :disabled="controle.carregando || preloadExportacao"
                     @click.prevent="exportaExcel"
                 >
-                    <i :class="preloadExportacao ? 'fa fa-spinner fa-spin' : 'fas fa-file-excel'"></i>
+                    <i :class="preloadExportacao ? 'fa fa-spinner fa-spin' : 'fas fa-file-excel'"/>
                     Exportar Excel
                 </button>
             </template>
         </FiltroListagem>
 
-        <preload v-show="controle.carregando" class="text-center"></preload>
+        <preload v-show="controle.carregando" class="text-center"/>
      
 
         <div v-if="!controle.carregando">
             <div class="alert alert-warning" v-show="lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <template v-if="lista.length > 0">
             <!-- Toggle Resumo -->
             <div class="mb-3">
                 <button class="btn btn-sm mr-1 btn-outline-secondary" @click="toggleResumo">
-                    <i :class="resumoOculto ? 'fas fa-eye' : 'fas fa-eye-slash'"></i>
+                    <i :class="resumoOculto ? 'fas fa-eye' : 'fas fa-eye-slash'"/>
                     {{ resumoOculto ? 'Mostrar Resumo' : 'Ocultar Resumo' }}
                 </button>
             </div>
@@ -256,7 +256,7 @@
                                         <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total de Avaliações</div>
                                         <div class="h5 mb-0 font-weight-bold text-gray-800">{{ resumo.total }}</div>
                                     </div>
-                                    <div class="col-auto"><i class="fas fa-clipboard-check fa-2x text-gray-300"></i></div>
+                                    <div class="col-auto"><i class="fas fa-clipboard-check fa-2x text-gray-300"/></div>
                                 </div>
                             </div>
                         </div>
@@ -269,7 +269,7 @@
                                         <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">Vencidas</div>
                                         <div class="h5 mb-0 font-weight-bold text-gray-800">{{ resumo.vencidos }}</div>
                                     </div>
-                                    <div class="col-auto"><i class="fas fa-exclamation-triangle fa-2x text-gray-300"></i></div>
+                                    <div class="col-auto"><i class="fas fa-exclamation-triangle fa-2x text-gray-300"/></div>
                                 </div>
                             </div>
                         </div>
@@ -282,7 +282,7 @@
                                         <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Vence Hoje</div>
                                         <div class="h5 mb-0 font-weight-bold text-gray-800">{{ resumo.vence_hoje }}</div>
                                     </div>
-                                    <div class="col-auto"><i class="fas fa-clock fa-2x text-gray-300"></i></div>
+                                    <div class="col-auto"><i class="fas fa-clock fa-2x text-gray-300"/></div>
                                 </div>
                             </div>
                         </div>
@@ -295,7 +295,7 @@
                                         <div class="text-xs font-weight-bold text-info text-uppercase mb-1">A Vencer</div>
                                         <div class="h5 mb-0 font-weight-bold text-gray-800">{{ resumo.a_vencer }}</div>
                                     </div>
-                                    <div class="col-auto"><i class="fas fa-calendar-alt fa-2x text-gray-300"></i></div>
+                                    <div class="col-auto"><i class="fas fa-calendar-alt fa-2x text-gray-300"/></div>
                                 </div>
                             </div>
                         </div>
@@ -310,7 +310,7 @@
                                         <div class="text-xs font-weight-bold text-secondary text-uppercase mb-1">Sem Avaliação</div>
                                         <div class="h5 mb-0 font-weight-bold text-gray-800">{{ resumo.sem_avaliacao }}</div>
                                     </div>
-                                    <div class="col-auto"><i class="fas fa-times-circle fa-2x text-gray-300"></i></div>
+                                    <div class="col-auto"><i class="fas fa-times-circle fa-2x text-gray-300"/></div>
                                 </div>
                             </div>
                         </div>
@@ -323,7 +323,7 @@
                                         <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Com Uma Avaliação</div>
                                         <div class="h5 mb-0 font-weight-bold text-gray-800">{{ resumo.uma_avaliacao }}</div>
                                     </div>
-                                    <div class="col-auto"><i class="fas fa-check-circle fa-2x text-gray-300"></i></div>
+                                    <div class="col-auto"><i class="fas fa-check-circle fa-2x text-gray-300"/></div>
                                 </div>
                             </div>
                         </div>
@@ -336,7 +336,7 @@
                                         <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Completas</div>
                                         <div class="h5 mb-0 font-weight-bold text-gray-800">{{ resumo.completas }}</div>
                                     </div>
-                                    <div class="col-auto"><i class="fas fa-check-double fa-2x text-gray-300"></i></div>
+                                    <div class="col-auto"><i class="fas fa-check-double fa-2x text-gray-300"/></div>
                                 </div>
                             </div>
                         </div>
@@ -351,7 +351,7 @@
                                         <div class="text-xs font-weight-bold text-dark text-uppercase mb-1">Gestores Envolvidos</div>
                                         <div class="h5 mb-0 font-weight-bold text-gray-800">{{ resumo.gestores_unicos }}</div>
                                     </div>
-                                    <div class="col-auto"><i class="fas fa-user-tie fa-2x text-gray-300"></i></div>
+                                    <div class="col-auto"><i class="fas fa-user-tie fa-2x text-gray-300"/></div>
                                 </div>
                             </div>
                         </div>
@@ -364,7 +364,7 @@
                                         <div class="text-xs font-weight-bold text-dark text-uppercase mb-1">Sem Gestor</div>
                                         <div class="h5 mb-0 font-weight-bold text-gray-800">{{ resumo.sem_gestor }}</div>
                                     </div>
-                                    <div class="col-auto"><i class="fas fa-user-slash fa-2x text-gray-300"></i></div>
+                                    <div class="col-auto"><i class="fas fa-user-slash fa-2x text-gray-300"/></div>
                                 </div>
                             </div>
                         </div>
@@ -382,7 +382,7 @@
                 </div>
                 <div class="card-body">
                     <div class="alert alert-info">
-                        <i class="fas fa-info-circle"></i>
+                        <i class="fas fa-info-circle"/>
                         <strong>Informações:</strong>
                         <ul class="mb-0 mt-2">
                             <li>Os links de avaliação são gerados automaticamente e têm validade de 60 dias.</li>
@@ -393,73 +393,76 @@
                     </div>
 
                     <div class="mb-3 d-flex justify-content-end align-items-center">
-                        <button v-if="podeGerarLinks"
+                        <button
+v-if="podeGerarLinks"
                                 class="btn btn-sm mr-1 btn-outline-primary mr-2"
                                 :disabled="gerandoLote"
                                 @click="gerarLinksLote">
-                            <span class="spinner-border spinner-border-sm" v-show="gerandoLote" role="status"></span>
+                            <span class="spinner-border spinner-border-sm" v-show="gerandoLote" role="status"/>
                             <span>{{ gerandoLote ? 'Processando...' : 'Gerar todos os links (página atual)' }}</span>
                         </button>
                     </div>
 
                     <div class="cards-lista-avaliacao90">
-                        <div v-for="v in lista"
+                        <div
+v-for="v in lista"
                              :key="v.feedback_id || v.colaborador"
                              :class="['avaliacao-card', 'card-status-' + statusSlug(v.status), definicaoCardClass(v.definicao_contrato)]">
                             <div class="card-header-row">
                                 <div class="card-left">
                                     <span :class="['status-badge', 'status-' + statusSlug(v.status)]">
-                                        <i :class="statusIcon(v.status)"></i> {{ v.status }}
+                                        <i :class="statusIcon(v.status)"/> {{ v.status }}
                                     </span>
                                     <div class="colaborador-principal">
-                                        <i class="fas fa-user-circle mr-1"></i>
+                                        <i class="fas fa-user-circle mr-1"/>
                                         <strong>{{ v.colaborador }}</strong>
                                     </div>
                                 </div>
                                 <div class="card-right card-link-cell">
                                     <template v-if="v.link_avaliacao">
                                         <a :href="v.link_avaliacao" target="_blank" class="btn btn-sm mr-1 btn-success" title="Abrir avaliação em nova aba">
-                                            <i class="fas fa-external-link-alt"></i>
+                                            <i class="fas fa-external-link-alt"/>
                                         </a>
                                     </template>
                                     <template v-else>
-                                        <button v-if="podeGerarLink(v)"
+                                        <button
+v-if="podeGerarLink(v)"
                                                 class="btn btn-sm mr-1 btn-outline-primary btn-gerar-link"
                                                 :disabled="gerandoLinkId === v.feedback_id"
                                                 @click="gerarLink(v)">
-                                            <span class="spinner-border spinner-border-sm" v-show="gerandoLinkId === v.feedback_id"></span>
+                                            <span class="spinner-border spinner-border-sm" v-show="gerandoLinkId === v.feedback_id"/>
                                             <span>{{ gerandoLinkId === v.feedback_id ? 'Gerando...' : 'Gerar link' }}</span>
                                         </button>
-                                        <span v-else-if="ehAvaliacaoCompleta(v)" class="text-muted small"><i class="fas fa-check-double"></i> Avaliação completa</span>
+                                        <span v-else-if="ehAvaliacaoCompleta(v)" class="text-muted small"><i class="fas fa-check-double"/> Avaliação completa</span>
                                         <span v-else class="text-muted small">Restrito ao gestor</span>
                                     </template>
                                 </div>
                             </div>
                             <div class="card-details-row card-details-main">
                                 <div class="detail-item">
-                                    <i class="fas fa-user-tie"></i>
+                                    <i class="fas fa-user-tie"/>
                                     <span class="detail-label">Gestor</span>
                                     <span class="detail-value">{{ v.gestor_nome || '—' }}<small v-if="v.gestor_login" class="text-muted d-block">{{ v.gestor_login }}</small></span>
                                 </div>
                                 <div class="detail-item">
-                                    <i class="fas fa-briefcase"></i>
+                                    <i class="fas fa-briefcase"/>
                                     <span class="detail-label">Cargo</span>
                                     <span class="detail-value">{{ v.cargo || '—' }}</span>
                                 </div>
                                 <div class="detail-item">
-                                    <i class="fas fa-tasks"></i>
+                                    <i class="fas fa-tasks"/>
                                     <span class="detail-label">Função</span>
                                     <span class="detail-value">{{ v.funcao || '—' }}</span>
                                 </div>
                                 <div class="detail-item">
-                                    <i class="fas fa-building"></i>
+                                    <i class="fas fa-building"/>
                                     <span class="detail-label">Centro de Custo</span>
                                     <span class="detail-value">{{ v.centro_custo || '—' }}</span>
                                 </div>
                             </div>
                             <div class="card-details-row card-details-fixas">
                                 <div class="detail-item">
-                                    <i class="fas fa-flag"></i>
+                                    <i class="fas fa-flag"/>
                                     <span class="detail-label">Etapa</span>
                                     <span class="detail-value">
                                         <span v-if="v.status === 'COMPLETA'" class="badge badge-secondary">Ciclo completo</span>
@@ -468,25 +471,25 @@
                                     </span>
                                 </div>
                                 <div class="detail-item">
-                                    <i class="fas fa-calendar-check"></i>
+                                    <i class="fas fa-calendar-check"/>
                                     <span class="detail-label">{{ v.label_primeira || '1ª avaliação' }}</span>
                                     <span class="detail-value">
                                         {{ v.prazo_primeira || '—' }}
-                                        <small v-if="v.qnt_avaliacoes >= 1" class="text-success d-block"><i class="fas fa-check"></i> Realizada</small>
+                                        <small v-if="v.qnt_avaliacoes >= 1" class="text-success d-block"><i class="fas fa-check"/> Realizada</small>
                                         <small v-else-if="v.etapa_pendente === 'primeira'" class="text-warning d-block">Pendente</small>
                                     </span>
                                 </div>
                                 <div class="detail-item">
-                                    <i class="fas fa-calendar-alt"></i>
+                                    <i class="fas fa-calendar-alt"/>
                                     <span class="detail-label">{{ v.label_segunda || '2ª avaliação' }}</span>
                                     <span class="detail-value">
                                         {{ v.prazo_segunda || '—' }}
-                                        <small v-if="v.qnt_avaliacoes >= 2" class="text-success d-block"><i class="fas fa-check"></i> Realizada</small>
+                                        <small v-if="v.qnt_avaliacoes >= 2" class="text-success d-block"><i class="fas fa-check"/> Realizada</small>
                                         <small v-else-if="v.etapa_pendente === 'segunda'" class="text-warning d-block">Pendente</small>
                                     </span>
                                 </div>
                                 <div class="detail-item">
-                                    <i class="fas fa-hourglass-half"></i>
+                                    <i class="fas fa-hourglass-half"/>
                                     <span class="detail-label">Dias (etapa atual)</span>
                                     <span class="detail-value">
                                         <span v-if="v.status === 'A VENCER'" class="badge badge-info">{{ v.dias_para_vencer }} dias</span>
@@ -496,11 +499,11 @@
                                     </span>
                                 </div>
                                 <div class="detail-item">
-                                    <i class="fas fa-gavel"></i>
+                                    <i class="fas fa-gavel"/>
                                     <span class="detail-label">Definição</span>
                                     <span class="detail-value">
-                                        <span v-if="v.definicao_contrato === 'prorroga'" class="badge badge-success"><i class="fas fa-check-circle"></i> Prorroga o contrato</span>
-                                        <span v-else-if="v.definicao_contrato === 'finaliza'" class="badge badge-danger"><i class="fas fa-times-circle"></i> Finaliza o contrato</span>
+                                        <span v-if="v.definicao_contrato === 'prorroga'" class="badge badge-success"><i class="fas fa-check-circle"/> Prorroga o contrato</span>
+                                        <span v-else-if="v.definicao_contrato === 'finaliza'" class="badge badge-danger"><i class="fas fa-times-circle"/> Finaliza o contrato</span>
                                         <span v-else class="text-muted">—</span>
                                     </span>
                                 </div>
@@ -521,8 +524,8 @@
             :url="urlPaginacao"
             :por-pagina="controle.dados.pages"
             :dados="controle.dados"
-            v-on:carregou="carregou"
-            v-on:carregando="carregando"
+            @carregou="carregou"
+            @carregando="carregando"
         />
     </div>
 </template>

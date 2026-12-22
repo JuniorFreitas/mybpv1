@@ -28,11 +28,13 @@ class TipoDocumentoLegalController extends Controller
             TipoDocumento::create($dados);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error STORE TIPO DOCUMENTO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error STORE TIPO DOCUMENTO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -45,6 +47,7 @@ class TipoDocumentoLegalController extends Controller
     public function show(TipoDocumento $tipodocumento)
     {
         $this->authorize('administracao_documentos_legais_insert');
+
         return $tipodocumento;
     }
 
@@ -59,11 +62,13 @@ class TipoDocumentoLegalController extends Controller
             $tipodocumento->update($dados);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error STORE TIPO DOCUMENTO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error STORE TIPO DOCUMENTO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -75,8 +80,8 @@ class TipoDocumentoLegalController extends Controller
         $resultado = TipoDocumento::orderBy('id');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('tipo', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('nome', 'like', '%'.$request->campoBusca.'%')
+                ->orWhere('tipo', 'like', '%'.$request->campoBusca.'%');
         }
 
         $resultado = $resultado->paginate($porPagina);
@@ -84,7 +89,7 @@ class TipoDocumentoLegalController extends Controller
         $permissoes = [
             'insert' => auth()->user()->can('administracao_documentos_legais_tipos_documentos_insert'),
             'update' => auth()->user()->can('administracao_documentos_legais_tipos_documentos_update'),
-            'delete' => auth()->user()->can('administracao_documentos_legais_tipos_documentos_delete')
+            'delete' => auth()->user()->can('administracao_documentos_legais_tipos_documentos_delete'),
         ];
 
         return response()->json([
@@ -94,8 +99,8 @@ class TipoDocumentoLegalController extends Controller
             'dados' => [
                 'items' => $resultado->items(),
                 'tipos_documentos' => TipoDocumento::TIPO_DOCUMENTOS,
-                'permissoes' => $permissoes
-            ]
+                'permissoes' => $permissoes,
+            ],
         ], 200);
     }
 
@@ -103,11 +108,11 @@ class TipoDocumentoLegalController extends Controller
     {
         $this->authorize('administracao_documentos_legais_insert');
 
-        $tipodocumento = TipoDocumento::find($request->id);
-        $tipodocumento->ativo = !$tipodocumento->ativo;
+        $tipodocumento = TipoDocumento::findOrFail($request->id);
+        $tipodocumento->ativo = ! $tipodocumento->ativo;
         $tipodocumento->save();
         $tipodocumento->refresh();
+
         return response()->json(['ativo' => $tipodocumento->ativo], 201);
     }
-
 }

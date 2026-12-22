@@ -15,7 +15,7 @@ class AdmissaoPadraoTreinamentoResolverTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->resolver = new AdmissaoPadraoTreinamentoResolver();
+        $this->resolver = new AdmissaoPadraoTreinamentoResolver;
 
         Schema::dropIfExists('padroes_treinamento');
         Schema::create('padroes_treinamento', function (Blueprint $table) {

@@ -6,6 +6,10 @@ use App\Models\Demissao;
 use App\Models\DemissaoPrevista;
 use App\Models\Sistema;
 use App\Models\User;
+use Barryvdh\DomPDF\PDF;
+use Carbon\Carbon;
+use Dompdf\Canvas;
+use Dompdf\FontMetrics;
 use MasterTag\DataHora;
 
 class ComunicadoDispensaSemJustaCausaPdfService
@@ -84,9 +88,9 @@ class ComunicadoDispensaSemJustaCausaPdfService
     /**
      * @param  array<string, mixed>  $viewData
      */
-    public function makePdf(array $viewData): \Barryvdh\DomPDF\PDF
+    public function makePdf(array $viewData): PDF
     {
-        /** @var \Barryvdh\DomPDF\PDF $pdf */
+        /** @var PDF $pdf */
         $pdf = app('dompdf.wrapper');
         $this->aplicarOpcoesPadrao($pdf);
         $pdf->loadView(self::VIEW, $viewData);
@@ -96,6 +100,7 @@ class ComunicadoDispensaSemJustaCausaPdfService
     }
 
     public const RODAPE_GERACAO = 'geracao';
+
     public const RODAPE_PAGINACAO = 'paginacao';
 
     /**
@@ -104,10 +109,10 @@ class ComunicadoDispensaSemJustaCausaPdfService
      * @param  self::RODAPE_*  $tipoRodape
      */
     public function aplicarPadraoDocumento(
-        \Barryvdh\DomPDF\PDF $pdf,
+        PDF $pdf,
         ?string $solicitante = null,
         string $tipoRodape = self::RODAPE_GERACAO
-    ): \Barryvdh\DomPDF\PDF {
+    ): PDF {
         $this->aplicarOpcoesPadrao($pdf);
 
         if ($tipoRodape === self::RODAPE_PAGINACAO) {
@@ -119,7 +124,7 @@ class ComunicadoDispensaSemJustaCausaPdfService
         return $pdf;
     }
 
-    private function aplicarOpcoesPadrao(\Barryvdh\DomPDF\PDF $pdf): void
+    private function aplicarOpcoesPadrao(PDF $pdf): void
     {
         $pdf->setPaper('a4', 'portrait');
         $pdf->setOption('defaultFont', 'dejavu sans');
@@ -127,17 +132,17 @@ class ComunicadoDispensaSemJustaCausaPdfService
         $pdf->setOption('isJavascriptEnabled', false);
     }
 
-    private function anexarRodape(\Barryvdh\DomPDF\PDF $pdf, string $solicitante): void
+    private function anexarRodape(PDF $pdf, string $solicitante): void
     {
         $linha1 = 'Esse documento foi gerado automaticamente'
-            . ($solicitante !== '' ? ' por ' . $solicitante : '')
-            . ':';
-        $agora = new DataHora();
+            .($solicitante !== '' ? ' por '.$solicitante : '')
+            .':';
+        $agora = new DataHora;
         $linha2 = 'Sistema Integrado MyBPIN em '
-            . $agora->dataCompleta()
-            . ' às '
-            . $agora->horaCompleta()
-            . '.';
+            .$agora->dataCompleta()
+            .' às '
+            .$agora->horaCompleta()
+            .'.';
 
         $pdf->setCallbacks([
             [
@@ -145,8 +150,8 @@ class ComunicadoDispensaSemJustaCausaPdfService
                 'f' => function (
                     int $pageNumber,
                     int $pageCount,
-                    \Dompdf\Canvas $canvas,
-                    \Dompdf\FontMetrics $fontMetrics
+                    Canvas $canvas,
+                    FontMetrics $fontMetrics
                 ) use ($linha1, $linha2): void {
                     $font = $fontMetrics->getFont('DejaVu Sans');
                     $size = 7;
@@ -165,7 +170,7 @@ class ComunicadoDispensaSemJustaCausaPdfService
         ]);
     }
 
-    private function anexarRodapePaginacao(\Barryvdh\DomPDF\PDF $pdf): void
+    private function anexarRodapePaginacao(PDF $pdf): void
     {
         $pdf->setCallbacks([
             [
@@ -173,13 +178,13 @@ class ComunicadoDispensaSemJustaCausaPdfService
                 'f' => function (
                     int $pageNumber,
                     int $pageCount,
-                    \Dompdf\Canvas $canvas,
-                    \Dompdf\FontMetrics $fontMetrics
+                    Canvas $canvas,
+                    FontMetrics $fontMetrics
                 ): void {
                     $font = $fontMetrics->getFont('DejaVu Sans');
                     $size = 8;
                     $color = [0.25, 0.25, 0.25];
-                    $texto = 'Página ' . $pageNumber . ' de ' . $pageCount;
+                    $texto = 'Página '.$pageNumber.' de '.$pageCount;
                     $pageWidth = $canvas->get_width();
                     $pageHeight = $canvas->get_height();
                     $width = $fontMetrics->getTextWidth($texto, $font, $size);
@@ -204,10 +209,10 @@ class ComunicadoDispensaSemJustaCausaPdfService
         $isIndenizado = str_contains(mb_strtolower($tipoAviso), 'indeniz');
         $dataExtenso = $dataDesligamento
             ? (new DataHora($dataDesligamento))->dataCompletaExt()
-            : (new DataHora())->dataCompletaExt();
+            : (new DataHora)->dataCompletaExt();
         $dataCiencia = $dataDesligamento
             ? (new DataHora($dataDesligamento))->dataCompleta()
-            : (new DataHora())->dataCompleta();
+            : (new DataHora)->dataCompleta();
         $diasAviso = $this->calcularDiasAviso($dataAdmissao, $dataDesligamento);
         $razaoSocial = (string) ($dadosEmpresa['razao_social'] ?? '—');
         $cidade = $this->formatarCidade($dadosEmpresa);
@@ -244,7 +249,7 @@ class ComunicadoDispensaSemJustaCausaPdfService
         }
 
         $dados = Sistema::getEmpresaFilialMatriz($centroCustoFilialId, $empresaId);
-        if (!empty($dados)) {
+        if (! empty($dados)) {
             return $dados;
         }
 
@@ -253,13 +258,13 @@ class ComunicadoDispensaSemJustaCausaPdfService
 
     private function calcularDiasAviso(mixed $dataAdmissao, mixed $dataDesligamento): int
     {
-        if (!$dataAdmissao || !$dataDesligamento) {
+        if (! $dataAdmissao || ! $dataDesligamento) {
             return 30;
         }
 
         try {
-            $anos = \Carbon\Carbon::parse($dataAdmissao)
-                ->diffInYears(\Carbon\Carbon::parse($dataDesligamento));
+            $anos = Carbon::parse($dataAdmissao)
+                ->diffInYears(Carbon::parse($dataDesligamento));
 
             return min(90, 30 + (3 * (int) $anos));
         } catch (\Throwable $e) {
@@ -274,7 +279,7 @@ class ComunicadoDispensaSemJustaCausaPdfService
     {
         $endereco = (string) ($dadosEmpresa['endereco_completo'] ?? '');
         if ($endereco !== '' && preg_match('/,\s*([^,]+)-([A-Z]{2})\s*$/u', $endereco, $m)) {
-            return trim($m[1]) . '-' . $m[2];
+            return trim($m[1]).'-'.$m[2];
         }
 
         $municipio = trim((string) ($dadosEmpresa['municipio'] ?? ''));

@@ -23,7 +23,7 @@ class AdmissaoCadastraMassaService
     public function executar(array $input, int $empresaId): array
     {
         $selecionados = $input['selecionados'] ?? null;
-        if (!is_array($selecionados) || $selecionados === []) {
+        if (! is_array($selecionados) || $selecionados === []) {
             return [
                 'status' => 400,
                 'body' => [
@@ -59,7 +59,7 @@ class AdmissaoCadastraMassaService
                         ->whereNull('deleted_at')
                         ->first();
 
-                    if (!$feedback) {
+                    if (! $feedback) {
                         throw new \InvalidArgumentException('Feedback não encontrado para a empresa.');
                     }
 

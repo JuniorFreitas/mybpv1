@@ -3,6 +3,7 @@
 namespace App\Jobs\Movimentacao\TransferenciaPrevista;
 
 use App\Helpers\RHHelper;
+use App\Jobs\Concerns\EnviaMailComBcc;
 use App\Jobs\Movimentacao\Concerns\EnviaWhatsappNotificacaoMovimentacao;
 use App\Mail\Movimentacao\TransferenciaPrevista\NotificacaoAprovacaoMail;
 use App\Models\AprovacaoExtraConfig;
@@ -18,21 +19,27 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
-use App\Jobs\Concerns\EnviaMailComBcc;
 
 class JobNotificacaoRecursiva implements ShouldQueue
 {
     use EnviaMailComBcc, Dispatchable, InteractsWithQueue, Queueable, SerializesModels, EnviaWhatsappNotificacaoMovimentacao;
 
     public $tries = 3;
+
     public $timeout = 300;
 
     private $transferenciaId;
+
     private $empresaId;
+
     private $transferencia;
+
     private $cacheConfig;
+
     private $cacheEmailsRH;
+
     private $cacheNotificarGestorOrigem;
+
     private static $usuariosCarregados = [];
 
     public function __construct(int $transferenciaId, int $empresaId)
@@ -49,11 +56,12 @@ class JobNotificacaoRecursiva implements ShouldQueue
                 ->where('empresa_id', $this->empresaId)
                 ->first();
 
-            if (!$this->transferencia) {
-                Log::warning("Transferência não encontrada ou não pertence à empresa", [
+            if (! $this->transferencia) {
+                Log::warning('Transferência não encontrada ou não pertence à empresa', [
                     'transferencia_id' => $this->transferenciaId,
                     'empresa_id' => $this->empresaId,
                 ]);
+
                 return;
             }
 
@@ -71,14 +79,14 @@ class JobNotificacaoRecursiva implements ShouldQueue
 
             $usuarios = $userIds
                 ? User::withoutGlobalScopes()
-                ->select('id', 'nome', 'login', 'empresa_id')
-                ->whereIn('id', $userIds)
-                ->where('empresa_id', $this->empresaId)
-                ->where('ativo', true)
-                ->where('tipo', '!=', 'Empresa')
-                ->where('login', '!=', 'sistema@mybp.com.br')
-                ->get()
-                ->keyBy('id')
+                    ->select('id', 'nome', 'login', 'empresa_id')
+                    ->whereIn('id', $userIds)
+                    ->where('empresa_id', $this->empresaId)
+                    ->where('ativo', true)
+                    ->where('tipo', '!=', 'Empresa')
+                    ->where('login', '!=', 'sistema@mybp.com.br')
+                    ->get()
+                    ->keyBy('id')
                 : collect();
 
             $this->transferencia->setRelation('Solicitante', $usuarios->get($this->transferencia->user_id));
@@ -99,11 +107,11 @@ class JobNotificacaoRecursiva implements ShouldQueue
 
             $centros = $centroIds
                 ? CentroCusto::withoutGlobalScopes()
-                ->select('id', 'label', 'empresa_id')
-                ->whereIn('id', $centroIds)
-                ->where('empresa_id', $this->empresaId)
-                ->get()
-                ->keyBy('id')
+                    ->select('id', 'label', 'empresa_id')
+                    ->whereIn('id', $centroIds)
+                    ->where('empresa_id', $this->empresaId)
+                    ->get()
+                    ->keyBy('id')
                 : collect();
 
             $this->transferencia->setRelation('CentroCustoOrigem', $centros->get($this->transferencia->centro_custo_origem_id));
@@ -111,9 +119,9 @@ class JobNotificacaoRecursiva implements ShouldQueue
 
             $colaborador = $this->transferencia->colaborador_id
                 ? Curriculo::withoutGlobalScopes()
-                ->select('id', 'nome')
-                ->where('id', $this->transferencia->colaborador_id)
-                ->first()
+                    ->select('id', 'nome')
+                    ->where('id', $this->transferencia->colaborador_id)
+                    ->first()
                 : null;
             $this->transferencia->setRelation('Colaborador', $colaborador);
 
@@ -125,8 +133,9 @@ class JobNotificacaoRecursiva implements ShouldQueue
 
             $tipo = $this->determinarTipoNotificacao();
 
-            if (!$tipo) {
+            if (! $tipo) {
                 Log::info("Nenhuma notificação necessária para transferencia_prevista #{$this->transferencia->id}");
+
                 return;
             }
 
@@ -134,6 +143,7 @@ class JobNotificacaoRecursiva implements ShouldQueue
 
             if (empty($destinatarios)) {
                 Log::warning("Nenhum destinatário encontrado para tipo: {$tipo}");
+
                 return;
             }
 
@@ -170,8 +180,8 @@ class JobNotificacaoRecursiva implements ShouldQueue
             return 'reprovado_rh';
         }
 
-        if (!$this->transferencia->status_aprovacao && !$this->origemDispensada()) {
-            if (!$this->deveNotificarGestorOrigem()) {
+        if (! $this->transferencia->status_aprovacao && ! $this->origemDispensada()) {
+            if (! $this->deveNotificarGestorOrigem()) {
                 Log::info('Notificação do gestor origem desabilitada para a empresa', [
                     'transferencia_id' => $this->transferencia->id,
                     'empresa_id' => $this->empresaId,
@@ -185,19 +195,19 @@ class JobNotificacaoRecursiva implements ShouldQueue
 
         if ($this->transferencia->fluxo_gestores_automatico
             && $this->transferencia->exige_aprovacao_gestor_destino
-            && !$this->transferencia->status_aprovacao_gestor_destino
+            && ! $this->transferencia->status_aprovacao_gestor_destino
             && $this->origemAprovadaOuDispensada()) {
             return 'criacao_gestor_destino';
         }
 
         if ($this->origemAprovadaOuDispensada()
-            && (!$this->transferencia->exige_aprovacao_gestor_destino || $this->transferencia->status_aprovacao_gestor_destino === 'aprovado')
-            && !$this->transferencia->status_aprovacao_extra
-            && !$this->transferencia->resposta_rh) {
+            && (! $this->transferencia->exige_aprovacao_gestor_destino || $this->transferencia->status_aprovacao_gestor_destino === 'aprovado')
+            && ! $this->transferencia->status_aprovacao_extra
+            && ! $this->transferencia->resposta_rh) {
             return $this->cacheConfig ? 'pendente_aprovacao_extra' : 'pendente_aprovacao_rh';
         }
 
-        if ($this->cacheConfig && $this->transferencia->status_aprovacao_extra === 'aprovado' && !$this->transferencia->resposta_rh) {
+        if ($this->cacheConfig && $this->transferencia->status_aprovacao_extra === 'aprovado' && ! $this->transferencia->resposta_rh) {
             return 'pendente_aprovacao_rh';
         }
 
@@ -222,15 +232,15 @@ class JobNotificacaoRecursiva implements ShouldQueue
             return 'reprovado_rh';
         }
 
-        if (!$this->transferencia->status_aprovacao_gestor_unico && !$this->gestorUnicoDispensado()) {
+        if (! $this->transferencia->status_aprovacao_gestor_unico && ! $this->gestorUnicoDispensado()) {
             return 'criacao_gestor_unico';
         }
 
-        if ($this->gestorUnicoAprovadoOuDispensado() && !$this->transferencia->status_aprovacao_extra && !$this->transferencia->resposta_rh) {
+        if ($this->gestorUnicoAprovadoOuDispensado() && ! $this->transferencia->status_aprovacao_extra && ! $this->transferencia->resposta_rh) {
             return $this->cacheConfig ? 'pendente_aprovacao_extra' : 'pendente_aprovacao_rh';
         }
 
-        if ($this->cacheConfig && $this->transferencia->status_aprovacao_extra === 'aprovado' && !$this->transferencia->resposta_rh) {
+        if ($this->cacheConfig && $this->transferencia->status_aprovacao_extra === 'aprovado' && ! $this->transferencia->resposta_rh) {
             return 'pendente_aprovacao_rh';
         }
 
@@ -244,7 +254,7 @@ class JobNotificacaoRecursiva implements ShouldQueue
     private function origemDispensada(): bool
     {
         return (bool) $this->transferencia->fluxo_gestores_automatico
-            && !(int) ($this->transferencia->gestor_id ?? 0);
+            && ! (int) ($this->transferencia->gestor_id ?? 0);
     }
 
     private function origemAprovadaOuDispensada(): bool
@@ -297,7 +307,7 @@ class JobNotificacaoRecursiva implements ShouldQueue
      */
     private function gestorUnicoDispensado(): bool
     {
-        if (!(int) ($this->transferencia->gestor_aprovacao_id ?? 0)) {
+        if (! (int) ($this->transferencia->gestor_aprovacao_id ?? 0)) {
             return false;
         }
 
@@ -478,7 +488,7 @@ class JobNotificacaoRecursiva implements ShouldQueue
 
     private function adicionarEmailUsuario(array &$destinatarios, ?int $userId): void
     {
-        if (!$userId) {
+        if (! $userId) {
             return;
         }
 
@@ -506,9 +516,9 @@ class JobNotificacaoRecursiva implements ShouldQueue
             'aprovacao_extra' => $this->transferencia->UserAprovacaoExtra ? $this->transferencia->UserAprovacaoExtra->nome : '',
             'rh' => $this->transferencia->RhAprovacao ? $this->transferencia->RhAprovacao->nome : '',
             'nome_aprovacao_extra' => $this->cacheConfig ? $this->cacheConfig->nome_aprovacao : 'Aprovação Extra',
-            'url' => route('g.movimentacao.index') . '?' . http_build_query([
+            'url' => route('g.movimentacao.index').'?'.http_build_query([
                 'aba_ativa' => 'transferencia',
-                'token' => sha1($this->transferenciaId) . 'lpve' . $this->transferenciaId,
+                'token' => sha1($this->transferenciaId).'lpve'.$this->transferenciaId,
             ]),
             'empresa_id' => $this->transferencia->empresa_id,
             'has_aprovacao_extra' => (bool) $this->cacheConfig,

@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\Ocorrencia
@@ -19,24 +24,24 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string $assunto
  * @property int $quem_criou
  * @property int|null $quem_atualizou
- * @property \Illuminate\Support\Carbon|null $datahora_finalizou
+ * @property Carbon|null $datahora_finalizou
  * @property int|null $quem_finalizou
  * @property string $status
  * @property string $tipo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $empresa_id
- * @property-read \App\Models\User|null $Atualizou
- * @property-read \App\Models\Cliente|null $Cliente
- * @property-read \App\Models\User|null $Criou
- * @property-read \App\Models\User|null $Finalizou
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\RespostaOcorrencia> $Respostas
+ * @property-read User|null $Atualizou
+ * @property-read Cliente|null $Cliente
+ * @property-read User|null $Criou
+ * @property-read User|null $Finalizou
+ * @property-read Collection<int, RespostaOcorrencia> $Respostas
  * @property-read int|null $respostas_count
- * @property-read \App\Models\OcorrenciaSetor|null $Setor
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Tag> $Tags
+ * @property-read OcorrenciaSetor|null $Setor
+ * @property-read Collection<int, Tag> $Tags
  * @property-read int|null $tags_count
- * @property-read \App\Models\User|null $Usuario
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read User|null $Usuario
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $status_andamento
  * @property-read mixed $status_finalizado
@@ -46,6 +51,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property-read mixed $tipo_documentacao
  * @property-read mixed $tipo_problema
  * @property-read mixed $tipo_text
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Ocorrencia newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Ocorrencia newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Ocorrencia query()
@@ -63,6 +69,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|Ocorrencia whereTipo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Ocorrencia whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Ocorrencia whereUsuarioId($value)
+ *
  * @mixin \Eloquent
  */
 class Ocorrencia extends Model
@@ -70,8 +77,11 @@ class Ocorrencia extends Model
     use LogsActivity, HasActivitylogOptions, TenantTrait;
 
     protected static $logFillable = true;
+
     protected static $logName = 'ocorrencias';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -81,10 +91,11 @@ class Ocorrencia extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'ocorrencias';
+
     protected $fillable = [
         'id',
         'cliente_id',
@@ -101,6 +112,7 @@ class Ocorrencia extends Model
         'created_at',
         'updated_at',
     ];
+
     protected $casts = [
         'id' => 'int',
         'setor_id' => 'int',
@@ -119,60 +131,74 @@ class Ocorrencia extends Model
     ];
 
     const STATUS_NOVO = 'novo';
+
     const STATUS_ANDAMENTO = 'andamento';
+
     const STATUS_FINALIZADO = 'finalizado';
 
     const TIPO_ANOTACAO = 'anotacao';
+
     const TIPO_PROBLEMA = 'problema';
-    const TIPO_DOCUMENTACAO = "documentacao";
+
+    const TIPO_DOCUMENTACAO = 'documentacao';
 
     const SETOR_RESCISAO = 1;
+
     const SETOR_CONTRATO = 4;
+
     const SETOR_CORRETORES = 6;
 
-    //Relacionamentos----------------------------------------------------------------------
+    // Relacionamentos----------------------------------------------------------------------
 
+    /** @return HasOne<User, $this> */
     public function Criou()
     {
         return $this->hasOne(User::class, 'id', 'quem_criou');
     }
 
+    /** @return HasOne<User, $this> */
     public function Atualizou()
     {
         return $this->hasOne(User::class, 'id', 'quem_atualizou');
     }
 
+    /** @return HasOne<User, $this> */
     public function Finalizou()
     {
         return $this->hasOne(User::class, 'id', 'quem_finalizou');
     }
 
+    /** @return HasMany<RespostaOcorrencia, $this> */
     public function Respostas()
     {
         return $this->hasMany(RespostaOcorrencia::class, 'ocorrencia_id', 'id');
     }
 
+    /** @return HasOne<OcorrenciaSetor, $this> */
     public function Setor()
     {
         return $this->hasOne(OcorrenciaSetor::class, 'id', 'setor_id');
     }
 
+    /** @return BelongsToMany<Tag, $this> */
     public function Tags()
     {
         return $this->belongsToMany(Tag::class, 'ocorrencias_tags', 'ocorrencia_id', 'tag_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function Usuario()
     {
         return $this->hasOne(User::class, 'id', 'usuario_id');
     }
 
+    /** @return HasOne<Cliente, $this> */
     public function Cliente()
     {
         return $this->hasOne(Cliente::class, 'id', 'cliente_id');
     }
 
-    //Mutators----------------------------------------------------------------------
+    // Mutators----------------------------------------------------------------------
     public function getStatusNovoAttribute()
     {
         return $this->status == self::STATUS_NOVO ? true : false;
@@ -192,15 +218,15 @@ class Ocorrencia extends Model
     {
         switch ($this->status) {
             case self::STATUS_NOVO:
-                return "Novo";
+                return 'Novo';
                 break;
 
             case self::STATUS_ANDAMENTO:
-                return "Em andamento";
+                return 'Em andamento';
                 break;
 
             case self::STATUS_FINALIZADO:
-                return "Finalizado";
+                return 'Finalizado';
                 break;
         }
     }
@@ -224,23 +250,23 @@ class Ocorrencia extends Model
     {
         switch ($this->tipo) {
             case self::TIPO_ANOTACAO:
-                return "Anotação";
+                return 'Anotação';
                 break;
 
             case self::TIPO_DOCUMENTACAO:
-                return "Documentação";
+                return 'Documentação';
                 break;
 
             case self::TIPO_PROBLEMA:
-                return "Problema";
+                return 'Problema';
                 break;
         }
     }
 
-    public static function Criar($ID_SETOR, $tipo, $assunto, $ID_IMOVEL, $ID_CONTRATO = NULL)
+    public static function Criar($ID_SETOR, $tipo, $assunto, $ID_IMOVEL, $ID_CONTRATO = null)
     {
 
-        $ocorrencia = new Ocorrencia();
+        $ocorrencia = new Ocorrencia;
         $ocorrencia->setor_id = $ID_SETOR;
         $ocorrencia->assunto = $assunto;
         $ocorrencia->quem_criou = auth()->id();
@@ -270,7 +296,7 @@ class Ocorrencia extends Model
     // Finalizar uma ocorrencia
     public static function Finalizar($ID_OCORRENCIA)
     {
-        $agora = new DataHora();
+        $agora = new DataHora;
         $agora = $agora->dataHoraInsert();
 
         $ocorrencia = Ocorrencia::find($ID_OCORRENCIA);
@@ -279,6 +305,4 @@ class Ocorrencia extends Model
         $ocorrencia->status = Ocorrencia::STATUS_FINALIZADO;
         $ocorrencia->save();
     }
-
-
 }

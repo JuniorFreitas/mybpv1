@@ -1,15 +1,19 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
-use DateTimeInterface;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\FeriasPrevistaMov
@@ -20,13 +24,14 @@ use DateTimeInterface;
  * @property int|null $empresa_id
  * @property int|null $ultimo_periodo_aquisitivo_id
  * @property string|null $ultima_data
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \App\Models\Curriculo|null $Colaborador
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\FeriasPrevistaDados> $FeriasPrevistaDados
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Curriculo|null $Colaborador
+ * @property-read Collection<int, FeriasPrevistaDados> $FeriasPrevistaDados
  * @property-read int|null $ferias_prevista_dados_count
- * @property-read \App\Models\FeriasPrevistaDados|null $FeriasPrevistaDadosUltimo
- * @property-read \App\Models\PeriodoAquisitivo|null $PeriodoAquisitivo
+ * @property-read FeriasPrevistaDados|null $FeriasPrevistaDadosUltimo
+ * @property-read PeriodoAquisitivo|null $PeriodoAquisitivo
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|FeriasPrevistaMov newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|FeriasPrevistaMov newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|FeriasPrevistaMov query()
@@ -38,8 +43,10 @@ use DateTimeInterface;
  * @method static \Illuminate\Database\Eloquent\Builder|FeriasPrevistaMov whereUltimaData($value)
  * @method static \Illuminate\Database\Eloquent\Builder|FeriasPrevistaMov whereUltimoPeriodoAquisitivoId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|FeriasPrevistaMov whereUpdatedAt($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class FeriasPrevistaMov extends Model
@@ -75,7 +82,6 @@ class FeriasPrevistaMov extends Model
         'ultima_data' => 'string',
     ];
 
-
     protected function serializeDate(DateTimeInterface $date)
     {
         return $date->format('Y-m-d H:i:s');
@@ -85,11 +91,12 @@ class FeriasPrevistaMov extends Model
     {
         if ($value) {
             $data = new DataHora($this->attributes['ultima_data']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->data_fim
+    // Modificador ->data_fim
     public function setUltimaDataAttribute($value)
     {
         if ($value) {
@@ -98,24 +105,27 @@ class FeriasPrevistaMov extends Model
         }
     }
 
+    /** @return HasOne<Curriculo, $this> */
     public function Colaborador()
     {
         return $this->hasOne(Curriculo::class, 'id', 'colaborador_id');
     }
 
+    /** @return HasMany<FeriasPrevistaDados, $this> */
     public function FeriasPrevistaDados()
     {
         return $this->hasMany(FeriasPrevistaDados::class, 'ferias_prevista_id', 'id');
     }
 
+    /** @return HasOne<FeriasPrevistaDados, $this> */
     public function FeriasPrevistaDadosUltimo()
     {
         return $this->hasOne(FeriasPrevistaDados::class, 'ferias_prevista_id', 'id')->latest();
     }
 
+    /** @return HasOne<PeriodoAquisitivo, $this> */
     public function PeriodoAquisitivo()
     {
         return $this->hasOne(PeriodoAquisitivo::class, 'id', 'ultimo_periodo_aquisitivo_id');
     }
-
 }

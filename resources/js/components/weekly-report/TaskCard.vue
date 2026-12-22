@@ -22,19 +22,19 @@
                     class="badge badge-pill mr-1 mb-1"
                     :class="isLate ? 'badge-danger' : 'badge-soft'"
                 >
-                    <i class="far fa-clock"></i>
+                    <i class="far fa-clock"/>
                     {{ formatData(tarefa.datahora_entrega) }}
                 </span>
                 <span v-if="progress.total" class="badge badge-pill badge-soft mr-1 mb-1">
-                    <i class="fas fa-check-square"></i>
+                    <i class="fas fa-check-square"/>
                     {{ progress.done }}/{{ progress.total }}
                 </span>
                 <span v-if="anexosCount" class="badge badge-pill badge-soft mr-1 mb-1">
-                    <i class="fas fa-paperclip"></i>
+                    <i class="fas fa-paperclip"/>
                     {{ anexosCount }}
                 </span>
                 <span v-if="tarefa.bloqueios_count" class="badge badge-pill badge-danger mr-1 mb-1" title="Bloqueios">
-                    <i class="fas fa-ban"></i>
+                    <i class="fas fa-ban"/>
                     {{ tarefa.bloqueios_count }}
                 </span>
                 <span
@@ -42,7 +42,7 @@
                     class="badge badge-pill badge-soft mr-1 mb-1"
                     title="Comentários"
                 >
-                    <i class="far fa-comment"></i>
+                    <i class="far fa-comment"/>
                     {{ tarefa.comentarios_count }}
                 </span>
                 <span v-if="tarefa.concluido" class="badge badge-pill badge-success mr-1 mb-1">Concluído</span>

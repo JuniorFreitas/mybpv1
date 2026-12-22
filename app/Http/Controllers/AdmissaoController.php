@@ -117,7 +117,7 @@ class AdmissaoController extends Controller
     {
         $colunasTabela = $request->input('colunasTabela', []);
 
-        if (!is_array($colunasTabela)) {
+        if (! is_array($colunasTabela)) {
             return response()->json(['error' => 'Formato de dados inválido'], 400);
         }
 
@@ -147,7 +147,7 @@ class AdmissaoController extends Controller
         if ($request->query('thumb')) {
             $extensaoArquivo = substr($arquivo, strrpos($arquivo, '.') + 1);
             $nomeArquivo = substr($arquivo, 0, strrpos($arquivo, '.'));
-            $arquivo = $nomeArquivo . '_p.' . $extensaoArquivo;
+            $arquivo = $nomeArquivo.'_p.'.$extensaoArquivo;
         }
 
         return Arquivo::anexoShow(Arquivo::DISCO_FOTOCURRICULO, $arquivo);
@@ -158,7 +158,7 @@ class AdmissaoController extends Controller
         if ($request->query('thumb')) {
             $extensaoArquivo = substr($arquivo, strrpos($arquivo, '.') + 1);
             $nomeArquivo = substr($arquivo, 0, strrpos($arquivo, '.'));
-            $arquivo = $nomeArquivo . '_p.' . $extensaoArquivo;
+            $arquivo = $nomeArquivo.'_p.'.$extensaoArquivo;
         }
         $data = Arquivo::getFotocurriculoAnexoContentAndMime($arquivo);
         if ($data === null) {
@@ -195,7 +195,7 @@ class AdmissaoController extends Controller
             'curriculo_id',
             'vagas_abertas_id',
             'empresa_id',
-        ])->find(\Crypt::decrypt($fc_token))
+        ])->findOrFail(\Crypt::decrypt($fc_token))
             ->load(
                 'ResultadoIntegrado:id,feedback_id',
                 'Admissao',
@@ -214,13 +214,13 @@ class AdmissaoController extends Controller
         $dados = [
             'dados_empresa' => Sistema::getEmpresaFilialMatriz($feedback->Admissao->centro_custo_filial_id, $feedback['empresa_id']),
             'dados_colaborador' => $feedback,
-            'solicitante' => User::select('nome')->find(auth()->id())->nome,
+            'solicitante' => User::select('nome')->findOrFail(auth()->id())->nome,
         ];
 
         $pdf = PDF::loadView('pdf.admissao.ficha', compact('dados'));
         $pdf->setPaper('A4', 'portrait');
 
-        return $pdf->stream('ficha_admissao_' . ($dados['dados_colaborador']->Curriculo->nome) . '_' . (new DataHora())->nomeUnico() . '.pdf');
+        return $pdf->stream('ficha_admissao_'.($dados['dados_colaborador']->Curriculo->nome).'_'.(new DataHora)->nomeUnico().'.pdf');
     }
 
     public function buscaCPF(Request $request): JsonResponse

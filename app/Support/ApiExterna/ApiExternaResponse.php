@@ -54,7 +54,7 @@ final class ApiExternaResponse
             return '***.***.***-**';
         }
 
-        return '***.***.***-' . substr($digits, -2);
+        return '***.***.***-'.substr($digits, -2);
     }
 
     public static function perPage(?int $perPage): int

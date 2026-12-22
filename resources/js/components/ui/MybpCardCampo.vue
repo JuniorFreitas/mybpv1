@@ -1,7 +1,7 @@
 <template>
     <div class="mybp-card-campo" :class="{ 'mybp-card-campo--full': full }">
         <span class="mybp-card-campo__label">
-            <i v-if="icon" :class="icon" aria-hidden="true"></i>
+            <i v-if="icon" :class="icon" aria-hidden="true"/>
             {{ label }}
         </span>
         <span class="mybp-card-campo__valor" :class="valorClasses">

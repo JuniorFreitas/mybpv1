@@ -5,6 +5,7 @@ namespace App\Services\Avaliacoes;
 use App\Models\Avaliacao;
 use App\Models\AvaliacaoProrrogacao;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -38,15 +39,15 @@ class AvaliacaoProrrogacaoService
             throw new InvalidArgumentException('Só é possível reabrir avaliações Encerrada ou Aguardando Início.');
         }
 
-        $novaDataFimInsert = (new DataHora($novaDataFim . ' 23:59:59'))->dataHoraInsert();
-        $novaDataFimCarbon = \Carbon\Carbon::parse($novaDataFimInsert)->endOfDay();
+        $novaDataFimInsert = (new DataHora($novaDataFim.' 23:59:59'))->dataHoraInsert();
+        $novaDataFimCarbon = Carbon::parse($novaDataFimInsert)->endOfDay();
 
         if ($novaDataFimCarbon->lt(now()->startOfDay())) {
             throw new InvalidArgumentException('A nova data fim deve ser hoje ou uma data futura.');
         }
 
         $inicioPrazo = $avaliacao->getRawOriginal('data_inicio_prazo');
-        if ($inicioPrazo && $novaDataFimCarbon->lt(\Carbon\Carbon::parse($inicioPrazo)->startOfDay())) {
+        if ($inicioPrazo && $novaDataFimCarbon->lt(Carbon::parse($inicioPrazo)->startOfDay())) {
             throw new InvalidArgumentException('A nova data fim não pode ser anterior à data início.');
         }
 
@@ -77,7 +78,7 @@ class AvaliacaoProrrogacaoService
                 'motivo' => $motivo,
             ]);
 
-            Cache::forget('lista_av_grp_ano_' . $avaliacao->empresa_id);
+            Cache::forget('lista_av_grp_ano_'.$avaliacao->empresa_id);
 
             return $historico->load('User:id,nome,login');
         });

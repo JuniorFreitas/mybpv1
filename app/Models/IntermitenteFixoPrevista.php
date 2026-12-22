@@ -1,16 +1,19 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
-use App\Scopes\ScopeClientesEmpresa;
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\IntermitenteFixoPrevista
@@ -27,10 +30,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string|null $data_modificacao
  * @property string|null $autorizado_por
  * @property string|null $motivos
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $user_aprovacao_id
- * @property \Illuminate\Support\Carbon|null $data_aprovacao
+ * @property Carbon|null $data_aprovacao
  * @property string|null $obs_aprovacao
  * @property string|null $status_aprovacao
  * @property int|null $empresa_id
@@ -43,29 +46,30 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int|null $rh_aprovacao_id
  * @property string|null $obs_rh
  * @property string|null $status_aprovacao_rh
- * @property \Illuminate\Support\Carbon|null $data_aprovacao_rh
+ * @property Carbon|null $data_aprovacao_rh
  * @property bool $aprovado_via_script
  * @property int|null $quem_deletou_id
- * @property \Illuminate\Support\Carbon|null $deleted_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Anexos
+ * @property Carbon|null $deleted_at
+ * @property-read Collection<int, Arquivo> $Anexos
  * @property-read int|null $anexos_count
- * @property-read \App\Models\AreaEtiqueta|null $AreaEtiqueta
- * @property-read \App\Models\Vaga|null $CargoAnterior
- * @property-read \App\Models\CentroCusto|null $CentroCusto
- * @property-read \App\Models\CentroCustoFilial|null $CentroCustoFilial
- * @property-read \App\Models\Cliente|null $Cliente
- * @property-read \App\Models\User|null $Colaborador
- * @property-read \App\Models\User|null $GestorAprovacao
- * @property-read \App\Models\Vaga|null $NovoCargo
- * @property-read \App\Models\User|null $QuemDeletou
- * @property-read \App\Models\User|null $RhAprovacao
- * @property-read \App\Models\User|null $Solicitante
- * @property-read \App\Models\User|null $UserAprovacao
- * @property-read \App\Models\User|null $UserCadastrou
- * @property-read \App\Models\VagasAbertas|null $VagaAbertaAnterior
- * @property-read \App\Models\VagasAbertas|null $VagaAbertaNova
+ * @property-read AreaEtiqueta|null $AreaEtiqueta
+ * @property-read Vaga|null $CargoAnterior
+ * @property-read CentroCusto|null $CentroCusto
+ * @property-read CentroCustoFilial|null $CentroCustoFilial
+ * @property-read Cliente|null $Cliente
+ * @property-read User|null $Colaborador
+ * @property-read User|null $GestorAprovacao
+ * @property-read Vaga|null $NovoCargo
+ * @property-read User|null $QuemDeletou
+ * @property-read User|null $RhAprovacao
+ * @property-read User|null $Solicitante
+ * @property-read User|null $UserAprovacao
+ * @property-read User|null $UserCadastrou
+ * @property-read VagasAbertas|null $VagaAbertaAnterior
+ * @property-read VagasAbertas|null $VagaAbertaNova
  * @property-read mixed $novo_salario_format
  * @property-read mixed $salario_anterior_format
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|IntermitenteFixoPrevista newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|IntermitenteFixoPrevista newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|IntermitenteFixoPrevista onlyTrashed()
@@ -104,18 +108,21 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @method static \Illuminate\Database\Eloquent\Builder|IntermitenteFixoPrevista whereUserId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|IntermitenteFixoPrevista withTrashed()
  * @method static \Illuminate\Database\Eloquent\Builder|IntermitenteFixoPrevista withoutTrashed()
+ *
  * @property int|null $aprovacao_extra_id
  * @property string|null $status_aprovacao_extra
  * @property string|null $obs_aprovacao_extra
- * @property \Illuminate\Support\Carbon|null $data_aprovacao_extra
- * @property-read \App\Models\User|null $UserAprovacaoExtra
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $data_aprovacao_extra
+ * @property-read User|null $UserAprovacaoExtra
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $aprovacao_extra_nome
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|IntermitenteFixoPrevista whereAprovacaoExtraId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|IntermitenteFixoPrevista whereDataAprovacaoExtra($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|IntermitenteFixoPrevista whereObsAprovacaoExtra($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|IntermitenteFixoPrevista whereStatusAprovacaoExtra($value)
+ *
  * @mixin \Eloquent
  */
 class IntermitenteFixoPrevista extends Model
@@ -204,11 +211,12 @@ class IntermitenteFixoPrevista extends Model
     ];
 
     const STATUS_APROVADO = 'aprovado';
+
     const STATUS_REPROVADO = 'reprovado';
 
     const LISTA_STATUS_APROVACAO = [
         self::STATUS_APROVADO,
-        self::STATUS_REPROVADO
+        self::STATUS_REPROVADO,
     ];
 
     protected function serializeDate(DateTimeInterface $date)
@@ -217,7 +225,6 @@ class IntermitenteFixoPrevista extends Model
     }
 
     protected $appends = ['salario_anterior_format', 'novo_salario_format', 'aprovacao_extra_nome'];
-
 
     public function getSalarioAnteriorFormatAttribute()
     {
@@ -244,86 +251,103 @@ class IntermitenteFixoPrevista extends Model
         $this->attributes['novo_salario'] = Sistema::DinheiroInsert($value);
     }
 
+    /** @return HasOne<Cliente, $this> */
     public function Cliente()
     {
         return $this->hasOne(Cliente::class, 'id', 'cliente_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function Colaborador()
     {
         return $this->hasOne(User::class, 'id', 'colaborador_id');
     }
 
+    /** @return HasOne<CentroCusto, $this> */
     public function CentroCusto()
     {
         return $this->hasOne(CentroCusto::class, 'id', 'centro_custo_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function UserCadastrou()
     {
         return $this->hasOne(User::class, 'id', 'user_id');
     }
 
+    /** @return HasOne<Vaga, $this> */
     public function CargoAnterior()
     {
         return $this->hasOne(Vaga::class, 'id', 'cargo_anterior_id');
     }
 
+    /** @return HasOne<Vaga, $this> */
     public function NovoCargo()
     {
         return $this->hasOne(Vaga::class, 'id', 'novo_cargo_id');
     }
 
+    /** @return HasOne<VagasAbertas, $this> */
     public function VagaAbertaAnterior()
     {
         return $this->hasOne(VagasAbertas::class, 'id', 'anterior_vaga_aberta_id');
     }
 
+    /** @return HasOne<VagasAbertas, $this> */
     public function VagaAbertaNova()
     {
         return $this->hasOne(VagasAbertas::class, 'id', 'nova_vaga_aberta_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function Solicitante()
     {
         return $this->hasOne(User::class, 'id', 'user_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function GestorAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'gestor_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function UserAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'user_aprovacao_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function RhAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'rh_aprovacao_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function UserAprovacaoExtra()
     {
         return $this->hasOne(User::class, 'id', 'aprovacao_extra_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function QuemDeletou()
     {
         return $this->hasOne(User::class, 'id', 'quem_deletou_id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function Anexos()
     {
         return $this->belongsToMany(Arquivo::class, 'intermitente_fixo_previstas_anexos', 'intermitente_fixo_prevista_id', 'arquivo_id');
     }
 
+    /** @return HasOne<CentroCustoFilial, $this> */
     public function CentroCustoFilial()
     {
         return $this->hasOne(CentroCustoFilial::class, 'id', 'centro_custo_filial_id');
     }
 
+    /** @return HasOne<AreaEtiqueta, $this> */
     public function AreaEtiqueta()
     {
         return $this->hasOne(AreaEtiqueta::class, 'id', 'area_etiqueta_id');

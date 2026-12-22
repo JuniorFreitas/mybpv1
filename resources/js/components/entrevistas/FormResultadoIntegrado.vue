@@ -20,7 +20,7 @@
                                 :max-results="5"
                                 @opening="fecharOutrosComboboxes(`ri-docs-${hash}`)"
                                 @select="limparComboboxInvalido(`ri-docs-${hash}`)"
-                            ></combobox-auto-complete>
+                            />
                         </div>
                     </div>
                 </div>
@@ -33,7 +33,7 @@
                             class="corrigiDatepicker"
                             :disabled="visualizar || disabled || encaminhado.documentos"
                             v-model="form.documentos_entregue_data"
-                        ></datepicker>
+                        />
                     </div>
                 </div>
             </div>
@@ -95,7 +95,7 @@
                                 :max-results="5"
                                 @opening="fecharOutrosComboboxes(`ri-exame-${hash}`)"
                                 @select="limparComboboxInvalido(`ri-exame-${hash}`)"
-                            ></combobox-auto-complete>
+                            />
                         </div>
                     </div>
                 </div>
@@ -117,7 +117,7 @@
                                 :max-results="50"
                                 @opening="fecharOutrosComboboxes(`ri-pcmso-${hash}`)"
                                 @select="limparComboboxInvalido(`ri-pcmso-${hash}`)"
-                            ></combobox-auto-complete>
+                            />
                         </div>
                     </div>
                 </div>
@@ -139,7 +139,7 @@
                                 :max-results="50"
                                 @opening="fecharOutrosComboboxes(`ri-empresa-exame-${hash}`)"
                                 @select="limparComboboxInvalido(`ri-empresa-exame-${hash}`)"
-                            ></combobox-auto-complete>
+                            />
                         </div>
                     </div>
                 </div>
@@ -162,7 +162,7 @@
                                 :max-results="50"
                                 @opening="fecharOutrosComboboxes(`ri-lotacao-${hash}`)"
                                 @select="onSelectLotacao"
-                            ></combobox-auto-complete>
+                            />
                         </div>
                     </div>
                 </div>
@@ -183,7 +183,7 @@
                                 :max-results="50"
                                 @opening="fecharOutrosComboboxes(`ri-cc-${hash}`)"
                                 @select="onSelectCentroCusto"
-                            ></combobox-auto-complete>
+                            />
                         </div>
                     </div>
                 </div>
@@ -196,7 +196,7 @@
                             class="corrigiDatepicker"
                             :disabled="visualizar || disabled || encaminhado.exame"
                             v-model="form.encaminhado_exame_data"
-                        ></datepicker>
+                        />
                     </div>
                 </div>
                 <div class="col-12 col-md-8">
@@ -258,7 +258,7 @@
                                 :max-results="5"
                                 @opening="fecharOutrosComboboxes(`ri-trein-${hash}`)"
                                 @select="limparComboboxInvalido(`ri-trein-${hash}`)"
-                            ></combobox-auto-complete>
+                            />
                         </div>
                     </div>
                 </div>
@@ -271,7 +271,7 @@
                             class="corrigiDatepicker"
                             :disabled="visualizar || disabled || encaminhado.treinamento"
                             v-model="form.encaminhado_treinamento_data"
-                        ></datepicker>
+                        />
                     </div>
                 </div>
             </div>
@@ -297,7 +297,7 @@
                                 :max-results="5"
                                 @opening="fecharOutrosComboboxes(`ri-excessao-${hash}`)"
                                 @select="limparComboboxInvalido(`ri-excessao-${hash}`)"
-                            ></combobox-auto-complete>
+                            />
                         </div>
                     </div>
                 </div>

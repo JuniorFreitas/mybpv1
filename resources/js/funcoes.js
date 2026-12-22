@@ -186,10 +186,7 @@ function formReset() {
     // data-vue-keep: feedback/classe gerenciados pelo Vue (ex.: DateInputHtml5) —
     // remover do DOM quebra o patch (insertBefore null).
     $('div.invalid-feedback').not('[data-vue-keep]').remove()
-    $('.is-invalid')
-        .not('[data-vue-keep]')
-        .popover('disable')
-        .removeClass('is-invalid')
+    $('.is-invalid').not('[data-vue-keep]').popover('disable').removeClass('is-invalid')
 }
 
 function mascaraTelefone() {

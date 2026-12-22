@@ -2,10 +2,11 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 class EmpresaWhatsappTemplate extends Model
 {
@@ -37,6 +38,7 @@ class EmpresaWhatsappTemplate extends Model
         $activity->descricao = "Template WhatsApp: {$this->tipo_mensagem}";
     }
 
+    /** @return BelongsTo<Cliente, $this> */
     public function Empresa()
     {
         return $this->belongsTo(Cliente::class, 'empresa_id', 'id');

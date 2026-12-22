@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Jobs\AssinaturaDigital\JobProcessarEnvioAssinatura;
 use App\Models\Arquivo;
 use App\Models\Cliente;
@@ -11,6 +12,7 @@ use App\Models\FeedbackCurriculo;
 use App\Models\LogHistorico;
 use App\Models\User;
 use App\Scopes\ScopeOrderFeedback;
+use App\Services\AssinaturaDigital\AssinaturaCotaService;
 use App\Services\Dossie\DossiePdfService;
 use App\Services\Dossie\DossieTipoService;
 use App\Support\RuntimePublicId;
@@ -21,9 +23,7 @@ use MasterTag\DataHora;
 
 class DossieController extends Controller
 {
-    public function __construct(private DossieTipoService $dossieTipoService)
-    {
-    }
+    public function __construct(private DossieTipoService $dossieTipoService) {}
 
     public function show(Request $request, $feedback)
     {
@@ -63,7 +63,7 @@ class DossieController extends Controller
         $documentosParaAssinatura = [];
         foreach ($docs as $doc) {
             $tipoModelo = $this->dossieTipoService->tipoDocumentoParaTipoModelo($doc->tipo_documento, $empresaId);
-            if (!isset($documentosParaAssinatura[$tipoModelo])) {
+            if (! isset($documentosParaAssinatura[$tipoModelo])) {
                 $documentosParaAssinatura[$tipoModelo] = [
                     'id' => $doc->id,
                     'token' => $doc->token,
@@ -101,6 +101,7 @@ class DossieController extends Controller
             $this->handleFotoTresCurriculo($dados, $feedback);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
@@ -117,13 +118,13 @@ class DossieController extends Controller
 
     private function handleDocument($type, $dados, $feedback, ?int $empresaId = null)
     {
-        $deleteKey = $type . 'Del';
+        $deleteKey = $type.'Del';
         $secoesPorChave = collect($this->dossieTipoService->listarSecoes($empresaId))->keyBy('chave');
         $secao = $secoesPorChave->get($type);
 
         $label = $secao['label'] ?? strtoupper(str_replace('_', ' ', $type));
         $tipo = $secao['tipo'] ?? \Str::studly($type);
-        $relacionamento = 'getDocumentoRelacionado' . $tipo;
+        $relacionamento = 'getDocumentoRelacionado'.$tipo;
 
         // Remove documentos marcados para exclusão
         if (isset($dados[$deleteKey])) {
@@ -140,10 +141,10 @@ class DossieController extends Controller
         if (isset($dados[$type])) {
             foreach ($dados[$type] as $anexo) {
                 $arquivo = $this->arquivoTemporarioDoUsuario((int) ($anexo['id'] ?? 0), (string) ($anexo['chave'] ?? ''));
-                if (!$arquivo) {
+                if (! $arquivo) {
                     continue;
                 }
-                if (!empty($anexo['nome'])) {
+                if (! empty($anexo['nome'])) {
                     $arquivo->nome = $anexo['nome'];
                     $arquivo->save();
                 }
@@ -162,7 +163,7 @@ class DossieController extends Controller
         $feedback->$relacionamento()->attach($arquivo->id, [
             'curriculo_id' => $feedback->curriculo_id,
             'tipo' => $tipo,
-            'label' => $label
+            'label' => $label,
         ]);
 
         LogHistorico::createLog($feedback->id, "Inseriu $label");
@@ -174,7 +175,7 @@ class DossieController extends Controller
     private function handleFotoTresCurriculo(array $dados, FeedbackCurriculo $feedback): void
     {
         $curriculo = $feedback->Curriculo;
-        if (!$curriculo) {
+        if (! $curriculo) {
             return;
         }
 
@@ -184,12 +185,12 @@ class DossieController extends Controller
                     ->whereKey((int) $id_anexo)
                     ->where('disco', Arquivo::DISCO_FOTOCURRICULO)
                     ->first();
-                if (!$arquivo) {
+                if (! $arquivo) {
                     continue;
                 }
                 $vinculado = $curriculo->FotoTres()->where('arquivos.id', $arquivo->id)->exists();
                 $temporarioProprio = $arquivo->temporario && (int) $arquivo->quem_enviou === (int) auth()->id();
-                if (!$vinculado && !$temporarioProprio) {
+                if (! $vinculado && ! $temporarioProprio) {
                     continue;
                 }
                 $arquivo->excluir();
@@ -197,7 +198,7 @@ class DossieController extends Controller
             }
         }
 
-        if (!isset($dados['foto_tres'])) {
+        if (! isset($dados['foto_tres'])) {
             return;
         }
 
@@ -207,10 +208,10 @@ class DossieController extends Controller
                 (string) ($anexo['chave'] ?? ''),
                 Arquivo::DISCO_FOTOCURRICULO
             );
-            if (!$arquivo) {
+            if (! $arquivo) {
                 continue;
             }
-            if (!empty($anexo['nome'])) {
+            if (! empty($anexo['nome'])) {
                 $arquivo->nome = $anexo['nome'];
                 $arquivo->save();
             }
@@ -253,7 +254,7 @@ class DossieController extends Controller
         return Arquivo::anexoDelete($model->disco ?: Arquivo::DISCO_DOSSIE, Arquivo::sanitizarPathStorage((string) $arquivo));
     }
 
-    //anexo ou foto
+    // anexo ou foto
     public function download(Request $request, $arquivo)
     {
         $model = $this->autorizarArquivoDossie((string) $arquivo);
@@ -261,7 +262,7 @@ class DossieController extends Controller
         return Arquivo::anexoDownload($model->disco ?: Arquivo::DISCO_DOSSIE, Arquivo::sanitizarPathStorage((string) $arquivo));
     }
 
-//    DOWNLOAD MODELOS DE IMPRESSÃO COM OS DADOS DOS FUNCIONÁRIOS
+    //    DOWNLOAD MODELOS DE IMPRESSÃO COM OS DADOS DOS FUNCIONÁRIOS
 
     public function downloadModelo(DossiePdfService $dossiePdfService, string $tipo_modelo, string $publicId)
     {
@@ -279,17 +280,17 @@ class DossieController extends Controller
             'VagaAberta.VagaSelecionada',
         ]);
 
-        if (!$colaborador->Curriculo?->User || !$colaborador->Admissao) {
+        if (! $colaborador->Curriculo?->User || ! $colaborador->Admissao) {
             abort(404, 'Registro não encontrado para geração do modelo.');
         }
 
         $tipoDossie = $this->dossieTipoService->porTipoModelo($tipo_modelo, (int) $colaborador->empresa_id);
-        if (!$tipoDossie || (!(bool) $tipoDossie->tem_modelo && !(bool) $tipoDossie->modelo_arquivo_id)) {
+        if (! $tipoDossie || (! (bool) $tipoDossie->tem_modelo && ! (bool) $tipoDossie->modelo_arquivo_id)) {
             abort(404, 'Modelo de dossiê não disponível para esta empresa.');
         }
 
         $cliente = Cliente::whereId($colaborador->Curriculo->User->empresa_id)->first();
-        if (!$cliente) {
+        if (! $cliente) {
             abort(404, 'Empresa do colaborador não encontrada.');
         }
 
@@ -308,7 +309,7 @@ class DossieController extends Controller
             $solicitante?->nome ?? 'Sistema'
         );
 
-        return $pdf->stream($tipo_modelo . (new DataHora())->nomeUnico() . '.pdf');
+        return $pdf->stream($tipo_modelo.(new DataHora)->nomeUnico().'.pdf');
     }
 
     /**
@@ -320,7 +321,7 @@ class DossieController extends Controller
         $empresaIdAuth = (int) auth()->user()->empresa_id;
         $tiposModeloValidos = $this->dossieTipoService->tiposModeloAssinatura($empresaIdAuth);
         $request->validate([
-            'tipo_modelo' => 'required|string|in:' . implode(',', $tiposModeloValidos ?: ['__nenhum__']),
+            'tipo_modelo' => 'required|string|in:'.implode(',', $tiposModeloValidos ?: ['__nenhum__']),
             'curriculo_id' => 'required|integer',
             'feedback_id' => 'required|integer',
             'signatarios' => 'required|array|min:1',
@@ -339,21 +340,21 @@ class DossieController extends Controller
             ->whereId($request->feedback_id)
             ->where('empresa_id', $empresaIdAuth)
             ->first();
-        if (!$colaborador) {
+        if (! $colaborador) {
             return response()->json(['success' => false, 'message' => 'Registro não encontrado.'], 404);
         }
-        if (!$colaborador->Admissao) {
+        if (! $colaborador->Admissao) {
             return response()->json(['success' => false, 'message' => 'É necessário existir admissão vinculada ao colaborador para enviar documento para assinatura.'], 400);
         }
-        if (!$colaborador->Curriculo) {
+        if (! $colaborador->Curriculo) {
             return response()->json(['success' => false, 'message' => 'Dados do currículo não encontrados.'], 400);
         }
 
         $empresaId = (int) $colaborador->empresa_id;
         try {
-            app(\App\Services\AssinaturaDigital\AssinaturaCotaService::class)->validarDisponibilidadeOrFail($empresaId);
+            app(AssinaturaCotaService::class)->validarDisponibilidadeOrFail($empresaId);
         } catch (\RuntimeException $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            return response()->json(['success' => false, 'message' => MensagemErroSegura::paraUsuario($e)], 422);
         }
         $tipo_modelo = $request->tipo_modelo;
         JobProcessarEnvioAssinatura::dispatch(
@@ -387,7 +388,7 @@ class DossieController extends Controller
             ->where('empresa_id', $empresaIdAuth)
             ->first();
 
-        if (!$feedback) {
+        if (! $feedback) {
             abort(404, 'Registro não encontrado.');
         }
 
@@ -401,7 +402,7 @@ class DossieController extends Controller
     private function autorizarArquivoDossie(string $arquivo, bool $somenteTemporario = false): Arquivo
     {
         $user = auth()->user();
-        if (!$user) {
+        if (! $user) {
             abort(401);
         }
 
@@ -413,7 +414,7 @@ class DossieController extends Controller
             })
             ->first();
 
-        if (!$model) {
+        if (! $model) {
             abort(404);
         }
 
@@ -435,7 +436,7 @@ class DossieController extends Controller
             ->whereNull('f.deleted_at')
             ->exists();
 
-        if (!$autorizado) {
+        if (! $autorizado) {
             $autorizado = DossieTipo::query()
                 ->where('modelo_arquivo_id', $model->id)
                 ->where(function ($query) use ($user) {
@@ -444,7 +445,7 @@ class DossieController extends Controller
                 ->exists();
         }
 
-        if (!$autorizado) {
+        if (! $autorizado) {
             abort(404);
         }
 
@@ -460,7 +461,7 @@ class DossieController extends Controller
             })
             ->exists();
 
-        if (!$ok) {
+        if (! $ok) {
             abort(404, 'Modelo de dossiê não disponível para esta empresa.');
         }
     }
@@ -476,7 +477,7 @@ class DossieController extends Controller
             ->where('feedback_id', $feedback->id)
             ->exists();
 
-        if (!$vinculado) {
+        if (! $vinculado) {
             return null;
         }
 

@@ -2,7 +2,7 @@
     <div class="mybp-card">
         <div class="mybp-card-header-row">
             <div class="mybp-card-left">
-                <slot name="selecao"></slot>
+                <slot name="selecao"/>
                 <span class="mybp-badge-id">#{{ entrevista.id }}</span>
                 <div class="mybp-card-titulo mybp-card-titulo--stacked">
                     <strong>{{ nome }}</strong>
@@ -10,7 +10,7 @@
                 </div>
             </div>
             <div class="mybp-card-right">
-                <slot name="status"></slot>
+                <slot name="status"/>
                 <div class="dropdown" :class="{ show: aberto }">
                     <a
                         class="mybp-btn-acoes-compact"
@@ -18,14 +18,14 @@
                         role="button"
                         @click.prevent.stop="$emit('toggle')"
                     >
-                        <i class="fas fa-ellipsis-v"></i>
+                        <i class="fas fa-ellipsis-v"/>
                     </a>
                     <div
                         class="dropdown-menu mybp-dropdown-menu dropdown-menu-right"
                         :class="{ show: aberto }"
                         @click="$emit('fechar')"
                     >
-                        <slot name="acoes"></slot>
+                        <slot name="acoes"/>
                     </div>
                 </div>
             </div>
@@ -33,7 +33,7 @@
         <div class="mybp-card-corpo">
             <section class="mybp-card-secao">
                 <div class="mybp-card-row">
-                    <slot name="campos"></slot>
+                    <slot name="campos"/>
                 </div>
             </section>
         </div>

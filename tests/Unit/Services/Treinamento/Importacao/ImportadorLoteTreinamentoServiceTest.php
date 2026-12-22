@@ -16,7 +16,7 @@ class ImportadorLoteTreinamentoServiceTest extends TestCase
     {
         parent::setUp();
         $this->criarSchemaMinimo();
-        $this->service = new ImportadorLoteTreinamentoService();
+        $this->service = new ImportadorLoteTreinamentoService;
     }
 
     public function testBatchCriaTreinamentoEPivotComDataVencimentoPorPrazo(): void

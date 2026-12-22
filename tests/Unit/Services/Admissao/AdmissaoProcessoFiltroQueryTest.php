@@ -28,7 +28,7 @@ class AdmissaoProcessoFiltroQueryTest extends TestCase
     {
         parent::setUp();
         config(['cache.default' => 'array']);
-        $this->service = new AdmissaoProcessoFiltroQuery();
+        $this->service = new AdmissaoProcessoFiltroQuery;
 
         foreach (['centro_custos', 'cliente_filials', 'empresa_clientes', 'clientes', 'users'] as $tabela) {
             Schema::dropIfExists($tabela);
@@ -88,7 +88,7 @@ class AdmissaoProcessoFiltroQueryTest extends TestCase
         });
 
         // Usuário autenticado (empresa_id = 10).
-        $usuario = (new User())->forceFill(['id' => 1, 'empresa_id' => 10, 'nome' => 'RH']);
+        $usuario = (new User)->forceFill(['id' => 1, 'empresa_id' => 10, 'nome' => 'RH']);
         Auth::setUser($usuario);
 
         // "Cliente" da empresa 10 (sem filial) + pivot que o scopeCliente do model
@@ -113,7 +113,7 @@ class AdmissaoProcessoFiltroQueryTest extends TestCase
 
     public function test_sem_campo_demitido_aplica_scope_admitidos(): void
     {
-        $sql = strtolower($this->service->aplicar(new Request())->toSql());
+        $sql = strtolower($this->service->aplicar(new Request)->toSql());
 
         // FeedbackCurriculo::scopeAdmitidos() -> whereDoesntHave('Demissao').
         $this->assertStringContainsString('not exists', $sql);

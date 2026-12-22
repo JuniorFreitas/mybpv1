@@ -4,11 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Operacional\StoreCloudConfiguracaoRequest;
 use App\Http\Requests\Operacional\UpdateCloudConfiguracaoRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\Cloud;
 use App\Models\GrupoCloud;
 use App\Models\HabilidadeCloud;
 use App\Models\User;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\Routing\ResponseFactory;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 class CloudConfiguracaoController extends Controller
@@ -16,29 +21,27 @@ class CloudConfiguracaoController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
         $this->authorize('cloud_configuracoes');
+
         return view('g.cloud.configuracoes.index');
     }
 
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
-    public function create()
-    {
-
-    }
+    public function create() {}
 
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\Routing\ResponseFactory|\Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Application|ResponseFactory|JsonResponse|Response
      */
     public function store(StoreCloudConfiguracaoRequest $request)
     {
@@ -56,33 +59,24 @@ class CloudConfiguracaoController extends Controller
             })->pluck('id');
             $grupocloud->habilidades()->sync($habilidades);
             \DB::commit();
+
             return response()->json([], 201);
         } catch (\ErrorException $e) {
             DB::rollBack();
-            return response($e->getMessage(), 400);
-        }
-    }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param GrupoCloud $grupocloud
-     * @return \Illuminate\Http\Response
-     */
-    public function show(GrupoCloud $grupocloud)
-    {
-        //
+            return response(MensagemErroSegura::paraUsuario($e), 400);
+        }
     }
 
     /**
      * Show the form for editing the specified resource.
      *
-     * @param GrupoCloud $grupocloud
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function edit(GrupoCloud $grupocloud)
     {
         $this->authorize('cloud_configuracoes_update');
+
         return $grupocloud->load('habilidades', 'Usuarios:id,nome,grupo_cloud_id');
 
     }
@@ -90,9 +84,8 @@ class CloudConfiguracaoController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param GrupoCloud $grupocloud
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
     public function update(UpdateCloudConfiguracaoRequest $request, GrupoCloud $grupocloud)
     {
@@ -139,10 +132,12 @@ class CloudConfiguracaoController extends Controller
             }
 
             \DB::commit();
+
             return response()->json([], 201);
         } catch (\Throwable $e) {
             DB::rollBack();
             \Log::debug($e->getMessage());
+
             return response()->json(['msg' => 'Erro ao alterar grupo'], 400);
         }
     }
@@ -150,8 +145,7 @@ class CloudConfiguracaoController extends Controller
     /**
      * Remove the specified resource from storage.
      *
-     * @param GrupoCloud $grupocloud
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function destroy(GrupoCloud $grupocloud)
     {
@@ -165,13 +159,14 @@ class CloudConfiguracaoController extends Controller
         $resultado = GrupoCloud::with('habilidades')->withCount('Usuarios');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('titulo', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('nome', 'like', '%'.$request->campoBusca.'%');
         }
 
         $resultado = $resultado->paginate($request->pages);
 
         $listaHabilidades = HabilidadeCloud::get()->transform(function ($item) {
             $item->acesso = false;
+
             return $item;
         });
 
@@ -179,7 +174,7 @@ class CloudConfiguracaoController extends Controller
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
-            'dados' => ['lista' => $resultado->items(), 'listaHabilidades' => $listaHabilidades]
+            'dados' => ['lista' => $resultado->items(), 'listaHabilidades' => $listaHabilidades],
         ]);
     }
 }

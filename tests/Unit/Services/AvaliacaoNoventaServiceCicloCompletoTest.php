@@ -16,7 +16,7 @@ class AvaliacaoNoventaServiceCicloCompletoTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new AvaliacaoNoventaService();
+        $this->service = new AvaliacaoNoventaService;
     }
 
     #[Test]
@@ -64,7 +64,7 @@ class AvaliacaoNoventaServiceCicloCompletoTest extends TestCase
         int $qnt,
         ?string $definicao = null
     ): AvaliacaoNoventaVencimento {
-        $avaliacao = new AvaliacaoNoventaVencimento();
+        $avaliacao = new AvaliacaoNoventaVencimento;
         $avaliacao->forceFill([
             'feedback_id' => 1,
             'prazo_dia_inicial' => $prazoInicial,
@@ -72,9 +72,9 @@ class AvaliacaoNoventaServiceCicloCompletoTest extends TestCase
         ]);
         $avaliacao->qnt_feedback_count = $qnt;
 
-        $quantidades = new Collection();
+        $quantidades = new Collection;
         if ($qnt > 0) {
-            $item = new AvaliacaoNoventaFeedbackQuantidade();
+            $item = new AvaliacaoNoventaFeedbackQuantidade;
             $item->forceFill([
                 'feedback_id' => 1,
                 'quantidade_avaliacao' => $qnt,

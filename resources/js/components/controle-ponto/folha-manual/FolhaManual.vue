@@ -2,7 +2,7 @@
     <div id="componenteFolhamanual">
         <modal id="janelaGerarFolha" :fechar="!preload" size="g" :centralizada="true" titulo="Geração de Folha Manual" ref="modal_janelaGerarFolha">
             <template #conteudo>
-                <preload v-if="preloadExportacao" msg="Gerando aguarde..."></preload>
+                <preload v-if="preloadExportacao" msg="Gerando aguarde..."/>
                 <div v-if="!preloadExportacao">
                     <div class="row mb-2">
                         <h5>
@@ -12,11 +12,11 @@
                     <div class="row mb-3 py-2" style="border: 1px dashed #ccc">
                         <div class="col-12 col-md-6">
                             <label>Início do período</label>
-                            <datepicker label="" class="corrigiDatepicker" formsm v-model="form.data_inicio"></datepicker>
+                            <datepicker label="" class="corrigiDatepicker" formsm v-model="form.data_inicio"/>
                         </div>
                         <div class="col-12 col-md-6">
                             <label>Fim do período</label>
-                            <datepicker label="" class="corrigiDatepicker" formsm v-model="form.data_fim"></datepicker>
+                            <datepicker label="" class="corrigiDatepicker" formsm v-model="form.data_fim"/>
                         </div>
                     </div>
                     <div class="row mb-3 py-2" v-for="(item, dia) in form.dias" :key="dia" style="border: 1px dashed #ccc" >
@@ -55,7 +55,7 @@
                         class="btn btn-sm mr-1 btn-primary"
                         @click="exportaPdf(); fecharJanela()"
                     >
-                        <i class="fa fa-print"></i> Gerar
+                        <i class="fa fa-print"/> Gerar
                     </button>
                 </div>
             </template>
@@ -126,11 +126,11 @@
                     </div>
                 </div>
 
-                <div class="col-12"></div>
+                <div class="col-12"/>
 
                 <div class="col-12 col-md-9">
                     <button type="submit" class="btn btn-sm mr-1 btn-success mr-1" :disabled="controle.carregando" @click="atualizar">
-                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                         Atualizar
                     </button>
 
@@ -140,7 +140,7 @@
                         :disabled="form.selecionados.length === 0 || controle.carregando"
                         @click="form.selecionados = []"
                     >
-                        <i class="fa fa-times"></i> LIMPAR SELEÇÃO
+                        <i class="fa fa-times"/> LIMPAR SELEÇÃO
                     </button>
 
                     <button
@@ -155,11 +155,11 @@
             </form>
         </fieldset>
 
-        <preload class="text-center" v-if="controle.carregando"></preload>
+        <preload class="text-center" v-if="controle.carregando"/>
 
         <div class="mb-2 mt-2 pt-1 pb-1 border-bottom" v-show="!controle.carregando && lista.length === 0">
             <div class="alert alert-warning" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
         </div>
 
@@ -205,8 +205,8 @@
             :url="urlPaginacao"
             :por-pagina="controle.dados.pages"
             :dados="controle.dados"
-            v-on:carregou="carregou"
-            v-on:carregando="carregando"
+            @carregou="carregou"
+            @carregando="carregando"
         />
     </div>
 </template>

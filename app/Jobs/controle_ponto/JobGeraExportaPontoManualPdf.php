@@ -9,6 +9,7 @@ use App\Models\Sistema;
 use App\Models\User;
 use DB;
 use Event;
+use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -22,11 +23,15 @@ class JobGeraExportaPontoManualPdf implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $queue;
 
     public $usuario;
+
     public $model;
+
     public $timeout = 600;
+
     private $nome_arquivo;
 
     /**
@@ -72,10 +77,10 @@ class JobGeraExportaPontoManualPdf implements ShouldQueue
             ->orderBy('nome', 'ASC')->get()
             ->transform(function ($item) {
                 $item->empresa = Sistema::getEmpresaFilialMatriz($item->centro_custo_filial_id, $this->usuario->empresa_id);
+
                 return $item;
             })
             ->toArray();
-
 
         $dataInicio = new DataHora($request['data_inicio']);
         $dataFim = new DataHora($request['data_fim']);
@@ -92,13 +97,13 @@ class JobGeraExportaPontoManualPdf implements ShouldQueue
         })->toArray();
 
         $dias_normais = collect($request['dias'])->filter(function ($item) {
-            return !$item['repouso'];
+            return ! $item['repouso'];
         });
 
         foreach (range(0, $qntDias) as $d) {
             $dia = $dataInicio->addDia(1);
             $calendario[] = [
-                'feriado' => (bool)Feriado::where('data', (new DataHora($dia))->dataInsert())->select(['id'])->where('ativo', true)->first(),
+                'feriado' => (bool) Feriado::where('data', (new DataHora($dia))->dataInsert())->select(['id'])->where('ativo', true)->first(),
                 'dia' => substr($dia, 0, 2),
                 'diaExt' => substr((new DataHora($dia))->diaSemanaExtM(), 0, (new DataHora($dia))->diaSemanaExtM() == 'Sábado' ? 4 : 3),
                 'repouso' => in_array((new DataHora($dia))->diaSemanaExtM(), $repouso),
@@ -112,20 +117,20 @@ class JobGeraExportaPontoManualPdf implements ShouldQueue
         $labeldia = '';
 
         foreach ($dias_normais as $dia) {
-            $labeldia .= mb_strtoupper(substr($dia['label'], 0, $dia['label'] == 'Sábado' ? 4 : 3)) . ' - ' . $dia['entrada'] . ' às ' . $dia['saida'] . ' | ';
+            $labeldia .= mb_strtoupper(substr($dia['label'], 0, $dia['label'] == 'Sábado' ? 4 : 3)).' - '.$dia['entrada'].' às '.$dia['saida'].' | ';
         }
 
-        $this->nome_arquivo = "folhadepontomanual_" . $this->usuario->empresa_id . "_" . (new DataHora())->nomeUnico() . ".pdf";
+        $this->nome_arquivo = 'folhadepontomanual_'.$this->usuario->empresa_id.'_'.(new DataHora)->nomeUnico().'.pdf';
 
         $dados = [
-            'periodo' => DataHora::dataFormatada($request['data_inicio']) . ' à ' . DataHora::dataFormatada($request['data_fim']),
+            'periodo' => DataHora::dataFormatada($request['data_inicio']).' à '.DataHora::dataFormatada($request['data_fim']),
             'calendario' => $calendario,
             'selecionados' => $resultado,
             'repouso' => $repouso,
             'dias_normais' => $dias_normais,
             'quem_gerou' => $request['quem_gerou'],
             'labeldia' => substr($labeldia, 0, strlen($labeldia) - 3),
-            'data_geracao' => (new DataHora())->dataHoraCompleta(),
+            'data_geracao' => (new DataHora)->dataHoraCompleta(),
             'nome_arquivo' => $this->nome_arquivo,
         ];
 
@@ -142,10 +147,10 @@ class JobGeraExportaPontoManualPdf implements ShouldQueue
     public function handle()
     {
 
-        $url = 'http://192.168.1.20:8089/api/gerapdf?chave=' . $this->nome_arquivo;
+        $url = 'http://192.168.1.20:8089/api/gerapdf?chave='.$this->nome_arquivo;
         \Log::info($url);
 
-        $client = new \GuzzleHttp\Client();
+        $client = new Client;
         $promise = $client->requestAsync('GET', $url);
 
         $promise->then(function ($response) {
@@ -167,28 +172,28 @@ class JobGeraExportaPontoManualPdf implements ShouldQueue
                 'local' => 'Folha de Ponto Manual PDF',
             ], NotificacaoEvent::EXPORTACAO_PDF, NotificacaoEvent::TIPO_PADRAO));
 
-
         } catch (ClientException $e) {
-            \Log::debug($e->getResponse()->getBody() . ' - ' . $this->nome_arquivo . ' - ' . $url);
+            \Log::debug($e->getResponse()->getBody().' - '.$this->nome_arquivo.' - '.$url);
+
             return;
         }
 
-//
-//        ini_set('memory_limit', '-1');
-//        ini_set('max_execution_time', '-1');
-//
-//        $nome_arquivo = "folhadepontomanual_" . (new DataHora())->nomeUnico() . ".pdf";
-//
-//        $pdf = PDF::setOptions([
-//            'logOutputFile' => storage_path('logs/log.htm'),
-//            'tempDir' => storage_path('logs/')
-//        ])->loadView('pdf.controle-ponto.ponto-manual.manual', [
-//                'dados' => $this->model]
-//        )
-//            ->setPaper('A4', 'landscape');
-//
-//        \Storage::disk('disco-exportacao')->put($nome_arquivo, $pdf->output());
-//
+        //
+        //        ini_set('memory_limit', '-1');
+        //        ini_set('max_execution_time', '-1');
+        //
+        //        $nome_arquivo = "folhadepontomanual_" . (new DataHora())->nomeUnico() . ".pdf";
+        //
+        //        $pdf = PDF::setOptions([
+        //            'logOutputFile' => storage_path('logs/log.htm'),
+        //            'tempDir' => storage_path('logs/')
+        //        ])->loadView('pdf.controle-ponto.ponto-manual.manual', [
+        //                'dados' => $this->model]
+        //        )
+        //            ->setPaper('A4', 'landscape');
+        //
+        //        \Storage::disk('disco-exportacao')->put($nome_arquivo, $pdf->output());
+        //
 
     }
 }

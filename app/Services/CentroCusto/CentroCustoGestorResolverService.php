@@ -71,7 +71,7 @@ class CentroCustoGestorResolverService
         $principal = $this->getGestorPrincipal($centroCustoId);
         $substituto = $this->getGestorSubstituto($centroCustoId);
 
-        if (!$principal && !$substituto) {
+        if (! $principal && ! $substituto) {
             throw new DomainException(
                 'Não foi possível iniciar a transferência. O centro de custo não possui um gestor responsável configurado. Entre em contato com o administrador do sistema.'
             );

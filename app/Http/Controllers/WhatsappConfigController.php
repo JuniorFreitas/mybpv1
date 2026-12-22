@@ -3,14 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
-use App\Domain\Whatsapp\Services\WhatsappConfigService;
 use App\Domain\Whatsapp\Services\WhatsappMessageFactory;
-use App\Http\Requests\WhatsappUsuarioPreferenciaAdminRequest;
-use App\Services\Whatsapp\WhatsappUsuarioNotificacaoService;
+use App\Domain\Whatsapp\Services\WhatsappTemplateRenderer;
 use App\Http\Requests\WhatsappConfigRequest;
 use App\Http\Requests\WhatsappTemplateRequest;
+use App\Http\Requests\WhatsappUsuarioPreferenciaAdminRequest;
+use App\Infrastructure\Whatsapp\WhatsappConfigService;
 use App\Models\ClienteConfig;
 use App\Models\User;
+use App\Services\Whatsapp\WhatsappUsuarioNotificacaoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -20,8 +21,7 @@ class WhatsappConfigController extends Controller
         private readonly WhatsappConfigService $configService,
         private readonly WhatsappMessageFactory $messageFactory,
         private readonly WhatsappUsuarioNotificacaoService $usuarioNotificacaoService,
-    ) {
-    }
+    ) {}
 
     public function index()
     {
@@ -32,7 +32,7 @@ class WhatsappConfigController extends Controller
 
     public function status(): JsonResponse
     {
-        if (!auth()->check()) {
+        if (! auth()->check()) {
             abort(401);
         }
 
@@ -56,7 +56,7 @@ class WhatsappConfigController extends Controller
         return response()->json([
             'config' => $this->configService->getConfigForApi($empresaId),
             'whatsapp_liberado' => (bool) $whatsappLiberado,
-            'readonly' => !$this->canEdit(),
+            'readonly' => ! $this->canEdit(),
         ]);
     }
 
@@ -109,7 +109,7 @@ class WhatsappConfigController extends Controller
         $templates = collect($this->configService->listTemplatesForApi($empresaId));
         $item = $templates->firstWhere('tipo_mensagem', $tipoEnum->value);
 
-        if (!$item) {
+        if (! $item) {
             return response()->json(['msg' => 'Tipo não encontrado'], 404);
         }
 
@@ -161,10 +161,10 @@ class WhatsappConfigController extends Controller
                 'empresa_nome' => $contact['nome_exibicao'],
                 'empresa_telefone' => $contact['telefone_contato'],
                 'empresa_endereco' => $contact['endereco_completo'],
-                'assinatura' => $contact['texto_assinatura'] ?: '*Equipe ' . $contact['nome_exibicao'] . '*',
+                'assinatura' => $contact['texto_assinatura'] ?: '*Equipe '.$contact['nome_exibicao'].'*',
                 'rodape_mybp' => config('whatsapp_templates.rodape_padrao', ''),
             ];
-            $renderer = app(\App\Domain\Whatsapp\Services\WhatsappTemplateRenderer::class);
+            $renderer = app(WhatsappTemplateRenderer::class);
             $mensagem = $renderer->render($request->input('corpo'), array_merge($global, $contexto));
             $mensagem = $this->messageFactory->garantirRodapeMybp($mensagem);
         }
@@ -252,7 +252,7 @@ class WhatsappConfigController extends Controller
     {
         $enum = TipoMensagemWhatsapp::tryFromString($tipo);
 
-        if (!$enum) {
+        if (! $enum) {
             abort(404, 'Tipo de mensagem inválido.');
         }
 
@@ -274,11 +274,11 @@ class WhatsappConfigController extends Controller
 
     private function authorizeAccess(bool $requireEdit = false): void
     {
-        if ($requireEdit && !$this->canEdit()) {
+        if ($requireEdit && ! $this->canEdit()) {
             abort(403, 'Sem permissão para editar configurações de WhatsApp.');
         }
 
-        if (!$this->canView()) {
+        if (! $this->canView()) {
             abort(403, 'Sem permissão para acessar configurações de WhatsApp.');
         }
     }
@@ -298,7 +298,7 @@ class WhatsappConfigController extends Controller
             return true;
         }
 
-        if (!$user->can('configuracao_whatsapp')) {
+        if (! $user->can('configuracao_whatsapp')) {
             return false;
         }
 

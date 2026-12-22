@@ -9,34 +9,9 @@ use App\Models\Sistema;
 use App\Models\User;
 use App\Models\Vaga;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class PublicoController extends Controller
 {
-
-    public function download(Request $request, string $nome)
-    {
-        return Storage::disk('fotos_imovel')->url($nome);
-    }
-
-    public function upload(Request $request)
-    {
-        if ($request->arquivo->getClientOriginalName() == "Edital da UFMA.pdf") {
-            return response()->json([
-                'msg' => "O upload do arquivo \"{$request->arquivo->getClientOriginalName()}\" falhou",
-                'erros' => []
-            ], 400);
-        } else {
-            return response()->json([
-                'id' => '300',
-                'nome' => $request->arquivo->getClientOriginalName(),
-                'imagem' => true,
-                'extensao' => '.jpg',
-                'thumb' => 'https://osegredo.com.br/wp-content/uploads/2017/09/O-que-as-pessoas-felizes-t%C3%AAm-em-comum-site-830x450.jpg',
-            ], 201);
-        }
-    }
-
     public function listaVagas(Request $request)
     {
         $empresaId = $this->empresaIdObrigatorio($request);
@@ -81,7 +56,7 @@ class PublicoController extends Controller
         $query = CentroCusto::withoutGlobalScopes()
             ->where('empresa_id', $empresaId)
             ->select(['id', 'label', 'ativo', 'empresa_id']);
-        if (!$incluirInativos) {
+        if (! $incluirInativos) {
             $query->whereAtivo(true);
         }
 
@@ -95,9 +70,10 @@ class PublicoController extends Controller
             ->get()
             ->transform(function ($item) {
                 $item->text = $item->label;
-                if (!$item->ativo) {
-                    $item->label = $item->label . ' - (-- Inativo --)';
+                if (! $item->ativo) {
+                    $item->label = $item->label.' - (-- Inativo --)';
                 }
+
                 return $item;
             });
 
@@ -116,7 +92,7 @@ class PublicoController extends Controller
         // Auth + tenant: getEmpresaId() usa a empresa da sessão quando autenticado.
         $empresaId = $this->empresaIdObrigatorio($request);
 
-        return (new CentroCusto())->listaCentroCustoPorCnpj($empresaId);
+        return (new CentroCusto)->listaCentroCustoPorCnpj($empresaId);
     }
 
     public function cnpjbusca(Request $request)

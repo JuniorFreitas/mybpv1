@@ -35,7 +35,7 @@
                 </div>
                 <div class="col-md-2 d-flex align-items-end">
                     <button type="button" class="btn btn-primary btn-sm btn-block" :disabled="loading" @click="buscar">
-                        <i class="fa fa-search"></i> Buscar
+                        <i class="fa fa-search"/> Buscar
                     </button>
                 </div>
             </div>

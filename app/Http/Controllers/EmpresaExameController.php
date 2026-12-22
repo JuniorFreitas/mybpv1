@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
-//use App\Jobs\JobBoasVindasClinica;
+// use App\Jobs\JobBoasVindasClinica;
 use App\Http\Requests\Treinamentos\StoreEmpresaExameRequest;
 use App\Http\Requests\Treinamentos\UpdateEmpresaExameRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\EmpresaExame;
 use App\Models\Papel;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -17,7 +20,7 @@ class EmpresaExameController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -27,7 +30,7 @@ class EmpresaExameController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -37,8 +40,8 @@ class EmpresaExameController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
     public function store(StoreEmpresaExameRequest $request)
     {
@@ -48,44 +51,33 @@ class EmpresaExameController extends Controller
         try {
             $bairro = $dados['dados']['endereco']['bairro'];
             $cep = $dados['dados']['endereco']['cep'];
-            $complemento = $dados['dados']['endereco']['complemento'] ? $dados['dados']['endereco']['complemento'] . ',' : '';
-            $end_numero = $dados['dados']['endereco']['end_numero'] ? "Nº " . $dados['dados']['endereco']['end_numero'] : ' S/N';
+            $complemento = $dados['dados']['endereco']['complemento'] ? $dados['dados']['endereco']['complemento'].',' : '';
+            $end_numero = $dados['dados']['endereco']['end_numero'] ? 'Nº '.$dados['dados']['endereco']['end_numero'] : ' S/N';
             $logradouro = $dados['dados']['endereco']['logradouro'];
             $municipio = $dados['dados']['endereco']['municipio'];
             $uf = $dados['dados']['endereco']['uf'];
 
             $dados['dados']['endereco']['endereco_completo'] = "$logradouro, $end_numero , $complemento CEP: $cep, $bairro, $municipio/$uf";
 
-
             DB::beginTransaction();
             EmpresaExame::create($dados);
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\EmpresaExame $empresaExame
-     * @return \Illuminate\Http\Response
-     */
-    public function show(EmpresaExame $empresaExame)
-    {
-
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\EmpresaExame $empresaExame
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function edit(EmpresaExame $empresaExame)
     {
@@ -95,9 +87,8 @@ class EmpresaExameController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\EmpresaExame $empresaExame
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
     public function update(UpdateEmpresaExameRequest $request, EmpresaExame $empresaExame)
     {
@@ -107,8 +98,8 @@ class EmpresaExameController extends Controller
         try {
             $bairro = $dados['dados']['endereco']['bairro'];
             $cep = $dados['dados']['endereco']['cep'];
-            $complemento = $dados['dados']['endereco']['complemento'] ? $dados['dados']['endereco']['complemento'] . ',' : '';
-            $end_numero = $dados['dados']['endereco']['end_numero'] ? "Nº " . $dados['dados']['endereco']['end_numero'] : ' S/N';
+            $complemento = $dados['dados']['endereco']['complemento'] ? $dados['dados']['endereco']['complemento'].',' : '';
+            $end_numero = $dados['dados']['endereco']['end_numero'] ? 'Nº '.$dados['dados']['endereco']['end_numero'] : ' S/N';
             $logradouro = $dados['dados']['endereco']['logradouro'];
             $municipio = $dados['dados']['endereco']['municipio'];
             $uf = $dados['dados']['endereco']['uf'];
@@ -138,7 +129,7 @@ class EmpresaExameController extends Controller
                     'senha' => $password,
                     'empresa_id' => $empresaExame->empresa_id,
                 ];
-//                    JobBoasVindasClinica::dispatch($dadosEmail);
+                //                    JobBoasVindasClinica::dispatch($dadosEmail);
             } else {
                 $empresaExame->Usuario->find($empresaExame->user_id)->update([
                     'nome' => $dados['nome'],
@@ -149,12 +140,14 @@ class EmpresaExameController extends Controller
             }
             $empresaExame->update($dados);
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
@@ -162,20 +155,19 @@ class EmpresaExameController extends Controller
     /**
      * Remove the specified resource from storage.
      *
-     * @param \App\Models\EmpresaExame $empresaExame
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function destroy(EmpresaExame $empresaExame)
     {
         $empresaExame->delete();
-//        return response()->json([],200);
+        //        return response()->json([],200);
     }
 
     public function ativaDesativa(Request $request)
     {
         $this->authorize('cadastro_empresa_exame_update');
 
-        $empresa = EmpresaExame::find($request->id);
+        $empresa = EmpresaExame::findOrFail($request->id);
         $grupo = Papel::whereEmpresaId($empresa->empresa_id)->Clinica()->first();
 
         if (is_null($empresa->user_id)) {
@@ -189,7 +181,7 @@ class EmpresaExameController extends Controller
                 'temp' => false,
                 'cadastrou' => auth()->id(),
                 'empresa_id' => $empresa->empresa_id,
-                'ativo' => !$empresa->ativo,
+                'ativo' => ! $empresa->ativo,
             ]);
             $empresa->user_id = $user->id;
 
@@ -199,20 +191,19 @@ class EmpresaExameController extends Controller
                 'senha' => $password,
                 'empresa_id' => $empresa->empresa_id,
             ];
-//            JobBoasVindasClinica::dispatch($dadosEmail);
+            //            JobBoasVindasClinica::dispatch($dadosEmail);
         } else {
             $empresa->Usuario->find($empresa->user_id)->update([
                 'nome' => $empresa->nome,
                 'login' => $empresa->dados['email'],
                 'grupo_id' => $grupo->id,
-                'ativo' => !$empresa->ativo,
+                'ativo' => ! $empresa->ativo,
             ]);
         }
 
-        $empresa->ativo = !$empresa->ativo;
+        $empresa->ativo = ! $empresa->ativo;
         $empresa->save();
         $empresa->refresh();
-
 
         return response()->json(['ativo' => $empresa->ativo], 201);
     }
@@ -227,9 +218,9 @@ class EmpresaExameController extends Controller
         if ($request->filled('campoBusca')) {
             $termo = trim((string) $request->campoBusca);
             $resultado->where(function ($query) use ($termo) {
-                $query->where('nome', 'like', '%' . $termo . '%')
-                    ->orWhere('dados->nome_fantasia', 'like', '%' . $termo . '%')
-                    ->orWhere('dados->cnpj', 'like', '%' . $termo . '%');
+                $query->where('nome', 'like', '%'.$termo.'%')
+                    ->orWhere('dados->nome_fantasia', 'like', '%'.$termo.'%')
+                    ->orWhere('dados->cnpj', 'like', '%'.$termo.'%');
 
                 if (is_numeric($termo)) {
                     $query->orWhere('id', (int) $termo);
@@ -247,7 +238,7 @@ class EmpresaExameController extends Controller
         $resultado = $resultado->paginate($porPagina);
 
         $permissoes = [
-            'pcmso' => auth()->user()->can('cadastro_empresa_pcmso')
+            'pcmso' => auth()->user()->can('cadastro_empresa_pcmso'),
         ];
 
         return response()->json([
@@ -256,8 +247,8 @@ class EmpresaExameController extends Controller
             'total' => $resultado->total(),
             'dados' => [
                 'items' => $resultado->items(),
-                'permissoes' => $permissoes
-            ]
+                'permissoes' => $permissoes,
+            ],
         ]);
     }
 }

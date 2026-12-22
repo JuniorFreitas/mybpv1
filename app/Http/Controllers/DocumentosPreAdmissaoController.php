@@ -3,23 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Documentos\UpdateDocumentosPreAdmissaoCandidatoRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
+use App\Jobs\JobComprovanteDocumentosPreAdmissao;
 use App\Models\Arquivo;
 use App\Models\Cliente;
 use App\Models\Curriculo;
-use App\Models\DocumentosCurriculosAdmissaoEmpresa;
 use App\Models\DocumentosPreAdmissao;
 use App\Models\ResultadoIntegrado;
-use App\Models\Sistema;
-use App\Models\User;
-use App\Jobs\JobComprovanteDocumentosPreAdmissao;
 use App\Services\AcessoPublico\AuditoriaAcessoService;
 use App\Services\Marca\MarcaClienteService;
 use App\Services\Preadmissao\AnexoPreAdmissaoAcessoService;
 use App\Services\Preadmissao\DocumentosPreAdmissaoAcessoService;
 use App\Services\Preadmissao\TermoDocumentosPreAdmissao;
 use DB;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use MasterTag\DataHora;
+use Illuminate\Http\Response;
 use RuntimeException;
 
 class DocumentosPreAdmissaoController extends Controller
@@ -31,7 +30,7 @@ class DocumentosPreAdmissaoController extends Controller
     {
         auth()->logout();
         $empresa = $acesso->encontrarEmpresa((string) $request->segment(1));
-        if (!$empresa) {
+        if (! $empresa) {
             abort(404);
         }
 
@@ -40,7 +39,7 @@ class DocumentosPreAdmissaoController extends Controller
 
         if ($sessao) {
             [$dadosSessao, $registro] = $sessao;
-            if (!empty($dadosSessao['autenticado'])) {
+            if (! empty($dadosSessao['autenticado'])) {
                 $payload = $acesso->payloadAutenticado($registro, (int) $empresa->id) + ['public_id' => $publicId];
                 app(AnexoPreAdmissaoAcessoService::class)->liberarCandidato($request, (int) $acesso->curriculoId($registro));
             } else {
@@ -68,7 +67,7 @@ class DocumentosPreAdmissaoController extends Controller
         ]);
 
         $empresa = $acesso->encontrarEmpresa((string) $request->segment(1));
-        if (!$empresa) {
+        if (! $empresa) {
             return response()->json(['message' => 'Empresa não encontrada.'], 404);
         }
 
@@ -95,7 +94,7 @@ class DocumentosPreAdmissaoController extends Controller
 
             // Reenvio: só para quem já confirmou o CPF nesta sessão.
             $sessao = $this->sessaoDoLink($request, $acesso, $empresa, $publicId);
-            if (!$sessao) {
+            if (! $sessao) {
                 return response()->json(['message' => 'Informe seu CPF para receber o código.'], 422);
             }
             $registro = $sessao[1];
@@ -112,7 +111,7 @@ class DocumentosPreAdmissaoController extends Controller
             ]);
 
             return response()->json([
-                'message' => $e->getMessage(),
+                'message' => MensagemErroSegura::paraUsuario($e),
                 'acesso' => $registro && session($chave) ? $acesso->statusAcesso($registro) : null,
             ], 422);
         }
@@ -126,12 +125,12 @@ class DocumentosPreAdmissaoController extends Controller
         ]);
 
         $empresa = $acesso->encontrarEmpresa((string) $request->segment(1));
-        if (!$empresa) {
+        if (! $empresa) {
             return response()->json(['message' => 'Empresa não encontrada.'], 404);
         }
 
         $sessao = $this->sessaoDoLink($request, $acesso, $empresa, $request->input('public_id'));
-        if (!$sessao) {
+        if (! $sessao) {
             return response()->json(['message' => 'Informe seu CPF para receber o código.'], 422);
         }
         $registro = $sessao[1];
@@ -150,7 +149,7 @@ class DocumentosPreAdmissaoController extends Controller
             ]);
 
             return response()->json([
-                'message' => $e->getMessage(),
+                'message' => MensagemErroSegura::paraUsuario($e),
                 'acesso' => $acesso->statusAcesso($registro),
             ], 422);
         }
@@ -176,24 +175,24 @@ class DocumentosPreAdmissaoController extends Controller
 
     protected function sessionKey(string $apelido): string
     {
-        return 'documentos_pre_adm_' . $apelido;
+        return 'documentos_pre_adm_'.$apelido;
     }
 
     /**
      * Sessão de acesso válida para este link: [dados da sessão, solicitação de documentos].
      * Com `$publicId`, a sessão só vale se for da mesma solicitação do link.
      *
-     * @return array{0: array, 1: \App\Models\ResultadoIntegrado}|null
+     * @return array{0: array, 1: ResultadoIntegrado}|null
      */
     protected function sessaoDoLink(Request $request, DocumentosPreAdmissaoAcessoService $acesso, Cliente $empresa, ?string $publicId): ?array
     {
         $dados = $request->session()->get($this->sessionKey($empresa->apelido));
-        if (!is_array($dados) || empty($dados['resultado_id'])) {
+        if (! is_array($dados) || empty($dados['resultado_id'])) {
             return null;
         }
 
         $registro = $acesso->encontrarPorId((int) $empresa->id, (int) $dados['resultado_id']);
-        if (!$registro || ($publicId && $registro->public_id !== $publicId)) {
+        if (! $registro || ($publicId && $registro->public_id !== $publicId)) {
             return null;
         }
 
@@ -203,7 +202,7 @@ class DocumentosPreAdmissaoController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -211,44 +210,16 @@ class DocumentosPreAdmissaoController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
-     */
-    public function store(Request $request)
-    {
-        //
-    }
-
-    /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\DocumentosPreAdmissao $documentosPreAdmissao
-     * @return \Illuminate\Http\Response
-     */
-    public function show(DocumentosPreAdmissao $documentosPreAdmissao)
-    {
-        //
-    }
-
-    public function edit($documentosPreAdmissao)
-    {
-
-    }
-
-    /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\DocumentosPreAdmissao $documentosPreAdmissao
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  DocumentosPreAdmissao  $documentosPreAdmissao
+     * @return JsonResponse|Response
      */
     public function update(Request $request, DocumentosPreAdmissaoAcessoService $acesso, AnexoPreAdmissaoAcessoService $anexos)
     {
         $empresa = $acesso->encontrarEmpresa((string) $request->segment(1));
         $sessao = $empresa ? $this->sessaoDoLink($request, $acesso, $empresa, null) : null;
-        if (!$sessao || empty($sessao[0]['autenticado'])) {
+        if (! $sessao || empty($sessao[0]['autenticado'])) {
             return response()->json(['msg' => 'Sua sessão expirou. Acesse novamente com CPF e código.'], 401);
         }
 
@@ -259,7 +230,7 @@ class DocumentosPreAdmissaoController extends Controller
 
         // O aceite precisa ser do texto vigente: se o termo mudou com a tela aberta, pede para recarregar.
         $termo = app(TermoDocumentosPreAdmissao::class)->montar($empresa);
-        if (!$request->boolean('termo_aceito')) {
+        if (! $request->boolean('termo_aceito')) {
             return response()->json(['msg' => 'Para enviar, é necessário aceitar o termo de declaração e ciência.'], 422);
         }
         if ($request->input('termo_hash') !== $termo['hash']) {
@@ -274,7 +245,7 @@ class DocumentosPreAdmissaoController extends Controller
         try {
             DB::beginTransaction();
 
-            $curriculo = Curriculo::withoutGlobalScopes()->find($curriculoId);
+            $curriculo = Curriculo::withoutGlobalScopes()->findOrFail($curriculoId);
 
             $curriculo->update([
                 'nome' => $dados['nome'],
@@ -322,7 +293,7 @@ class DocumentosPreAdmissaoController extends Controller
                         $arquivoId = (int) ($anexo['id'] ?? 0);
                         $chave = $anexo['chave'] ?? null;
                         // IDOR: não vincular arquivo só por id com chave vazia/reutilizada.
-                        if (!$anexos->podeVincular($request, $arquivoId, $chave, (int) $curriculo->id)) {
+                        if (! $anexos->podeVincular($request, $arquivoId, $chave, (int) $curriculo->id)) {
                             continue;
                         }
                         $arquivo = Arquivo::whereKey($arquivoId)->where('chave', $chave)->first();
@@ -369,27 +340,17 @@ class DocumentosPreAdmissaoController extends Controller
             return response()->json(['protocolo' => $protocolo], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error UPDATE DOCUMENTOS PRÉ ADMISSÃO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . $dados['nome'];
+            $msg = "error UPDATE DOCUMENTOS PRÉ ADMISSÃO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".$dados['nome'];
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\DocumentosPreAdmissao $documentosPreAdmissao
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(DocumentosPreAdmissao $documentosPreAdmissao)
-    {
-        //
     }
 
     // Anexos (regras de acesso em AnexoPreAdmissaoAcessoService) ---------------
     public function uploadAnexos(Request $request, AnexoPreAdmissaoAcessoService $anexos)
     {
-        if (!$anexos->podeEnviar($request)) {
+        if (! $anexos->podeEnviar($request)) {
             return response()->json(['msg' => 'Sua sessão expirou. Acesse novamente com CPF e código.'], 401);
         }
 
@@ -408,7 +369,7 @@ class DocumentosPreAdmissaoController extends Controller
         if ($request->query('thumb')) {
             $extensaoArquivo = substr($arquivo, strrpos($arquivo, '.') + 1);
             $nomeArquivo = substr($arquivo, 0, strrpos($arquivo, '.'));
-            $arquivo = $nomeArquivo . '_p.' . $extensaoArquivo;
+            $arquivo = $nomeArquivo.'_p.'.$extensaoArquivo;
         }
 
         return Arquivo::anexoShow(Arquivo::DISCO_DOCUMENTOS_PRE_ADMISSAO, $arquivo);

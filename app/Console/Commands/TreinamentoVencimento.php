@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Infrastructure\Shared\Tenant\ComoUsuario;
 use App\Models\CentroCusto;
 use App\Models\Cliente;
 use App\Models\Sistema;
@@ -10,26 +11,28 @@ use App\Models\User;
 use App\Models\Vencimento;
 use App\Services\Relatorios\TreinamentoVencimentoRelatorioService;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use MasterTag\DataHora;
+use PhpOffice\PhpSpreadsheet\Settings;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Settings;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class TreinamentoVencimento extends Command
 {
     protected $signature = 'mybp:treinamento-vencimento {--id=} {--all} {--force} {--lote-size=100} {--delay=1} {--chunk-size=1000}';
+
     protected $description = 'Verifica treinamentos vencidos e próximos a vencer e envia e-mail para usuários configurados';
 
     // Alinhado a TreinamentoVencimentoRelatorioService (tela + Excel)
     private const DIAS_ALERTA = TreinamentoVencimentoRelatorioService::DIAS_ATENCAO;
+
     private const DIAS_PROXIMO = TreinamentoVencimentoRelatorioService::DIAS_PROXIMO;
+
     private const DIAS_ATENCAO = TreinamentoVencimentoRelatorioService::DIAS_ATENCAO;
 
     private const CATEGORIAS = [
@@ -41,14 +44,17 @@ class TreinamentoVencimento extends Command
 
     // Configurações de chunk e lote
     private const CHUNK_SIZE_DEFAULT = 1000;
+
     private const LOTE_SIZE_DEFAULT = 100;
+
     private const DELAY_DEFAULT = 1; // segundos entre lotes
+
     private const MEMORY_LIMIT_MB = 256; // Limite de memória em MB para limpeza
 
     public function handle(): int
     {
         $this->info('Iniciando verificação de treinamentos...');
-        $this->info("Ambiente: Docker PHP 8.2 | Memória inicial: " . $this->formatBytes(memory_get_usage(true)));
+        $this->info('Ambiente: Docker PHP 8.2 | Memória inicial: '.$this->formatBytes(memory_get_usage(true)));
 
         // PERF-MEM-001: teto alinhado ao ECS ~700MB (nunca 1024M/-1 no mesmo container)
         ini_set('memory_limit', '256M');
@@ -87,13 +93,13 @@ class TreinamentoVencimento extends Command
             $memoryAfter = memory_get_usage(true);
             $memoriaLiberada = $memoryBefore - $memoryAfter;
 
-            $this->info("Memória atual: " . $this->formatBytes($memoryAfter) .
-                " | Liberada: " . $this->formatBytes($memoriaLiberada));
+            $this->info('Memória atual: '.$this->formatBytes($memoryAfter).
+                ' | Liberada: '.$this->formatBytes($memoriaLiberada));
         }
 
         // Limpeza mais agressiva a cada 5 empresas
         if ($contador % 5 === 0) {
-            $this->info("Executando limpeza profunda de memória...");
+            $this->info('Executando limpeza profunda de memória...');
 
             // Múltiplas passadas de coleta de lixo
             for ($i = 0; $i < 3; $i++) {
@@ -113,29 +119,30 @@ class TreinamentoVencimento extends Command
         }
     }
 
-    private function buscarEmpresas(): \Illuminate\Database\Eloquent\Collection
+    private function buscarEmpresas(): Collection
     {
         if ($this->option('id')) {
             return Cliente::withoutGlobalScopes()
                 ->whereAtivo(true)
                 ->whereId($this->option('id'))
                 ->select(['id', 'razao_social', 'cnpj', 'apelido',
-                    'logradouro', 'bairro', 'cep', 'numero', 'complemento', 'municipio', 'uf'
+                    'logradouro', 'bairro', 'cep', 'numero', 'complemento', 'municipio', 'uf',
                 ])
                 ->with(['Filiais', 'ClienteConfig'])
                 ->get();
         }
 
-        if (!$this->option('all')) {
+        if (! $this->option('all')) {
             $empresasIds = Sistema::listaEmpresasParaScheduleTreinamentoVencimento();
             if (empty($empresasIds)) {
                 return collect();
             }
+
             return Cliente::withoutGlobalScopes()
                 ->whereAtivo(true)
                 ->whereIn('id', $empresasIds)
                 ->select(['id', 'razao_social', 'cnpj', 'apelido',
-                    'logradouro', 'bairro', 'cep', 'numero', 'complemento', 'municipio', 'uf'
+                    'logradouro', 'bairro', 'cep', 'numero', 'complemento', 'municipio', 'uf',
                 ])
                 ->with(['Filiais', 'ClienteConfig'])
                 ->get();
@@ -144,7 +151,7 @@ class TreinamentoVencimento extends Command
         return Cliente::withoutGlobalScopes()
             ->whereAtivo(true)
             ->select(['id', 'razao_social', 'cnpj', 'apelido',
-                'logradouro', 'bairro', 'cep', 'numero', 'complemento', 'municipio', 'uf'
+                'logradouro', 'bairro', 'cep', 'numero', 'complemento', 'municipio', 'uf',
             ])
             ->with(['Filiais', 'ClienteConfig'])
             ->get();
@@ -160,6 +167,7 @@ class TreinamentoVencimento extends Command
 
         if ($usuariosEmail->isEmpty()) {
             $this->info('Nenhum usuário configurado para receber e-mail. Pulando...');
+
             return;
         }
 
@@ -170,6 +178,7 @@ class TreinamentoVencimento extends Command
 
         if ($this->naoHaTreinamentosAlerta($treinamentosAgrupados)) {
             $this->info('Nenhum treinamento vencido ou próximo a vencer encontrado. Pulando...');
+
             return;
         }
 
@@ -181,7 +190,7 @@ class TreinamentoVencimento extends Command
         $memoryUsed = $memoryFinal - $memoryInicial;
 
         $this->info("Processamento concluído para empresa: {$empresa->razao_social}");
-        $this->info("Memória utilizada nesta empresa: " . $this->formatBytes($memoryUsed));
+        $this->info('Memória utilizada nesta empresa: '.$this->formatBytes($memoryUsed));
 
         // Força limpeza após cada empresa
         gc_collect_cycles();
@@ -202,112 +211,113 @@ class TreinamentoVencimento extends Command
 
         $service = app(TreinamentoVencimentoRelatorioService::class);
 
-        try {
-            $usuarioTemp = User::usuarioContextoEmpresa((int) $empresaId);
+        $usuarioTemp = User::usuarioContextoEmpresa((int) $empresaId);
 
-            if (!$usuarioTemp) {
-                $this->warn('Nenhum usuário encontrado para login temporário. Pulando empresa...');
-                return $treinamentosAgrupados;
-            }
+        if (! $usuarioTemp) {
+            $this->warn('Nenhum usuário encontrado como contexto. Pulando empresa...');
 
-            $this->info("Fazendo login temporário do usuário: {$usuarioTemp->nome} (ID: {$usuarioTemp->id})");
-            Auth::login($usuarioTemp);
+            return $treinamentosAgrupados;
+        }
 
-            $periodo = $service->periodoParaAlertaEmail();
-            $filtros = [
-                'periodo' => $periodo['periodo_input'],
-                'vencimento' => $periodo['inicio_str'] . ' até ' . $periodo['fim_str'],
-                'campoDemitido' => false,
-                'campoVencimento' => 'true',
-            ];
+        return app(ComoUsuario::class)->executar($usuarioTemp, function () use ($usuarioTemp, $empresaId, $vencimentos, $chunkSize, $service, $treinamentosAgrupados) {
+            try {
+                $this->info("Usando como contexto o usuário: {$usuarioTemp->nome} (ID: {$usuarioTemp->id})");
 
-            $this->info("Período alerta: {$periodo['inicio_str']} até {$periodo['fim_str']} (corte <= " . self::DIAS_ALERTA . ' dias)');
+                $periodo = $service->periodoParaAlertaEmail();
+                $filtros = [
+                    'periodo' => $periodo['periodo_input'],
+                    'vencimento' => $periodo['inicio_str'].' até '.$periodo['fim_str'],
+                    'campoDemitido' => false,
+                    'campoVencimento' => 'true',
+                ];
 
-            $query = $service->montarQuery($usuarioTemp, $filtros, $periodo['inicio'], $periodo['fim']);
-            $cc = (new CentroCusto())->listaCentroCustoPorCnpj($empresaId);
+                $this->info("Período alerta: {$periodo['inicio_str']} até {$periodo['fim_str']} (corte <= ".self::DIAS_ALERTA.' dias)');
 
-            $totalRegistros = (clone $query)->count();
-            $this->info("Total de registros encontrados: {$totalRegistros}");
+                $query = $service->montarQuery($usuarioTemp, $filtros, $periodo['inicio'], $periodo['fim']);
+                $cc = (new CentroCusto)->listaCentroCustoPorCnpj($empresaId);
 
-            if ($totalRegistros === 0) {
-                $this->info('Nenhum registro encontrado para processar.');
-                return $treinamentosAgrupados;
-            }
+                $totalRegistros = (clone $query)->count();
+                $this->info("Total de registros encontrados: {$totalRegistros}");
 
-            $totalProcessados = 0;
-            $chunkAtual = 0;
+                if ($totalRegistros === 0) {
+                    $this->info('Nenhum registro encontrado para processar.');
 
-            $query->chunk($chunkSize, function ($feedbacks) use (
-                &$treinamentosAgrupados,
-                &$totalProcessados,
-                &$chunkAtual,
-                $service,
-                $cc,
-                $vencimentos
-            ) {
-                $chunkAtual++;
-                $this->info("Processando chunk {$chunkAtual} com {$feedbacks->count()} registros...");
+                    return $treinamentosAgrupados;
+                }
 
-                $memoryChunkInicio = memory_get_usage(true);
+                $totalProcessados = 0;
+                $chunkAtual = 0;
 
-                foreach ($feedbacks as $feedback) {
-                    if (!$feedback->Curriculo) {
-                        continue;
-                    }
+                $query->chunk($chunkSize, function ($feedbacks) use (
+                    &$treinamentosAgrupados,
+                    &$totalProcessados,
+                    &$chunkAtual,
+                    $service,
+                    $cc,
+                    $vencimentos
+                ) {
+                    $chunkAtual++;
+                    $this->info("Processando chunk {$chunkAtual} com {$feedbacks->count()} registros...");
 
-                    $itemTela = $service->mapearItemTela($feedback, $cc);
-                    if ($itemTela === null) {
-                        continue;
-                    }
+                    $memoryChunkInicio = memory_get_usage(true);
 
-                    foreach ($itemTela['treinamentos'] as $treinamento) {
-                        $diasVencer = (int) $treinamento['dias_vencer'];
-                        $categoria = $treinamento['categoria']
-                            ?? $service->determinarCategoria($diasVencer);
-
-                        // Alerta: VENCIDO + PROXIMO + ATENCAO (<= DIAS_ATENCAO)
-                        if ($categoria === self::CATEGORIAS['REGULAR'] || $diasVencer > self::DIAS_ALERTA) {
+                    foreach ($feedbacks as $feedback) {
+                        if (! $feedback->Curriculo) {
                             continue;
                         }
 
-                        $vencimentoId = $treinamento['vencimento_id'] ?? null;
-                        $item = (object) [
-                            'id' => $feedback->Treinamento->id,
-                            'feedback_id' => $feedback->id,
-                            'treinamento_id' => $feedback->Treinamento->id,
-                            'vencimento_id' => $vencimentoId,
-                            'data_treinamento' => $treinamento['data_treinamento'],
-                            'data_vencimento' => $treinamento['data_vencimento'],
-                            'numero_fat' => null,
-                            'padrao_nome' => $itemTela['padrao'] ?? '--',
-                            'dias_vencer' => $diasVencer,
-                            'vencimento_nome' => $treinamento['label']
-                                ?? $this->obterNomeVencimento($vencimentoId, $vencimentos),
-                        ];
+                        $itemTela = $service->mapearItemTela($feedback, $cc);
+                        if ($itemTela === null) {
+                            continue;
+                        }
 
-                        $this->definirCategoriaEStatus($item);
-                        $this->adicionarTreinamentoAoGrupo($treinamentosAgrupados, $item, $feedback);
+                        foreach ($itemTela['treinamentos'] as $treinamento) {
+                            $diasVencer = (int) $treinamento['dias_vencer'];
+                            $categoria = $treinamento['categoria']
+                                ?? $service->determinarCategoria($diasVencer);
+
+                            // Alerta: VENCIDO + PROXIMO + ATENCAO (<= DIAS_ATENCAO)
+                            if ($categoria === self::CATEGORIAS['REGULAR'] || $diasVencer > self::DIAS_ALERTA) {
+                                continue;
+                            }
+
+                            $vencimentoId = $treinamento['vencimento_id'] ?? null;
+                            $item = (object) [
+                                'id' => $feedback->Treinamento->id,
+                                'feedback_id' => $feedback->id,
+                                'treinamento_id' => $feedback->Treinamento->id,
+                                'vencimento_id' => $vencimentoId,
+                                'data_treinamento' => $treinamento['data_treinamento'],
+                                'data_vencimento' => $treinamento['data_vencimento'],
+                                'numero_fat' => null,
+                                'padrao_nome' => $itemTela['padrao'] ?? '--',
+                                'dias_vencer' => $diasVencer,
+                                'vencimento_nome' => $treinamento['label']
+                                    ?? $this->obterNomeVencimento($vencimentoId, $vencimentos),
+                            ];
+
+                            $this->definirCategoriaEStatus($item);
+                            $this->adicionarTreinamentoAoGrupo($treinamentosAgrupados, $item, $feedback);
+                        }
                     }
-                }
 
-                $totalProcessados += $feedbacks->count();
-                unset($feedbacks);
-                gc_collect_cycles();
+                    $totalProcessados += $feedbacks->count();
+                    unset($feedbacks);
+                    gc_collect_cycles();
 
-                $memoryChunkUsada = memory_get_usage(true) - $memoryChunkInicio;
-                $this->info("Chunk {$chunkAtual} processado. Memória utilizada: " . $this->formatBytes($memoryChunkUsada));
-                $this->info("Total processados: {$totalProcessados}");
-            });
+                    $memoryChunkUsada = memory_get_usage(true) - $memoryChunkInicio;
+                    $this->info("Chunk {$chunkAtual} processado. Memória utilizada: ".$this->formatBytes($memoryChunkUsada));
+                    $this->info("Total processados: {$totalProcessados}");
+                });
 
-            $this->info("Processamento concluído. Total de registros processados: {$totalProcessados}");
-        } catch (\Exception $e) {
-            $this->error("Erro no processamento: {$e->getMessage()}");
-            $this->error("Stack trace: {$e->getTraceAsString()}");
-        } finally {
-            Auth::logout();
-        }
+                $this->info("Processamento concluído. Total de registros processados: {$totalProcessados}");
+            } catch (\Exception $e) {
+                $this->error("Erro no processamento: {$e->getMessage()}");
+                $this->error("Stack trace: {$e->getTraceAsString()}");
+            }
 
-        return $treinamentosAgrupados;
+            return $treinamentosAgrupados;
+        });
     }
 
     /**
@@ -322,7 +332,7 @@ class TreinamentoVencimento extends Command
         $feedbackId = $feedback->id;
         $categoria = $item->categoria;
 
-        if (!isset($treinamentosAgrupados[$categoria][$feedbackId])) {
+        if (! isset($treinamentosAgrupados[$categoria][$feedbackId])) {
             $treinamentosAgrupados[$categoria][$feedbackId] = $this->criarGrupoFuncionarioFromFeedback($feedback);
         }
 
@@ -376,7 +386,7 @@ class TreinamentoVencimento extends Command
         ];
     }
 
-    private function buscarUsuariosEmail(int $empresaId): \Illuminate\Database\Eloquent\Collection
+    private function buscarUsuariosEmail(int $empresaId): Collection
     {
         return User::withoutGlobalScopes()
             ->paraNotificacaoEmail(TipoRecebeEmail::VENCIMENTO_TREINAMENTO, $empresaId)
@@ -384,7 +394,7 @@ class TreinamentoVencimento extends Command
             ->get();
     }
 
-    private function buscarVencimentos(int $empresaId): \Illuminate\Database\Eloquent\Collection
+    private function buscarVencimentos(int $empresaId): Collection
     {
         return Vencimento::withoutGlobalScopes()
             ->whereEmpresaId($empresaId)
@@ -397,6 +407,7 @@ class TreinamentoVencimento extends Command
     private function obterNomeVencimento($vencimentoId, $vencimentos)
     {
         $vencimento = $vencimentos->get($vencimentoId);
+
         return $vencimento ? $vencimento->label : "Vencimento #{$vencimentoId}";
     }
 
@@ -405,7 +416,7 @@ class TreinamentoVencimento extends Command
         if ($item->dias_vencer < 0) {
             $item->categoria = self::CATEGORIAS['VENCIDO'];
             $item->status_csv = 'VENCIDO';
-            $item->status_texto = 'Vencido há ' . abs($item->dias_vencer) . ' dia(s)';
+            $item->status_texto = 'Vencido há '.abs($item->dias_vencer).' dia(s)';
             $item->prioridade = abs($item->dias_vencer);
         } elseif ($item->dias_vencer <= self::DIAS_PROXIMO) {
             $item->categoria = self::CATEGORIAS['PROXIMO'];
@@ -437,7 +448,7 @@ class TreinamentoVencimento extends Command
             'dias_vencer' => $treinamento->dias_vencer,
             'status_texto' => $treinamento->status_texto,
             'status_label' => $treinamento->status_csv,
-            'prioridade' => $treinamento->prioridade
+            'prioridade' => $treinamento->prioridade,
         ];
     }
 
@@ -459,7 +470,7 @@ class TreinamentoVencimento extends Command
 
     private function exibirCategoria($titulo, $funcionarios): void
     {
-        $this->info("\n{$titulo}: " . count($funcionarios));
+        $this->info("\n{$titulo}: ".count($funcionarios));
 
         foreach ($funcionarios as $dados) {
             $this->info("\n{$dados['funcionario']['nome']} - {$dados['funcionario']['cargo']}");
@@ -482,8 +493,9 @@ class TreinamentoVencimento extends Command
         // Upload único do arquivo Excel para S3
         $arquivoS3 = $this->criarEUploadExcelS3($empresa, $treinamentosAgrupados);
 
-        if (!$arquivoS3) {
+        if (! $arquivoS3) {
             $this->error('Falha ao criar arquivo Excel S3. Abortando envio de e-mails.');
+
             return;
         }
 
@@ -493,10 +505,10 @@ class TreinamentoVencimento extends Command
         $this->verificarTemplateEmail();
 
         // Configurações de lote
-        $tamanhoLote = (int)$this->option('lote-size') ?: self::LOTE_SIZE_DEFAULT;
-        $delaySegundos = (int)$this->option('delay') ?: self::DELAY_DEFAULT;
+        $tamanhoLote = (int) $this->option('lote-size') ?: self::LOTE_SIZE_DEFAULT;
+        $delaySegundos = (int) $this->option('delay') ?: self::DELAY_DEFAULT;
 
-        $this->info("Configuração de lotes:");
+        $this->info('Configuração de lotes:');
         $this->info("- Tamanho do lote: {$tamanhoLote} destinatários");
         $this->info("- Delay entre lotes: {$delaySegundos} segundo(s)");
 
@@ -512,7 +524,7 @@ class TreinamentoVencimento extends Command
             'lotes_processados' => 0,
             'emails_enviados' => 0,
             'erros' => 0,
-            'tempo_inicio' => microtime(true)
+            'tempo_inicio' => microtime(true),
         ];
 
         // Processar cada lote
@@ -551,7 +563,7 @@ class TreinamentoVencimento extends Command
 
                 // Em caso de erro crítico, decidir se continua ou para
                 if ($this->deveInterromperPorErro($e)) {
-                    $this->error("Interrompendo processamento devido a erro crítico.");
+                    $this->error('Interrompendo processamento devido a erro crítico.');
                     break;
                 }
             }
@@ -573,10 +585,10 @@ class TreinamentoVencimento extends Command
         $templateUsado = $this->obterTemplateEmail();
 
         if (str_contains($templateUsado, 'excel')) {
-            $this->info("✓ Template específico para Excel encontrado");
+            $this->info('✓ Template específico para Excel encontrado');
         } else {
-            $this->info("ℹ Usando template padrão - dados do Excel serão adaptados automaticamente");
-            $this->info("📄 Para melhor experiência, considere criar o template: email.treinamento.vencendo_excel_s3");
+            $this->info('ℹ Usando template padrão - dados do Excel serão adaptados automaticamente');
+            $this->info('📄 Para melhor experiência, considere criar o template: email.treinamento.vencendo_excel_s3');
         }
     }
 
@@ -592,10 +604,10 @@ class TreinamentoVencimento extends Command
 
             $this->info("Destinatário principal: {$usuarioPrincipal['email']}");
 
-            if (!empty($usuariosCopia)) {
+            if (! empty($usuariosCopia)) {
                 $emailsCopia = array_column($usuariosCopia, 'email');
-                $this->info("Cópias (BCC): " . implode(', ', array_slice($emailsCopia, 0, 3)) .
-                    (count($emailsCopia) > 3 ? ' e mais ' . (count($emailsCopia) - 3) : ''));
+                $this->info('Cópias (BCC): '.implode(', ', array_slice($emailsCopia, 0, 3)).
+                    (count($emailsCopia) > 3 ? ' e mais '.(count($emailsCopia) - 3) : ''));
             }
 
             // Verificar se view personalizada existe, senão usar a padrão
@@ -620,7 +632,7 @@ class TreinamentoVencimento extends Command
                             $headers = $m->getSwiftMessage()->getHeaders();
                             if ($headers) {
                                 $headers->addTextHeader('X-Mailer', 'MyBPIN Sistema v1.0');
-                                $headers->addTextHeader('X-Batch-Number', (string)$numeroLote);
+                                $headers->addTextHeader('X-Batch-Number', (string) $numeroLote);
                                 $headers->addTextHeader('X-Priority', '3');
                                 $headers->addTextHeader('X-Report-Type', 'Excel');
                             }
@@ -638,14 +650,14 @@ class TreinamentoVencimento extends Command
 
             return [
                 'sucesso' => true,
-                'destinatarios' => count($loteUsuarios)
+                'destinatarios' => count($loteUsuarios),
             ];
 
         } catch (\Exception $e) {
             return [
                 'sucesso' => false,
                 'erro' => $e->getMessage(),
-                'destinatarios' => count($loteUsuarios)
+                'destinatarios' => count($loteUsuarios),
             ];
         }
     }
@@ -667,6 +679,7 @@ class TreinamentoVencimento extends Command
                 // Verificar se view existe
                 if (view()->exists($template)) {
                     $this->info("Usando template de email: {$template}");
+
                     return $template;
                 }
             } catch (\Exception $e) {
@@ -675,7 +688,8 @@ class TreinamentoVencimento extends Command
             }
         }
 
-        $this->info("Usando template padrão: email.treinamento.vencendo_s3");
+        $this->info('Usando template padrão: email.treinamento.vencendo_s3');
+
         return 'email.treinamento.vencendo_s3';
     }
 
@@ -690,7 +704,7 @@ class TreinamentoVencimento extends Command
             'Authentication failed',
             'Invalid API key',
             'Rate limit exceeded',
-            'Service unavailable'
+            'Service unavailable',
         ];
 
         $mensagemErro = strtolower($e->getMessage());
@@ -713,17 +727,17 @@ class TreinamentoVencimento extends Command
         $caminhoTempLocal = null;
 
         try {
-            $this->info("Iniciando criação do arquivo Excel...");
+            $this->info('Iniciando criação do arquivo Excel...');
             $memoryInicial = memory_get_usage(true);
 
             // Criar arquivo temporário - seguindo padrão do JobExportaCihCsvFinal
-            $nomeArquivo = "treinamento_vencimento_" . rand(1000, 9999) . "_" . date('YmdHis') . ".xlsx";
-            $caminhoTempLocal = sys_get_temp_dir() . '/' . $nomeArquivo;
+            $nomeArquivo = 'treinamento_vencimento_'.rand(1000, 9999).'_'.date('YmdHis').'.xlsx';
+            $caminhoTempLocal = sys_get_temp_dir().'/'.$nomeArquivo;
 
             // Criar spreadsheet em modo de baixo uso de memória
             $spreadsheet = $this->criarSpreadsheetOtimizado($empresa, $treinamentosAgrupados);
 
-            $this->info("Salvando arquivo Excel localmente...");
+            $this->info('Salvando arquivo Excel localmente...');
 
             // Configurar writer para otimização de memória
             $writer = new Xlsx($spreadsheet);
@@ -753,20 +767,20 @@ class TreinamentoVencimento extends Command
 
             $memoryAposExcel = memory_get_usage(true);
             $memoryUsadaExcel = $memoryAposExcel - $memoryInicial;
-            $this->info("Memória utilizada para criar Excel: " . $this->formatBytes($memoryUsadaExcel));
+            $this->info('Memória utilizada para criar Excel: '.$this->formatBytes($memoryUsadaExcel));
 
             // Verificar se arquivo foi criado com sucesso
-            if (!file_exists($caminhoTempLocal)) {
-                throw new \Exception("Arquivo Excel não foi criado com sucesso");
+            if (! file_exists($caminhoTempLocal)) {
+                throw new \Exception('Arquivo Excel não foi criado com sucesso');
             }
 
             $tamanhoArquivo = filesize($caminhoTempLocal);
-            $this->info("Arquivo Excel criado: " . $this->formatBytes($tamanhoArquivo));
+            $this->info('Arquivo Excel criado: '.$this->formatBytes($tamanhoArquivo));
 
             // Upload para S3 - seguindo padrão do JobExportaCihCsvFinal
             $caminhoS3 = $nomeArquivo;
 
-            $this->info("Fazendo upload do arquivo para S3...");
+            $this->info('Fazendo upload do arquivo para S3...');
 
             // Ler arquivo em chunks para otimizar memória
             $conteudoArquivo = $this->lerArquivoEmChunks($caminhoTempLocal);
@@ -774,23 +788,23 @@ class TreinamentoVencimento extends Command
             $uploadSuccess = Storage::disk('s3')->put($caminhoS3, $conteudoArquivo, [
                 'visibility' => 'private',
                 'ContentType' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                'ContentDisposition' => 'attachment; filename="' . $nomeArquivo . '"',
+                'ContentDisposition' => 'attachment; filename="'.$nomeArquivo.'"',
                 'Metadata' => [
-                    'empresa_id' => (string)$empresa->id,
+                    'empresa_id' => (string) $empresa->id,
                     'data_geracao' => date('Y-m-d H:i:s'),
-                    'tipo' => 'relatorio_treinamentos'
-                ]
+                    'tipo' => 'relatorio_treinamentos',
+                ],
             ]);
 
-            if (!$uploadSuccess) {
-                throw new \Exception("Falha ao fazer upload do arquivo para S3");
+            if (! $uploadSuccess) {
+                throw new \Exception('Falha ao fazer upload do arquivo para S3');
             }
 
             $ttlMinutos = max(5, (int) config('filesystems.s3_temporary_url_ttl_minutes', 60));
             $urlTemporaria = Storage::disk('s3')->temporaryUrl($caminhoS3, now()->addMinutes($ttlMinutos));
 
             $this->info("✓ Arquivo enviado para S3: {$caminhoS3}");
-            $this->info("✓ URL temporária gerada (válida por 7 dias)");
+            $this->info('✓ URL temporária gerada (válida por 7 dias)');
 
             // Limpeza do arquivo temporário
             if (file_exists($caminhoTempLocal)) {
@@ -801,7 +815,7 @@ class TreinamentoVencimento extends Command
                 'url' => $urlTemporaria,
                 'nome_arquivo' => $nomeArquivo,
                 'caminho_s3' => $caminhoS3,
-                'tamanho' => $tamanhoArquivo
+                'tamanho' => $tamanhoArquivo,
             ];
 
         } catch (\Exception $e) {
@@ -827,7 +841,7 @@ class TreinamentoVencimento extends Command
     {
         // PhpSpreadsheet 5+ removeu Settings::setLibXmlLoaderOptions().
 
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Relatório de Treinamentos');
 
@@ -860,11 +874,11 @@ class TreinamentoVencimento extends Command
             'K' => 'Data de Vencimento',
             'L' => 'Dias para Vencer',
             'M' => 'Status',
-            'N' => 'Status com dias'
+            'N' => 'Status com dias',
         ];
 
         foreach ($cabecalhos as $coluna => $titulo) {
-            $sheet->setCellValue($coluna . $linhaCabecalho, $titulo);
+            $sheet->setCellValue($coluna.$linhaCabecalho, $titulo);
         }
 
         // Estilizar cabeçalho
@@ -923,7 +937,7 @@ class TreinamentoVencimento extends Command
         $sheet->setCellValue('A3', "CNPJ: {$empresa->cnpj}");
         $sheet->mergeCells('A3:N3');
 
-        $sheet->setCellValue('A4', "Data de Geração: " . date('d/m/Y H:i:s'));
+        $sheet->setCellValue('A4', 'Data de Geração: '.date('d/m/Y H:i:s'));
         $sheet->mergeCells('A4:N4');
 
         // Linha em branco
@@ -933,11 +947,11 @@ class TreinamentoVencimento extends Command
         try {
             $sheet->getStyle('A1:N1')->applyFromArray([
                 'font' => ['bold' => true, 'size' => 16],
-                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER]
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
             ]);
 
             $sheet->getStyle('A2:N4')->applyFromArray([
-                'font' => ['bold' => true, 'size' => 12]
+                'font' => ['bold' => true, 'size' => 12],
             ]);
         } catch (\Exception $e) {
             $this->info("Aviso: Não foi possível aplicar estilo ao cabeçalho da empresa: {$e->getMessage()}");
@@ -967,11 +981,11 @@ class TreinamentoVencimento extends Command
             'K' => $dataVencimento,
             'L' => $treinamento['dias_vencer'],
             'M' => $treinamento['status_label'],
-            'N' => $treinamento['status_texto']
+            'N' => $treinamento['status_texto'],
         ];
 
         foreach ($dados as $coluna => $valor) {
-            $sheet->setCellValue($coluna . $linha, $valor);
+            $sheet->setCellValue($coluna.$linha, $valor);
         }
 
         // Aplicar cor baseada na categoria
@@ -985,12 +999,12 @@ class TreinamentoVencimento extends Command
                 'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
                 'fill' => [
                     'fillType' => Fill::FILL_SOLID,
-                    'startColor' => ['rgb' => '366092']
+                    'startColor' => ['rgb' => '366092'],
                 ],
                 'alignment' => ['horizontal' => Alignment::HORIZONTAL_LEFT],
                 'borders' => [
-                    'allBorders' => ['borderStyle' => Border::BORDER_THIN]
-                ]
+                    'allBorders' => ['borderStyle' => Border::BORDER_THIN],
+                ],
             ]);
         } catch (\Exception $e) {
             $this->info("Aviso: Não foi possível aplicar estilo ao cabeçalho: {$e->getMessage()}");
@@ -1019,8 +1033,8 @@ class TreinamentoVencimento extends Command
                 $sheet->getStyle("A{$linha}:N{$linha}")->applyFromArray([
                     'fill' => [
                         'fillType' => Fill::FILL_SOLID,
-                        'startColor' => ['rgb' => $cor]
-                    ]
+                        'startColor' => ['rgb' => $cor],
+                    ],
                 ]);
             } catch (\Exception $e) {
                 $this->info("Aviso: Não foi possível aplicar cor à linha {$linha}: {$e->getMessage()}");
@@ -1034,8 +1048,8 @@ class TreinamentoVencimento extends Command
             // Bordas para toda a tabela
             $sheet->getStyle("A6:N{$ultimaLinha}")->applyFromArray([
                 'borders' => [
-                    'allBorders' => ['borderStyle' => Border::BORDER_THIN]
-                ]
+                    'allBorders' => ['borderStyle' => Border::BORDER_THIN],
+                ],
             ]);
         } catch (\Exception $e) {
             $this->info("Aviso: Não foi possível aplicar bordas: {$e->getMessage()}");
@@ -1062,10 +1076,10 @@ class TreinamentoVencimento extends Command
         }
 
         try {
-            while (!feof($handle)) {
+            while (! feof($handle)) {
                 $chunk = fread($handle, 8192); // 8KB chunks
                 if ($chunk === false) {
-                    throw new \Exception("Erro ao ler arquivo");
+                    throw new \Exception('Erro ao ler arquivo');
                 }
                 $conteudo .= $chunk;
             }
@@ -1085,7 +1099,7 @@ class TreinamentoVencimento extends Command
                 'empresa_cnpj' => $empresa->cnpj,
                 'empresa_apelido' => $empresa->apelido,
                 'empresa_endereco_completo' => $empresa->endereco_completo,
-                'data_geracao' => (new DataHora())->dataHoraInsert(),
+                'data_geracao' => (new DataHora)->dataHoraInsert(),
                 'categorias' => $treinamentosAgrupados,
                 'total_vencidos' => count($treinamentosAgrupados[self::CATEGORIAS['VENCIDO']]),
                 'total_proximos' => count($treinamentosAgrupados[self::CATEGORIAS['PROXIMO']]),
@@ -1094,7 +1108,7 @@ class TreinamentoVencimento extends Command
                     'url' => $arquivoS3['url'],
                     'nome_arquivo' => $arquivoS3['nome_arquivo'],
                     'texto_link' => 'Baixar Relatório Detalhado (Excel)',
-                    'validade' => 'Link válido até ' . now()->addDays(7)->format('d/m/Y'),
+                    'validade' => 'Link válido até '.now()->addDays(7)->format('d/m/Y'),
                     'instrucoes' => 'Relatório completo em formato Excel (.xlsx) para análise detalhada. O arquivo contém formatação por cores: vermelho para vencidos, laranja para próximos a vencer e amarelo para atenção.',
                     'tamanho' => $this->formatBytes($arquivoS3['tamanho']),
                     'tipo_arquivo' => 'Excel (.xlsx)',
@@ -1102,10 +1116,10 @@ class TreinamentoVencimento extends Command
                         'Formatação colorida por categoria',
                         'Cabeçalhos organizados e estilos',
                         'Filtros e ordenação automática',
-                        'Compatível com Excel e LibreOffice'
-                    ]
-                ]
-            ]
+                        'Compatível com Excel e LibreOffice',
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -1121,20 +1135,20 @@ class TreinamentoVencimento extends Command
         $this->info("Lotes processados: {$estatisticas['lotes_processados']}");
         $this->info("E-mails enviados: {$estatisticas['emails_enviados']}");
         $this->info("Erros: {$estatisticas['erros']}");
-        $this->info("Tempo total: " . number_format($tempoTotal, 2) . " segundos");
+        $this->info('Tempo total: '.number_format($tempoTotal, 2).' segundos');
 
         if ($estatisticas['emails_enviados'] > 0) {
             $mediaPorEmail = $tempoTotal / $estatisticas['emails_enviados'];
-            $this->info("Média por e-mail: " . number_format($mediaPorEmail, 3) . " segundos");
+            $this->info('Média por e-mail: '.number_format($mediaPorEmail, 3).' segundos');
         }
 
         // Status final
         if ($estatisticas['erros'] === 0) {
-            $this->info("✓ Todos os lotes foram processados com sucesso!");
+            $this->info('✓ Todos os lotes foram processados com sucesso!');
         } elseif ($estatisticas['emails_enviados'] > 0) {
-            $this->info("⚠ Processamento concluído com alguns erros.");
+            $this->info('⚠ Processamento concluído com alguns erros.');
         } else {
-            $this->error("✗ Falha total no processamento.");
+            $this->error('✗ Falha total no processamento.');
         }
     }
 
@@ -1142,9 +1156,9 @@ class TreinamentoVencimento extends Command
     {
         $this->info("\n=== ESTATÍSTICAS FINAIS ===");
         $this->info("Empresas processadas: {$empresasProcessadas}");
-        $this->info("Tempo total: " . number_format($tempoTotal, 2) . " segundos");
-        $this->info("Memória pico: " . $this->formatBytes(memory_get_peak_usage(true)));
-        $this->info("Verificação de treinamentos concluída!");
+        $this->info('Tempo total: '.number_format($tempoTotal, 2).' segundos');
+        $this->info('Memória pico: '.$this->formatBytes(memory_get_peak_usage(true)));
+        $this->info('Verificação de treinamentos concluída!');
     }
 
     private function limparArquivoS3($caminhoS3): void
@@ -1168,6 +1182,6 @@ class TreinamentoVencimento extends Command
             $bytes /= 1024;
         }
 
-        return round($bytes, $precision) . ' ' . $units[$i];
+        return round($bytes, $precision).' '.$units[$i];
     }
 }

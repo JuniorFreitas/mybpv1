@@ -8,7 +8,7 @@ const MENSAGEM_PADRAO = 'Não foi possível responder agora. Tente novamente em 
 const MENSAGENS_POR_STATUS = {
     401: 'Sua sessão expirou. Atualize a página e entre novamente.',
     419: 'Sua sessão expirou. Atualize a página e tente de novo.',
-    429: 'O limite de perguntas foi atingido. Aguarde um pouco e tente novamente.',
+    429: 'O limite de perguntas foi atingido. Aguarde um pouco e tente novamente.'
 }
 
 function mensagemDeErro(error) {
@@ -35,7 +35,7 @@ export async function perguntarAoAssistente(pergunta, historico = []) {
     try {
         const { data } = await window.axios.post(`${window.URL_ADMIN}/ajuda/assistente/perguntar`, {
             pergunta,
-            historico,
+            historico
         })
 
         return data.data

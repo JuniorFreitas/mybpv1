@@ -15,16 +15,17 @@ class MapperLinhaPlanilhaParaPayload
     private const PLACEHOLDERS_DATA = ['aaaa-mm-dd', 'dd/mm/aaaa', ''];
 
     /**
-     * @param array<string, mixed> $linha Linha da planilha (chaves = nomes das colunas)
-     * @param int $vagasAbertasId ID de VagasAbertas (vaga_pretendida)
-     * @param int|null $areaEtiquetaId ID de AreaEtiqueta (pode ser null se não informado)
-     * @param int $centroCustoId ID de CentroCusto
+     * @param  array<string, mixed>  $linha  Linha da planilha (chaves = nomes das colunas)
+     * @param  int  $vagasAbertasId  ID de VagasAbertas (vaga_pretendida)
+     * @param  int|null  $areaEtiquetaId  ID de AreaEtiqueta (pode ser null se não informado)
+     * @param  int  $centroCustoId  ID de CentroCusto
      * @return array{curriculo: array, admissao: array}
      */
     public function map(array $linha, int $vagasAbertasId, ?int $areaEtiquetaId, int $centroCustoId): array
     {
         $get = function (string $key, $default = '') use ($linha) {
             $v = $linha[$key] ?? $default;
+
             return $v === null || $v === '' ? $default : trim((string) $v);
         };
 
@@ -133,12 +134,14 @@ class MapperLinhaPlanilhaParaPayload
         if ($v === 'F' || $v === 'FEMININO') {
             return 'Feminino';
         }
+
         return $valor ? ucwords(strtolower($valor)) : '';
     }
 
     private function normalizarPrazoExperiencia(string $valor): string
     {
         $v = trim($valor);
+
         return $v ? ucfirst(strtolower($v)) : '';
     }
 
@@ -147,8 +150,8 @@ class MapperLinhaPlanilhaParaPayload
      * Trata placeholder "aaaa-mm-dd" e vazio como null quando opcional.
      * Corrige formato trocado da planilha (ex.: 1994-29-7 = dia 29, mês 7 -> 1994-07-29).
      *
-     * @param string|null $valor Valor bruto (dd/mm/yyyy, yyyy-mm-dd, ou yyyy-d-m incorreto)
-     * @param bool $opcional Se true, retorna null para vazio/placeholder/inválido
+     * @param  string|null  $valor  Valor bruto (dd/mm/yyyy, yyyy-mm-dd, ou yyyy-d-m incorreto)
+     * @param  bool  $opcional  Se true, retorna null para vazio/placeholder/inválido
      * @return string|null Data em Y-m-d ou null
      */
     private function normalizarDataParaPayload(?string $valor, bool $opcional): ?string

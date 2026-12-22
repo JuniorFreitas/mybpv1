@@ -16,7 +16,6 @@ class UserRHCacheObserver
      * Handle the User "updated" event.
      * Invalida cache quando usuário RH muda atributos relevantes
      *
-     * @param User $user
      * @return void
      */
     public function updated(User $user)
@@ -27,7 +26,7 @@ class UserRHCacheObserver
             self::ATRIBUTOS_MONITORADOS
         );
 
-        if (!empty($atributosAlterados)) {
+        if (! empty($atributosAlterados)) {
             // Invalida cache se for usuário RH OU se mudou status/tipo
             if ($this->deveInvalidarCache($user)) {
                 if ($user->empresa_id) {
@@ -36,7 +35,7 @@ class UserRHCacheObserver
                     \Log::warning("Cache RH nao invalidado - empresa_id ausente para user #{$user->id}");
                 }
 
-                \Log::info("Cache RH invalidado - User #{$user->id} alterou: " . implode(', ', $atributosAlterados));
+                \Log::info("Cache RH invalidado - User #{$user->id} alterou: ".implode(', ', $atributosAlterados));
             }
         }
     }
@@ -45,7 +44,6 @@ class UserRHCacheObserver
      * Handle the User "deleted" event.
      * Invalida cache quando usuário RH é deletado
      *
-     * @param User $user
      * @return void
      */
     public function deleted(User $user)
@@ -63,9 +61,6 @@ class UserRHCacheObserver
 
     /**
      * Verifica se deve invalidar cache baseado nas mudanças
-     *
-     * @param User $user
-     * @return bool
      */
     private function deveInvalidarCache(User $user): bool
     {

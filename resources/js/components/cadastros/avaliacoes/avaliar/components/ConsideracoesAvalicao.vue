@@ -10,22 +10,22 @@
                 @change.prevent="validarCampo($event.target)"
                 placeholder="Se desejar, faça considerações"
                 rows="4"
-            ></textarea>
+            />
 
             <h5 class="mt-3" v-if="principal && comentarioFuncionario">Considerações do colaborador: {{ comentarioFuncionario }}</h5>
         </template>
 
         <div v-else-if="painelVisualizacaoVisivel" class="ca-ref-panel">
             <div class="ca-ref-panel__head">
-                <i class="fa fa-comments" aria-hidden="true"></i>
+                <i class="fa fa-comments" aria-hidden="true"/>
                 <span>Referência: comentários já enviados</span>
             </div>
             <div v-if="principal && comentarioFuncionario" class="ca-ref-coment">
-                <div class="ca-ref-coment__label"><i class="fa fa-user mr-1 text-primary"></i>Colaborador</div>
+                <div class="ca-ref-coment__label"><i class="fa fa-user mr-1 text-primary"/>Colaborador</div>
                 <p class="ca-ref-coment__text">{{ comentarioFuncionario }}</p>
             </div>
             <div v-if="temComentarioProprio" class="ca-ref-coment">
-                <div class="ca-ref-coment__label"><i class="fa fa-pen mr-1 text-primary"></i>Minhas considerações</div>
+                <div class="ca-ref-coment__label"><i class="fa fa-pen mr-1 text-primary"/>Minhas considerações</div>
                 <p class="ca-ref-coment__text">{{ modelValue }}</p>
             </div>
         </div>

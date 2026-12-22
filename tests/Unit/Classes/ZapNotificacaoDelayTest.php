@@ -4,7 +4,7 @@ namespace Tests\Unit\Classes;
 
 use App\Classes\ZapNotificacao;
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
 use App\Jobs\JobSendNotificacaoWhatsApp;
 use Illuminate\Support\Facades\Queue;
 use Mockery;
@@ -28,7 +28,7 @@ class ZapNotificacaoDelayTest extends TestCase
         $gate->shouldReceive('podeEnviar')->once()->andReturn(true);
         $this->app->instance(WhatsappNotificationGateService::class, $gate);
 
-        (new ZapNotificacao())->enviar([
+        (new ZapNotificacao)->enviar([
             'enviado_id' => 1,
             'telefone' => '5511999999999',
             'mensagem' => 'teste delay',

@@ -29,7 +29,7 @@ class LimparExportacoesCommand extends Command
         }
 
         $this->info('Limpando exportacoes com mais de 1 dia...');
-        (new JobDeletaExportacaoExcel())();
+        (new JobDeletaExportacaoExcel)();
         $this->info('Concluido.');
 
         return self::SUCCESS;

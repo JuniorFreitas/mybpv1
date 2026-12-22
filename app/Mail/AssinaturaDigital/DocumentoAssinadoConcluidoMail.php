@@ -13,8 +13,11 @@ class DocumentoAssinadoConcluidoMail extends Mailable
     use Queueable, SerializesModels;
 
     public $nome;
+
     public $nomeDocumento;
+
     public $nomeEmpresa;
+
     public $dados;
 
     /** @var Arquivo|null documento PDF para anexar */
@@ -33,7 +36,7 @@ class DocumentoAssinadoConcluidoMail extends Mailable
         $this->dados = $empresaId !== null ? ['empresa_id' => $empresaId] : [];
         $this->arquivo = $arquivo;
         $this->from(config('mail.from.address', 'naoresponda@mybp.com.br'), config('mail.from.name', 'MyBPIN'));
-        $this->subject = 'Documento assinado: ' . $nomeDocumento;
+        $this->subject = 'Documento assinado: '.$nomeDocumento;
     }
 
     public function build()

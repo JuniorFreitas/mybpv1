@@ -1,16 +1,18 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
-use App\Events\WeeklyReport\ListaEvent;
 use App\Events\WeeklyReport\LogWeeklyEvent;
+use App\Models\Concerns\HasActivitylogOptions;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\LogWeekly
@@ -20,10 +22,11 @@ use Illuminate\Support\Facades\Event;
  * @property int|null $tarefa_id
  * @property int $user_id
  * @property string $descricao
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \App\Models\Quadro|null $Quadro
- * @property-read \App\Models\User|null $Usuario
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Quadro|null $Quadro
+ * @property-read User|null $Usuario
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|LogWeekly newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|LogWeekly newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|LogWeekly query()
@@ -34,8 +37,10 @@ use Illuminate\Support\Facades\Event;
  * @method static \Illuminate\Database\Eloquent\Builder|LogWeekly whereTarefaId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|LogWeekly whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|LogWeekly whereUserId($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class LogWeekly extends Model
@@ -55,12 +60,14 @@ class LogWeekly extends Model
     }
 
     protected $table = 'log_weekly';
+
     protected $fillable = [
         'quadro_id',
         'tarefa_id',
         'user_id',
         'descricao',
     ];
+
     protected $casts = [
         'id' => 'int',
         'quadro_id' => 'int',
@@ -73,7 +80,8 @@ class LogWeekly extends Model
 
     protected $with = [];
 
-    protected function serializeDate(DateTimeInterface $date) {
+    protected function serializeDate(DateTimeInterface $date)
+    {
         return $date->format('Y-m-d H:i:s');
     }
 
@@ -88,12 +96,15 @@ class LogWeekly extends Model
         });
     }
 
-    public function Quadro(){
-        return $this->hasOne(Quadro::class,'id','quadro_id');
+    /** @return HasOne<Quadro, $this> */
+    public function Quadro()
+    {
+        return $this->hasOne(Quadro::class, 'id', 'quadro_id');
     }
 
-    public function Usuario(){
-        return $this->hasOne(User::class,'id','user_id')->select(['users.id', 'users.nome']);
+    /** @return HasOne<User, $this> */
+    public function Usuario()
+    {
+        return $this->hasOne(User::class, 'id', 'user_id')->select(['users.id', 'users.nome']);
     }
-
 }

@@ -14,8 +14,7 @@ class IntegracaoSpaCurriculoController extends Controller
 {
     public function __construct(
         private readonly VagaAbertaController $vagaAberta,
-    ) {
-    }
+    ) {}
 
     public function buscaCurriculo(Request $request, string $apelido)
     {

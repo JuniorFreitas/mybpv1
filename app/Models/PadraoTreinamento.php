@@ -6,6 +6,9 @@ use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -61,26 +64,31 @@ class PadraoTreinamento extends Model
         $activity->descricao = '';
     }
 
+    /** @return BelongsTo<Cliente, $this> */
     public function Empresa()
     {
         return $this->belongsTo(Cliente::class, 'empresa_id', 'id');
     }
 
+    /** @return BelongsTo<CarteiraTreinamento, $this> */
     public function CarteiraTreinamento()
     {
         return $this->belongsTo(CarteiraTreinamento::class, 'carteira_treinamento_id', 'id');
     }
 
+    /** @return BelongsTo<EtiquetaBloqueio, $this> */
     public function EtiquetaBloqueio()
     {
         return $this->belongsTo(EtiquetaBloqueio::class, 'etiqueta_bloqueio_id', 'id');
     }
 
+    /** @return HasMany<PadraoTreinamentoLotacao, $this> */
     public function Lotacoes()
     {
         return $this->hasMany(PadraoTreinamentoLotacao::class, 'padrao_treinamento_id', 'id');
     }
 
+    /** @return BelongsToMany<Vencimento, $this> */
     public function Vencimentos()
     {
         return $this->belongsToMany(
@@ -91,6 +99,7 @@ class PadraoTreinamento extends Model
         );
     }
 
+    /** @return HasMany<Admissao, $this> */
     public function Admissoes()
     {
         return $this->hasMany(Admissao::class, 'padrao_treinamento_id', 'id');

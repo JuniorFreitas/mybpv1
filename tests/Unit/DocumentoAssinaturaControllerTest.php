@@ -53,40 +53,59 @@ class DocumentoAssinaturaControllerTest extends TestCase
             'created_at' => Carbon::parse('2026-03-02 12:02:00', 'UTC'),
         ];
 
-        $doc = new class() {
+        $doc = new class
+        {
             public int $id = 123;
+
             public string $token = 'doc-token';
+
             public string $tipo_documento = 'documento_demissao';
+
             public string $status = 'concluido';
+
             public ?string $hash_sha256 = 'hashdoc';
+
             public ?int $arquivo_id = 1;
+
             public ?int $arquivo_assinado_id = 2;
+
             public ?int $solicitante_id = 3;
+
             public ?int $empresa_id = 104;
-            public ?\Carbon\Carbon $data_expiracao = null;
-            public ?\Carbon\Carbon $consentimento_ultimo_em = null;
+
+            public ?Carbon $data_expiracao = null;
+
+            public ?Carbon $consentimento_ultimo_em = null;
+
             public ?int $consentimento_ultimo_signatario_id = 1;
+
             public Collection $signatarios;
+
             public Collection $eventos;
         };
 
         $doc->signatarios = collect([$signatario]);
         $doc->eventos = collect([$evento]);
 
-        $builder = new class($doc) {
+        $builder = new class($doc)
+        {
             private $doc;
+
             public function __construct($doc)
             {
                 $this->doc = $doc;
             }
+
             public function where($column, $value)
             {
                 return $this;
             }
+
             public function porIdOuToken($id)
             {
                 return $this;
             }
+
             public function firstOrFail()
             {
                 return $this->doc;
@@ -112,6 +131,7 @@ class DocumentoAssinaturaControllerTest extends TestCase
                 $this->assertSame(DocumentoAssinaturaEvento::EVENTO_EXPORTADO, $evento);
                 $this->assertSame('json', $payload['formato']);
                 $this->assertArrayHasKey('ip', $payload);
+
                 return true;
             });
 

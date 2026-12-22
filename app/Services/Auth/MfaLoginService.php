@@ -22,18 +22,24 @@ use Throwable;
 class MfaLoginService
 {
     public const SESSION_PENDING_KEY = 'mfa_login_pending';
+
     public const COOKIE_DEVICE_TRUST = 'mfa_device_trust';
+
     public const PERIODO_DIAS_PADRAO = 30;
+
     public const PERIODO_DIAS_MAX = 3650;
 
     protected const CODIGO_TTL_MINUTOS = 10;
+
     protected const CODIGO_MAX_TENTATIVAS = 5;
+
     protected const CODIGO_BLOQUEIO_MINUTOS = 15;
+
     protected const CODIGO_REENVIO_COOLDOWN_SEGUNDOS = 60;
 
     public function empresaExigeMfa(User $user): bool
     {
-        if (!Schema::hasColumn('cliente_configs', 'mfa_login_habilitado')) {
+        if (! Schema::hasColumn('cliente_configs', 'mfa_login_habilitado')) {
             return false;
         }
 
@@ -44,12 +50,12 @@ class MfaLoginService
 
     public function periodoDias(User $user): int
     {
-        if (!Schema::hasColumn('cliente_configs', 'mfa_login_periodo_dias')) {
+        if (! Schema::hasColumn('cliente_configs', 'mfa_login_periodo_dias')) {
             return 0;
         }
 
         $config = $this->configDaEmpresa($user);
-        if (!$config) {
+        if (! $config) {
             return 0;
         }
 
@@ -59,7 +65,7 @@ class MfaLoginService
     public function dispositivoConfiavel(User $user, Request $request): bool
     {
         $periodoDias = $this->periodoDias($user);
-        if ($periodoDias <= 0 || !$user->empresa_id) {
+        if ($periodoDias <= 0 || ! $user->empresa_id) {
             return false;
         }
 
@@ -87,7 +93,7 @@ class MfaLoginService
     public function cookieDispositivoConfiavel(User $user): SymfonyCookie
     {
         $periodoDias = $this->periodoDias($user);
-        if ($periodoDias <= 0 || !$user->empresa_id) {
+        if ($periodoDias <= 0 || ! $user->empresa_id) {
             return Cookie::forget(self::COOKIE_DEVICE_TRUST);
         }
 
@@ -130,7 +136,7 @@ class MfaLoginService
     protected function lerPayloadCookie(Request $request): ?array
     {
         $valor = $request->cookie(self::COOKIE_DEVICE_TRUST);
-        if (!is_string($valor) || $valor === '') {
+        if (! is_string($valor) || $valor === '') {
             return null;
         }
 
@@ -145,7 +151,7 @@ class MfaLoginService
 
     protected function parseVerifiedAt(mixed $valor): ?Carbon
     {
-        if (!is_string($valor) || $valor === '') {
+        if (! is_string($valor) || $valor === '') {
             return null;
         }
 
@@ -159,7 +165,7 @@ class MfaLoginService
     public function iniciarChallenge(User $user, Request $request, bool $remember = false): array
     {
         $config = $this->configDaEmpresa($user);
-        if (!$config || !$config->mfa_login_habilitado) {
+        if (! $config || ! $config->mfa_login_habilitado) {
             throw new RuntimeException('MFA não está habilitado para esta empresa.');
         }
 
@@ -189,12 +195,12 @@ class MfaLoginService
     public function reenviarCodigo(User $user): array
     {
         $cooldown = $this->podeReenviar($user);
-        if (!$cooldown['pode_enviar']) {
+        if (! $cooldown['pode_enviar']) {
             return $cooldown + ['enviado' => false];
         }
 
         $config = $this->configDaEmpresa($user);
-        if (!$config || !$config->mfa_login_habilitado) {
+        if (! $config || ! $config->mfa_login_habilitado) {
             throw new RuntimeException('MFA não está habilitado para esta empresa.');
         }
 
@@ -219,7 +225,7 @@ class MfaLoginService
     public function validarCodigo(User $user, string $codigoInformado): bool
     {
         $registro = Cache::get($this->chaveCodigo($user->id));
-        if (!is_array($registro) || empty($registro['hash'])) {
+        if (! is_array($registro) || empty($registro['hash'])) {
             return false;
         }
 
@@ -239,7 +245,7 @@ class MfaLoginService
     public function podeReenviar(User $user): array
     {
         $dados = Cache::get($this->chaveCooldown($user->id));
-        if (!is_array($dados) || empty($dados['reenviar_apos'])) {
+        if (! is_array($dados) || empty($dados['reenviar_apos'])) {
             return ['pode_enviar' => true, 'segundos_restantes' => 0];
         }
 
@@ -257,7 +263,7 @@ class MfaLoginService
     public function statusTentativas(User $user): array
     {
         $dados = Cache::get($this->chaveTentativas($user->id));
-        if (!is_array($dados)) {
+        if (! is_array($dados)) {
             return [
                 'bloqueado' => false,
                 'segundos_restantes' => 0,
@@ -271,7 +277,7 @@ class MfaLoginService
         $bloqueado = $segundosRestantes > 0 && $count >= self::CODIGO_MAX_TENTATIVAS;
         $tentativasRestantes = max(0, self::CODIGO_MAX_TENTATIVAS - $count);
 
-        if (!$bloqueado && $segundosRestantes <= 0 && $count >= self::CODIGO_MAX_TENTATIVAS) {
+        if (! $bloqueado && $segundosRestantes <= 0 && $count >= self::CODIGO_MAX_TENTATIVAS) {
             $this->limparTentativas($user);
 
             return [
@@ -328,7 +334,7 @@ class MfaLoginService
     public function userPendente(Request $request): ?User
     {
         $pending = $request->session()->get(self::SESSION_PENDING_KEY);
-        if (!is_array($pending) || empty($pending['user_id'])) {
+        if (! is_array($pending) || empty($pending['user_id'])) {
             return null;
         }
 
@@ -342,7 +348,7 @@ class MfaLoginService
     {
         $pending = $request->session()->get(self::SESSION_PENDING_KEY);
 
-        return is_array($pending) && !empty($pending['remember']);
+        return is_array($pending) && ! empty($pending['remember']);
     }
 
     /**
@@ -351,7 +357,7 @@ class MfaLoginService
     public function destinosSessao(Request $request): array
     {
         $pending = $request->session()->get(self::SESSION_PENDING_KEY);
-        if (!is_array($pending)) {
+        if (! is_array($pending)) {
             return [];
         }
 
@@ -372,7 +378,7 @@ class MfaLoginService
     public function segundosRestantesCodigo(User $user): int
     {
         $registro = Cache::get($this->chaveCodigo($user->id));
-        if (!is_array($registro) || empty($registro['expira_em'])) {
+        if (! is_array($registro) || empty($registro['expira_em'])) {
             return 0;
         }
 
@@ -475,7 +481,7 @@ class MfaLoginService
     }
 
     /**
-     * @param array<string, string> $canais
+     * @param  array<string, string>  $canais
      * @return array<string, string>
      */
     protected function mascararDestinos(array $canais): array
@@ -489,7 +495,7 @@ class MfaLoginService
         if (isset($canais['whatsapp'])) {
             $digitos = preg_replace('/\D/', '', $canais['whatsapp']) ?? '';
             $mascarados['whatsapp'] = strlen($digitos) >= 4
-                ? str_repeat('*', max(0, strlen($digitos) - 4)) . substr($digitos, -4)
+                ? str_repeat('*', max(0, strlen($digitos) - 4)).substr($digitos, -4)
                 : '****';
         }
 
@@ -507,12 +513,12 @@ class MfaLoginService
         $dominio = $partes[1];
         $inicio = substr($local, 0, 1);
 
-        return $inicio . '***@' . $dominio;
+        return $inicio.'***@'.$dominio;
     }
 
     protected function configDaEmpresa(User $user): ?ClienteConfig
     {
-        if (!$user->empresa_id) {
+        if (! $user->empresa_id) {
             return null;
         }
 
@@ -523,7 +529,7 @@ class MfaLoginService
 
     protected function nomeEmpresa(User $user): string
     {
-        if (!$user->empresa_id || !Schema::hasTable('clientes')) {
+        if (! $user->empresa_id || ! Schema::hasTable('clientes')) {
             return '';
         }
 
@@ -531,7 +537,7 @@ class MfaLoginService
             ->select(['id', 'razao_social', 'nome_fantasia'])
             ->find($user->empresa_id);
 
-        if (!$empresa) {
+        if (! $empresa) {
             return '';
         }
 
@@ -540,16 +546,16 @@ class MfaLoginService
 
     protected function chaveCodigo(int $userId): string
     {
-        return 'mfa_login:codigo:' . $userId;
+        return 'mfa_login:codigo:'.$userId;
     }
 
     protected function chaveCooldown(int $userId): string
     {
-        return 'mfa_login:cooldown:' . $userId;
+        return 'mfa_login:cooldown:'.$userId;
     }
 
     protected function chaveTentativas(int $userId): string
     {
-        return 'mfa_login:tentativas:' . $userId;
+        return 'mfa_login:tentativas:'.$userId;
     }
 }

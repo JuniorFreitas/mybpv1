@@ -122,7 +122,7 @@
 
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="preload">
-                    <i :class="preload ? 'fa fa-sync fa-spin' : 'fa fa-search'"></i>
+                    <i :class="preload ? 'fa fa-sync fa-spin' : 'fa fa-search'"/>
                     Buscar
                 </button>
                 <button
@@ -131,10 +131,10 @@
                     :disabled="preload || preloadExportacao || !dados.length"
                     @click.prevent="exportaExcel()"
                 >
-                    <i class="fas fa-file-excel"></i> Exportar Excel
+                    <i class="fas fa-file-excel"/> Exportar Excel
                 </button>
                 <span class="aso-filtro-alerta text-muted small" v-if="periodo_vencimento_extenso">
-                    <i class="fas fa-bell"></i> Alerta: {{ periodo_vencimento_extenso }}
+                    <i class="fas fa-bell"/> Alerta: {{ periodo_vencimento_extenso }}
                 </span>
             </template>
         </FiltroListagem>
@@ -198,7 +198,7 @@
                     :class="{ 'aso-tab--active': abaAtiva === 'lista' }"
                     @click="abaAtiva = 'lista'"
                 >
-                    <span class="aso-tab__icon"><i class="fas fa-list"></i></span>
+                    <span class="aso-tab__icon"><i class="fas fa-list"/></span>
                     <span class="aso-tab__text">
                         <span class="aso-tab__title">Lista</span>
                         <span class="aso-tab__desc">Detalhes por colaborador</span>
@@ -213,7 +213,7 @@
                     :class="{ 'aso-tab--active': abaAtiva === 'graficos' }"
                     @click="abrirGraficos"
                 >
-                    <span class="aso-tab__icon"><i class="fas fa-chart-pie"></i></span>
+                    <span class="aso-tab__icon"><i class="fas fa-chart-pie"/></span>
                     <span class="aso-tab__text">
                         <span class="aso-tab__title">Gráficos</span>
                         <span class="aso-tab__desc">Visão por situação e lotação</span>
@@ -223,22 +223,22 @@
 
             <div class="aso-tab-panel">
             <div class="alert alert-warning mt-3 mb-0" v-show="!dados.length">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum registro encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum registro encontrado
             </div>
 
             <div v-show="abaAtiva === 'lista' && dados.length" class="aso-lista mt-3">
                 <div class="aso-lista-toolbar d-flex flex-wrap align-items-center justify-content-between mb-2">
                     <div class="aso-legenda">
                         <span class="aso-legenda__item">
-                            <span class="aso-legenda__swatch aso-legenda__swatch--vencido"></span>
+                            <span class="aso-legenda__swatch aso-legenda__swatch--vencido"/>
                             Vencido
                         </span>
                         <span class="aso-legenda__item">
-                            <span class="aso-legenda__swatch aso-legenda__swatch--alerta"></span>
+                            <span class="aso-legenda__swatch aso-legenda__swatch--alerta"/>
                             A vencer (≤ {{ periodo_vencimento_extenso || 'alerta' }})
                         </span>
                         <span class="aso-legenda__item">
-                            <span class="aso-legenda__swatch aso-legenda__swatch--ok"></span>
+                            <span class="aso-legenda__swatch aso-legenda__swatch--ok"/>
                             Em dia
                         </span>
                         <span class="aso-legenda__sep">·</span>
@@ -276,28 +276,28 @@
                                 <th class="text-center aso-col-num" style="width: 44px">#</th>
                                 <th class="aso-col-sticky aso-th-sort" @click="ordenarPor('colaborador')">
                                     Colaborador
-                                    <i :class="iconeOrdenacao('colaborador')"></i>
+                                    <i :class="iconeOrdenacao('colaborador')"/>
                                 </th>
                                 <th class="text-nowrap" v-if="AUTENTICADO.temFilial">Lotação</th>
                                 <th class="aso-th-sort" @click="ordenarPor('emp_centro_custo')">
                                     Centro de Custo
-                                    <i :class="iconeOrdenacao('emp_centro_custo')"></i>
+                                    <i :class="iconeOrdenacao('emp_centro_custo')"/>
                                 </th>
                                 <th class="text-center aso-th-sort" @click="ordenarPor('exame_tipo')">
                                     Tipo
-                                    <i :class="iconeOrdenacao('exame_tipo')"></i>
+                                    <i :class="iconeOrdenacao('exame_tipo')"/>
                                 </th>
                                 <th class="text-center text-nowrap aso-th-sort" @click="ordenarPor('data_aso')">
                                     Data ASO
-                                    <i :class="iconeOrdenacao('data_aso')"></i>
+                                    <i :class="iconeOrdenacao('data_aso')"/>
                                 </th>
                                 <th class="text-center text-nowrap aso-th-sort" @click="ordenarPor('data_vencimento')">
                                     Vencimento
-                                    <i :class="iconeOrdenacao('data_vencimento')"></i>
+                                    <i :class="iconeOrdenacao('data_vencimento')"/>
                                 </th>
                                 <th class="text-center aso-th-sort" @click="ordenarPor('dias_vencer')">
                                     Situação
-                                    <i :class="iconeOrdenacao('dias_vencer')"></i>
+                                    <i :class="iconeOrdenacao('dias_vencer')"/>
                                 </th>
                             </tr>
                         </thead>

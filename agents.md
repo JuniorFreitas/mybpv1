@@ -5,7 +5,7 @@ Guia para modelos de IA atuarem com seguranca, qualidade e performance no projet
 ## 1) Visao geral do projeto
 
 - **Dominio**: Sistema de Gestao de RH (recrutamento, admissoes, treinamentos, avaliacoes, assinatura digital).
-- **Stack**: Laravel 12 (PHP 8.2), Vue 3 + Laravel Mix, Docker, Horizon, Reverb/Pusher.
+- **Stack**: Laravel 13 (PHP 8.2), Vue 3 + Laravel Mix, Docker, Horizon, Reverb/Pusher.
 - **Objetivo dos agentes**: acelerar entregas mantendo padroes de seguranca, performance e confiabilidade.
 
 ## 2) Principios obrigatorios
@@ -135,6 +135,22 @@ Guia para modelos de IA atuarem com seguranca, qualidade e performance no projet
 - **Nunca** usar a base real em testes; **nunca** dar refresh/migrate na base de dados real.
 - O `phpunit.xml` define `DB_CONNECTION=sqlite` e `DB_DATABASE=:memory:` para garantir isolamento; nao remover nem sobrescrever com `.env`.
 
+## 16.1) Regressao obrigatoria (toda feature, correcao ou rota nova)
+
+Nenhuma mudanca termina sem a regressao ajustada e verde. Passo a passo: skill `.cursor/skills/mybp-testes-regressao/SKILL.md`.
+
+- Rodar antes de concluir: `composer testar` (tudo) ou `composer regressao` (rotas, filas, agenda e defeitos ja corrigidos); no front, `npm run formatar:conferir` e `npm run build`.
+- **Bug corrigido** ganha um teste que o reproduz (`tests/Feature/Regressao/DefeitosCorrigidosTest.php` ou o teste do modulo).
+- **Regra nova** ganha teste de unidade no dominio/aplicacao; **endpoint novo** ganha teste de permissao (sem login, sem permissao, outra empresa) e do caminho feliz.
+- **Permissao**: rota nova usa `->middleware('can:...')`; acao sem `can:` entra em `config/permissoes_rotas.php`. `MatrizDePermissoesTest` prova, para cada rota protegida, que sem a permissao barra e com ela libera.
+- **Telas**: `npm run build && npm run test:telas` abre as telas em banco descartavel com perfis diferentes (`tests/e2e/telas/`). Perfil novo vai em `tests/e2e/telas/ambiente/semear.php`.
+- **Seguranca de tela**: `v-html` sempre com `htmlSeguro(...)`; id de empresa vindo do endereco precisa ser conferido com a empresa do usuario; busca nova passa em `BuscasDasListagensTest`.
+- **Ao vivo**: `npm run test:telas:mybp-test` (banco `-test`, usuarios de teste BPSE/CMPC) cobre telas, seguranca, insercoes e carga.
+- **Exportacao nova** entra em `FilasEAgendaTest::exportacoes()` (o teste falha se faltar).
+- **Migration nova**: rodar no banco de desenvolvimento e regenerar `tests/Support/esquema/completo.sql` (o teste falha se esquecer).
+- As listas em `tests/fixtures/regressao/` sao divida conhecida e **so podem diminuir**. Nunca rodar `composer regressao:atualizar` para esconder uma falha nova.
+- Testes nunca leem o `.env` (ver `tests/CreatesApplication.php`); servico externo sempre com fake.
+
 ## 17) Fluxo de mudancas recomendado
 
 1. Entender o contexto no `docs/` e no modulo afetado.
@@ -171,6 +187,6 @@ Guia para modelos de IA atuarem com seguranca, qualidade e performance no projet
 - Periodicidade ASO por empresa/tipo: `docs/ASO_PERIODICIDADE_EMPRESA.md` (anos − 1 dia; modos retroativo/futuro/a partir de; job em cursor)
 - PDF documento formal (DomPDF): `.cursor/skills/mybp-pdf-documento-formal/SKILL.md` (partials `pdf/partials/documento_formal_*`, `aplicarPadraoDocumento`, `RuntimePublicId`)
 - Relatorio usabilidade + admissao por cliente: `.cursor/skills/relatorio-cliente-usabilidade/SKILL.md` (`php artisan mybp:relatorio-cliente-usabilidade {cliente_id}` · recrutamento: `mybp:relatorio-cliente-recrutamento`)
-- Assistente do Manual (chatbot Gemini restrito ao manual): `ResponderDuvidaManual` (use case) · `BuscadorTrechosManual` (BM25 em `chunks.jsonl`) + `GlossarioRh` (sinônimos) + `MontadorContextoManual` (subseções vizinhas) · avaliação da busca: `tests/Unit/Domain/Ajuda/BuscaManualAvaliacaoTest.php` com `tests/Fixtures/assistente-manual-perguntas.json` · widget `resources/js/components/ajuda/AssistenteManual.vue` · config `services.assistente_manual` · para corrigir uma resposta, corrija a seção do manual e regenere a base · o manual completo (página/PDF) **não** é exposto ao usuário: as fontes abrem só a seção em modal (`AjudaController@secao`, `ManualSecaoHtml`)
+- Assistente do Manual (chatbot Gemini restrito ao manual): `ResponderDuvidaManual` (use case) · `BuscadorTrechosManual` (BM25 em `chunks.jsonl`) + `GlossarioRh` (sinônimos) + `MontadorContextoManual` (subseções vizinhas) · avaliação da busca: `tests/Unit/Domain/Ajuda/BuscaManualAvaliacaoTest.php` com `tests/fixtures/assistente-manual-perguntas.json` · widget `resources/js/components/ajuda/AssistenteManual.vue` · config `services.assistente_manual` · para corrigir uma resposta, corrija a seção do manual e regenere a base · o manual completo (página/PDF) **não** é exposto ao usuário: as fontes abrem só a seção em modal (`AjudaController@secao`, `ManualSecaoHtml`)
 - Manual do usuário + base de conhecimento (RAG/chatbot): `agents/manual-usuario/README.md` e `.cursor/skills/manual-usuario/SKILL.md` (fonte: `docs/manual-completo/secoes/`, build: `docs/manual-completo/gerar-pdf.sh`, base: `docs/manual-completo/base-conhecimento/`)
 - API v3 (agents/integrações, client credentials por empresa): guia `docs/API_V3_EXTERNA.md`, reference `docs/API_V3_EXTERNA_REFERENCE.md`, Swagger `/api/v3/docs`, OpenAPI `docs/openapi/api-externa-v3.yaml`, Postman `docs/postman/`, internos `docs/API_V3_EXTERNA_IMPLEMENTACAO.md` / `_SEGURANCA.md` / `_BANCO.md`

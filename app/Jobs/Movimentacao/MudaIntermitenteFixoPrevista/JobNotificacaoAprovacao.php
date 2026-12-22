@@ -2,7 +2,7 @@
 
 namespace App\Jobs\Movimentacao\MudaIntermitenteFixoPrevista;
 
-use App\Mail\Movimentacao\IntermitenteFixoPrevista\NotificacaoAprovacaoMail;
+use App\Mail\Movimentacao\MudaIntermitenteFixoPrevista\NotificacaoAprovacaoMail;
 use App\Models\IntermitenteFixoPrevista;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
@@ -16,14 +16,21 @@ class JobNotificacaoAprovacao implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $timeout = 300;
 
     protected $intermitenteId;
+
     protected $usuarioId;
+
     protected $usuarioDeId;
+
     protected $etapa;
+
     protected $tipo;
+
     protected $status;
+
     protected $empresaId;
 
     /**
@@ -54,7 +61,7 @@ class JobNotificacaoAprovacao implements ShouldQueue
             ->select('id', 'colaborador_id')
             ->find($this->intermitenteId);
 
-        if (!$intermitente) {
+        if (! $intermitente) {
             return;
         }
 
@@ -69,15 +76,14 @@ class JobNotificacaoAprovacao implements ShouldQueue
         $usuario = $usuarios->get($this->usuarioId);
         $usuarioDe = $usuarios->get($this->usuarioDeId);
 
-        if (!$usuario || !$usuario->login || !$usuarioDe) {
+        if (! $usuario || ! $usuario->login || ! $usuarioDe) {
             return;
         }
 
         // Valida que o usuário pertence à empresa correta e está ativo
-        if ($usuario->empresa_id != $this->empresaId || !$usuario->ativo) {
+        if ($usuario->empresa_id != $this->empresaId || ! $usuario->ativo) {
             return;
         }
-
 
         $dados = [
             'nome_de' => $usuarioDe->nome,
@@ -86,7 +92,7 @@ class JobNotificacaoAprovacao implements ShouldQueue
             'etapa' => $this->etapa,
             'intermitente_id' => $intermitente->id,
             'colaborador' => '',
-            'empresa_id' => $this->empresaId
+            'empresa_id' => $this->empresaId,
         ];
 
         if ($this->tipo) {

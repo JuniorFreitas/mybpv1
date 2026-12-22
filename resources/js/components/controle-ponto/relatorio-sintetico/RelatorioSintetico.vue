@@ -1,6 +1,6 @@
 <template>
     <div id="componenteRelatorioSintetico">
-        <preload v-show="preload"></preload>
+        <preload v-show="preload"/>
         <fieldset class="mt-3">
             <legend>Filtro</legend>
             <div class="row">

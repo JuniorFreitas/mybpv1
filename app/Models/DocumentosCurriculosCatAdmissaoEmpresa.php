@@ -1,12 +1,14 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\DocumentosCurriculosCatAdmissaoEmpresa
@@ -22,6 +24,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property mixed|null $configuracoes
  * @property int $ordem
  * @property bool $ativo
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|DocumentosCurriculosCatAdmissaoEmpresa newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|DocumentosCurriculosCatAdmissaoEmpresa newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|DocumentosCurriculosCatAdmissaoEmpresa query()
@@ -36,8 +39,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|DocumentosCurriculosCatAdmissaoEmpresa whereOrdem($value)
  * @method static \Illuminate\Database\Eloquent\Builder|DocumentosCurriculosCatAdmissaoEmpresa whereTipo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|DocumentosCurriculosCatAdmissaoEmpresa whereUrlArquivo($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class DocumentosCurriculosCatAdmissaoEmpresa extends Model
@@ -73,9 +78,8 @@ class DocumentosCurriculosCatAdmissaoEmpresa extends Model
         'ativo' => 'boolean',
     ];
 
-    public function documentos(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function documentos(): HasMany
     {
         return $this->hasMany(DocumentosCurriculosAdmissaoEmpresa::class, 'categoria_id');
     }
-
 }

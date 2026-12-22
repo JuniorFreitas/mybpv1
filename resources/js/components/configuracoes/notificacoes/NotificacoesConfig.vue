@@ -9,7 +9,7 @@
             :titulo="tituloModal"
         >
             <template #conteudo>
-                <preload class="text-center" v-if="carregandoModal"></preload>
+                <preload class="text-center" v-if="carregandoModal"/>
                 <div v-if="!carregandoModal" class="mybp-modal-form mybp-filtros-compactos">
                     <p class="mybp-campo-obrigatorio-legenda mybp-modal-legenda">
                         Campos com <span class="text-danger">*</span> são obrigatórios.
@@ -171,12 +171,12 @@
                                     :aria-label="`Remover ${cc.label}`"
                                     @click="removerCc(cc.value)"
                                 >
-                                    <i class="fa fa-times" aria-hidden="true"></i>
+                                    <i class="fa fa-times" aria-hidden="true"/>
                                 </button>
                             </div>
                         </div>
                         <div v-else class="mybp-modal-empty-hint">
-                            <i class="fas fa-building text-muted mr-1" aria-hidden="true"></i>
+                            <i class="fas fa-building text-muted mr-1" aria-hidden="true"/>
                             Nenhum centro selecionado. Busque e escolha ao menos um.
                         </div>
 
@@ -302,13 +302,13 @@
                                         :aria-label="`Remover ${formatNomeExibicao(u.nome || u.label)}`"
                                         @click="removerUser(u.id)"
                                     >
-                                        <i class="fa fa-times" aria-hidden="true"></i>
+                                        <i class="fa fa-times" aria-hidden="true"/>
                                     </button>
                                 </div>
                             </div>
                         </div>
                         <div v-else class="mybp-modal-empty-hint mybp-modal-empty-hint--painel">
-                            <i class="fas fa-user-plus text-muted mr-1" aria-hidden="true"></i>
+                            <i class="fas fa-user-plus text-muted mr-1" aria-hidden="true"/>
                             Ninguém selecionado ainda. Busque acima para adicionar.
                         </div>
                     </fieldset>
@@ -316,11 +316,11 @@
             </template>
             <template #rodape>
                 <button type="button" class="btn btn-sm mr-1 btn-secondary" @click="fecharModal" :disabled="salvando">
-                    <i class="fa fa-times"></i> Cancelar
+                    <i class="fa fa-times"/> Cancelar
                 </button>
                 <button type="button" class="btn btn-sm mr-1 btn-primary" @click="salvar" :disabled="salvando || carregandoModal">
-                    <span v-if="salvando" class="spinner-border spinner-border-sm me-1" role="status"></span>
-                    <i v-else class="fa fa-save"></i> Salvar
+                    <span v-if="salvando" class="spinner-border spinner-border-sm me-1" role="status"/>
+                    <i v-else class="fa fa-save"/> Salvar
                 </button>
             </template>
         </ModalComponent>
@@ -391,7 +391,7 @@
                 </template>
                 <template #acoes>
                     <button type="submit" class="btn btn-sm btn-success" :disabled="carregando">
-                        <i :class="carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i> Atualizar
+                        <i :class="carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/> Atualizar
                     </button>
                     <button
                         type="button"
@@ -399,29 +399,29 @@
                         :disabled="carregando || !tipoAtualEditavel"
                         @click="abrirNovo"
                     >
-                        <i class="fa fa-plus"></i> Cadastrar
+                        <i class="fa fa-plus"/> Cadastrar
                     </button>
                 </template>
             </FiltroListagem>
 
             <div class="d-flex justify-content-end my-2">
-                <mybp-visualizacao-listagem v-model="visualizacao" tela="config-notificacoes"></mybp-visualizacao-listagem>
+                <mybp-visualizacao-listagem v-model="visualizacao" tela="config-notificacoes"/>
             </div>
 
             <div class="alert alert-warning border-0 py-2" role="alert" v-if="!carregando && avisoSemGrupos && tipoAtualEditavel">
-                <i class="fa fa-exclamation-triangle me-1"></i>
+                <i class="fa fa-exclamation-triangle me-1"/>
                 <strong>Atenção:</strong> sem grupo ativo para este tipo, <strong>nenhum e-mail RH</strong> será enviado nas aprovações.
             </div>
 
             <div class="alert alert-info border-0 py-2" role="alert" v-if="!tipoAtualEditavel">
-                <i class="fa fa-info-circle me-1"></i>
+                <i class="fa fa-info-circle me-1"/>
                 Este tipo está no catálogo e ainda não permite cadastro de destinatários nesta versão.
             </div>
 
-            <preload class="text-center" v-if="carregando"></preload>
+            <preload class="text-center" v-if="carregando"/>
 
             <div class="alert alert-warning text-center" v-show="!carregando && lista.length === 0 && tipoAtualEditavel">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="mybp-cards-lista" v-show="!carregando && lista.length > 0 && visualizacao === 'lista'">
@@ -463,7 +463,7 @@
                                 :rota="`configuracoes/notificacoes/grupos/${item.id}/ativa-desativa`"
                                 :model="item"
                                 @atualizou="buscar"
-                            ></bt-ativo>
+                            />
                             <div class="dropdown" :class="{ show: dropdownId === item.id }">
                                 <a
                                     class="mybp-btn-acoes-compact"
@@ -474,7 +474,7 @@
                                     :aria-label="`Ações do grupo ${item.nome}`"
                                     @click.prevent.stop="toggleDropdown(item.id, $event)"
                                 >
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div
                                     class="dropdown-menu mybp-dropdown-menu dropdown-menu-right"
@@ -482,10 +482,10 @@
                                     @click="fecharDropdown"
                                 >
                                     <a class="dropdown-item" href="javascript://" @click.prevent="abrirEditar(item.id)">
-                                        <i class="fa fa-edit mr-1"></i> Editar
+                                        <i class="fa fa-edit mr-1"/> Editar
                                     </a>
                                     <a class="dropdown-item text-danger" href="javascript://" @click.prevent="excluir(item)">
-                                        <i class="fa fa-trash mr-1"></i> Excluir
+                                        <i class="fa fa-trash mr-1"/> Excluir
                                     </a>
                                 </div>
                             </div>
@@ -497,7 +497,7 @@
                         class="mybp-notif-quem"
                     >
                         <div class="mybp-notif-quem__titulo">
-                            <i class="fas fa-envelope-open-text text-muted" aria-hidden="true"></i>
+                            <i class="fas fa-envelope-open-text text-muted" aria-hidden="true"/>
                             <span>
                                 {{ item.destinatarios_count }}
                                 {{ item.destinatarios_count === 1 ? 'pessoa recebe' : 'pessoas recebem' }}
@@ -513,7 +513,7 @@
                         </p>
                     </div>
                     <div v-else class="mybp-notif-quem mybp-notif-quem--vazio">
-                        <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                        <i class="fas fa-exclamation-triangle" aria-hidden="true"/>
                         <span>Ninguém recebe e-mail neste grupo — adicione destinatários.</span>
                     </div>
 
@@ -521,7 +521,7 @@
                         v-if="item.escopo_cc === 'especificos'"
                         class="mybp-card-texto-resumo mb-0 mt-2"
                     >
-                        <i class="fas fa-building text-muted mr-1" aria-hidden="true"></i>
+                        <i class="fas fa-building text-muted mr-1" aria-hidden="true"/>
                         Centros: {{ textoAmostraCentros(item) }}
                     </p>
                 </div>
@@ -557,7 +557,7 @@
                                     :rota="`configuracoes/notificacoes/grupos/${item.id}/ativa-desativa`"
                                     :model="item"
                                     @atualizou="buscar"
-                                ></bt-ativo>
+                                />
                             </td>
                             <td data-label="Ações">
                                 <div class="dropdown d-inline-block" :class="{ show: dropdownId === item.id }">
@@ -567,7 +567,7 @@
                                         role="button"
                                         @click.prevent.stop="toggleDropdown(item.id, $event)"
                                     >
-                                        <i class="fas fa-ellipsis-v"></i>
+                                        <i class="fas fa-ellipsis-v"/>
                                     </a>
                                     <div
                                         class="dropdown-menu mybp-dropdown-menu dropdown-menu-right"
@@ -575,10 +575,10 @@
                                         @click="fecharDropdown"
                                     >
                                         <a class="dropdown-item" href="javascript://" @click.prevent="abrirEditar(item.id)">
-                                            <i class="fa fa-edit mr-1"></i> Editar
+                                            <i class="fa fa-edit mr-1"/> Editar
                                         </a>
                                         <a class="dropdown-item text-danger" href="javascript://" @click.prevent="excluir(item)">
-                                            <i class="fa fa-trash mr-1"></i> Excluir
+                                            <i class="fa fa-trash mr-1"/> Excluir
                                         </a>
                                     </div>
                                 </div>

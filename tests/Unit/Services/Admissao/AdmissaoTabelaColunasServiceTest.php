@@ -15,7 +15,7 @@ class AdmissaoTabelaColunasServiceTest extends TestCase
         parent::setUp();
         config(['cache.default' => 'array']);
         Cache::flush();
-        $this->service = new AdmissaoTabelaColunasService();
+        $this->service = new AdmissaoTabelaColunasService;
     }
 
     public function test_get_colunas_retorna_padrao_quando_nao_ha_cache(): void

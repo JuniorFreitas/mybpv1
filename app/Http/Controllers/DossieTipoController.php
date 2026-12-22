@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ValidaAcessoAnexoTenant;
 use App\Http\Requests\Documentos\StoreDossieTipoRequest;
 use App\Http\Requests\Documentos\UpdateDossieTipoRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\Arquivo;
 use App\Models\Sistema;
 use App\Models\User;
@@ -15,9 +17,9 @@ use Illuminate\View\View;
 
 class DossieTipoController extends Controller
 {
-    public function __construct(private readonly DossieTipoCadastroService $cadastroService)
-    {
-    }
+    use ValidaAcessoAnexoTenant;
+
+    public function __construct(private readonly DossieTipoCadastroService $cadastroService) {}
 
     public function index(): View
     {
@@ -36,7 +38,7 @@ class DossieTipoController extends Controller
 
             return response()->json([], 201);
         } catch (DomainException $e) {
-            return response()->json(['msg' => $e->getMessage()], 400);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         } catch (\Exception $e) {
             $this->logErro('STORE DOSSIE TIPO', $e);
 
@@ -53,7 +55,7 @@ class DossieTipoController extends Controller
 
             return response()->json($tipo);
         } catch (DomainException $e) {
-            return response()->json(['msg' => $e->getMessage()], 404);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 404);
         }
     }
 
@@ -71,7 +73,7 @@ class DossieTipoController extends Controller
         } catch (DomainException $e) {
             $status = $e->getMessage() === 'Tipo de dossiê não encontrado.' ? 404 : 400;
 
-            return response()->json(['msg' => $e->getMessage()], $status);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], $status);
         } catch (\Exception $e) {
             $this->logErro('UPDATE DOSSIE TIPO', $e);
 
@@ -118,7 +120,7 @@ class DossieTipoController extends Controller
 
             return response()->json(['ativo' => $tipo->ativo], 201);
         } catch (DomainException $e) {
-            return response()->json(['msg' => $e->getMessage()], 404);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 404);
         } catch (\Exception $e) {
             $this->logErro('ATIVA DESATIVA DOSSIE TIPO', $e);
 
@@ -136,6 +138,7 @@ class DossieTipoController extends Controller
     public function anexoShow($arquivo)
     {
         $this->authorize('cadastro_dossie_tipos');
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_DOSSIE, $arquivo);
 
         return Arquivo::anexoShow(Arquivo::DISCO_DOSSIE, $arquivo);
     }
@@ -143,6 +146,7 @@ class DossieTipoController extends Controller
     public function anexoDownload($arquivo)
     {
         $this->authorize('cadastro_dossie_tipos');
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_DOSSIE, $arquivo);
 
         return Arquivo::anexoDownload(Arquivo::DISCO_DOSSIE, $arquivo);
     }
@@ -150,6 +154,7 @@ class DossieTipoController extends Controller
     public function anexoDelete($arquivo)
     {
         $this->authorize('cadastro_dossie_tipos');
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_DOSSIE, $arquivo);
 
         return Arquivo::anexoDelete(Arquivo::DISCO_DOSSIE, $arquivo);
     }
@@ -164,7 +169,7 @@ class DossieTipoController extends Controller
     private function empresaIdObrigatoria(): int
     {
         $empresaId = $this->empresaId();
-        if (!$empresaId) {
+        if (! $empresaId) {
             throw new DomainException('Usuário sem empresa vinculada.');
         }
 

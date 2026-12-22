@@ -3,24 +3,30 @@
 namespace App\Http\Controllers;
 
 use App\Classes\ZapNotificacao;
+use App\Domain\Recrutamento\Exceptions\VinculoAtivoException;
+use App\Domain\Recrutamento\Services\ProtecaoVinculoAtivo;
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
-use App\Domain\Whatsapp\Services\WhatsappCurriculoTelefoneResolver;
 use App\Domain\Whatsapp\Services\WhatsappMessageFactory;
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
+use App\Http\Requests\Recrutamento\UpdateRecrutamentoRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
+use App\Infrastructure\Whatsapp\WhatsappCurriculoTelefoneResolver;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
 use App\Jobs\JobExportaExcel;
 use App\Jobs\Recrutamento\JobDesclassificacao;
 use App\Jobs\Recrutamento\JobProva;
 use App\Jobs\Recrutamento\JobProximaEtapa;
 use App\Models\Cliente;
-use App\Models\ClienteConfig;
 use App\Models\Curriculo;
 use App\Models\RecrutamentoHistorico;
 use App\Models\SimuladoVaga;
 use App\Models\TelefoneCurriculo;
 use App\Models\User;
 use App\Models\VagasAbertas;
+use App\Support\EmBlocos;
 use DB;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use MasterTag\DataHora;
 use PDF;
@@ -30,7 +36,7 @@ class RecrutamentoController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -65,7 +71,7 @@ class RecrutamentoController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -73,34 +79,24 @@ class RecrutamentoController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
-     */
-    public function store(Request $request)
-    {
-        //
-    }
-
-    /**
      * Display the specified resource.
      *
-     * @param int $id
-     * @return \Illuminate\Http\Response
+     * @param  int  $id
+     * @return Response
      */
     public function show($curriculo)
     {
         $recrutamento = Curriculo::where('id', \Crypt::decrypt($curriculo))->first();
         $pdf = PDF::loadView('pdf.recrutamento.curriculo', compact('recrutamento'));
         $pdf->setPaper('A4', 'portrait');
-        return $pdf->stream("curriculo" . Str::slug($recrutamento->nome) . ".pdf");
+
+        return $pdf->stream('curriculo'.Str::slug($recrutamento->nome).'.pdf');
     }
 
     /**
      * Show the form for editing the specified resource.
      *
-     * @param int $id
+     * @param  int  $id
      * @return Curriculo
      */
     public function edit(Curriculo $recrutamento)
@@ -114,12 +110,12 @@ class RecrutamentoController extends Controller
     }
 
     /**
-     * @param Request $request
-     * @param Curriculo $recrutamento
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @return JsonResponse
+     *
      * @throws \Throwable
      */
-    public function update(\App\Http\Requests\Recrutamento\UpdateRecrutamentoRequest $request, Curriculo $recrutamento)
+    public function update(UpdateRecrutamentoRequest $request, Curriculo $recrutamento)
     {
         try {
             DB::beginTransaction();
@@ -141,7 +137,7 @@ class RecrutamentoController extends Controller
                 RecrutamentoHistorico::ACAO_ATUALIZADO,
                 RecrutamentoHistorico::MODULO_CURRICULO,
                 null,
-                "Dados do currículo foram atualizados",
+                'Dados do currículo foram atualizados',
                 $dadosAnteriores,
                 $candidato->fresh()->toArray(),
                 $request->all()
@@ -157,13 +153,25 @@ class RecrutamentoController extends Controller
             $this->processCandidateFeedback($recrutamento, $requestData, $curriculumData, $empresa);
 
             DB::commit();
+
             return response()->json([], 201);
 
+        } catch (VinculoAtivoException $e) {
+            DB::rollback();
+            \Log::info('Recrutamento bloqueado: vínculo ativo', [
+                'feedback_id' => $e->feedbackId,
+                'status_admissao' => $e->statusAdmissao,
+                'campos' => $e->camposBloqueados,
+                'user_id' => auth()->id(),
+            ]);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e), 'campos' => $e->camposBloqueados], 409);
         } catch (\Exception $e) {
             DB::rollback();
-            $errorMessage = "error FEEDBACK: {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $errorMessage = "error FEEDBACK: {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($errorMessage);
-            return response()->json(['msg' => $errorMessage], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
@@ -306,7 +314,7 @@ class RecrutamentoController extends Controller
 
         if ($requestData['contato_realizado'] && $whatsappEnabled) {
             $requestData['envia_whatsapp'] = $requestData['envia_whatsapp'] == 'true';
-            $requestData['data_envia_whatsapp'] = $requestData['envia_whatsapp'] ? (new DataHora())->dataHoraInsert() : null;
+            $requestData['data_envia_whatsapp'] = $requestData['envia_whatsapp'] ? (new DataHora)->dataHoraInsert() : null;
             $requestData['user_envia_whatsapp'] = $requestData['envia_whatsapp'] ? auth()->id() : null;
         } else {
             $requestData['envia_whatsapp'] = null;
@@ -344,7 +352,7 @@ class RecrutamentoController extends Controller
                 RecrutamentoHistorico::ACAO_REJEITADO,
                 RecrutamentoHistorico::MODULO_FEEDBACK,
                 $feedback->id,
-                "Candidato foi rejeitado",
+                'Candidato foi rejeitado',
                 null,
                 $feedback->toArray()
             );
@@ -357,7 +365,7 @@ class RecrutamentoController extends Controller
                 RecrutamentoHistorico::ACAO_SELECIONADO,
                 RecrutamentoHistorico::MODULO_FEEDBACK,
                 $feedback->id,
-                "Candidato foi selecionado",
+                'Candidato foi selecionado',
                 null,
                 $feedback->toArray()
             );
@@ -370,24 +378,24 @@ class RecrutamentoController extends Controller
     private function ensureJobAssociation(array $requestData, Curriculo $curriculo): array
     {
         // Se vaga_id está presente na requisição, usar ela
-        if (!empty($requestData['vaga_id'])) {
+        if (! empty($requestData['vaga_id'])) {
             // Buscar a vaga real para garantir que vaga_id está correto
             $vagaAberta = VagasAbertas::find($requestData['vaga_id']);
             if ($vagaAberta) {
                 $requestData['vaga_id'] = $vagaAberta->vaga_id;
             }
         } // Se não há vaga_id mas há vaga no currículo, usar a do currículo
-        else if ($curriculo->VagaAberta) {
+        elseif ($curriculo->VagaAberta) {
             $requestData['vagas_abertas_id'] = $curriculo->VagaAberta->id;
             $requestData['vaga_id'] = $curriculo->VagaAberta->vaga_id;
         } // Se ainda não há vaga, tentar buscar pelo feedback anterior
-        else if ($curriculo->FeedBack && $curriculo->FeedBack->vagas_abertas_id) {
+        elseif ($curriculo->FeedBack && $curriculo->FeedBack->vagas_abertas_id) {
             $requestData['vagas_abertas_id'] = $curriculo->FeedBack->vagas_abertas_id;
             $requestData['vaga_id'] = $curriculo->FeedBack->vaga_id;
         }
 
         // Validar se os dados estão consistentes
-        if (!empty($requestData['vagas_abertas_id']) && empty($requestData['vaga_id'])) {
+        if (! empty($requestData['vagas_abertas_id']) && empty($requestData['vaga_id'])) {
             $vagaAberta = VagasAbertas::find($requestData['vagas_abertas_id']);
             if ($vagaAberta) {
                 $requestData['vaga_id'] = $vagaAberta->vaga_id;
@@ -405,6 +413,13 @@ class RecrutamentoController extends Controller
         // Garantir que sempre haja uma vaga associada
         $requestData = $this->ensureJobAssociation($requestData, $curriculo);
 
+        // Não reprocessar o vínculo de quem já está em admissão/admitido
+        app(ProtecaoVinculoAtivo::class)->garantirQuePodeAlterarFeedback(
+            (int) $curriculo->FeedBack->getKey(),
+            $curriculo->FeedBack->getRawOriginal(),
+            $requestData,
+        );
+
         // Capturar dados antes da atualização
         $dadosAnteriores = $curriculo->FeedBack->toArray();
 
@@ -416,7 +431,7 @@ class RecrutamentoController extends Controller
             RecrutamentoHistorico::ACAO_FEEDBACK_ATUALIZADO,
             RecrutamentoHistorico::MODULO_FEEDBACK,
             $curriculo->FeedBack->id,
-            "Feedback do candidato foi atualizado",
+            'Feedback do candidato foi atualizado',
             $dadosAnteriores,
             $curriculo->FeedBack->fresh()->toArray()
         );
@@ -434,7 +449,7 @@ class RecrutamentoController extends Controller
     private function processRejection(array &$requestData, array $curriculumData, Cliente $empresa): void
     {
         if ($requestData['envia_mail_desclassificacao']) {
-            $requestData['data_envia_mail_desclassificacao'] = (new DataHora())->dataHoraInsert();
+            $requestData['data_envia_mail_desclassificacao'] = (new DataHora)->dataHoraInsert();
             $requestData['user_envia_mail_desclassificacao'] = auth()->id();
 
             // Registrar histórico do envio de email de desclassificação
@@ -493,7 +508,7 @@ class RecrutamentoController extends Controller
     private function sendNextStepNotification(array &$requestData, array $curriculumData, Cliente $empresa): void
     {
         if ($requestData['envia_mail_proxima_etapa']) {
-            $requestData['data_envia_mail_proxima_etapa'] = (new DataHora())->dataHoraInsert();
+            $requestData['data_envia_mail_proxima_etapa'] = (new DataHora)->dataHoraInsert();
             $requestData['user_envia_mail_proxima_etapa'] = auth()->id();
 
             $vagaAbertaId = isset($requestData['vaga_aberta']['id']) ? $requestData['vaga_aberta']['id'] : $requestData['vagas_abertas_id'];
@@ -503,8 +518,8 @@ class RecrutamentoController extends Controller
                 'nome' => $curriculumData['nome'],
                 'email' => $curriculumData['email'],
                 'empresa' => $empresa->razao_social,
-                'logo' => config('filesystems.aws_url') . "/public/email_" . $empresa->apelido . ".jpg",
-                'vaga_selecionada' => $vagaAberta->titulo . ' -' . $vagaAberta->Municipio->nome . '/' . $vagaAberta->Municipio->uf,
+                'logo' => config('filesystems.aws_url').'/public/email_'.$empresa->apelido.'.jpg',
+                'vaga_selecionada' => $vagaAberta->titulo.' -'.$vagaAberta->Municipio->nome.'/'.$vagaAberta->Municipio->uf,
                 'local_entrevista' => $requestData['local_entrevista'],
                 'data_entrevista' => $requestData['data_entrevista'],
             ]);
@@ -517,20 +532,19 @@ class RecrutamentoController extends Controller
     private function sendNextStepNotificationUpdate(array &$requestData, array $curriculumData, Cliente $empresa): void
     {
         if ($requestData['envia_mail_proxima_etapa']) {
-            $requestData['data_envia_mail_provas'] = (new DataHora())->dataHoraInsert();
+            $requestData['data_envia_mail_provas'] = (new DataHora)->dataHoraInsert();
             $requestData['user_envia_mail_provas'] = auth()->id();
 
             $vagaAbertaId = isset($requestData['vaga_aberta']['id']) ? $requestData['vaga_aberta']['id'] : $requestData['vagas_abertas_id'];
 
             $vagaAberta = VagasAbertas::find($vagaAbertaId);
 
-
             JobProximaEtapa::dispatch([
                 'nome' => $curriculumData['nome'],
                 'email' => $curriculumData['email'],
                 'empresa' => $empresa->razao_social,
-                'logo' => config('filesystems.aws_url') . "/public/email_" . $empresa->apelido . ".jpg",
-                'vaga_selecionada' => $vagaAberta->titulo . ' -' . $vagaAberta->Municipio->nome . '/' . $vagaAberta->Municipio->uf,
+                'logo' => config('filesystems.aws_url').'/public/email_'.$empresa->apelido.'.jpg',
+                'vaga_selecionada' => $vagaAberta->titulo.' -'.$vagaAberta->Municipio->nome.'/'.$vagaAberta->Municipio->uf,
                 'local_entrevista' => $requestData['local_entrevista'],
                 'data_entrevista' => $requestData['data_entrevista'],
             ]);
@@ -552,7 +566,7 @@ class RecrutamentoController extends Controller
             $telefonePrincipal = app(WhatsappCurriculoTelefoneResolver::class)
                 ->resolverPrincipalWhatsapp((int) $curriculo->id);
             if ($telefonePrincipal) {
-                (new ZapNotificacao())->enviar([
+                (new ZapNotificacao)->enviar([
                     'enviado_id' => $curriculo->id,
                     'telefone' => $telefonePrincipal->sonumero,
                     'mensagem' => $message,
@@ -578,7 +592,7 @@ class RecrutamentoController extends Controller
             $telefonePrincipal = app(WhatsappCurriculoTelefoneResolver::class)
                 ->resolverPrincipalWhatsapp((int) $curriculo->id);
             if ($telefonePrincipal) {
-                (new ZapNotificacao())->enviar([
+                (new ZapNotificacao)->enviar([
                     'enviado_id' => $curriculo->id,
                     'telefone' => $telefonePrincipal->sonumero,
                     'mensagem' => $message,
@@ -602,7 +616,7 @@ class RecrutamentoController extends Controller
             [
                 'nome_destinatario' => $curriculumData['nome'],
                 'vaga_titulo' => $vagaAberta->titulo,
-                'vaga_cidade' => $vagaAberta->Municipio->nome . '/' . $vagaAberta->Municipio->uf,
+                'vaga_cidade' => $vagaAberta->Municipio->nome.'/'.$vagaAberta->Municipio->uf,
                 'data_entrevista' => $requestData['data_entrevista'],
                 'local_entrevista' => $requestData['local_entrevista'],
             ]
@@ -615,7 +629,7 @@ class RecrutamentoController extends Controller
     private function processExamNotifications(array &$requestData, array $curriculumData, Curriculo $curriculo): void
     {
         if ($requestData['envia_mail_provas']) {
-            $requestData['data_envia_mail_provas'] = (new DataHora())->dataHoraInsert();
+            $requestData['data_envia_mail_provas'] = (new DataHora)->dataHoraInsert();
             $requestData['user_envia_mail_provas'] = auth()->id();
 
             $vagaAbertaId = isset($requestData['vaga_aberta']['id']) ? $requestData['vaga_aberta']['id'] : $requestData['vaga_id'];
@@ -628,11 +642,11 @@ class RecrutamentoController extends Controller
                 'email' => $curriculumData['email'],
                 'vaga' => $requestData['autocomplete_label_vaga_modal'],
                 'vaga_id' => $requestData['vaga_id'],
-                'provas' => $provas
+                'provas' => $provas,
             ]);
         } else {
             $requestData['envia_mail_provas'] = false;
-            $requestData['data_envia_mail_provas'] = (new DataHora())->dataHoraInsert();
+            $requestData['data_envia_mail_provas'] = (new DataHora)->dataHoraInsert();
             $requestData['user_envia_mail_provas'] = auth()->id();
         }
     }
@@ -643,7 +657,7 @@ class RecrutamentoController extends Controller
     private function processExamNotificationsUpdate(array &$requestData, array $curriculumData, Curriculo $curriculo): void
     {
         if ($requestData['envia_mail_provas']) {
-            $requestData['data_envia_mail_provas'] = (new DataHora())->dataHoraInsert();
+            $requestData['data_envia_mail_provas'] = (new DataHora)->dataHoraInsert();
             $requestData['user_envia_mail_provas'] = auth()->id();
 
             $provas = SimuladoVaga::whereVagasAbertasId($requestData['vagas_abertas_id'])->whereOnline(true)->get();
@@ -655,7 +669,7 @@ class RecrutamentoController extends Controller
                 'email' => $curriculumData['email'],
                 'vaga' => $requestData['autocomplete_label_vaga_modal'],
                 'vaga_id' => $requestData['vaga_id'],
-                'provas' => $provas
+                'provas' => $provas,
             ]);
         }
     }
@@ -674,7 +688,7 @@ class RecrutamentoController extends Controller
             $telefonePrincipal = app(WhatsappCurriculoTelefoneResolver::class)
                 ->resolverPrincipalWhatsapp((int) $curriculo->id);
             if ($telefonePrincipal) {
-                (new ZapNotificacao())->enviar([
+                (new ZapNotificacao)->enviar([
                     'enviado_id' => $curriculo->id,
                     'telefone' => $telefonePrincipal->sonumero,
                     'mensagem' => $message,
@@ -694,7 +708,7 @@ class RecrutamentoController extends Controller
     {
         $links = '';
         foreach ($provas as $prova) {
-            $links .= route('provas.prova.simulado', [$prova->vaga_id, $prova->simulado_id, $prova->Simulado->slug]) . "\n";
+            $links .= route('provas.prova.simulado', [$prova->vaga_id, $prova->simulado_id, $prova->Simulado->slug])."\n";
         }
 
         return app(WhatsappMessageFactory::class)->render(
@@ -716,8 +730,8 @@ class RecrutamentoController extends Controller
     /**
      * Remove the specified resource from storage.
      *
-     * @param int $id
-     * @return \Illuminate\Http\Response
+     * @param  int  $id
+     * @return Response
      */
     public function destroy(Curriculo $recrutamento)
     {
@@ -730,10 +744,10 @@ class RecrutamentoController extends Controller
      */
     public function marcaLido(Curriculo $curriculo)
     {
-        if (!$curriculo->lido) {
-            $curriculo->lido = !$curriculo->lido;
+        if (! $curriculo->lido) {
+            $curriculo->lido = ! $curriculo->lido;
             $curriculo->usuario_lido = auth()->id();
-            $curriculo->datalido = (new DataHora())->dataHoraInsert();
+            $curriculo->datalido = (new DataHora)->dataHoraInsert();
             $curriculo->save();
             $curriculo->refresh();
 
@@ -743,7 +757,7 @@ class RecrutamentoController extends Controller
                 RecrutamentoHistorico::ACAO_MARCADO_LIDO,
                 RecrutamentoHistorico::MODULO_CURRICULO,
                 null,
-                "Currículo foi marcado como lido"
+                'Currículo foi marcado como lido'
             );
 
             return response()->json(['lido' => $curriculo->lido], 201);
@@ -766,12 +780,13 @@ class RecrutamentoController extends Controller
             'dados' => [
                 'items' => collect($resultado->items())->transform(function ($item) {
                     $item->ctoken = \Crypt::encrypt($item->id);
+
                     return $item;
                 }),
                 'permite_envio_whatsapp' => $whatsappEnabled,
                 'lista_sexos' => Curriculo::TIPOS_SEXOS,
                 'lista_estados_civis' => Curriculo::ESTADOS_CIVIS,
-            ]
+            ],
         ]);
     }
 
@@ -784,7 +799,7 @@ class RecrutamentoController extends Controller
             'id', 'cpf', 'rg', 'orgao_expeditor', 'nome', 'nascimento',
             'logradouro', 'complemento', 'bairro', 'municipio', 'email',
             'vaga_pretendida', 'pcd', 'uf_vaga', 'municipio_id', 'sexo',
-            'estado_civil', 'lido', 'created_at'
+            'estado_civil', 'lido', 'created_at',
         ])
             ->whereHas('VagaAberta')
             ->with('VagaAberta.VagaSelecionada',
@@ -800,8 +815,8 @@ class RecrutamentoController extends Controller
         $filtroPeriodo = filter_var($request->input('filtroPeriodo'), FILTER_VALIDATE_BOOLEAN);
         if ($filtroPeriodo) {
             if ($request->filled('dataInicio') && $request->filled('dataFim')) {
-                $dataInicio = new DataHora($request->dataInicio . ' 00:00:00');
-                $dataFim = new DataHora($request->dataFim . ' 23:59:59');
+                $dataInicio = new DataHora($request->dataInicio.' 00:00:00');
+                $dataFim = new DataHora($request->dataFim.' 23:59:59');
                 $query->where('updated_at', '>=', $dataInicio->dataHoraInsert())
                     ->where('updated_at', '<=', $dataFim->dataHoraInsert());
             } elseif ($request->filled('periodo') && str_contains((string) $request->periodo, ' até ')) {
@@ -821,8 +836,8 @@ class RecrutamentoController extends Controller
     private function applyDateFilter($query, string $periodo): void
     {
         $periodoParts = explode(' até ', $periodo);
-        $dataInicio = new DataHora($periodoParts[0] . ' 00:00:00');
-        $dataFim = new DataHora($periodoParts[1] . ' 23:59:59');
+        $dataInicio = new DataHora($periodoParts[0].' 00:00:00');
+        $dataFim = new DataHora($periodoParts[1].' 23:59:59');
 
         $query->where('updated_at', '>=', $dataInicio->dataHoraInsert())
             ->where('updated_at', '<=', $dataFim->dataHoraInsert());
@@ -834,11 +849,11 @@ class RecrutamentoController extends Controller
     private function applySearchFilters($query, Request $request): void
     {
         if ($request->filled('campoBusca')) {
-            $query->where('nome', 'like', '%' . $request->campoBusca . '%');
+            $query->where('nome', 'like', '%'.$request->campoBusca.'%');
         }
 
         if ($request->filled('campoCPF')) {
-            $query->where('cpf', 'like', '%' . $request->campoCPF . '%');
+            $query->where('cpf', 'like', '%'.$request->campoCPF.'%');
         }
 
         if ($request->filled('campoVaga')) {
@@ -865,20 +880,20 @@ class RecrutamentoController extends Controller
      */
     public function export(Request $request)
     {
-        $resultado = $this->filtro($request)->select([
+        $resultado = EmBlocos::de($this->filtro($request)->select([
             'id', 'cpf', 'rg', 'orgao_expeditor', 'nome', 'nascimento',
             'logradouro', 'complemento', 'bairro', 'municipio', 'email',
-            'vaga_pretendida', 'pcd', 'uf_vaga', 'municipio_id', 'lido', 'created_at'
-        ])->get();
+            'vaga_pretendida', 'pcd', 'uf_vaga', 'municipio_id', 'lido', 'created_at',
+        ]));
 
         $headers = [
-            "Nome", "CPF", "Nascimento", "PCD", "CNH", "E-mail",
-            "Endereço", "Vaga", "Telefones", "Data Cadastro"
+            'Nome', 'CPF', 'Nascimento', 'PCD', 'CNH', 'E-mail',
+            'Endereço', 'Vaga', 'Telefones', 'Data Cadastro',
         ];
 
         $rows = $this->prepareExportRows($resultado);
 
-        $filename = "recrutamento" . rand(1000, 9999) . "_" . date('YmdHis') . ".xlsx";
+        $filename = 'recrutamento'.rand(1000, 9999).'_'.date('YmdHis').'.xlsx';
 
         // Registrar histórico da exportação (curriculo_id null = exportação em massa)
         RecrutamentoHistorico::registrar(
@@ -886,16 +901,16 @@ class RecrutamentoController extends Controller
             RecrutamentoHistorico::ACAO_EXPORTADO,
             RecrutamentoHistorico::MODULO_EXPORT,
             null,
-            "Exportação de dados de recrutamento realizada - {$resultado->count()} registros",
+            'Exportação de dados de recrutamento realizada - '.count($rows).' registros',
             null,
             null,
             $request->all()
         );
 
-        JobExportaExcel::dispatch(auth()->id(), "Recrutamento", $headers, $rows, $filename);
+        JobExportaExcel::dispatch(auth()->id(), 'Recrutamento', $headers, $rows, $filename);
 
         return response()->json([
-            'msg' => 'Estamos gerando seu arquivo excel, assim que finalizado você será notificado.'
+            'msg' => 'Estamos gerando seu arquivo excel, assim que finalizado você será notificado.',
         ]);
     }
 
@@ -907,22 +922,22 @@ class RecrutamentoController extends Controller
         $rows = [];
 
         foreach ($curriculos as $curriculo) {
-            $telefones = "";
+            $telefones = '';
             foreach ($curriculo->Telefones as $telefone) {
-                $telefones .= $telefone->numero . " ($telefone->tipoText) | ";
+                $telefones .= $telefone->numero." ($telefone->tipoText) | ";
             }
 
             $rows[] = [
                 $curriculo->nome,
                 $curriculo->cpf,
                 $curriculo->nascimento,
-                !$curriculo->pcd ? "Não" : "Sim - {$curriculo->cid}",
-                $curriculo->cnh ?: "",
+                ! $curriculo->pcd ? 'Não' : "Sim - {$curriculo->cid}",
+                $curriculo->cnh ?: '',
                 mb_strtolower($curriculo->email),
                 $curriculo->endereco_completo,
-                $curriculo->VagaAberta->VagaSelecionada->nome . " - " . $curriculo->VagaAberta->Municipio->nome . " - " . $curriculo->VagaAberta->Municipio->uf,
+                implode(' - ', array_filter([$curriculo->VagaAberta?->VagaSelecionada?->nome, $curriculo->VagaAberta?->Municipio?->nome, $curriculo->VagaAberta?->Municipio?->uf])),
                 substr($telefones, 0, -3),
-                (new DataHora($curriculo->created_at))->dataCompleta() . ' ' . substr((new DataHora($curriculo->created_at))->horaCompleta(), 0, 5),
+                (new DataHora($curriculo->created_at))->dataCompleta().' '.substr((new DataHora($curriculo->created_at))->horaCompleta(), 0, 5),
             ];
         }
 
@@ -950,7 +965,7 @@ class RecrutamentoController extends Controller
                     'dados_novos' => $item->dados_novos,
                     'ip_address' => $item->ip_address,
                 ];
-            })
+            }),
         ]);
     }
 
@@ -1008,7 +1023,7 @@ class RecrutamentoController extends Controller
                 'last_page' => $historico->lastPage(),
                 'total' => $historico->total(),
                 'per_page' => $historico->perPage(),
-            ]
+            ],
         ]);
     }
 

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Http\Requests;
 
+use App\Http\Requests\Concerns\ValidatesTenantOwned;
 use App\Http\Requests\Movimentacao\StoreAdmissoesPrevistaRequest;
 use App\Http\Requests\Movimentacao\StoreIntermitenteFixoPrevistaRequest;
 use App\Http\Requests\Movimentacao\StoreMudaCargoPrevistaRequest;
@@ -10,7 +11,6 @@ use App\Http\Requests\Movimentacao\StoreRequisicaoVagaRequest;
 use App\Http\Requests\Movimentacao\StoreTransferenciaPrevistaRequest;
 use App\Http\Requests\Movimentacao\StoreValorExtraPrevistaRequest;
 use App\Http\Requests\Movimentacao\UpdateAdmissoesPrevistaRequest;
-use App\Http\Requests\Movimentacao\UpdateIntermitenteFixoPrevistaRequest;
 use App\Http\Requests\Movimentacao\UpdateMudaCargoPrevistaRequest;
 use App\Http\Requests\Movimentacao\UpdateRequisicaoVagaRequest;
 use App\Http\Requests\Movimentacao\UpdateTransferenciaPrevistaRequest;
@@ -28,14 +28,14 @@ class MovimentacaoFormRequestsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        \App\Http\Requests\Concerns\ValidatesTenantOwned::limparCacheSoftDeletes();
+        ValidatesTenantOwned::limparCacheSoftDeletes();
         $this->actingAs(new User(['empresa_id' => 10, 'id' => 1]));
         $this->garantirTabelasTenant();
     }
 
     public function test_valor_extra_store_e_update_rejeitam_sem_campos_obrigatorios(): void
     {
-        foreach ([new StoreValorExtraPrevistaRequest(), new UpdateValorExtraPrevistaRequest()] as $request) {
+        foreach ([new StoreValorExtraPrevistaRequest, new UpdateValorExtraPrevistaRequest] as $request) {
             $validator = Validator::make([], $request->rules());
             $this->assertTrue($validator->fails());
             $erros = $validator->errors()->toArray();
@@ -48,7 +48,7 @@ class MovimentacaoFormRequestsTest extends TestCase
 
     public function test_muda_cargo_prevista_rejeita_sem_campos_obrigatorios(): void
     {
-        foreach ([new StoreMudaCargoPrevistaRequest(), new UpdateMudaCargoPrevistaRequest()] as $request) {
+        foreach ([new StoreMudaCargoPrevistaRequest, new UpdateMudaCargoPrevistaRequest] as $request) {
             $validator = Validator::make([], $request->rules());
             $this->assertTrue($validator->fails());
             $erros = $validator->errors()->toArray();
@@ -60,7 +60,7 @@ class MovimentacaoFormRequestsTest extends TestCase
 
     public function test_transferencia_store_rejeita_sem_campos_obrigatorios(): void
     {
-        $request = new StoreTransferenciaPrevistaRequest();
+        $request = new StoreTransferenciaPrevistaRequest;
         $validator = Validator::make([], $request->rules());
         $this->assertTrue($validator->fails());
         $erros = $validator->errors()->toArray();
@@ -71,7 +71,7 @@ class MovimentacaoFormRequestsTest extends TestCase
 
     public function test_transferencia_update_rejeita_sem_colaborador(): void
     {
-        $request = new UpdateTransferenciaPrevistaRequest();
+        $request = new UpdateTransferenciaPrevistaRequest;
         $validator = Validator::make([], $request->rules());
         $this->assertTrue($validator->fails());
         $this->assertArrayHasKey('colaborador_id', $validator->errors()->toArray());
@@ -79,7 +79,7 @@ class MovimentacaoFormRequestsTest extends TestCase
 
     public function test_intermitente_fixo_store_exige_vagas_abertas(): void
     {
-        $request = new StoreIntermitenteFixoPrevistaRequest();
+        $request = new StoreIntermitenteFixoPrevistaRequest;
         $validator = Validator::make([], $request->rules());
 
         $this->assertTrue($validator->fails());
@@ -91,7 +91,7 @@ class MovimentacaoFormRequestsTest extends TestCase
 
     public function test_requisicao_vaga_store_e_update_rejeitam_sem_campos_obrigatorios(): void
     {
-        foreach ([new StoreRequisicaoVagaRequest(), new UpdateRequisicaoVagaRequest()] as $request) {
+        foreach ([new StoreRequisicaoVagaRequest, new UpdateRequisicaoVagaRequest] as $request) {
             $validator = Validator::make([], $request->rules());
             $this->assertTrue($validator->fails());
             $erros = $validator->errors()->toArray();
@@ -103,7 +103,7 @@ class MovimentacaoFormRequestsTest extends TestCase
 
     public function test_admissoes_prevista_rejeitam_sem_campos_obrigatorios(): void
     {
-        foreach ([new StoreAdmissoesPrevistaRequest(), new UpdateAdmissoesPrevistaRequest()] as $request) {
+        foreach ([new StoreAdmissoesPrevistaRequest, new UpdateAdmissoesPrevistaRequest] as $request) {
             $validator = Validator::make([], $request->rules());
             $this->assertTrue($validator->fails());
             $erros = $validator->errors()->toArray();
@@ -115,7 +115,7 @@ class MovimentacaoFormRequestsTest extends TestCase
 
     public function test_mudanca_cargo_store_rejeita_sem_colaborador_e_gestor(): void
     {
-        $request = new StoreMudancaCargoRequest();
+        $request = new StoreMudancaCargoRequest;
         $validator = Validator::make([
             'mantem_centro_custo' => true,
             'mantem_cargo' => true,
@@ -133,7 +133,7 @@ class MovimentacaoFormRequestsTest extends TestCase
 
     public function test_regras_de_ids_usam_exists_com_empresa(): void
     {
-        $request = new StoreTransferenciaPrevistaRequest();
+        $request = new StoreTransferenciaPrevistaRequest;
         $rules = $request->rules();
 
         foreach (['centro_custo_origem_id', 'centro_custo_destino_id', 'colaborador_id'] as $campo) {
@@ -157,7 +157,7 @@ class MovimentacaoFormRequestsTest extends TestCase
             'ativo' => 1,
         ]);
 
-        $request = new StoreValorExtraPrevistaRequest();
+        $request = new StoreValorExtraPrevistaRequest;
         $validator = Validator::make([
             'centro_custo_id' => 2,
             'colaborador_id' => 10,
@@ -183,7 +183,7 @@ class MovimentacaoFormRequestsTest extends TestCase
             'ativo' => 1,
         ]);
 
-        $request = new StoreValorExtraPrevistaRequest();
+        $request = new StoreValorExtraPrevistaRequest;
         $validator = Validator::make([
             'centro_custo_id' => 1,
             'colaborador_id' => 10,

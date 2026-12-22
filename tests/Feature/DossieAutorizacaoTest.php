@@ -166,7 +166,7 @@ class DossieAutorizacaoTest extends TestCase
 
     private function garantirTabelas(): void
     {
-        if (!Schema::hasTable('feedback_curriculos')) {
+        if (! Schema::hasTable('feedback_curriculos')) {
             Schema::create('feedback_curriculos', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('curriculo_id')->nullable();
@@ -176,7 +176,7 @@ class DossieAutorizacaoTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('arquivos')) {
+        if (! Schema::hasTable('arquivos')) {
             Schema::create('arquivos', function (Blueprint $table) {
                 $table->id();
                 $table->string('nome')->nullable();
@@ -194,7 +194,7 @@ class DossieAutorizacaoTest extends TestCase
             DB::table('arquivos')->delete();
         }
 
-        if (!Schema::hasTable('dossie')) {
+        if (! Schema::hasTable('dossie')) {
             Schema::create('dossie', function (Blueprint $table) {
                 $table->unsignedBigInteger('arquivo_id');
                 $table->unsignedBigInteger('curriculo_id');
@@ -210,7 +210,7 @@ class DossieAutorizacaoTest extends TestCase
             DB::table('feedback_curriculos')->delete();
         }
 
-        if (!Schema::hasTable('dossie_tipos')) {
+        if (! Schema::hasTable('dossie_tipos')) {
             Schema::create('dossie_tipos', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('empresa_id')->nullable();

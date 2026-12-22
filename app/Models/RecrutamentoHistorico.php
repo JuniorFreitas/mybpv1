@@ -1,14 +1,16 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * @property int $id
@@ -25,15 +27,16 @@ use MasterTag\DataHora;
  * @property string|null $ip_address
  * @property string|null $user_agent
  * @property string|null $session_id
- * @property \Illuminate\Support\Carbon $data_acao
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon $data_acao
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
- * @property-read \App\Models\Curriculo|null $curriculo
- * @property-read \App\Models\User $empresa
- * @property-read \App\Models\FeedbackCurriculo|null $feedback
- * @property-read \App\Models\User $usuario
+ * @property-read Curriculo|null $curriculo
+ * @property-read User $empresa
+ * @property-read FeedbackCurriculo|null $feedback
+ * @property-read User $usuario
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RecrutamentoHistorico newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RecrutamentoHistorico newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RecrutamentoHistorico query()
@@ -54,6 +57,7 @@ use MasterTag\DataHora;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RecrutamentoHistorico whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RecrutamentoHistorico whereUserAgent($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RecrutamentoHistorico whereUserId($value)
+ *
  * @mixin \Eloquent
  */
 class RecrutamentoHistorico extends Model
@@ -88,7 +92,7 @@ class RecrutamentoHistorico extends Model
         'ip_address',
         'user_agent',
         'session_id',
-        'data_acao'
+        'data_acao',
     ];
 
     protected $casts = [
@@ -100,28 +104,48 @@ class RecrutamentoHistorico extends Model
 
     // Constantes para ações
     const ACAO_CRIADO = 'criado';
+
     const ACAO_ATUALIZADO = 'atualizado';
+
     const ACAO_SELECIONADO = 'selecionado';
+
     const ACAO_REJEITADO = 'rejeitado';
+
     const ACAO_TELEFONE_ADICIONADO = 'telefone_adicionado';
+
     const ACAO_TELEFONE_REMOVIDO = 'telefone_removido';
+
     const ACAO_TELEFONE_ATUALIZADO = 'telefone_atualizado';
+
     const ACAO_DOCUMENTO_ADICIONADO = 'documento_adicionado';
+
     const ACAO_DOCUMENTO_REMOVIDO = 'documento_removido';
+
     const ACAO_FEEDBACK_CRIADO = 'feedback_criado';
+
     const ACAO_FEEDBACK_ATUALIZADO = 'feedback_atualizado';
+
     const ACAO_EMAIL_ENVIADO = 'email_enviado';
+
     const ACAO_WHATSAPP_ENVIADO = 'whatsapp_enviado';
+
     const ACAO_MARCADO_LIDO = 'marcado_lido';
+
     const ACAO_EXPORTADO = 'exportado';
 
     // Constantes para módulos
     const MODULO_CURRICULO = 'curriculo';
+
     const MODULO_FEEDBACK = 'feedback';
+
     const MODULO_TELEFONE = 'telefone';
+
     const MODULO_DOCUMENTO = 'documento';
+
     const MODULO_EMAIL = 'email';
+
     const MODULO_WHATSAPP = 'whatsapp';
+
     const MODULO_EXPORT = 'export';
 
     /**
@@ -187,7 +211,7 @@ class RecrutamentoHistorico extends Model
             'ip_address' => $ipAddress ?? request()->ip(),
             'user_agent' => $userAgent ?? request()->userAgent(),
             'session_id' => $sessionId ?? session()->getId(),
-            'data_acao' => (new DataHora())->dataHoraInsert()
+            'data_acao' => (new DataHora)->dataHoraInsert(),
         ]);
     }
 
@@ -262,7 +286,7 @@ class RecrutamentoHistorico extends Model
     {
         $usuario = $this->usuario->nome ?? 'Usuário desconhecido';
         $curriculo = $this->curriculo_id !== null
-            ? ($this->curriculo?->nome ?? 'Currículo #' . $this->curriculo_id)
+            ? ($this->curriculo?->nome ?? 'Currículo #'.$this->curriculo_id)
             : null;
 
         if ($curriculo === null) {

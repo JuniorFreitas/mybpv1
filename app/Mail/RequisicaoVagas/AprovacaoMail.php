@@ -5,7 +5,6 @@ namespace App\Mail\RequisicaoVagas;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
 class AprovacaoMail extends Mailable
 {
@@ -23,10 +22,9 @@ class AprovacaoMail extends Mailable
         $this->dados = $dados;
         $this->to($this->dados['email_para'], $this->dados['nome_para']);
         $this->from('naoresponda@mybp.com.br', 'BPSE-BUSINESS PARTNERS SERVIÇOS EMPRESARIAIS');
-        $this->subject = "ATUALIZAÇÃO NA REQUISIÇÃO DE VAGA - CARGO: ". $this->dados['cargo'];
+        $this->subject = 'ATUALIZAÇÃO NA REQUISIÇÃO DE VAGA - CARGO: '.$this->dados['cargo'];
         $this->assunto = $this->subject;
     }
-
 
     /**
      * Build the message.

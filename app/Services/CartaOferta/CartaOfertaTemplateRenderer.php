@@ -55,6 +55,7 @@ class CartaOfertaTemplateRenderer
             if ($value === null) {
                 return '';
             }
+
             return is_scalar($value)
                 ? htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
                 : '';
@@ -96,7 +97,7 @@ class CartaOfertaTemplateRenderer
             '/<([a-z0-9]+)(?:[\s\/]([^>]*))?>/i',
             function (array $matches): string {
                 $tag = strtolower($matches[1]);
-                if (!in_array($tag, $this->allowedTags, true)) {
+                if (! in_array($tag, $this->allowedTags, true)) {
                     return '';
                 }
 
@@ -124,22 +125,22 @@ class CartaOfertaTemplateRenderer
         $parts = [];
         foreach (explode(';', $style) as $decl) {
             $decl = trim($decl);
-            if ($decl === '' || !str_contains($decl, ':')) {
+            if ($decl === '' || ! str_contains($decl, ':')) {
                 continue;
             }
             [$prop, $value] = array_map('trim', explode(':', $decl, 2));
             $prop = strtolower($prop);
-            if (!in_array($prop, $this->allowedStyleProps, true)) {
+            if (! in_array($prop, $this->allowedStyleProps, true)) {
                 continue;
             }
             // Bloqueia url()/expression e caracteres perigosos
             if (preg_match('/url\s*\(|expression\s*\(|javascript:/i', $value)) {
                 continue;
             }
-            if (!preg_match('/^[a-z0-9.\s\-%]+$/i', $value)) {
+            if (! preg_match('/^[a-z0-9.\s\-%]+$/i', $value)) {
                 continue;
             }
-            $parts[] = $prop . ': ' . strtolower($value);
+            $parts[] = $prop.': '.strtolower($value);
         }
 
         return implode('; ', $parts);

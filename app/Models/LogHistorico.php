@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\LogHistorico
@@ -19,10 +21,11 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string $acao
  * @property int $user_id
  * @property string $data
- * @property-read \App\Models\FeedbackCurriculo|null $Feedback
- * @property-read \App\Models\User|null $Usuario
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read FeedbackCurriculo|null $Feedback
+ * @property-read User|null $Usuario
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|LogHistorico newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|LogHistorico newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|LogHistorico query()
@@ -32,6 +35,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|LogHistorico whereFeedbackId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|LogHistorico whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|LogHistorico whereUserId($value)
+ *
  * @mixin \Eloquent
  */
 class LogHistorico extends Model
@@ -39,8 +43,11 @@ class LogHistorico extends Model
     use HasFactory, LogsActivity, HasActivitylogOptions, TenantTrait;
 
     protected static $logFillable = true;
+
     protected static $logName = 'log_historico';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -50,8 +57,9 @@ class LogHistorico extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
+
     protected $fillable = [
         'feedback_id',
         'empresa_id',
@@ -59,6 +67,7 @@ class LogHistorico extends Model
         'user_id',
         'data',
     ];
+
     protected $casts = [
         'feedback_id' => 'int',
         'empresa_id' => 'int',
@@ -75,6 +84,7 @@ class LogHistorico extends Model
     {
         if ($value) {
             $data = new DataHora($this->attributes['data']);
+
             return $data->dataHoraCompleta();
         }
     }
@@ -87,11 +97,13 @@ class LogHistorico extends Model
         }
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function Feedback()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function Usuario()
     {
         return $this->hasOne(User::class, 'id', 'user_id');
@@ -102,7 +114,7 @@ class LogHistorico extends Model
         return static::create([
             'feedback_id' => $feedbackId,
             'acao' => $acao,
-            'data' => (new DataHora())->dataHoraInsert()
+            'data' => (new DataHora)->dataHoraInsert(),
         ]);
     }
 

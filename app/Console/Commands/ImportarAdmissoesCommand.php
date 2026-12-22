@@ -32,14 +32,15 @@ class ImportarAdmissoesCommand extends Command
 
         $this->info('Iniciando importação de admissões...');
         $path = $this->resolverPath($arquivo);
-        if (!is_readable($path)) {
+        if (! is_readable($path)) {
             $this->error("Arquivo não encontrado ou não legível: {$arquivo}");
+
             return self::FAILURE;
         }
         $userId = $this->option('user_id') ? (int) $this->option('user_id') : $this->resolverUsuarioEmpresa($empresaId);
         $this->line("  Arquivo: {$path}");
         $this->line("  Empresa ID: {$empresaId}");
-        $this->line('  Chunk: ' . $chunkSize . ' linhas');
+        $this->line('  Chunk: '.$chunkSize.' linhas');
         if ($relatorioPath) {
             $this->line("  Relatório: {$relatorioPath}");
         }
@@ -48,19 +49,20 @@ class ImportarAdmissoesCommand extends Command
             $this->newLine();
             $this->error('Nenhum usuário encontrado para a empresa. Em background não há sessão; é necessário estar logado.');
             $this->line('  Cadastre um usuário ativo para a empresa ou informe --user_id=<id>.');
+
             return self::FAILURE;
         }
 
         Auth::loginUsingId($userId);
-        $this->line('  Usuário (login): ' . $userId);
+        $this->line('  Usuário (login): '.$userId);
         $this->newLine();
 
         $this->info('Carregando serviços (leitor, validador, resolvedor, mapper, persistidor)...');
-        $leitor = new LeitorPlanilhaAdmissao();
-        $validador = new ValidadorLinhaPlanilhaAdmissao();
-        $resolvedor = new ResolvedorVagaAreaCentroCusto();
-        $mapper = new MapperLinhaPlanilhaParaPayload();
-        $persistidor = new PersistidorAdmissaoImportada();
+        $leitor = new LeitorPlanilhaAdmissao;
+        $validador = new ValidadorLinhaPlanilhaAdmissao;
+        $resolvedor = new ResolvedorVagaAreaCentroCusto;
+        $mapper = new MapperLinhaPlanilhaParaPayload;
+        $persistidor = new PersistidorAdmissaoImportada;
 
         $relatorio = [];
         $totalProcessadas = 0;
@@ -75,10 +77,10 @@ class ImportarAdmissoesCommand extends Command
             foreach ($iterator as $chunk) {
                 $chunkNum++;
                 $linhasNoChunk = count($chunk);
-                $this->line("  Chunk {$chunkNum}: processando {$linhasNoChunk} linha(s) (linhas " . $numeroLinhaGlobal . ' a ' . ($numeroLinhaGlobal + $linhasNoChunk - 1) . ')');
+                $this->line("  Chunk {$chunkNum}: processando {$linhasNoChunk} linha(s) (linhas ".$numeroLinhaGlobal.' a '.($numeroLinhaGlobal + $linhasNoChunk - 1).')');
                 foreach ($chunk as $linha) {
                     $errosLinha = $validador->validar($linha, $numeroLinhaGlobal, $empresaId);
-                    if (!empty($errosLinha)) {
+                    if (! empty($errosLinha)) {
                         foreach ($errosLinha as $campo => $dados) {
                             $msg = $dados['mensagem'] ?? '';
                             $comoCorrigir = $dados['como_corrigir'] ?? '';
@@ -121,7 +123,7 @@ class ImportarAdmissoesCommand extends Command
                             } else {
                                 $payload = $mapper->map($linha, (int) $rVaga['id'], $areaId, (int) $rCc['id']);
                                 $resultado = $persistidor->persistir($payload, $empresaId, $userId);
-                                if (!$resultado['sucesso']) {
+                                if (! $resultado['sucesso']) {
                                     $msgPersist = $resultado['erro'] ?? 'Erro ao persistir.';
                                     $relatorio[] = $this->linhaRelatorio($numeroLinhaGlobal, $this->mascararCpfRelatorio($linha['cpf'] ?? ''), 'erro_persistencia', '', $msgPersist, 'Verifique os dados e tente novamente.');
                                     $this->warn("  Linha {$numeroLinhaGlobal} [persistência]: {$msgPersist}");
@@ -141,11 +143,13 @@ class ImportarAdmissoesCommand extends Command
             $this->newLine();
             $this->error($e->getMessage());
             $this->exibirDetalhesExcecao($e);
+
             return self::FAILURE;
         } catch (\Throwable $e) {
             $this->newLine();
-            $this->error('Erro durante a importação: ' . $e->getMessage());
+            $this->error('Erro durante a importação: '.$e->getMessage());
             $this->exibirDetalhesExcecao($e);
+
             return self::FAILURE;
         }
 
@@ -160,12 +164,13 @@ class ImportarAdmissoesCommand extends Command
 
         $this->info("Resumo: {$totalProcessadas} linhas processadas — {$totalSucesso} sucesso, {$totalErros} com erro.");
         $this->line('Importação finalizada.');
+
         return self::SUCCESS;
     }
 
     private function exibirDetalhesExcecao(\Throwable $e): void
     {
-        $this->line('  Arquivo: ' . $e->getFile() . ':' . $e->getLine());
+        $this->line('  Arquivo: '.$e->getFile().':'.$e->getLine());
         if ($this->getOutput()->isVerbose()) {
             $this->newLine();
             $this->line('<comment>Stack trace:</comment>');
@@ -173,8 +178,8 @@ class ImportarAdmissoesCommand extends Command
         }
         if ($e->getPrevious() !== null) {
             $this->newLine();
-            $this->warn('Causa anterior: ' . $e->getPrevious()->getMessage());
-            $this->line('  ' . $e->getPrevious()->getFile() . ':' . $e->getPrevious()->getLine());
+            $this->warn('Causa anterior: '.$e->getPrevious()->getMessage());
+            $this->line('  '.$e->getPrevious()->getFile().':'.$e->getPrevious()->getLine());
         }
     }
 
@@ -187,7 +192,7 @@ class ImportarAdmissoesCommand extends Command
         $user = User::withoutGlobalScopes()
             ->where('empresa_id', $empresaId)
             ->where('ativo', true)
-            ->orderByRaw("tipo = ? DESC", [User::ADMINISTRADOR])
+            ->orderByRaw('tipo = ? DESC', [User::ADMINISTRADOR])
             ->first(['id']);
 
         return $user?->id;
@@ -198,7 +203,8 @@ class ImportarAdmissoesCommand extends Command
         if (str_starts_with($arquivo, '/') || preg_match('#^[A-Za-z]:\\\\#', $arquivo)) {
             return $arquivo;
         }
-        return storage_path('app/' . ltrim($arquivo, '/'));
+
+        return storage_path('app/'.ltrim($arquivo, '/'));
     }
 
     private function mascararCpfRelatorio($cpf): string
@@ -207,16 +213,17 @@ class ImportarAdmissoesCommand extends Command
         if (strlen($digitos) < 4) {
             return '***.***.***-**';
         }
-        return '***.***.***-' . substr($digitos, -4);
+
+        return '***.***.***-'.substr($digitos, -4);
     }
 
     /**
-     * @param array<int, array{linha_planilha: int, cpf_planilha: string, status: string, campo: string, mensagem: string, como_corrigir: string}> $relatorio
+     * @param  array<int, array{linha_planilha: int, cpf_planilha: string, status: string, campo: string, mensagem: string, como_corrigir: string}>  $relatorio
      */
     private function escreverRelatorio(string $path, array $relatorio): void
     {
         $dir = dirname($path);
-        if ($dir !== '.' && !is_dir($dir)) {
+        if ($dir !== '.' && ! is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
         $fp = fopen($path, 'w');

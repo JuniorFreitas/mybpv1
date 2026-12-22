@@ -24,14 +24,13 @@ use RuntimeException;
 class DocumentosPreAdmissaoAcessoService
 {
     public const CONTEXTO = 'documentos_pre_adm_acesso';
+
     public const RECURSO = 'Documentos';
 
     /** @var array<int, object|null> */
     protected array $candidatos = [];
 
-    public function __construct(protected CodigoAcessoService $codigos)
-    {
-    }
+    public function __construct(protected CodigoAcessoService $codigos) {}
 
     public function encontrarEmpresa(string $apelido): ?Cliente
     {
@@ -98,16 +97,16 @@ class DocumentosPreAdmissaoAcessoService
 
     protected function localizarPeloCpf(Cliente $empresa, string $cpfInformado, ?string $publicId): ResultadoIntegrado
     {
-        if (!$this->codigos->cpfValido($cpfInformado)) {
+        if (! $this->codigos->cpfValido($cpfInformado)) {
             throw new RuntimeException('CPF inválido.');
         }
 
         if ($publicId) {
             $registro = $this->encontrarPorPublicId((int) $empresa->id, $publicId);
-            if (!$registro) {
+            if (! $registro) {
                 throw new RuntimeException('Link de documentos inválido ou não está mais disponível.');
             }
-            if (!$this->codigos->cpfConfere($cpfInformado, (string) $this->candidato($registro)?->cpf)) {
+            if (! $this->codigos->cpfConfere($cpfInformado, (string) $this->candidato($registro)?->cpf)) {
                 throw new RuntimeException('CPF não confere com o cadastro deste link.');
             }
 
@@ -115,7 +114,7 @@ class DocumentosPreAdmissaoAcessoService
         }
 
         $registro = $this->encontrarPorCpf((int) $empresa->id, $cpfInformado);
-        if (!$registro) {
+        if (! $registro) {
             throw new RuntimeException('Não encontramos solicitação de documentos para este CPF.');
         }
 
@@ -170,7 +169,7 @@ class DocumentosPreAdmissaoAcessoService
             ->with('Telefones')
             ->find($this->candidato($registro)?->id);
 
-        if (!$curriculo) {
+        if (! $curriculo) {
             throw new RuntimeException('Cadastro do candidato não encontrado.');
         }
 
@@ -195,9 +194,9 @@ class DocumentosPreAdmissaoAcessoService
     public function urlPublica(int $empresaId, int $curriculoId, ?string $apelido = null): string
     {
         $apelido = $apelido ?: (string) Cliente::withoutGlobalScopes()->where('id', $empresaId)->value('apelido');
-        $base = rtrim((string) config('app.url'), '/') . '/' . $apelido . '/documentos';
+        $base = rtrim((string) config('app.url'), '/').'/'.$apelido.'/documentos';
 
-        if (!Schema::hasColumn('resultado_integrados', 'public_id')) {
+        if (! Schema::hasColumn('resultado_integrados', 'public_id')) {
             return $base;
         }
 
@@ -206,7 +205,7 @@ class DocumentosPreAdmissaoAcessoService
             ->orderByDesc('resultado_integrados.id')
             ->first();
 
-        return $registro ? $base . '/' . $this->garantirPublicId($registro) : $base;
+        return $registro ? $base.'/'.$this->garantirPublicId($registro) : $base;
     }
 
     public function garantirPublicId(ResultadoIntegrado $registro): string
@@ -225,7 +224,7 @@ class DocumentosPreAdmissaoAcessoService
     {
         return ResultadoIntegrado::query()
             ->select('resultado_integrados.*')
-            ->join(FeedbackCurriculo::TABELA . ' as f', 'f.id', '=', 'resultado_integrados.feedback_id')
+            ->join(FeedbackCurriculo::TABELA.' as f', 'f.id', '=', 'resultado_integrados.feedback_id')
             ->join('curriculos as c', 'c.id', '=', 'f.curriculo_id')
             ->where('f.empresa_id', $empresaId)
             ->whereNull('f.deleted_at')
@@ -265,7 +264,7 @@ class DocumentosPreAdmissaoAcessoService
      */
     protected function candidato(ResultadoIntegrado $registro): ?object
     {
-        return $this->candidatos[$registro->getKey()] ??= DB::table(FeedbackCurriculo::TABELA . ' as f')
+        return $this->candidatos[$registro->getKey()] ??= DB::table(FeedbackCurriculo::TABELA.' as f')
             ->join('curriculos as c', 'c.id', '=', 'f.curriculo_id')
             ->where('f.id', $registro->feedback_id)
             ->whereNull('f.deleted_at')

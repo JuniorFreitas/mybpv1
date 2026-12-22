@@ -16,7 +16,7 @@ class GeradorModeloImportacaoTreinamentoTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->tempPath = storage_path('app/test_modelo_treinamento_' . uniqid() . '.xlsx');
+        $this->tempPath = storage_path('app/test_modelo_treinamento_'.uniqid().'.xlsx');
         $this->criarSchemaMinimo();
     }
 
@@ -30,7 +30,7 @@ class GeradorModeloImportacaoTreinamentoTest extends TestCase
 
     public function testGerarCriaAbasDadosEListasComCabecalhos(): void
     {
-        $gerador = new GeradorModeloImportacaoTreinamento();
+        $gerador = new GeradorModeloImportacaoTreinamento;
         $modelo = $gerador->gerar(10);
 
         file_put_contents($this->tempPath, $modelo['binario']);
@@ -60,7 +60,7 @@ class GeradorModeloImportacaoTreinamentoTest extends TestCase
     {
         $this->inserirColaboradorETreinamento(10);
 
-        $gerador = new GeradorModeloImportacaoTreinamento();
+        $gerador = new GeradorModeloImportacaoTreinamento;
         $modelo = $gerador->gerar(10);
         file_put_contents($this->tempPath, $modelo['binario']);
 

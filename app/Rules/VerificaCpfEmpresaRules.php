@@ -23,8 +23,8 @@ class VerificaCpfEmpresaRules implements Rule
     /**
      * Determine if the validation rule passes.
      *
-     * @param string $attribute
-     * @param mixed $value
+     * @param  string  $attribute
+     * @param  mixed  $value
      * @return bool
      */
     public function passes($attribute, $value)
@@ -34,8 +34,9 @@ class VerificaCpfEmpresaRules implements Rule
             ->where('curriculos.cpf', $cpf)
             ->where('users.empresa_id', $this->empresa_id);
 
-        if (!$this->ignore && $curriculo->count() > 0) {
-            $this->error_message = "CPF já cadastrado";
+        if (! $this->ignore && $curriculo->count() > 0) {
+            $this->error_message = 'CPF já cadastrado';
+
             return false;
         }
 
@@ -49,6 +50,6 @@ class VerificaCpfEmpresaRules implements Rule
      */
     public function message()
     {
-        return $this->error_message;;
+        return $this->error_message;
     }
 }

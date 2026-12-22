@@ -443,13 +443,11 @@ const app = createApp({
             this.atualizando = false
 
             const nome = this.nomeCandidato(obj)
-            this.tituloJanela = nome && nome !== 'Sem nome'
-                ? `Carta Oferta — ${nome}`
-                : `Carta Oferta #${obj?.id || ''}`
+            this.tituloJanela = nome && nome !== 'Sem nome' ? `Carta Oferta — ${nome}` : `Carta Oferta #${obj?.id || ''}`
 
             this.objopen = obj
             this.$nextTick(() => {
-                this.abriupdf = !!(obj?.anexo?.url)
+                this.abriupdf = !!obj?.anexo?.url
             })
 
             if (obj?.local === 'SGI' && obj?.token) {
@@ -494,11 +492,7 @@ const app = createApp({
             this.lista_projetos = dados.lista_projetos
             this.lista_status = dados.lista_status
             this.controle.carregando = false
-            sincronizarFiltrosNaUrl(
-                this.controle.dados,
-                CAMPOS_FILTRO_URL,
-                montarExtrasPaginacao(this, { pagesDefault: PAGES_DEFAULT })
-            )
+            sincronizarFiltrosNaUrl(this.controle.dados, CAMPOS_FILTRO_URL, montarExtrasPaginacao(this, { pagesDefault: PAGES_DEFAULT }))
         },
         carregando() {
             this.controle.carregando = true

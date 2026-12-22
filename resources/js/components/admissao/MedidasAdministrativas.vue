@@ -1,8 +1,8 @@
 <template>
     <div>
-        <p class="mt-2" v-if="preload"><i class="fa fa-spinner fa-pulse"></i> Aguarde ...</p>
+        <p class="mt-2" v-if="preload"><i class="fa fa-spinner fa-pulse"/> Aguarde ...</p>
         <div v-if="!preload" :id="`form_${hash}`">
-            <button class="btn btn-sm mr-1 btn-primary mb-3" @click="abrirModalNovaMedida"><i class="fa fa-plus"></i> Adicionar Medida</button>
+            <button class="btn btn-sm mr-1 btn-primary mb-3" @click="abrirModalNovaMedida"><i class="fa fa-plus"/> Adicionar Medida</button>
 
             <template v-if="form.medidas_administrativas.length > 0">
                 <fieldset class="mb-2" v-for="(obj, index) in form.medidas_administrativas" :key="index">
@@ -52,7 +52,7 @@
                         </div>
 
                         <div class="col-md-2">
-                            <date-picker label="Data Solicitação" v-model="obj.data_solicitacao" :max="restricao" :disabled="!obj.novo"></date-picker>
+                            <date-picker label="Data Solicitação" v-model="obj.data_solicitacao" :max="restricao" :disabled="!obj.novo"/>
                         </div>
 
                         <div class="col-md-2">
@@ -62,7 +62,7 @@
                                 v-model="obj.data_retorno"
                                 :min="hoje"
                                 :disabled="!obj.novo"
-                            ></date-picker>
+                            />
                         </div>
 
                         <div class="col-12">
@@ -75,34 +75,34 @@
                                     label="Selecionar"
                                     @onProgresso="anexoUploadAndamento = true"
                                     @onFinalizado="anexoUploadAndamento = false"
-                                ></upload>
+                                />
                             </fieldset>
                         </div>
 
                         <div class="col-12 mt-3" v-show="obj.novo">
-                            <button class="btn btn-sm mr-1 btn-danger" @click="removerLIMedida(index)"><i class="fa fa-times"></i> Remover</button>
+                            <button class="btn btn-sm mr-1 btn-danger" @click="removerLIMedida(index)"><i class="fa fa-times"/> Remover</button>
 
-                            <button class="btn btn-sm mr-1 btn-primary mt" @click="abrirModalNovaMedida" v-show="index >= 1"><i class="fa fa-plus"></i> Adicionar</button>
+                            <button class="btn btn-sm mr-1 btn-primary mt" @click="abrirModalNovaMedida" v-show="index >= 1"><i class="fa fa-plus"/> Adicionar</button>
                         </div>
 
                         <div class="col-12 mt-3" v-show="!obj.novo && validTypes.includes(obj.tipo)">
                             <button class="btn btn-sm mr-1 btn-outline-primary" @click="gerarPdf(obj)" v-show="!obj.novo">
-                                <i class="fas fa-file-pdf"></i> GERAR PDF
+                                <i class="fas fa-file-pdf"/> GERAR PDF
                             </button>
                             <template v-if="assinaturaDigitalHabilitada && temDocumentoAssinatura(obj)">
                                 <button type="button" class="btn btn-sm mr-1 ml-2 btn-info" @click="abrirGerenciamentoAssinaturaMedida(obj)">
-                                    <span class="fas fa-cog"></span> Gerenciar assinatura
+                                    <span class="fas fa-cog"/> Gerenciar assinatura
                                 </button>
                             </template>
                             <template v-else-if="assinaturaDigitalHabilitada">
                                 <button type="button" class="btn btn-sm mr-1 ml-2 btn-success" @click="abrirEnvioAssinaturaMedida(obj)">
-                                    <span class="fas fa-pen-fancy"></span> Enviar para assinatura
+                                    <span class="fas fa-pen-fancy"/> Enviar para assinatura
                                 </button>
                             </template>
                         </div>
 
                         <div class="col-12 mt-3" v-show="!obj.novo && privilegio_gestao_rh">
-                            <button class="btn btn-sm mr-1 btn-danger" @click="abrirModalRemover(obj)"><i class="fa fa-trash"></i> Remover Medida</button>
+                            <button class="btn btn-sm mr-1 btn-danger" @click="abrirModalRemover(obj)"><i class="fa fa-trash"/> Remover Medida</button>
                         </div>
                     </div>
                 </fieldset>
@@ -122,8 +122,7 @@
             :validar-signatarios="validarSignatariosAssinaturaMedida"
             :enviar-handler="enviarAssinaturaMedida"
             :atualizar-handler="atualizar"
-        >
-        </acao-assinatura-documento>
+        />
 
         <!-- Modal para Cadastrar Nova Medida Administrativa -->
         <modal ref="modalNovaMedida" :id="`janelaNovaMedida_${hash}`" titulo="Adicionar Medida Administrativa" :fechar="true" size="g" :mostrarBotaoFecharNoRodape="false">
@@ -165,10 +164,10 @@
                         <legend class="mb-2">Datas</legend>
                         <div class="row">
                             <div class="col-md-4 form-group">
-                                <date-picker label="Data Solicitação" v-model="formNovaMedida.data_solicitacao" :max="restricao"></date-picker>
+                                <date-picker label="Data Solicitação" v-model="formNovaMedida.data_solicitacao" :max="restricao"/>
                             </div>
                             <div class="col-md-4 form-group" v-if="!naoExibiRetorno.includes(formNovaMedida.tipo)">
-                                <date-picker label="Data Retorno" v-model="formNovaMedida.data_retorno" :min="hoje"></date-picker>
+                                <date-picker label="Data Retorno" v-model="formNovaMedida.data_retorno" :min="hoje"/>
                             </div>
                         </div>
                     </fieldset>
@@ -181,14 +180,14 @@
                             label="Selecionar"
                             @onProgresso="anexoUploadAndamento = true"
                             @onFinalizado="anexoUploadAndamento = false"
-                        ></upload>
+                        />
                     </fieldset>
                 </div>
             </template>
             <template #rodape>
                 <button type="button" class="btn btn-sm btn-outline-secondary mr-2" @click="fecharModalNovaMedida" :disabled="preloadNovaMedida">Cancelar</button>
                 <button type="button" class="btn btn-sm btn-primary" @click="salvarMedidaDaModal" :disabled="preloadNovaMedida">
-                    <i class="fa" :class="preloadNovaMedida ? 'fa-spinner fa-pulse' : 'fa-save'"></i> {{ preloadNovaMedida ? 'Salvando...' : 'Salvar' }}
+                    <i class="fa" :class="preloadNovaMedida ? 'fa-spinner fa-pulse' : 'fa-save'"/> {{ preloadNovaMedida ? 'Salvando...' : 'Salvar' }}
                 </button>
             </template>
         </modal>
@@ -239,7 +238,7 @@
 
                     <fieldset>
                         <legend>Termo de Responsabilidade para Remover Medida Administrativa</legend>
-                        <div v-html="textoTermoResponsabilidade"></div>
+                        <div v-html="htmlSeguro(textoTermoResponsabilidade)"/>
                         <div class="form-group">
                             <label for="">Motivo da remoção</label>
                             <textarea
@@ -248,7 +247,7 @@
                                 cols="5"
                                 rows="5"
                                 placeholder="Informe o motivo da remoção da medida administrativa"
-                            ></textarea>
+                            />
                         </div>
                     </fieldset>
                 </div>
@@ -263,6 +262,7 @@
 </template>
 
 <script>
+import { htmlSeguro } from '../../utils/htmlSeguro'
 import DatePicker from '../DatePicker'
 import Upload from '../Upload'
 import Modal from '../Modal'
@@ -396,6 +396,7 @@ export default {
     },
 
     methods: {
+        htmlSeguro,
         abrirEnvioAssinaturaMedida(obj) {
             this.$refs.acaoAssinaturaMedida.abrirEnvio(obj)
         },

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Services\BpChamados\BpChamadosWidgetTokenService;
 use Illuminate\Http\JsonResponse;
 use RuntimeException;
@@ -17,7 +18,7 @@ class BpChamadosWidgetTokenController extends Controller
         try {
             $minted = $service->mintFor(auth()->user());
         } catch (RuntimeException $exception) {
-            return response()->json(['msg' => $exception->getMessage()], 503);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($exception)], 503);
         }
 
         return response()->json([

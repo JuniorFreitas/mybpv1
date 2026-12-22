@@ -3,13 +3,11 @@
 namespace App\Jobs;
 
 use App\Mail\BoasVindasMail;
-use App\Mail\RecuperaSenhaMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
-use MasterTag\DataHora;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobBoasVindas implements ShouldQueue
 {
@@ -21,6 +19,7 @@ class JobBoasVindas implements ShouldQueue
      * @return void
      */
     public $mail;
+
     public $tries = 3;
 
     public function __construct($dados)
@@ -29,7 +28,7 @@ class JobBoasVindas implements ShouldQueue
             'nome' => $dados['nome'],
             'email' => $dados['email'],
             'senha' => $dados['senha'],
-            'empresa_id' => $dados['empresa_id']
+            'empresa_id' => $dados['empresa_id'],
         ];
 
     }

@@ -7,20 +7,25 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class EnviarEmailTreinamentoJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $timeout = 300; // 5 minutos
+
     public $tries = 3;     // 3 tentativas
+
     public $backoff = [30, 60, 120]; // Backoff progressivo
 
     private array $empresa;
+
     private array $loteUsuarios;
+
     private array $dadosEmail;
+
     private int $numeroLote;
 
     public function __construct(array $empresa, array $loteUsuarios, array $dadosEmail, int $numeroLote)
@@ -39,7 +44,7 @@ class EnviarEmailTreinamentoJob implements ShouldQueue
         try {
             Log::info("Iniciando envio de email - Lote {$this->numeroLote}", [
                 'empresa_id' => $this->empresa['id'],
-                'total_usuarios' => count($this->loteUsuarios)
+                'total_usuarios' => count($this->loteUsuarios),
             ]);
 
             // Preparar destinatários
@@ -73,14 +78,14 @@ class EnviarEmailTreinamentoJob implements ShouldQueue
 
             Log::info("Email enviado com sucesso - Lote {$this->numeroLote}", [
                 'empresa_id' => $this->empresa['id'],
-                'destinatarios' => count($this->loteUsuarios)
+                'destinatarios' => count($this->loteUsuarios),
             ]);
 
         } catch (\Exception $e) {
             Log::error("Erro ao enviar email - Lote {$this->numeroLote}", [
                 'empresa_id' => $this->empresa['id'],
                 'erro' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             // Re-throw para trigger retry
@@ -94,7 +99,7 @@ class EnviarEmailTreinamentoJob implements ShouldQueue
             'empresa_id' => $this->empresa['id'],
             'total_usuarios' => count($this->loteUsuarios),
             'erro' => $exception->getMessage(),
-            'tentativas' => $this->attempts()
+            'tentativas' => $this->attempts(),
         ]);
     }
 
@@ -122,7 +127,7 @@ class EnviarEmailTreinamentoJob implements ShouldQueue
                 $headers = $message->getSwiftMessage()->getHeaders();
                 if ($headers) {
                     $headers->addTextHeader('X-Mailer', 'MyBPIN Sistema v2.0 Async');
-                    $headers->addTextHeader('X-Batch-Number', (string)$this->numeroLote);
+                    $headers->addTextHeader('X-Batch-Number', (string) $this->numeroLote);
                     $headers->addTextHeader('X-Priority', '3');
                     $headers->addTextHeader('X-Report-Type', 'Excel-Async');
                     $headers->addTextHeader('X-Job-ID', $this->job->getJobId() ?? 'unknown');
@@ -130,7 +135,7 @@ class EnviarEmailTreinamentoJob implements ShouldQueue
             }
         } catch (\Exception $e) {
             // Ignorar erros de headers
-            Log::warning("Erro ao adicionar headers", ['erro' => $e->getMessage()]);
+            Log::warning('Erro ao adicionar headers', ['erro' => $e->getMessage()]);
         }
     }
 }

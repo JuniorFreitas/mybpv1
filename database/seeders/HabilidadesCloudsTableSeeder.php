@@ -1,5 +1,8 @@
 <?php
 
+namespace Database\Seeders;
+
+use App\Models\HabilidadeCloud;
 use Illuminate\Database\Seeder;
 
 class HabilidadesCloudsTableSeeder extends Seeder
@@ -22,7 +25,7 @@ class HabilidadesCloudsTableSeeder extends Seeder
         $lista[] = ['nome' => 'Aprovar'];
 
         foreach ($lista as $lin) {
-            \App\Models\HabilidadeCloud::create($lin);
+            HabilidadeCloud::create($lin);
         }
 
     }

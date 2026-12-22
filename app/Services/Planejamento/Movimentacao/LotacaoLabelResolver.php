@@ -29,12 +29,12 @@ class LotacaoLabelResolver
             return $nome;
         }
 
-        return $nome . ' - ' . $cnpj;
+        return $nome.' - '.$cnpj;
     }
 
     public static function fromEmpresa(?Cliente $empresa): string
     {
-        if (!$empresa) {
+        if (! $empresa) {
             return 'Não informado';
         }
 
@@ -43,7 +43,7 @@ class LotacaoLabelResolver
 
     public static function fromFilial(?ClienteFilial $filial): string
     {
-        if (!$filial) {
+        if (! $filial) {
             return 'Não informado';
         }
 
@@ -167,7 +167,7 @@ class LotacaoLabelResolver
         if ($labelCc !== '') {
             $empresaLabel = self::fromEmpresa($empresaMatriz);
             if ($empresaLabel !== 'Não informado') {
-                return $labelCc . ' — ' . $empresaLabel;
+                return $labelCc.' — '.$empresaLabel;
             }
 
             return $labelCc;

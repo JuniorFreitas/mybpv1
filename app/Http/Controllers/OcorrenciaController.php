@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ValidaAcessoAnexoTenant;
 use App\Http\Requests\Operacional\MudarSetorOcorrenciaRequest;
 use App\Http\Requests\Operacional\StoreOcorrenciaNovaMensagemRequest;
 use App\Http\Requests\Operacional\StoreOcorrenciaRequest;
@@ -16,28 +17,34 @@ use App\Models\OcorrenciaSetor;
 use App\Models\RespostaOcorrencia;
 use App\Models\Tag;
 use App\Models\User;
+use App\Support\SafeHtmlSanitizer;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use MasterTag\DataHora;
 use Throwable;
 
 class OcorrenciaController extends Controller
 {
+    use ValidaAcessoAnexoTenant;
+
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
         $this->authorize('ocorrencia');
+
         return view('g.ocorrencia.index');
     }
 
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -47,8 +54,8 @@ class OcorrenciaController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
     public function store(StoreOcorrenciaRequest $request)
     {
@@ -61,11 +68,11 @@ class OcorrenciaController extends Controller
 
         try {
             DB::beginTransaction();
-            //Se o tipo for Anotação
+            // Se o tipo for Anotação
             if ($dados['tipo'] == 'anotacao') {
                 $dados['status'] = 'finalizado';
                 $dados['quem_finalizou'] = auth()->id();
-                $dados['datahora_finalizou'] = (new DataHora())->dataHoraInsert();
+                $dados['datahora_finalizou'] = (new DataHora)->dataHoraInsert();
             } else {
                 $dados['status'] = 'novo';
             }
@@ -76,11 +83,11 @@ class OcorrenciaController extends Controller
             $dados['user_id'] = auth()->id();
 
             $dados['resposta'] = html_entity_decode($dados['resposta']);
-            $dados['resposta'] = \App\Support\SafeHtmlSanitizer::sanitize($dados['resposta']);
+            $dados['resposta'] = SafeHtmlSanitizer::sanitize($dados['resposta']);
             $resposta = RespostaOcorrencia::create($dados);
             $dados['resposta_id'] = $resposta->id;
 
-            if (!empty($dados['tag_id'])) {
+            if (! empty($dados['tag_id'])) {
                 $ocorrencia->Tags()->attach($dados['tag_id']);
             }
 
@@ -100,8 +107,9 @@ class OcorrenciaController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error STORE OCORRÊNCIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error STORE OCORRÊNCIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -112,13 +120,13 @@ class OcorrenciaController extends Controller
         $dados['user_id'] = auth()->id();
         try {
             DB::beginTransaction();
-            Ocorrencia::find($dados['ocorrencia_id'])->update([
+            Ocorrencia::findOrFail($dados['ocorrencia_id'])->update([
                 'quem_atualizou' => auth()->id(),
                 'status' => 'andamento',
             ]);
 
             $dados['resposta'] = html_entity_decode($dados['resposta']);
-            $dados['resposta'] = \App\Support\SafeHtmlSanitizer::sanitize($dados['resposta']);
+            $dados['resposta'] = SafeHtmlSanitizer::sanitize($dados['resposta']);
 
             $resposta = RespostaOcorrencia::create($dados);
             if ($request->filled('anexos')) {
@@ -130,7 +138,7 @@ class OcorrenciaController extends Controller
             }
             DB::commit();
 
-            $ocorrencia = Ocorrencia::find($dados['ocorrencia_id']);
+            $ocorrencia = Ocorrencia::findOrFail($dados['ocorrencia_id']);
             $IDCRIADOROcorrencia = $ocorrencia->quem_criou;
             $IDMENCIONADOOcorrencia = $ocorrencia->usuario_id;
 
@@ -142,14 +150,15 @@ class OcorrenciaController extends Controller
             if ($usuarioRespostaId != $IDMENCIONADOOcorrencia) {
                 $userPara = User::find($IDMENCIONADOOcorrencia);
             }
-            $ocorrencia->resposta_user = User::find($resposta->user_id)->nome;
+            $ocorrencia->resposta_user = User::findOrFail($resposta->user_id)->nome;
             JobOcorrenciaNovaMensagem::dispatch($ocorrencia, $userPara);
 
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error NOVA MENSAGEM EM OCORRÊNCIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error NOVA MENSAGEM EM OCORRÊNCIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -159,15 +168,17 @@ class OcorrenciaController extends Controller
         $dados = $request->input();
         try {
             DB::beginTransaction();
-            Ocorrencia::find($dados['ocorrencia_id'])->update([
-                'setor_id' => $dados['setor_id']
+            Ocorrencia::findOrFail($dados['ocorrencia_id'])->update([
+                'setor_id' => $dados['setor_id'],
             ]);
             DB::commit();
+
             return response()->json([], 201);
         } catch (Throwable $e) {
             DB::rollback();
-            $msg = "error mudar Setor OCORRÊNCIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error mudar Setor OCORRÊNCIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
 
@@ -178,14 +189,14 @@ class OcorrenciaController extends Controller
         $dados = $request->input();
         try {
             DB::beginTransaction();
-            Ocorrencia::find($dados['ocorrencia_id'])->update([
+            Ocorrencia::findOrFail($dados['ocorrencia_id'])->update([
                 'status' => 'finalizado',
                 'quem_finalizou' => auth()->id(),
-                'datahora_finalizou' => (new DataHora())->dataHoraInsert(),
+                'datahora_finalizou' => (new DataHora)->dataHoraInsert(),
             ]);
             DB::commit();
 
-            $ocorrencia = Ocorrencia::find($dados['ocorrencia_id']);
+            $ocorrencia = Ocorrencia::findOrFail($dados['ocorrencia_id']);
 
             $IDCRIADOROcorrencia = $ocorrencia->quem_criou;
             $IDMENCIONADOOcorrencia = $ocorrencia->usuario_id;
@@ -204,54 +215,32 @@ class OcorrenciaController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error Finalizar OCORRÊNCIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error Finalizar OCORRÊNCIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
 
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param int $id
-     * @return Ocorrencia|\Illuminate\Http\Response
+     * @param  int  $id
+     * @return Ocorrencia|Response
      */
     public function edit(Ocorrencia $ocorrencia)
     {
-        return $ocorrencia->load('Respostas', 'Anexos');
+        return $ocorrencia->load('Respostas.Anexos');
     }
 
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param int $id
-     * @return \Illuminate\Http\Response
+     * @param  int  $id
+     * @return Response
      */
     public function update(Request $request, $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
     {
         //
     }
@@ -283,17 +272,17 @@ class OcorrenciaController extends Controller
         // se tiver busca
         if ($request->filled('campoBusca')) {
             $resultado->where(function ($q) use ($request) {
-                $q->where('assunto', 'like', '%' . $request->campoBusca . '%')
+                $q->where('assunto', 'like', '%'.$request->campoBusca.'%')
                     ->orWhereHas('Respostas', function ($q) use ($request) {
-                        $q->where('resposta', 'like', '%' . $request->campoBusca . '%');
+                        $q->where('resposta', 'like', '%'.$request->campoBusca.'%');
                     });
             });
         }
-        //Busca por setor
+        // Busca por setor
         if ($request->filled('campoSetor')) {
             $resultado->where('setor_id', $request->campoSetor);
         }
-        //Busca por tag
+        // Busca por tag
         if ($request->filled('campoTag')) {
             $resultado->whereHas('Tags', function ($q) use ($request) {
                 $q->where('tags.id', $request->campoTag);
@@ -308,7 +297,7 @@ class OcorrenciaController extends Controller
             $resultado->where('status', $request->campoStatus);
         }
 
-        //filtros...
+        // filtros...
         if ($request->filled('campoFiltro')) {
             if ($request->input('campoFiltro') == 'imovel') {// se for apenas imóvel
                 $resultado->whereNotNull('imovel_id')->whereNull('contrato_id'); // imovel_id com dados, e contrato_id = null
@@ -320,6 +309,7 @@ class OcorrenciaController extends Controller
         $permissoes = auth()->user()->listaDeHabilidades();
 
         $resultado = $resultado->orderByDesc('updated_at')->paginate($porPagina);
+
         return response()->json([
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
@@ -327,14 +317,14 @@ class OcorrenciaController extends Controller
             'dados' => [
                 'items' => $resultado->items(),
                 'permissoes' => $permissoes,
-            ]
+            ],
         ], 200);
 
     }
 
     public function Exibir(Request $request)
     {
-//        $ocorrencia = Ocorrencia::whereId($request->id)->with('Setor', 'Criou:id,nome', 'Atualizou:id,nome', 'Finalizou:id,nome')->first();
+        //        $ocorrencia = Ocorrencia::whereId($request->id)->with('Setor', 'Criou:id,nome', 'Atualizou:id,nome', 'Finalizou:id,nome')->first();
         $ocorrencia = Ocorrencia::whereId($request->id)->with(
             'Setor',
             'Tags',
@@ -358,28 +348,22 @@ class OcorrenciaController extends Controller
 
     public function anexoShow(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_OCORRENCIA, $arquivo);
+
         return Arquivo::anexoShow(Arquivo::DISCO_OCORRENCIA, $arquivo);
     }
 
     public function anexoDelete(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_OCORRENCIA, $arquivo);
+
         return Arquivo::anexoDelete(Arquivo::DISCO_OCORRENCIA, $arquivo);
     }
 
-    //anexo ou foto
+    // anexo ou foto
     public function download(Request $request, $arquivo)
     {
-        $arquivoLimpo = Arquivo::sanitizarPathStorage($arquivo);
-        $model = Arquivo::where('disco', Arquivo::DISCO_OCORRENCIA)
-            ->where(function ($q) use ($arquivoLimpo) {
-                $q->where('file', $arquivoLimpo)->orWhere('thumb', $arquivoLimpo);
-            })
-            ->first();
-
-        abort_unless(
-            $model && auth()->check() && $model->pertenceAEmpresa((int) auth()->user()->empresa_id),
-            404
-        );
+        $arquivoLimpo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_OCORRENCIA, $arquivo);
 
         return Arquivo::anexoDownload(Arquivo::DISCO_OCORRENCIA, $arquivoLimpo);
     }
@@ -392,11 +376,13 @@ class OcorrenciaController extends Controller
             DB::beginTransaction();
             Tag::create($dados);
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error cadastrar TAG OCORRÊNCIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error cadastrar TAG OCORRÊNCIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
 
@@ -410,14 +396,15 @@ class OcorrenciaController extends Controller
             DB::beginTransaction();
             OcorrenciaSetor::create($dados);
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error cadastrar Setor OCORRÊNCIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error cadastrar Setor OCORRÊNCIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
 
     }
-
 }

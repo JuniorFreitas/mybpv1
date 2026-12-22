@@ -7,6 +7,7 @@ use App\Jobs\JobExportaExcel;
 use App\Models\CentroCusto;
 use App\Models\MedidaAdministrativa;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use MasterTag\DataHora;
 
 class MedidasAdministrativasController extends Controller
@@ -19,7 +20,7 @@ class MedidasAdministrativasController extends Controller
     public function show(Request $request)
     {
         $itens = $this->coletarItens($request);
-        $cc = (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
+        $cc = (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
 
         return response()->json([
             'itens' => $itens,
@@ -64,7 +65,7 @@ class MedidasAdministrativasController extends Controller
             ];
         }
 
-        $nameArquivo = 'medidas_administrativas_' . \Str::slug('Medidas Administrativas') . rand(1000, 9999) . '_' . date('YmdHis') . '.xlsx';
+        $nameArquivo = 'medidas_administrativas_'.\Str::slug('Medidas Administrativas').rand(1000, 9999).'_'.date('YmdHis').'.xlsx';
         JobExportaExcel::dispatch(auth()->id(), 'Medidas Administrativas ', $head, $rows, $nameArquivo);
 
         return response()->json(['msg' => 'Estamos gerando seu arquivo excel, assim que finalizado você será notificado.']);
@@ -75,7 +76,7 @@ class MedidasAdministrativasController extends Controller
      */
     protected function coletarItens(Request $request): array
     {
-        $cc = (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
+        $cc = (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
 
         return $this->filtro($request)
             ->get()
@@ -100,7 +101,7 @@ class MedidasAdministrativasController extends Controller
                 if ($request->filled('campoBusca')) {
                     $busca = trim((string) $request->campoBusca);
                     $q->whereHas('Curriculo', function ($cq) use ($busca) {
-                        $cq->where('nome', 'like', '%' . $busca . '%');
+                        $cq->where('nome', 'like', '%'.$busca.'%');
                         if (ctype_digit($busca)) {
                             $cq->orWhere('id', (int) $busca);
                         }
@@ -133,8 +134,8 @@ class MedidasAdministrativasController extends Controller
             if (str_contains($periodoRaw, ' até ')) {
                 $periodo = explode(' até ', $periodoRaw);
                 if (count($periodo) === 2 && trim($periodo[0]) !== '' && trim($periodo[1]) !== '') {
-                    $dataInicio = new DataHora(trim($periodo[0]) . ' 00:00:00');
-                    $dataFim = new DataHora(trim($periodo[1]) . ' 23:59:59');
+                    $dataInicio = new DataHora(trim($periodo[0]).' 00:00:00');
+                    $dataFim = new DataHora(trim($periodo[1]).' 23:59:59');
                     $query->where('data_solicitacao', '>=', $dataInicio->dataHoraInsert())
                         ->where('data_solicitacao', '<=', $dataFim->dataHoraInsert());
                 }
@@ -160,13 +161,13 @@ class MedidasAdministrativasController extends Controller
     }
 
     /**
-     * @param  array|\Illuminate\Support\Collection  $cc
+     * @param  array|Collection  $cc
      * @return array<string, mixed>|null
      */
     protected function mapearItem(MedidaAdministrativa $medida, $cc = []): ?array
     {
         $feedback = $medida->Feedback;
-        if (!$feedback) {
+        if (! $feedback) {
             return null;
         }
 
@@ -204,12 +205,12 @@ class MedidasAdministrativasController extends Controller
     }
 
     /**
-     * @param  array|\Illuminate\Support\Collection  $cc
+     * @param  array|Collection  $cc
      * @return array|mixed|null
      */
     protected function resolverCentroCusto($admissao, $cc)
     {
-        if (!$admissao) {
+        if (! $admissao) {
             return null;
         }
 
@@ -261,6 +262,7 @@ class MedidasAdministrativasController extends Controller
             foreach ($mapa as $label => $total) {
                 $out[] = ['label' => (string) $label, 'total' => (int) $total];
             }
+
             return $out;
         };
 
@@ -284,7 +286,7 @@ class MedidasAdministrativasController extends Controller
             $raw = preg_split('/[|,]/', $raw) ?: [];
         }
 
-        if (!is_array($raw)) {
+        if (! is_array($raw)) {
             return [];
         }
 
@@ -293,6 +295,7 @@ class MedidasAdministrativasController extends Controller
                 if (is_array($item)) {
                     return $item['value'] ?? $item['id'] ?? null;
                 }
+
                 return $item;
             })
             ->filter(fn ($value) => $value !== null && $value !== '' && $value !== 'todos')
@@ -306,27 +309,28 @@ class MedidasAdministrativasController extends Controller
     {
         $temCnpj = $request->filled('campoCnpj');
         $idsSelecionados = $this->centrosSelecionadosIds($request);
-        $temCentros = !empty($idsSelecionados);
+        $temCentros = ! empty($idsSelecionados);
 
-        if (!$temCnpj && !$temCentros) {
+        if (! $temCnpj && ! $temCentros) {
             return;
         }
 
         if ($temCnpj) {
-            $centros_custos = (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
+            $centros_custos = (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
             $cnpjKey = preg_replace('/[^0-9]/', '', (string) $request->campoCnpj);
             $cc = $centros_custos['centros_custos'][$request->campoCnpj]
                 ?? $centros_custos['centros_custos'][$cnpjKey]
                 ?? null;
 
-            if (!$cc || !isset($cc[0])) {
+            if (! $cc || ! isset($cc[0])) {
                 $query->whereRaw('1 = 0');
+
                 return;
             }
 
             $cc = collect($cc);
 
-            if (!$temCentros) {
+            if (! $temCentros) {
                 if ($cc[0]['matriz']) {
                     $query->where(function ($q) use ($cc) {
                         $q->whereIn('centro_custo_id', $cc->pluck('id')->toArray())
@@ -338,6 +342,7 @@ class MedidasAdministrativasController extends Controller
                             ->orWhereNull('centro_custo_filial_id');
                     })->where('filial', true);
                 }
+
                 return;
             }
 
@@ -349,6 +354,7 @@ class MedidasAdministrativasController extends Controller
                         ->orWhereIn('centro_custo_filial_id', $idsSelecionados);
                 })->where('filial', true);
             }
+
             return;
         }
 
@@ -368,8 +374,9 @@ class MedidasAdministrativasController extends Controller
             return $valor;
         }
         if (preg_match('/^(\d{2})\/(\d{2})\/(\d{4})$/', $valor, $m)) {
-            return $m[3] . '-' . $m[2] . '-' . $m[1];
+            return $m[3].'-'.$m[2].'-'.$m[1];
         }
+
         return null;
     }
 }

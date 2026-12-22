@@ -158,7 +158,7 @@ class DossieTipoCadastroTest extends TestCase
     private function garantirTabela(): void
     {
         if (Schema::hasTable('dossie_tipos')) {
-            if (!Schema::hasColumn('dossie_tipos', 'modelo_arquivo_id')) {
+            if (! Schema::hasColumn('dossie_tipos', 'modelo_arquivo_id')) {
                 Schema::table('dossie_tipos', function (Blueprint $table) {
                     $table->unsignedBigInteger('modelo_arquivo_id')->nullable();
                 });

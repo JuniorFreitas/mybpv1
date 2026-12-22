@@ -36,7 +36,7 @@ class ApiExternaCredencialService
 
             $user = $this->garantirUsuarioApi($empresaId);
             $clientSecret = Str::random(64);
-            $clientId = $existente?->client_id ?: ('mybp_' . Str::lower(Str::random(32)));
+            $clientId = $existente?->client_id ?: ('mybp_'.Str::lower(Str::random(32)));
 
             if ($existente) {
                 $user->tokens()->delete();
@@ -98,7 +98,7 @@ class ApiExternaCredencialService
 
     private function garantirUsuarioApi(int $empresaId): User
     {
-        $login = 'api.empresa.' . $empresaId;
+        $login = 'api.empresa.'.$empresaId;
 
         $user = User::withTrashed()
             ->where('empresa_id', $empresaId)
@@ -111,7 +111,7 @@ class ApiExternaCredencialService
             }
             $user->update([
                 'ativo' => true,
-                'nome' => 'API Empresa ' . $empresaId,
+                'nome' => 'API Empresa '.$empresaId,
                 'login' => $login,
                 'password' => Hash::make(Str::random(40)),
             ]);
@@ -120,7 +120,7 @@ class ApiExternaCredencialService
         }
 
         return User::query()->create([
-            'nome' => 'API Empresa ' . $empresaId,
+            'nome' => 'API Empresa '.$empresaId,
             'login' => $login,
             'password' => Hash::make(Str::random(40)),
             'tipo' => User::API,
@@ -138,7 +138,7 @@ class ApiExternaCredencialService
     {
         $invalidos = array_diff($scopes, ApiExternaScopes::all());
         if ($invalidos !== []) {
-            throw new RuntimeException('Scopes inválidos: ' . implode(', ', $invalidos));
+            throw new RuntimeException('Scopes inválidos: '.implode(', ', $invalidos));
         }
     }
 }

@@ -16,8 +16,7 @@ class PosAdmissaoApiService
 {
     public function __construct(
         private readonly AdmissaoApiAssembler $assembler
-    ) {
-    }
+    ) {}
 
     /**
      * @param  array<string, mixed>  $filtros
@@ -69,9 +68,9 @@ class PosAdmissaoApiService
                     'data_desmobilizacao' => $row->data_desmobilizacao ?? null,
                     'tem_entrevista_desligamento' => (bool) ($row->entrevista_id ?? null),
                     'links' => [
-                        'self' => url('/api/v3/pos-admissao/' . $pid),
-                        'processo' => url('/api/v3/processos/' . $pid),
-                        'entrevista_desligamento' => url('/api/v3/pos-admissao/' . $pid . '/entrevista-desligamento'),
+                        'self' => url('/api/v3/pos-admissao/'.$pid),
+                        'processo' => url('/api/v3/processos/'.$pid),
+                        'entrevista_desligamento' => url('/api/v3/pos-admissao/'.$pid.'/entrevista-desligamento'),
                     ],
                 ];
             });
@@ -102,8 +101,8 @@ class PosAdmissaoApiService
         $entrevista = $this->entrevistaDesligamento($empresaId, $feedbackId);
         $payload['entrevista_desligamento'] = $entrevista['entrevista'] ?? null;
         $payload['links'] = array_merge($payload['links'] ?? [], [
-            'pos_admissao' => url('/api/v3/pos-admissao/' . $pid),
-            'entrevista_desligamento' => url('/api/v3/pos-admissao/' . $pid . '/entrevista-desligamento'),
+            'pos_admissao' => url('/api/v3/pos-admissao/'.$pid),
+            'entrevista_desligamento' => url('/api/v3/pos-admissao/'.$pid.'/entrevista-desligamento'),
         ]);
 
         return $payload;
@@ -149,9 +148,9 @@ class PosAdmissaoApiService
             'public_id' => $pid,
             'entrevista' => $entrevista,
             'links' => [
-                'self' => url('/api/v3/pos-admissao/' . $pid . '/entrevista-desligamento'),
-                'pos_admissao' => url('/api/v3/pos-admissao/' . $pid),
-                'processo' => url('/api/v3/processos/' . $pid),
+                'self' => url('/api/v3/pos-admissao/'.$pid.'/entrevista-desligamento'),
+                'pos_admissao' => url('/api/v3/pos-admissao/'.$pid),
+                'processo' => url('/api/v3/processos/'.$pid),
             ],
         ];
     }
@@ -165,10 +164,10 @@ class PosAdmissaoApiService
             $q = trim((string) $filtros['q']);
             $digits = preg_replace('/\D+/', '', $q) ?: '';
             $query->where(function ($inner) use ($q, $digits) {
-                $inner->where('c.nome', 'like', '%' . $q . '%')
-                    ->orWhere('a.matricula', 'like', '%' . $q . '%');
+                $inner->where('c.nome', 'like', '%'.$q.'%')
+                    ->orWhere('a.matricula', 'like', '%'.$q.'%');
                 if ($digits !== '') {
-                    $inner->orWhere('c.cpf', 'like', '%' . $digits . '%');
+                    $inner->orWhere('c.cpf', 'like', '%'.$digits.'%');
                 }
             });
         }

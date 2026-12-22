@@ -1,6 +1,6 @@
 <template>
     <div>
-        <p class="mt-2" v-if="preload"><i class="fa fa-spinner fa-pulse"></i> Aguarde ...</p>
+        <p class="mt-2" v-if="preload"><i class="fa fa-spinner fa-pulse"/> Aguarde ...</p>
         <div v-if="!preload" :id="`form_${hash}`">
             <fieldset>
                 <legend>FOTO 3x4 (Foto Escaneada)</legend>
@@ -13,7 +13,7 @@
                     :quantidade="1"
                     @onprogresso="anexoUploadAndamento = true"
                     @onfinalizado="anexoUploadAndamento = false"
-                ></upload>
+                />
             </fieldset>
 
             <fieldset v-for="secao in secoes" :key="secao.chave">
@@ -29,14 +29,14 @@
                     :url="urlAnexoUpload"
                     @onprogresso="anexoUploadAndamento = true"
                     @onfinalizado="anexoUploadAndamento = false"
-                ></upload>
+                />
                 <button
                     v-if="secao.tem_modelo && secao.tipo_modelo"
                     type="button"
                     class="btn btn-sm mr-1 ml-2 btn-primary"
                     @click="modelo(secao.tipo_modelo)"
                 >
-                    <span class="fas fa-file-pdf"></span> Baixar Modelo
+                    <span class="fas fa-file-pdf"/> Baixar Modelo
                 </button>
                 <template v-if="assinaturaDigitalHabilitada && secao.permite_assinatura && secao.tipo_modelo">
                     <template v-if="temDocumentoAssinaturaTipo(secao.tipo_modelo)">
@@ -45,7 +45,7 @@
                             class="btn btn-sm mr-1 ml-2 btn-info"
                             @click="abrirModalGerenciarAssinatura(secao.tipo_modelo)"
                         >
-                            <span class="fas fa-cog"></span> Gerenciar assinatura
+                            <span class="fas fa-cog"/> Gerenciar assinatura
                         </button>
                     </template>
                     <template v-else>
@@ -54,13 +54,13 @@
                             class="btn btn-sm mr-1 ml-2 btn-success"
                             @click="abrirModalAssinatura(secao.tipo_modelo)"
                         >
-                            <span class="fas fa-pen-fancy"></span> Enviar para assinatura
+                            <span class="fas fa-pen-fancy"/> Enviar para assinatura
                         </button>
                     </template>
                 </template>
             </fieldset>
 
-            <button class="btn btn-sm mr-1 btn-primary mb-3" @click="salvar"><i class="fa fa-save"></i> Salvar</button>
+            <button class="btn btn-sm mr-1 btn-primary mb-3" @click="salvar"><i class="fa fa-save"/> Salvar</button>
 
             <acao-assinatura-documento
                 ref="acaoAssinaturaDossie"
@@ -70,8 +70,7 @@
                 :get-signatarios-iniciais="getSignatariosIniciaisAssinaturaDossie"
                 :enviar-handler="enviarAssinaturaDossie"
                 :atualizar-handler="atualizar"
-            >
-            </acao-assinatura-documento>
+            />
         </div>
     </div>
 </template>

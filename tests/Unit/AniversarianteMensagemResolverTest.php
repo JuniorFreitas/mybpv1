@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\AniversarianteMensagemTemplate;
+use App\Services\Aniversariante\AniversarianteMensagemRenderer;
 use App\Services\Aniversariante\AniversarianteMensagemResolver;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Cache;
@@ -29,7 +30,7 @@ class AniversarianteMensagemResolverTest extends TestCase
 
     public function testSemEmpresaUsaMensagemPadrao(): void
     {
-        $resolver = new AniversarianteMensagemResolver();
+        $resolver = new AniversarianteMensagemResolver;
 
         $this->assertSame(
             AniversarianteMensagemResolver::MENSAGEM_PADRAO,
@@ -39,7 +40,7 @@ class AniversarianteMensagemResolverTest extends TestCase
 
     public function testSemRegistroUsaMensagemPadrao(): void
     {
-        $resolver = new AniversarianteMensagemResolver();
+        $resolver = new AniversarianteMensagemResolver;
 
         $this->assertSame(
             AniversarianteMensagemResolver::MENSAGEM_PADRAO,
@@ -54,7 +55,7 @@ class AniversarianteMensagemResolverTest extends TestCase
             'conteudo_html' => '   ',
         ]);
 
-        $resolver = new AniversarianteMensagemResolver();
+        $resolver = new AniversarianteMensagemResolver;
 
         $this->assertSame(
             AniversarianteMensagemResolver::MENSAGEM_PADRAO,
@@ -69,7 +70,7 @@ class AniversarianteMensagemResolverTest extends TestCase
             'conteudo_html' => '<p></p><p><br></p>',
         ]);
 
-        $resolver = new AniversarianteMensagemResolver();
+        $resolver = new AniversarianteMensagemResolver;
 
         $this->assertSame(
             AniversarianteMensagemResolver::MENSAGEM_PADRAO,
@@ -84,7 +85,7 @@ class AniversarianteMensagemResolverTest extends TestCase
             'conteudo_html' => '<p>Feliz aniversário {{nome}}</p>',
         ]);
 
-        $resolver = new AniversarianteMensagemResolver();
+        $resolver = new AniversarianteMensagemResolver;
 
         $this->assertSame(
             '<p>Feliz aniversário {{nome}}</p>',
@@ -103,7 +104,7 @@ class AniversarianteMensagemResolverTest extends TestCase
             'conteudo_html' => '<p>Empresa dois</p>',
         ]);
 
-        $resolver = new AniversarianteMensagemResolver();
+        $resolver = new AniversarianteMensagemResolver;
 
         $this->assertSame('<p>Empresa um</p>', $resolver->conteudoHtml(1));
         $this->assertSame('<p>Empresa dois</p>', $resolver->conteudoHtml(2));
@@ -111,8 +112,8 @@ class AniversarianteMensagemResolverTest extends TestCase
 
     public function testPipelinePadraoSubstituiNomeNoEnvio(): void
     {
-        $resolver = new AniversarianteMensagemResolver();
-        $renderer = new \App\Services\Aniversariante\AniversarianteMensagemRenderer();
+        $resolver = new AniversarianteMensagemResolver;
+        $renderer = new AniversarianteMensagemRenderer;
         $html = $resolver->conteudoHtml(null);
 
         $resultado = $renderer->render($html, [
@@ -132,8 +133,8 @@ class AniversarianteMensagemResolverTest extends TestCase
             'conteudo_html' => '<p>Oi {{nome}} da {{empresa}}</p>',
         ]);
 
-        $resolver = new AniversarianteMensagemResolver();
-        $renderer = new \App\Services\Aniversariante\AniversarianteMensagemRenderer();
+        $resolver = new AniversarianteMensagemResolver;
+        $renderer = new AniversarianteMensagemRenderer;
         $resultado = $renderer->render($resolver->conteudoHtml(10), [
             'nome' => 'Ana',
             'empresa' => 'Beta',

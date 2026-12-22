@@ -17,13 +17,20 @@ class JobExportaEfetivoExcel implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
-//    public $delay;
+
+    //    public $delay;
     public $queue;
+
     public $headdings = [];
+
     public $rows = [];
+
     public $nome_arquivo;
+
     public $local;
+
     public $usuario;
+
     private $dados;
 
     /**
@@ -83,7 +90,7 @@ class JobExportaEfetivoExcel implements ShouldQueue
         $rows = [];
 
         foreach ($this->dados as $row) {
-            $rows[] = array(
+            $rows[] = [
                 $row['ferias_id'],
                 $row['aprovado_via_script'],
                 $row['status'],
@@ -108,7 +115,7 @@ class JobExportaEfetivoExcel implements ShouldQueue
                 $row['rh'],
                 $row['resposta_rh'],
                 $row['data_aprovacao_rh'],
-            );
+            ];
         }
 
         \Excel::store(new ModeloRowsExport($headdings, $rows), $this->nome_arquivo, 'disco-exportacao');

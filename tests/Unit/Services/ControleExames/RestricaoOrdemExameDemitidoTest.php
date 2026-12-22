@@ -12,7 +12,7 @@ class RestricaoOrdemExameDemitidoTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->restricao = new RestricaoOrdemExameDemitido();
+        $this->restricao = new RestricaoOrdemExameDemitido;
     }
 
     public function test_demitido_so_mantem_tipo_demissional(): void

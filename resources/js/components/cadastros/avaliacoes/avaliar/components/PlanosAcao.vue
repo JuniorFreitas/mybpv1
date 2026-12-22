@@ -6,7 +6,7 @@
             {{ descricao }}
         </p>
 
-        <button class="btn btn-sm mr-1 btn-primary mb-2" @click="$emit('adicionar')" v-show="podeEditar"><i class="fa fa-plus"></i> Adicionar Plano</button>
+        <button class="btn btn-sm mr-1 btn-primary mb-2" @click="$emit('adicionar')" v-show="podeEditar"><i class="fa fa-plus"/> Adicionar Plano</button>
 
         <fieldset v-for="(item, index) in planos" :key="index" class="ma-modal-plano-item">
             <legend class="ma-modal-legend ma-modal-legend--sub">Plano {{ index + 1 }}</legend>
@@ -44,7 +44,7 @@
                             class="form-control form-control-sm ma-plano-acao-html border rounded p-2 bg-light"
                             style="min-height: 120px"
                         >
-                            <div v-if="planoAcaoTemConteudo(item)" v-html="item.plano_de_acao"></div>
+                            <div v-if="planoAcaoTemConteudo(item)" v-html="htmlSeguro(item.plano_de_acao)"/>
                             <span v-else class="text-muted">—</span>
                         </div>
                     </div>
@@ -52,19 +52,19 @@
 
                 <div class="col-lg-4">
                     <div class="form-group">
-                        <date-picker formsm label="Início" v-model="item.inicio" :disabled="!podeEditar"></date-picker>
+                        <date-picker formsm label="Início" v-model="item.inicio" :disabled="!podeEditar"/>
                     </div>
                 </div>
 
                 <div class="col-lg-4">
                     <div class="form-group">
-                        <date-picker formsm label="Término" v-model="item.termino" :disabled="!podeEditar"></date-picker>
+                        <date-picker formsm label="Término" v-model="item.termino" :disabled="!podeEditar"/>
                     </div>
                 </div>
 
                 <div class="col-lg-12" v-show="podeEditar">
                     <button type="button" class="btn btn-sm mr-1 btn-outline-danger" @click="$emit('remover', index)">
-                        <i class="fa fa-trash"></i> Remover este plano
+                        <i class="fa fa-trash"/> Remover este plano
                     </button>
                 </div>
             </div>
@@ -73,6 +73,7 @@
 </template>
 
 <script>
+import { htmlSeguro } from '../../../../../utils/htmlSeguro'
 import DatePicker from '../../../../DatePicker'
 import ComboboxAutoComplete from '../../../../ComboboxAutoComplete'
 import avaliacaoMixin from '../mixins/avaliacaoMixin'
@@ -128,6 +129,7 @@ export default {
         }
     },
     methods: {
+        htmlSeguro,
         planoAcaoTemConteudo(item) {
             const h = item?.plano_de_acao
             if (h == null || String(h).trim() === '') {

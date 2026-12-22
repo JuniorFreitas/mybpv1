@@ -1,15 +1,20 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\AdmissoesPrevista
@@ -21,15 +26,15 @@ use MasterTag\DataHora;
  * @property int $centro_custo_id
  * @property string $tipo_contrato
  * @property int $cargo_id
- * @property \Illuminate\Support\Carbon $data_admissao
+ * @property Carbon $data_admissao
  * @property float $salario
  * @property int|null $user_id
  * @property string|null $solicitante
  * @property string|null $obs
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $user_aprovacao_id
- * @property \Illuminate\Support\Carbon|null $data_aprovacao
+ * @property Carbon|null $data_aprovacao
  * @property string|null $obs_aprovacao
  * @property string|null $status_aprovacao
  * @property int|null $empresa_id
@@ -39,22 +44,23 @@ use MasterTag\DataHora;
  * @property int|null $rh_aprovacao_id
  * @property string|null $obs_rh
  * @property string|null $status_aprovacao_rh
- * @property \Illuminate\Support\Carbon|null $data_aprovacao_rh
+ * @property Carbon|null $data_aprovacao_rh
  * @property bool $aprovado_via_script
  * @property int|null $quem_deletou_id
  * @property string|null $deleted_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Anexos
+ * @property-read Collection<int, Arquivo> $Anexos
  * @property-read int|null $anexos_count
- * @property-read \App\Models\Vaga|null $Cargo
- * @property-read \App\Models\CentroCusto|null $CentroCusto
- * @property-read \App\Models\CentroCustoFilial|null $CentroCustoFilial
- * @property-read \App\Models\Cliente|null $Cliente
- * @property-read \App\Models\User|null $Colaborador
- * @property-read \App\Models\User|null $GestorAprovacao
- * @property-read \App\Models\User|null $RhAprovacao
- * @property-read \App\Models\User|null $UserAprovacao
- * @property-read \App\Models\User|null $UserCadastrou
+ * @property-read Vaga|null $Cargo
+ * @property-read CentroCusto|null $CentroCusto
+ * @property-read CentroCustoFilial|null $CentroCustoFilial
+ * @property-read Cliente|null $Cliente
+ * @property-read User|null $Colaborador
+ * @property-read User|null $GestorAprovacao
+ * @property-read User|null $RhAprovacao
+ * @property-read User|null $UserAprovacao
+ * @property-read User|null $UserCadastrou
  * @property-read mixed $salario_format
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|AdmissoesPrevista newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AdmissoesPrevista newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AdmissoesPrevista query()
@@ -86,20 +92,23 @@ use MasterTag\DataHora;
  * @method static \Illuminate\Database\Eloquent\Builder|AdmissoesPrevista whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AdmissoesPrevista whereUserAprovacaoId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AdmissoesPrevista whereUserId($value)
+ *
  * @property int|null $aprovacao_extra_id
  * @property string|null $status_aprovacao_extra
  * @property string|null $obs_aprovacao_extra
- * @property \Illuminate\Support\Carbon|null $data_aprovacao_extra
- * @property-read \App\Models\AprovacaoExtraConfig|null $AprovacaoExtra
- * @property-read \App\Models\User|null $UserAprovacaoExtra
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $data_aprovacao_extra
+ * @property-read AprovacaoExtraConfig|null $AprovacaoExtra
+ * @property-read User|null $UserAprovacaoExtra
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $aprovacao_extra_nome
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AdmissoesPrevista whereAprovacaoExtraId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AdmissoesPrevista whereDataAprovacaoExtra($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AdmissoesPrevista whereNomePessoa($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AdmissoesPrevista whereObsAprovacaoExtra($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AdmissoesPrevista whereStatusAprovacaoExtra($value)
+ *
  * @mixin \Eloquent
  */
 class AdmissoesPrevista extends Model
@@ -146,7 +155,7 @@ class AdmissoesPrevista extends Model
         'status_aprovacao_rh',
         'data_aprovacao_rh',
         'aprovado_via_script',
-        'quem_deletou_id'
+        'quem_deletou_id',
     ];
 
     protected $casts = [
@@ -181,10 +190,11 @@ class AdmissoesPrevista extends Model
         'status_aprovacao_rh' => 'string',
         'data_aprovacao_rh' => 'datetime:d/m/Y à\s H:i:s',
         'aprovado_via_script' => 'boolean',
-        'quem_deletou_id' => 'int'
+        'quem_deletou_id' => 'int',
     ];
 
     const STATUS_APROVADO = 'aprovado';
+
     const STATUS_REPROVADO = 'reprovado';
 
     protected function serializeDate(DateTimeInterface $date)
@@ -196,7 +206,7 @@ class AdmissoesPrevista extends Model
 
     public function setDataAdmissaoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_admissao'] = $data->dataInsert();
         } else {
@@ -219,62 +229,73 @@ class AdmissoesPrevista extends Model
         $this->attributes['salario'] = Sistema::DinheiroInsert($value);
     }
 
+    /** @return HasOne<Cliente, $this> */
     public function Cliente()
     {
         return $this->hasOne(Cliente::class, 'id', 'cliente_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function Colaborador()
     {
         return $this->hasOne(User::class, 'id', 'colaborador_id');
     }
 
+    /** @return HasOne<CentroCusto, $this> */
     public function CentroCusto()
     {
         return $this->hasOne(CentroCusto::class, 'id', 'centro_custo_id');
     }
 
+    /** @return HasOne<CentroCustoFilial, $this> */
     public function CentroCustoFilial()
     {
         return $this->hasOne(CentroCustoFilial::class, 'id', 'centro_custo_filial_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function UserCadastrou()
     {
         return $this->hasOne(User::class, 'id', 'user_id');
     }
 
+    /** @return HasOne<Vaga, $this> */
     public function Cargo()
     {
         return $this->hasOne(Vaga::class, 'id', 'cargo_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function GestorAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'gestor_id');
     }
 
-
+    /** @return HasOne<User, $this> */
     public function UserAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'user_aprovacao_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function UserAprovacaoExtra()
     {
         return $this->hasOne(User::class, 'id', 'aprovacao_extra_id');
     }
 
+    /** @return BelongsTo<AprovacaoExtraConfig, $this> */
     public function AprovacaoExtra()
     {
         return $this->belongsTo(AprovacaoExtraConfig::class, 'aprovacao_extra_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function RhAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'rh_aprovacao_id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function Anexos()
     {
         return $this->belongsToMany(Arquivo::class, 'admissoes_previstas_anexos', 'admissoes_prevista_id', 'arquivo_id');

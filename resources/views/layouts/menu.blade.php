@@ -693,12 +693,14 @@
                                     CIH
                                 </a>
                             </li>
-                            <li>
-                                <a href="{{ (route('g.admissao.intermitente.intermitente.index')) }}"
-                                   subparent="apontamento" parent="admissao">
-                                    INTERMITENTE
-                                </a>
-                            </li>
+                            @can('admissao_intermitente')
+                                <li>
+                                    <a href="{{ (route('g.admissao.intermitente.intermitente.index')) }}"
+                                       subparent="apontamento" parent="admissao">
+                                        INTERMITENTE
+                                    </a>
+                                </li>
+                            @endcan
 
                         </ul>
                     </li>

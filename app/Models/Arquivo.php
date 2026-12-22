@@ -1,20 +1,27 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use App\Services\Curriculo\Foto3x4ListagemCache;
 use Auth;
 use finfo;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\Routing\ResponseFactory;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Intervention\Image\ImageManagerStatic as Image;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * App\Models\Arquivo
@@ -31,12 +38,13 @@ use Intervention\Image\ImageManagerStatic as Image;
  * @property bool $temporario
  * @property string|null $chave
  * @property string|null $disco
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property-read string $url
  * @property-read string $url_delete
  * @property-read string $url_download
  * @property-read string $url_thumb
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Arquivo newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Arquivo newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Arquivo query()
@@ -54,16 +62,18 @@ use Intervention\Image\ImageManagerStatic as Image;
  * @method static \Illuminate\Database\Eloquent\Builder|Arquivo whereTemporario($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Arquivo whereThumb($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Arquivo whereUpdatedAt($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class Arquivo extends Model
 {
-
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logName = 'Arquivo';
+
     protected $table = 'arquivos';
 
     public function getDescriptionForEvent(string $eventName): string
@@ -91,9 +101,10 @@ class Arquivo extends Model
         'created_at',
         'updated_at',
     ];
+
     protected $casts = [
         'id' => 'int',
-        'quem_enviou' => 'int', //user_id que enviou
+        'quem_enviou' => 'int', // user_id que enviou
         'nome' => 'string', // ou titulo
         'imagem' => 'boolean',
         'layout' => 'string',
@@ -107,54 +118,97 @@ class Arquivo extends Model
         'created_at' => 'datetime:d/m/Y H:i:s',
         'updated_at' => 'datetime:d/m/Y H:i:s',
     ];
+
     public $timestamps = true;
 
     protected $appends = ['url', 'urlThumb', 'urlDownload', 'urlDelete'];
 
     // MIME_TYPE ARQUIVOS
-    const MIME_GIF = "image/gif";
-    const MIME_JPG = "image/jpg";
-    const MIME_JPEG = "image/jpeg";
-    const MIME_PNG = "image/png";
-    const MIME_WEBP = "image/webp";
-    const MIME_PDF = "application/pdf";
-    const MIME_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-    const MIME_DOC = "application/msword";
-    const MIME_XLS = "application/vnd.ms-excel";
-    const MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    const MIME_PPT = "application/vnd.ms-powerpoint";
-    const MIME_PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
-    const MIME_PPS = "application/vnd.ms-powerpoint";
-    const MIME_PPSX = "application/vnd.openxmlformats-officedocument.presentationml.slideshow";
-    const MIME_TXT = "text/plain";
-    const MIME_CSV = "text/csv";
-    const MIME_CSV2 = "text/comma-separated-values";
-    const MIME_CSV3 = "application/csv";
-    const MIME_MD = "text/markdown";
-    const MIME_MD2 = "text/x-markdown";
-    const MIME_MP3 = "audio/mpeg";
-    const MIME_MP3B = "audio/mpeg3";
-    const MIME_MP3C = "audio/x-mpeg-3";
-    const MIME_MP3D = "audio/mp3";
-    const MIME_MP4 = "video/mp4";
-    const MIME_MP4B = "application/mp4";
-    const MIME_MP4C = "video/x-m4v";
-    const MIME_EPS = "application/postscript";
-    const MIME_EPS2 = "application/eps";
-    const MIME_EPS3 = "image/x-eps";
-    const MIME_EPS4 = "application/x-eps";
-    const MIME_AI = "application/illustrator";
-    const MIME_AI2 = "application/vnd.adobe.illustrator";
-    const MIME_PSD = "image/vnd.adobe.photoshop";
-    const MIME_PSD2 = "image/x-photoshop";
-    const MIME_PSD3 = "application/x-photoshop";
-    const MIME_PSD4 = "application/photoshop";
-    const MIME_RAR = "application/x-rar-compressed";
-    const MIME_RAR2 = "application/x-rar";
-    const MIME_RAR3 = "application/vnd.rar";
-    const MIME_ZIP = "application/zip";
-    const MIME_ZIP2 = "application/octet-stream";
-    const MIME_ZIP3 = "application/x-zip-compressed";
+    const MIME_GIF = 'image/gif';
+
+    const MIME_JPG = 'image/jpg';
+
+    const MIME_JPEG = 'image/jpeg';
+
+    const MIME_PNG = 'image/png';
+
+    const MIME_WEBP = 'image/webp';
+
+    const MIME_PDF = 'application/pdf';
+
+    const MIME_DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+    const MIME_DOC = 'application/msword';
+
+    const MIME_XLS = 'application/vnd.ms-excel';
+
+    const MIME_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+    const MIME_PPT = 'application/vnd.ms-powerpoint';
+
+    const MIME_PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+
+    const MIME_PPS = 'application/vnd.ms-powerpoint';
+
+    const MIME_PPSX = 'application/vnd.openxmlformats-officedocument.presentationml.slideshow';
+
+    const MIME_TXT = 'text/plain';
+
+    const MIME_CSV = 'text/csv';
+
+    const MIME_CSV2 = 'text/comma-separated-values';
+
+    const MIME_CSV3 = 'application/csv';
+
+    const MIME_MD = 'text/markdown';
+
+    const MIME_MD2 = 'text/x-markdown';
+
+    const MIME_MP3 = 'audio/mpeg';
+
+    const MIME_MP3B = 'audio/mpeg3';
+
+    const MIME_MP3C = 'audio/x-mpeg-3';
+
+    const MIME_MP3D = 'audio/mp3';
+
+    const MIME_MP4 = 'video/mp4';
+
+    const MIME_MP4B = 'application/mp4';
+
+    const MIME_MP4C = 'video/x-m4v';
+
+    const MIME_EPS = 'application/postscript';
+
+    const MIME_EPS2 = 'application/eps';
+
+    const MIME_EPS3 = 'image/x-eps';
+
+    const MIME_EPS4 = 'application/x-eps';
+
+    const MIME_AI = 'application/illustrator';
+
+    const MIME_AI2 = 'application/vnd.adobe.illustrator';
+
+    const MIME_PSD = 'image/vnd.adobe.photoshop';
+
+    const MIME_PSD2 = 'image/x-photoshop';
+
+    const MIME_PSD3 = 'application/x-photoshop';
+
+    const MIME_PSD4 = 'application/photoshop';
+
+    const MIME_RAR = 'application/x-rar-compressed';
+
+    const MIME_RAR2 = 'application/x-rar';
+
+    const MIME_RAR3 = 'application/vnd.rar';
+
+    const MIME_ZIP = 'application/zip';
+
+    const MIME_ZIP2 = 'application/octet-stream';
+
+    const MIME_ZIP3 = 'application/x-zip-compressed';
 
     const MIMEAPENASIMAGENS = [
         self::MIME_JPG,
@@ -339,38 +393,67 @@ class Arquivo extends Model
 
     public static function permitidoNoCloud(?string $mimeType, ?string $nomeArquivo): bool
     {
-        return !self::ehExecutavel($mimeType, $nomeArquivo);
+        return ! self::ehExecutavel($mimeType, $nomeArquivo);
     }
 
     const S3 = 's3';
+
     const DISCO_CLOUD = 'disco-cloud';
+
     const DISCO_FOTOCURRICULO = 'disco-fotocurriculo';
+
     const DISCO_CLIENTE = 'disco-cliente';
+
     const DISCO_PROSPECT = 'disco-prospect';
+
     const DISCO_FORNECEDOR = 'disco-fornecedor';
+
     const DISCO_SERVICO_FORNECEDOR = 'disco-servicofornecedor';
+
     const DISCO_OCORRENCIA = 'disco-ocorrencia';
+
     const DISCO_TREINAMENTO = 'disco-treinamento';
+
     const DISCO_CIH = 'evidencia-cih';
+
     const DISCO_MEDIDAS = 'evidencia-medidas';
+
     const DISCO_DOCUMENTOS_PRE_ADMISSAO = 'disco-documentospreadmissao';
+
     const DISCO_DOSSIE = 'disco-dossie';
+
     const DISCO_TREINAMENTO_LISTA_PRESENCA = 'listapresenca';
+
     const DISCO_REQUISICAO_VAGA = 'requisicao-vaga';
+
     const DISCO_PUBLICO = 'public';
+
     const DISCO_PONTO_ELETRONICO = 'disco-ponto-eletronico';
+
     const DISCO_PERFIL_USUARIO = 'disco-perfil-usuario';
+
     const DISCO_WEEKLY_REPORT = 'disco-weekly-report';
+
     const DISCO_EXCEL = 'disco-excel';
+
     const DISCO_EXAMES = 'disco-exames';
+
     const DISCO_AFASTAMENTO = 'disco-afastamento';
+
     const DISCO_CONTROLE_EXAMES_RESULTADO = 'disco-controle-exames-resultado';
+
     const DISCO_DOCUMENTO_CONTRATO = 'disco-documento-contrato';
+
     const DISCO_DOCUMENTO_EMPRESA = 'disco-documento-empresa';
+
     const DISCO_DOCUMENTO_SSMA = 'disco-documento-ssma';
+
     const DISCO_MOVIMENTACAO = 'disco-movimentacao';
+
     const DISCO_ASSINATURA = 'disco-assinatura';
+
     const DISCO_EXPORTACAO = 'disco-exportacao';
+
     const DISCO_DOCUMENTO_ASSINATURA = 'disco-documento-assinatura';
 
     const LISTAGEM_DISCOS = [
@@ -433,7 +516,7 @@ class Arquivo extends Model
     public static function urlAssinadaPreAdmissao(string $acao, string $arquivo): string
     {
         return URL::temporarySignedRoute(
-            'documentospreadmissao.documentos.anexo-' . $acao,
+            'documentospreadmissao.documentos.anexo-'.$acao,
             now()->addMinutes(self::CLOUD_URL_ASSINADA_MINUTOS),
             ['arquivo' => $arquivo],
             absolute: false
@@ -449,7 +532,7 @@ class Arquivo extends Model
             return true;
         }
 
-        if ($this->disco !== self::DISCO_CLOUD || !$this->id) {
+        if ($this->disco !== self::DISCO_CLOUD || ! $this->id) {
             return false;
         }
 
@@ -484,9 +567,10 @@ class Arquivo extends Model
         }
 
         if (in_array($this->disco, self::LISTAGEM_DISCOS)) {
-            return config('filesystems.disks.' . $this->disco . '.urlShow') . "/{$this->file}";
+            return config('filesystems.disks.'.$this->disco.'.urlShow')."/{$this->file}";
         }
-        return "";
+
+        return '';
     }
 
     /**
@@ -496,7 +580,7 @@ class Arquivo extends Model
     {
         if ($this->usaRotasAssinadasTreinamento()) {
             $path = ($this->imagem && $this->thumb) ? $this->thumb : $this->file;
-            if (!$path) {
+            if (! $path) {
                 return '';
             }
 
@@ -505,7 +589,7 @@ class Arquivo extends Model
 
         if ($this->disco === self::DISCO_CLOUD) {
             $path = ($this->imagem && $this->thumb) ? $this->thumb : $this->file;
-            if (!$path) {
+            if (! $path) {
                 return '';
             }
 
@@ -520,9 +604,11 @@ class Arquivo extends Model
 
         if (in_array($this->disco, self::LISTAGEM_DISCOS)) {
             $path = ($this->imagem && $this->thumb) ? $this->thumb : $this->file;
-            return config('filesystems.disks.' . $this->disco . '.urlThumb') . "/{$path}";
+
+            return config('filesystems.disks.'.$this->disco.'.urlThumb')."/{$path}";
         }
-        return "";
+
+        return '';
     }
 
     /**
@@ -547,9 +633,10 @@ class Arquivo extends Model
         }
 
         if (in_array($this->disco, self::LISTAGEM_DISCOS)) {
-            return config('filesystems.disks.' . $this->disco . '.urlDownload') . "/{$this->file}";
+            return config('filesystems.disks.'.$this->disco.'.urlDownload')."/{$this->file}";
         }
-        return "";
+
+        return '';
     }
 
     /**
@@ -570,13 +657,13 @@ class Arquivo extends Model
         }
 
         if (in_array($this->disco, self::LISTAGEM_DISCOS)) {
-            return config('filesystems.disks.' . $this->disco . '.urlDelete') . "/{$this->file}";
+            return config('filesystems.disks.'.$this->disco.'.urlDelete')."/{$this->file}";
         }
-        return "";
+
+        return '';
     }
 
     /**
-     * @param $path
      * @return mixed|string
      */
     public static function getMimeType($path)
@@ -585,46 +672,47 @@ class Arquivo extends Model
         $finfo = new finfo(FILEINFO_MIME_TYPE);
         $mime = $finfo->file($file);
         $partes = explode('; ', $mime);
+
         return $partes[0];
     }
 
     /**
-     * @param $nome
      * @return string
      */
     public static function gerarNomeFoto($nome)
     {
         $partes = explode('.', $nome);
-        return $partes[0] . '_g.' . $partes[1]; // nome_g.jpg por exemplo
+
+        return $partes[0].'_g.'.$partes[1]; // nome_g.jpg por exemplo
     }
 
     /**
-     * @param $nome
      * @return string
      */
     public static function gerarNomeThumb($nome)
     {
         $partes = explode('.', $nome);
-        return $partes[0] . '_p.' . $partes[1]; // nome_p.jpg por exemplo
+
+        return $partes[0].'_p.'.$partes[1]; // nome_p.jpg por exemplo
     }
 
     /**
-     * @param $nome
      * @return mixed|string
      */
     public static function pegarNomeArquivo($nome)
     {
         $partes = explode('.', $nome);
+
         return $partes[0];
     }
 
     /**
-     * @param $path
      * @return array
      */
     public static function pegarDimensoes($path)
     {
         $tamanhos = getimagesize($path);
+
         return [
             'largura' => $tamanhos[0],
             'altura' => $tamanhos[1],
@@ -632,7 +720,6 @@ class Arquivo extends Model
     }
 
     /**
-     * @param $path
      * @return bool
      */
     public static function seForImagem($path)
@@ -640,7 +727,7 @@ class Arquivo extends Model
         $mime = mime_content_type($path);
 
         $tipo = substr($mime, 0, 5);
-        if ($tipo == "image") {
+        if ($tipo == 'image') {
             return true;
         } else {
             return false;
@@ -649,7 +736,6 @@ class Arquivo extends Model
     }
 
     /**
-     * @param $path
      * @return string
      */
     public static function pegarLayout($path)
@@ -659,21 +745,20 @@ class Arquivo extends Model
             $altura = Arquivo::pegarDimensoes($path)['altura'];
         }
         if ($largura == -1 || $altura == -1) {
-            return "";
+            return '';
         }
         if ($largura > $altura) {
-            return "paisagem";
+            return 'paisagem';
         }
         if ($largura < $altura) {
-            return "retrato";
+            return 'retrato';
         }
         if ($largura == $altura) {
-            return "quadrado";
+            return 'quadrado';
         }
     }
 
     /**
-     * @param $path
      * @return false|mixed
      */
     public static function maiorComprimento($path)
@@ -681,14 +766,14 @@ class Arquivo extends Model
         if (self::seForImagem($path)) {
             $largura = self::pegarDimensoes($path)['largura'];
             $altura = self::pegarDimensoes($path)['altura'];
+
             return max($largura, $altura);
         }
+
         return false;
     }
 
     /**
-     * @param $path
-     * @param $novaLargura
      * @return array
      */
     public static function calculaLaguraAlturaProporcional($path, $novaLargura)
@@ -711,15 +796,9 @@ class Arquivo extends Model
         ];
     }
 
-    /**
-     * @param Request $request
-     * @param $nomePost
-     * @param $nomeDisco
-     * @return Arquivo
-     */
     public static function gravaArquivoCliente(Request $request, $nomePost, $nomeDisco): Arquivo
     {
-        //Dados do arquivo
+        // Dados do arquivo
         $path = $request->file($nomePost)->path();
         $nome = Arquivo::pegarNomeArquivo($request->file($nomePost)->getClientOriginalName());
         $bytes = $request->file($nomePost)->getSize();
@@ -733,70 +812,65 @@ class Arquivo extends Model
         }
 
         $nomeDoArquivo = $request->file($nomePost)->store(null, $nomeDisco); // grava o arquivo direto do request
-        //Se for Arquivo de imagem fazer dois arquivos
+        // Se for Arquivo de imagem fazer dois arquivos
         if ($imagem) {
             $pathOriginal = Storage::disk($nomeDisco)->path($nomeDoArquivo);
 
             $thumb_path = Storage::disk($nomeDisco)->path(Arquivo::gerarNomeThumb($nomeDoArquivo));
             $fotoGrande_path = Storage::disk($nomeDisco)->path(Arquivo::gerarNomeFoto($nomeDoArquivo));
 
-            //Thumb
+            // Thumb
             $novas = Arquivo::calculaLaguraAlturaProporcional($pathOriginal, 200);
             Image::make($pathOriginal)->resize($novas['largura'], $novas['altura'])->save($thumb_path);
 
-            //Grande
+            // Grande
             $tamanhoFinal = Arquivo::maiorComprimento($pathOriginal) > 300 ? 300 : Arquivo::maiorComprimento($pathOriginal);
             $novas = Arquivo::calculaLaguraAlturaProporcional($pathOriginal, $tamanhoFinal);
             Image::make($pathOriginal)->resize($novas['largura'], $novas['altura'])->save($fotoGrande_path);
 
-            Storage::disk($nomeDisco)->delete($nomeDoArquivo);//apagar o original
+            Storage::disk($nomeDisco)->delete($nomeDoArquivo); // apagar o original
         }
 
-        //Salvando no banco
+        // Salvando no banco
         if ($imagem) {
             $dados = [
-                'quem_enviou' => Auth::id(), //user_id que enviou
+                'quem_enviou' => Auth::id(), // user_id que enviou
                 'nome' => $nome, // ou titulo
                 'imagem' => true,
                 'layout' => self::pegarLayout($fotoGrande_path),
-                'extensao' => "." . $extensao,
+                'extensao' => '.'.$extensao,
                 'file' => Arquivo::gerarNomeFoto($nomeDoArquivo),
                 'thumb' => Arquivo::gerarNomeThumb($nomeDoArquivo),
                 'bytes' => $bytes,
                 'temporario' => true,
                 'chave' => $request->get('chave'),
-                'disco' => $nomeDisco
+                'disco' => $nomeDisco,
             ];
 
         } else {
             $dados = [
-                'quem_enviou' => Auth::id(), //user_id que enviou
+                'quem_enviou' => Auth::id(), // user_id que enviou
                 'nome' => $nome, // ou titulo
                 'imagem' => false,
                 'layout' => null,
-                'extensao' => "." . $extensao,
+                'extensao' => '.'.$extensao,
                 'file' => $nomeDoArquivo,
                 'thumb' => null,
                 'bytes' => $bytes,
                 'temporario' => true,
                 'chave' => $request->get('chave'),
-                'disco' => $nomeDisco
+                'disco' => $nomeDisco,
             ];
         }
 
         $model = self::create($dados);
+
         return $model;
     }
 
-    /**
-     * @param Request $request
-     * @param $nomePost
-     * @param $nomeDisco
-     * @return Arquivo
-     */
     public static function gravaArquivo(Request $request, $nomePost, $nomeDisco): Arquivo
     {
-        //Dados do arquivo
+        // Dados do arquivo
         $path = $request->file($nomePost)->path();
         $nome = Arquivo::pegarNomeArquivo($request->file($nomePost)->getClientOriginalName());
         $bytes = $request->file($nomePost)->getSize();
@@ -805,17 +879,17 @@ class Arquivo extends Model
 
         $nomeDoArquivo = $request->file($nomePost)->store(null, $nomeDisco); // grava o arquivo direto do request
 
-        //Se for Arquivo de imagem fazer dois arquivos
+        // Se for Arquivo de imagem fazer dois arquivos
         if ($imagem) {
             $file = $request->file($nomePost);
-            //Imagem Grande
+            // Imagem Grande
             $imgGrande = Image::make($file);
             $tamanhoFinal = Arquivo::maiorComprimento($file->path()) > 800 ? 800 : Arquivo::maiorComprimento($file->path());
             $tamanhoReal = Arquivo::calculaLaguraAlturaProporcional($file, $tamanhoFinal);
             $imgG = $imgGrande->resize($tamanhoReal['largura'], $tamanhoReal['altura'])->stream()->detach();
             Storage::disk($nomeDisco)->put($nomeDoArquivo, $imgG);
 
-            //Thumb
+            // Thumb
             $imgThumb = Image::make($file);
             $nomeArquivoThumb = Arquivo::gerarNomeThumb($nomeDoArquivo);
             $tamanhoThumb = Arquivo::calculaLaguraAlturaProporcional($file, 200);
@@ -829,7 +903,7 @@ class Arquivo extends Model
             'nome' => $nome,
             'imagem' => $imagem,
             'layout' => $imagem ? self::pegarLayout($file->path()) : null,
-            'extensao' => "." . $extensao,
+            'extensao' => '.'.$extensao,
             'file' => $nomeDoArquivo,
             'thumb' => $imagem ? $nomeArquivoThumb : null,
             'bytes' => $bytes,
@@ -839,18 +913,13 @@ class Arquivo extends Model
         ];
 
         $model = self::create($dados);
+
         return $model;
     }
 
-    /**
-     * @param Request $request
-     * @param $nomePost
-     * @param $nomeDisco
-     * @return Arquivo
-     */
     public static function gravaArquivoReal(Request $request, $nomePost, $nomeDisco): Arquivo
     {
-        //Dados do arquivo
+        // Dados do arquivo
         $path = $request->file($nomePost)->path();
         $nome = Arquivo::pegarNomeArquivo($request->file($nomePost)->getClientOriginalName());
         $bytes = $request->file($nomePost)->getSize();
@@ -861,7 +930,7 @@ class Arquivo extends Model
 
         if ($imagem) {
             $file = $request->file($nomePost);
-            //Thumb
+            // Thumb
             $imgThumb = Image::make($file);
             $nomeArquivoThumb = Arquivo::gerarNomeThumb($nomeDoArquivo);
             $tamanhoThumb = Arquivo::calculaLaguraAlturaProporcional($file, 100);
@@ -875,7 +944,7 @@ class Arquivo extends Model
             'nome' => $nome,
             'imagem' => $imagem,
             'layout' => $imagem ? self::pegarLayout($file->path()) : null,
-            'extensao' => "." . $extensao,
+            'extensao' => '.'.$extensao,
             'file' => $nomeDoArquivo,
             'thumb' => $imagem ? $nomeArquivoThumb : null,
             'bytes' => $bytes,
@@ -885,6 +954,7 @@ class Arquivo extends Model
         ];
 
         $model = self::create($dados);
+
         return $model;
 
     }
@@ -902,7 +972,7 @@ class Arquivo extends Model
         }
 
         if ($this->disco === self::DISCO_DOCUMENTO_ASSINATURA) {
-            return \App\Models\DocumentoParaAssinatura::withoutGlobalScopes()
+            return DocumentoParaAssinatura::withoutGlobalScopes()
                 ->where('empresa_id', $empresaId)
                 ->where(function ($q) {
                     $q->where('arquivo_id', $this->id)
@@ -917,7 +987,7 @@ class Arquivo extends Model
     public static function excluirAnexoDoRegistro(Model $registro, int $idAnexo, string $relacao = 'Anexos'): bool
     {
         $arquivo = $registro->{$relacao}()->where('arquivos.id', $idAnexo)->first();
-        if (!$arquivo) {
+        if (! $arquivo) {
             return false;
         }
 
@@ -930,7 +1000,7 @@ class Arquivo extends Model
     {
         $id = isset($item['id']) ? (int) $item['id'] : 0;
         $chave = (string) ($item['chave'] ?? '');
-        if ($id <= 0 || $chave === '' || !auth()->check()) {
+        if ($id <= 0 || $chave === '' || ! auth()->check()) {
             return null;
         }
 
@@ -940,7 +1010,7 @@ class Arquivo extends Model
             ->where('quem_enviou', auth()->id())
             ->first();
 
-        if (!$arquivo) {
+        if (! $arquivo) {
             return null;
         }
 
@@ -958,12 +1028,13 @@ class Arquivo extends Model
 
     /**
      * @return bool
+     *
      * @throws \Exception
      */
     public function excluir()
     {
         if (auth()->check() && (int) auth()->user()->empresa_id !== User::MYBP_EMPRESA_ID && $this->quem_enviou !== null) {
-            if (!$this->pertenceAEmpresa((int) auth()->user()->empresa_id)) {
+            if (! $this->pertenceAEmpresa((int) auth()->user()->empresa_id)) {
                 return false;
             }
         }
@@ -981,52 +1052,51 @@ class Arquivo extends Model
                 self::forgetFotocurriculoAnexoCache($this->file, $this->imagem ? $this->thumb : null);
             }
             if ($this->disco === self::DISCO_DOCUMENTOS_PRE_ADMISSAO) {
-                \App\Services\Curriculo\Foto3x4ListagemCache::forget(
+                Foto3x4ListagemCache::forget(
                     self::DISCO_DOCUMENTOS_PRE_ADMISSAO,
                     $this->file,
                     $this->imagem ? $this->thumb : null
                 );
             }
             $this->delete();
+
             return true;
         }
+
         return false;
     }
 
     /**
-     * @param Request $request
-     * @param array $permitidos
-     * @param $disco
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public static function uploadAnexos(Request $request, array $permitidos, $disco)
     {
-        if ($request->file('arquivo')->isValid()) {
+        if ($request->file('arquivo')?->isValid()) {
             $mimeType = $request->file('arquivo')->getMimeType();
 
             if (in_array($mimeType, $permitidos)) {
                 $arquivo = Arquivo::gravaArquivo($request, 'arquivo', $disco);
+
                 return response()->json($arquivo, 201);
             }
 
             return response()->json([
-                'msg' => "O upload do arquivo \"{$request->file('arquivo')->getClientOriginalName()}\" falhou. Permitidos apenas " . implode(",", $permitidos),
-                'erros' => []
+                'msg' => "O upload do arquivo \"{$request->file('arquivo')->getClientOriginalName()}\" falhou. Permitidos apenas ".implode(',', $permitidos),
+                'erros' => [],
             ], 400);
 
         }
 
         return response()->json([
-            'msg' => "O upload do anexo falhou",
-            'erros' => []
+            'msg' => 'O upload do anexo falhou',
+            'erros' => [],
         ], 400);
 
     }
 
     /**
-     * @param $disco
-     * @param $arquivo
-     * @return \Illuminate\Http\Response|\Symfony\Component\HttpFoundation\StreamedResponse
+     * @param  $disco
+     * @return Response|StreamedResponse
      */
     public static function sanitizarPathStorage(?string $arquivo): string
     {
@@ -1061,12 +1131,12 @@ class Arquivo extends Model
     public static function buscaPath(string $arquivo): bool|string
     {
         $model = self::findByArquivo($arquivo);
-        if (!$model || !$model->disco) {
+        if (! $model || ! $model->disco) {
             return false;
         }
 
         $path = self::sanitizarPathStorage($arquivo);
-        if (!Storage::disk($model->disco)->exists($path)) {
+        if (! Storage::disk($model->disco)->exists($path)) {
             return false;
         }
 
@@ -1076,7 +1146,7 @@ class Arquivo extends Model
     public static function apagar(string $arquivo): void
     {
         $model = self::findByArquivo($arquivo);
-        if (!$model) {
+        if (! $model) {
             return;
         }
 
@@ -1095,30 +1165,31 @@ class Arquivo extends Model
         $arquivo = self::sanitizarPathStorage($arquivo);
 
         if ($disco === self::DISCO_PERFIL_USUARIO) {
-            $key = 'perfil_anexo:' . $arquivo;
+            $key = 'perfil_anexo:'.$arquivo;
             $ttl = (int) config('cache.ttl.perfil_anexo', 86400);
             $cached = Cache::get($key);
             if ($cached !== null && isset($cached['content'], $cached['mime'])) {
                 return response($cached['content'])->header('Content-Type', $cached['mime']);
             }
             $storage = Storage::disk($disco);
-            if (!$storage->exists($arquivo)) {
+            if (! $storage->exists($arquivo)) {
                 abort(404);
             }
             $content = $storage->get($arquivo);
             $mime = $storage->mimeType($arquivo) ?: 'application/octet-stream';
             Cache::put($key, ['content' => $content, 'mime' => $mime], $ttl);
+
             return response($content)->header('Content-Type', $mime);
         }
         if ($disco === self::DISCO_FOTOCURRICULO) {
-            $key = 'fotocurriculo_anexo:' . $arquivo;
+            $key = 'fotocurriculo_anexo:'.$arquivo;
             $ttl = (int) config('cache.ttl.fotocurriculo_anexo', 10800);
             $cached = Cache::get($key);
             if ($cached !== null && isset($cached['content'], $cached['mime'])) {
                 return self::respostaAnexoCacheado($cached['content'], $cached['mime'], $ttl);
             }
             $storage = Storage::disk($disco);
-            if (!$storage->exists($arquivo)) {
+            if (! $storage->exists($arquivo)) {
                 abort(404);
             }
             $content = $storage->get($arquivo);
@@ -1134,9 +1205,7 @@ class Arquivo extends Model
     }
 
     /**
-     * @param $disco
-     * @param $arquivo
-     * @return \Symfony\Component\HttpFoundation\StreamedResponse
+     * @return StreamedResponse
      */
     public static function anexoThumb($disco, $arquivo)
     {
@@ -1147,17 +1216,14 @@ class Arquivo extends Model
         abort(404);
     }
 
-
     /**
-     * @param $disco
-     * @param $arquivo
-     * @return \Symfony\Component\HttpFoundation\StreamedResponse
+     * @return StreamedResponse
      */
     public static function anexoDownload($disco, $arquivo)
     {
         $arquivo = self::sanitizarPathStorage($arquivo);
 
-        if (!Storage::disk($disco)->exists($arquivo)) {
+        if (! Storage::disk($disco)->exists($arquivo)) {
             abort(404);
         }
 
@@ -1177,15 +1243,13 @@ class Arquivo extends Model
             ->first(['nome', 'extensao']);
 
         $nomeDownload = ($item?->nome ?: pathinfo($arquivo, PATHINFO_FILENAME))
-            . ($item?->extensao ?: '');
+            .($item?->extensao ?: '');
 
         return Storage::disk($disco)->download($arquivo, $nomeDownload);
     }
 
     /**
-     * @param $disco
-     * @param $arquivo
-     * @return bool|\Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\Routing\ResponseFactory|\Illuminate\Http\Response
+     * @return bool|Application|ResponseFactory|Response
      */
     public static function anexoDelete($disco, $arquivo)
     {
@@ -1216,32 +1280,31 @@ class Arquivo extends Model
                     self::forgetFotocurriculoAnexoCache($model->file, $model->imagem ? $model->thumb : null);
                 }
                 if ($disco === self::DISCO_DOCUMENTOS_PRE_ADMISSAO) {
-                    \App\Services\Curriculo\Foto3x4ListagemCache::forget(
+                    Foto3x4ListagemCache::forget(
                         self::DISCO_DOCUMENTOS_PRE_ADMISSAO,
                         $model->file,
                         $model->imagem ? $model->thumb : null
                     );
                 }
                 $model->delete();
+
                 return true;
             }
-            return response("", 404);
+
+            return response('', 404);
         }
-        return response("", 404);
+
+        return response('', 404);
     }
 
     /**
      * Invalida cache de anexo de perfil (file e thumb quando existir).
-     *
-     * @param string $file
-     * @param string|null $thumb
-     * @return void
      */
     public static function forgetPerfilAnexoCache(string $file, ?string $thumb = null): void
     {
-        Cache::forget('perfil_anexo:' . $file);
+        Cache::forget('perfil_anexo:'.$file);
         if ($thumb !== null) {
-            Cache::forget('perfil_anexo:' . $thumb);
+            Cache::forget('perfil_anexo:'.$thumb);
         }
     }
 
@@ -1249,41 +1312,37 @@ class Arquivo extends Model
      * Retorna conteúdo e mime do anexo de perfil (usa cache).
      * Para uso no endpoint base64.
      *
-     * @param string $arquivo
      * @return array{content: string, mime: string}|null null se não existir
      */
     public static function getPerfilAnexoContentAndMime(string $arquivo): ?array
     {
-        $key = 'perfil_anexo:' . $arquivo;
+        $key = 'perfil_anexo:'.$arquivo;
         $ttl = (int) config('cache.ttl.perfil_anexo', 86400);
         $cached = Cache::get($key);
         if ($cached !== null && isset($cached['content'], $cached['mime'])) {
             return $cached;
         }
         $storage = Storage::disk(self::DISCO_PERFIL_USUARIO);
-        if (!$storage->exists($arquivo)) {
+        if (! $storage->exists($arquivo)) {
             return null;
         }
         $content = $storage->get($arquivo);
         $mime = $storage->mimeType($arquivo) ?: 'application/octet-stream';
         Cache::put($key, ['content' => $content, 'mime' => $mime], $ttl);
+
         return ['content' => $content, 'mime' => $mime];
     }
 
     /**
      * Invalida cache de anexo foto currículo (file e thumb quando existir).
-     *
-     * @param string $file
-     * @param string|null $thumb
-     * @return void
      */
     public static function forgetFotocurriculoAnexoCache(string $file, ?string $thumb = null): void
     {
-        Cache::forget('fotocurriculo_anexo:' . $file);
+        Cache::forget('fotocurriculo_anexo:'.$file);
         if ($thumb !== null) {
-            Cache::forget('fotocurriculo_anexo:' . $thumb);
+            Cache::forget('fotocurriculo_anexo:'.$thumb);
         }
-        \App\Services\Curriculo\Foto3x4ListagemCache::forget(self::DISCO_FOTOCURRICULO, $file, $thumb);
+        Foto3x4ListagemCache::forget(self::DISCO_FOTOCURRICULO, $file, $thumb);
     }
 
     /**
@@ -1295,47 +1354,46 @@ class Arquivo extends Model
 
         return response($content)
             ->header('Content-Type', $mime)
-            ->header('Cache-Control', 'private, max-age=' . $maxAge);
+            ->header('Cache-Control', 'private, max-age='.$maxAge);
     }
 
     /**
      * Retorna conteúdo e mime do anexo foto currículo 3x4 (usa cache).
      * Para uso no endpoint base64.
      *
-     * @param string $arquivo
      * @return array{content: string, mime: string}|null null se não existir
      */
     public static function getFotocurriculoAnexoContentAndMime(string $arquivo): ?array
     {
-        $key = 'fotocurriculo_anexo:' . $arquivo;
+        $key = 'fotocurriculo_anexo:'.$arquivo;
         $ttl = (int) config('cache.ttl.fotocurriculo_anexo', 10800);
         $cached = Cache::get($key);
         if ($cached !== null && isset($cached['content'], $cached['mime'])) {
             return $cached;
         }
         $storage = Storage::disk(self::DISCO_FOTOCURRICULO);
-        if (!$storage->exists($arquivo)) {
+        if (! $storage->exists($arquivo)) {
             return null;
         }
         $content = $storage->get($arquivo);
         $mime = $storage->mimeType($arquivo) ?: 'application/octet-stream';
         Cache::put($key, ['content' => $content, 'mime' => $mime], $ttl);
+
         return ['content' => $content, 'mime' => $mime];
     }
 
     public static function apagaAnexo($id_anexo)
     {
         $arquivo = self::find($id_anexo);
-        if (!$arquivo) {
+        if (! $arquivo) {
             return false;
         }
         if (auth()->check() && (int) auth()->user()->empresa_id !== User::MYBP_EMPRESA_ID) {
-            if (!$arquivo->pertenceAEmpresa((int) auth()->user()->empresa_id)) {
+            if (! $arquivo->pertenceAEmpresa((int) auth()->user()->empresa_id)) {
                 return false;
             }
         }
 
         return (bool) $arquivo->excluir();
     }
-
 }

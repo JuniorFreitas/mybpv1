@@ -29,17 +29,17 @@ class GerarPlanilhaExemploAdmissoesCommand extends Command
     {
         $saida = $this->option('saida') ?: storage_path('app/importacao_admissoes/planilha_exemplo.xlsx');
         $dir = dirname($saida);
-        if (!is_dir($dir)) {
+        if (! is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
 
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Dados');
 
         $col = 'A';
         foreach (self::COLUNAS as $nome) {
-            $sheet->setCellValue($col . '1', $nome);
+            $sheet->setCellValue($col.'1', $nome);
             $col = str_increment($col);
         }
 
@@ -48,7 +48,7 @@ class GerarPlanilhaExemploAdmissoesCommand extends Command
         foreach ($linhasExemplo as $linha) {
             $col = 'A';
             foreach (self::COLUNAS as $nome) {
-                $sheet->setCellValue($col . $row, $linha[$nome] ?? '');
+                $sheet->setCellValue($col.$row, $linha[$nome] ?? '');
                 $col = str_increment($col);
             }
             $row++;
@@ -58,6 +58,7 @@ class GerarPlanilhaExemploAdmissoesCommand extends Command
         $writer->save($saida);
 
         $this->info("Planilha gerada: {$saida}");
+
         return self::SUCCESS;
     }
 

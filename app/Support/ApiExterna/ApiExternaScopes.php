@@ -5,17 +5,29 @@ namespace App\Support\ApiExterna;
 final class ApiExternaScopes
 {
     public const CLOUD_READ = 'cloud:read';
+
     public const FORNECEDORES_READ = 'fornecedores:read';
+
     public const AVALIACOES_READ = 'avaliacoes:read';
+
     public const PROCESSOS_READ = 'processos:read';
+
     public const CURRICULOS_READ = 'curriculos:read';
+
     public const FLUXO_READ = 'fluxo:read';
+
     public const VAGAS_READ = 'vagas:read';
+
     public const CENTROS_CUSTO_READ = 'centros-custo:read';
+
     public const CIH_READ = 'cih:read';
+
     public const MEDIDAS_READ = 'medidas:read';
+
     public const HISTORICO_READ = 'historico:read';
+
     public const POS_ADMISSAO_READ = 'pos-admissao:read';
+
     public const RELATORIOS_READ = 'relatorios:read';
 
     public static function all(): array

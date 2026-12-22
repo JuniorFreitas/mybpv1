@@ -33,14 +33,14 @@
                                 class="historico-modal-perfil__foto historico-modal-perfil__foto--loading"
                                 aria-hidden="true"
                             >
-                                <i class="fa fa-spinner fa-spin"></i>
+                                <i class="fa fa-spinner fa-spin"/>
                             </div>
                             <div
                                 v-else-if="!(form.curriculo && form.curriculo.foto_3x4_thumb)"
                                 class="historico-modal-perfil__foto historico-modal-perfil__foto--vazia"
                                 aria-hidden="true"
                             >
-                                <i class="fa fa-user"></i>
+                                <i class="fa fa-user"/>
                             </div>
                         </div>
 
@@ -92,7 +92,7 @@
                             aria-label="Abas anteriores"
                             @click="rolarAbas(-1)"
                         >
-                            <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                            <i class="fas fa-chevron-left" aria-hidden="true"/>
                         </button>
                         <div
                             class="historico-abas__viewport"
@@ -114,7 +114,7 @@
                                     :class="{ 'is-active': abaAtiva === aba.key }"
                                     @click="trocaAba(aba.key)"
                                 >
-                                    <i :class="aba.icon" aria-hidden="true"></i>
+                                    <i :class="aba.icon" aria-hidden="true"/>
                                     <span>{{ aba.label }}</span>
                                 </button>
                             </div>
@@ -127,7 +127,7 @@
                             aria-label="Próximas abas"
                             @click="rolarAbas(1)"
                         >
-                            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                            <i class="fas fa-chevron-right" aria-hidden="true"/>
                         </button>
                     </nav>
 
@@ -139,7 +139,7 @@
                             role="tabpanel"
                             aria-labelledby="nav-dossie-tab"
                         >
-                            <dossie :feedback_id="form.feedback_id"></dossie>
+                            <dossie :feedback_id="form.feedback_id"/>
                         </div>
                         <div
                             v-if="abas.abrirFeedbackHistorico && permissoes.feedback"
@@ -148,7 +148,7 @@
                             role="tabpanel"
                             aria-labelledby="nav-feedback-historico-tab"
                         >
-                            <feedback-historico :feedback_id="form.feedback_id"></feedback-historico>
+                            <feedback-historico :feedback_id="form.feedback_id"/>
                         </div>
                         <div
                             v-if="abas.abrirMedidas && permissoes.medida_administrativa"
@@ -157,7 +157,7 @@
                             role="tabpanel"
                             aria-labelledby="nav-medidas-administrativas-tab"
                         >
-                            <medidas-administrativas :feedback_id="form.feedback_id"></medidas-administrativas>
+                            <medidas-administrativas :feedback_id="form.feedback_id"/>
                         </div>
                         <div
                             v-if="abas.abrirFormularioNoventa && permissoes.avaliacao_noventa_dias"
@@ -169,7 +169,7 @@
                             <formulario-noventa-dias
                                 :feedback_id="form.feedback_id"
                                 :url-base-gerar-link="urlGerarLinkAvaliacaoExperiencia"
-                            ></formulario-noventa-dias>
+                            />
                         </div>
                         <div
                             v-if="abas.abrirAvaliacaoAnual && permissoes.avaliacao_anual"
@@ -178,7 +178,7 @@
                             role="tabpanel"
                             aria-labelledby="nav-avaliacao-anual-tab"
                         >
-                            <avaliacao-anual :feedback_id="form.feedback_id"></avaliacao-anual>
+                            <avaliacao-anual :feedback_id="form.feedback_id"/>
                         </div>
                         <div
                             v-if="abas.abrirFerias && permissoes.ferias"
@@ -187,7 +187,7 @@
                             role="tabpanel"
                             aria-labelledby="nav-ferias-tab"
                         >
-                            <ferias :feedback_id="form.feedback_id" :curriculo_id="form.curriculo_id"></ferias>
+                            <ferias :feedback_id="form.feedback_id" :curriculo_id="form.curriculo_id"/>
                         </div>
                         <div
                             v-if="abas.abrirAfastamento && permissoes.afastamento"
@@ -196,7 +196,7 @@
                             role="tabpanel"
                             aria-labelledby="nav-afastamento-tab"
                         >
-                            <afastamento :feedback_id="form.feedback_id"></afastamento>
+                            <afastamento :feedback_id="form.feedback_id"/>
                         </div>
                         <div
                             v-if="abas.abrirBeneficio && permissoes.beneficio"
@@ -205,7 +205,7 @@
                             role="tabpanel"
                             aria-labelledby="nav-beneficio-tab"
                         >
-                            <beneficio :feedback_id="form.feedback_id"></beneficio>
+                            <beneficio :feedback_id="form.feedback_id"/>
                         </div>
                         <div
                             v-if="abas.abrirCih && permissoes.cih"
@@ -214,7 +214,7 @@
                             role="tabpanel"
                             aria-labelledby="nav-cih-tab"
                         >
-                            <cih :fc_token="form.fc_token" modal-pai="janelaHistorico"></cih>
+                            <cih :fc_token="form.fc_token" modal-pai="janelaHistorico"/>
                         </div>
                         <div
                             v-if="abas.abrirPromocao && permissoes.promocao"
@@ -223,7 +223,7 @@
                             role="tabpanel"
                             aria-labelledby="nav-promocao-tab"
                         >
-                            <promocao :feedback_id="form.feedback_id"></promocao>
+                            <promocao :feedback_id="form.feedback_id"/>
                         </div>
                         <div
                             v-if="abas.abrirMetas && permissoes.metas"
@@ -232,7 +232,7 @@
                             role="tabpanel"
                             aria-labelledby="nav-meta-tab"
                         >
-                            <metas :feedback_id="form.feedback_id"></metas>
+                            <metas :feedback_id="form.feedback_id"/>
                         </div>
                         <div
                             v-if="abas.abrirLogHistorico && permissoes.logs"
@@ -241,12 +241,12 @@
                             role="tabpanel"
                             aria-labelledby="nav-log-historico-tab"
                         >
-                            <logs-historico :feedback_id="form.feedback_id"></logs-historico>
+                            <logs-historico :feedback_id="form.feedback_id"/>
                         </div>
                     </div>
                 </div>
             </template>
-            <template #rodape> </template>
+            <template #rodape/>
         </modal>
 
         <FiltroListagem
@@ -471,7 +471,7 @@
 
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="controle.carregando">
-                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-search'"></i>
+                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-search'"/>
                     Buscar
                 </button>
                 <button
@@ -482,7 +482,7 @@
                     :disabled="controle.carregando"
                     @click="filtrosAvancadosAbertos = !filtrosAvancadosAbertos"
                 >
-                    <i class="fa" :class="filtrosAvancadosAbertos ? 'fa-chevron-up' : 'fa-sliders-h'"></i>
+                    <i class="fa" :class="filtrosAvancadosAbertos ? 'fa-chevron-up' : 'fa-sliders-h'"/>
                     {{ filtrosAvancadosAbertos ? 'Menos filtros' : 'Mais filtros' }}
                     <span class="badge badge-light ml-1" v-if="totalFiltrosAtivosAvancados">
                         {{ totalFiltrosAtivosAvancados }}
@@ -492,14 +492,14 @@
         </FiltroListagem>
 
         <div class="d-flex justify-content-end my-2">
-            <mybp-visualizacao-listagem v-model="visualizacao" tela="admissao-historico"></mybp-visualizacao-listagem>
+            <mybp-visualizacao-listagem v-model="visualizacao" tela="admissao-historico"/>
         </div>
 
-        <preload class="text-center" v-if="controle.carregando"></preload>
+        <preload class="text-center" v-if="controle.carregando"/>
 
         <div id="conteudo">
             <div class="empty-state" v-show="!controle.carregando && lista.length === 0">
-                <div class="empty-state-icon"><i class="fas fa-history"></i></div>
+                <div class="empty-state-icon"><i class="fas fa-history"/></div>
                 <h3 class="empty-state-title">Nenhum registro encontrado</h3>
                 <p class="empty-state-text">Ajuste os filtros ou aguarde registros no histórico de admissão.</p>
             </div>
@@ -535,14 +535,14 @@
                                     class="colab-foto-3x4 colab-foto-3x4--loading"
                                     aria-hidden="true"
                                 >
-                                    <i class="fa fa-spinner fa-spin"></i>
+                                    <i class="fa fa-spinner fa-spin"/>
                                 </div>
                                 <div
                                     v-else-if="!(item.curriculo && item.curriculo.foto_3x4_thumb)"
                                     class="colab-foto-3x4 colab-foto-3x4--vazia"
                                     aria-hidden="true"
                                 >
-                                    <i class="fa fa-user"></i>
+                                    <i class="fa fa-user"/>
                                 </div>
                             </div>
                             <div class="colaborador-principal">
@@ -573,7 +573,7 @@
                                     :aria-expanded="isDropdownOpen(item.id) ? 'true' : 'false'"
                                     @click.prevent.stop="toggleDropdown(item.id)"
                                 >
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div
                                     class="dropdown-menu dropdown-menu-custom dropdown-menu-right"
@@ -587,7 +587,7 @@
                                         title="Abrir histórico"
                                         @click.prevent="abrirHistorico(item); $refs.modal_janelaHistorico && $refs.modal_janelaHistorico.abrirModal()"
                                     >
-                                        <i class="fas fa-edit mr-2 text-primary"></i> Abrir histórico
+                                        <i class="fas fa-edit mr-2 text-primary"/> Abrir histórico
                                     </a>
                                 </div>
                             </div>
@@ -595,29 +595,29 @@
                     </div>
                     <div class="card-details-row card-details-main">
                         <div class="detail-item">
-                            <i class="fas fa-briefcase"></i>
+                            <i class="fas fa-briefcase"/>
                             <span class="detail-label">Cargo</span>
                             <span class="detail-value" :class="{ 'detail-value-empty': !item.admissao || !item.admissao.cargo }">
                                 {{ (item.admissao && item.admissao.cargo) || 'Não informado' }}
                             </span>
                         </div>
                         <div class="detail-item" v-if="item.admissao && item.admissao.funcao">
-                            <i class="fas fa-user-tag"></i>
+                            <i class="fas fa-user-tag"/>
                             <span class="detail-label">Função</span>
                             <span class="detail-value">{{ item.admissao.funcao }}</span>
                         </div>
                         <div class="detail-item" v-if="item.admissao && item.admissao.matricula">
-                            <i class="fas fa-hashtag"></i>
+                            <i class="fas fa-hashtag"/>
                             <span class="detail-label">Matrícula</span>
                             <span class="detail-value">{{ item.admissao.matricula }}</span>
                         </div>
                         <div class="detail-item" v-if="item.admissao && item.admissao.emp_centro_custo">
-                            <i class="fas fa-sitemap"></i>
+                            <i class="fas fa-sitemap"/>
                             <span class="detail-label">Centro de custo</span>
                             <span class="detail-value">{{ item.admissao.emp_centro_custo }}</span>
                         </div>
                         <div class="detail-item">
-                            <i class="fas fa-map-marker-alt"></i>
+                            <i class="fas fa-map-marker-alt"/>
                             <span class="detail-label">Lotação</span>
                             <span
                                 class="detail-value"
@@ -638,14 +638,14 @@
                             </span>
                         </div>
                         <div class="detail-item" v-if="item.admissao && item.admissao.tipo_admissao">
-                            <i class="fas fa-file-contract"></i>
+                            <i class="fas fa-file-contract"/>
                             <span class="detail-label">Tipo admissão</span>
                             <span class="detail-value">{{ item.admissao.tipo_admissao }}</span>
                         </div>
                     </div>
                     <div class="card-details-row card-details-fixas">
                         <div class="detail-item" v-if="item.admissao && item.admissao.data_admissao">
-                            <i class="fas fa-calendar-check"></i>
+                            <i class="fas fa-calendar-check"/>
                             <span class="detail-label">Data admissão</span>
                             <span class="detail-value">{{ item.admissao.data_admissao }}</span>
                         </div>
@@ -655,12 +655,12 @@
                                 item.admissao && (item.admissao.status === 'DEMITIDO' || item.admissao.status === 'Demitido') && item.admissao.data_encerramento
                             "
                         >
-                            <i class="fas fa-calendar-times"></i>
+                            <i class="fas fa-calendar-times"/>
                             <span class="detail-label">Data desligamento</span>
                             <span class="detail-value">{{ item.admissao.data_encerramento }}</span>
                         </div>
                         <div class="detail-item">
-                            <i class="fas fa-clock"></i>
+                            <i class="fas fa-clock"/>
                             <span class="detail-label">Última atualização</span>
                             <span class="detail-value" :class="{ 'detail-value-empty': !item.ultima_atualizacao }">
                                 {{ item.ultima_atualizacao || '—' }}
@@ -713,10 +713,10 @@
                         <td data-label="Ações">
                             <div class="dropdown d-inline-block" :class="{ show: isDropdownOpen(item.id) }">
                                 <a class="btn-actions-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(item.id); posicionarMenuAcoes($event)">
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div class="dropdown-menu dropdown-menu-custom dropdown-menu-right" :class="{ show: isDropdownOpen(item.id) }" @click="fecharDropdown">
-                                    <a class="dropdown-item" href="javascript://" @click.prevent="abrirHistorico(item); $refs.modal_janelaHistorico && $refs.modal_janelaHistorico.abrirModal()"><i class="fas fa-edit mr-2 text-primary"></i> Abrir histórico</a>
+                                    <a class="dropdown-item" href="javascript://" @click.prevent="abrirHistorico(item); $refs.modal_janelaHistorico && $refs.modal_janelaHistorico.abrirModal()"><i class="fas fa-edit mr-2 text-primary"/> Abrir histórico</a>
                                 </div>
                             </div>
                         </td>
@@ -734,7 +734,7 @@
                 :dados="controle.dados"
                 @carregou="carregou"
                 @carregando="carregando"
-            ></controle-paginacao>
+            />
         </div>
     </div>
 </template>

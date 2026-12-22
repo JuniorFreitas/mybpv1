@@ -11,7 +11,7 @@
                                     label="Documento"
                                     :valor="nomeDocumentoAtual"
                                     :forte="true"
-                                ></mybp-card-campo>
+                                />
                             </div>
                         </section>
                     </div>
@@ -76,7 +76,7 @@
                                         title="Remover signatário"
                                         @click="removerSignatario(idx)"
                                     >
-                                        <i class="fa fa-times"></i>
+                                        <i class="fa fa-times"/>
                                     </button>
                                 </div>
                             </div>
@@ -87,7 +87,7 @@
                             class="btn btn-sm btn-outline-primary mybp-btn-acao-compact"
                             @click="adicionarSignatario"
                         >
-                            <i class="fa fa-plus"></i> Adicionar signatário
+                            <i class="fa fa-plus"/> Adicionar signatário
                         </button>
                     </fieldset>
                 </div>
@@ -99,8 +99,8 @@
                     :disabled="preloadEnvio || !signatariosValidos"
                     @click="enviar"
                 >
-                    <span v-if="preloadEnvio"><i class="fa fa-spinner fa-pulse"></i> Enviando...</span>
-                    <span v-else><i class="fa fa-paper-plane"></i> Enviar para assinatura</span>
+                    <span v-if="preloadEnvio"><i class="fa fa-spinner fa-pulse"/> Enviando...</span>
+                    <span v-else><i class="fa fa-paper-plane"/> Enviar para assinatura</span>
                 </button>
             </template>
         </modal>
@@ -114,7 +114,7 @@
         >
             <template #conteudo>
                 <p v-if="preloadGerenciar && !documentoDetalhe" class="text-center mt-2 mb-0">
-                    <i class="fa fa-spinner fa-pulse"></i> Carregando...
+                    <i class="fa fa-spinner fa-pulse"/> Carregando...
                 </p>
 
                 <div v-if="documentoDetalhe" class="mybp-modal-form mybp-filtros-compactos">
@@ -124,7 +124,7 @@
                             <mybp-status-badge
                                 :variante="varianteStatusDoc(documentoDetalhe.status)"
                                 :texto="labelStatusDoc(documentoDetalhe.status)"
-                            ></mybp-status-badge>
+                            />
                         </div>
                         <a
                             v-if="podeBaixarAssinadoDoc(documentoDetalhe)"
@@ -133,7 +133,7 @@
                             rel="noopener"
                             class="btn btn-sm btn-outline-success"
                         >
-                            <i class="fa fa-download"></i> Baixar assinado
+                            <i class="fa fa-download"/> Baixar assinado
                         </a>
                     </div>
 
@@ -145,22 +145,22 @@
                                     label="Tipo"
                                     :valor="labelTipoDoc(documentoDetalhe.tipo_documento)"
                                     :forte="true"
-                                ></mybp-card-campo>
+                                />
                                 <mybp-card-campo
                                     icon="fas fa-user"
                                     label="Solicitante"
                                     :valor="textoCampo(documentoDetalhe.solicitante && documentoDetalhe.solicitante.nome)"
-                                ></mybp-card-campo>
+                                />
                                 <mybp-card-campo
                                     icon="fas fa-clock"
                                     label="Criado em"
                                     :valor="formatarDataDoc(documentoDetalhe.created_at)"
-                                ></mybp-card-campo>
+                                />
                             </div>
                         </section>
                         <section class="mybp-card-secao" v-if="documentoDetalhe.status === 'em_assinatura'">
                             <div class="alert alert-warning mb-0 py-2 px-3">
-                                <i class="fas fa-hourglass-half"></i>
+                                <i class="fas fa-hourglass-half"/>
                                 Documento pendente de assinatura
                             </div>
                         </section>
@@ -184,7 +184,7 @@
                                 <mybp-status-badge
                                     :variante="varianteStatusSignatario(s.status)"
                                     :texto="labelStatusSignatario(s.status)"
-                                ></mybp-status-badge>
+                                />
                             </div>
                             <div class="mybp-card-row">
                                 <mybp-card-campo
@@ -192,18 +192,18 @@
                                     label="Nome"
                                     :valor="textoCampo(s.nome)"
                                     :forte="true"
-                                ></mybp-card-campo>
+                                />
                                 <mybp-card-campo
                                     icon="fas fa-envelope"
                                     label="E-mail"
                                     :valor="textoCampo(s.email)"
-                                ></mybp-card-campo>
+                                />
                                 <mybp-card-campo
                                     v-if="s.cpf"
                                     icon="fas fa-id-card"
                                     label="CPF"
                                     :valor="textoCampo(s.cpf)"
-                                ></mybp-card-campo>
+                                />
                             </div>
                         </div>
                     </fieldset>
@@ -225,7 +225,7 @@
                             >
                                 <div class="mybp-assinatura-evento__cabecalho">
                                     <span class="mybp-assinatura-evento__icone">
-                                        <i :class="iconeEventoDoc(ev.evento)"></i>
+                                        <i :class="iconeEventoDoc(ev.evento)"/>
                                     </span>
                                     <span class="mybp-assinatura-evento__titulo">{{ labelEventoDoc(ev.evento) }}</span>
                                     <span class="mybp-assinatura-evento__data">{{ formatarDataDoc(ev.created_at) }}</span>
@@ -255,7 +255,7 @@
                     class="btn btn-sm btn-outline-danger"
                     @click="cancelarDocNoModal"
                 >
-                    <i class="fa fa-ban"></i> Cancelar documento
+                    <i class="fa fa-ban"/> Cancelar documento
                 </button>
                 <button
                     v-if="documentoDetalhe && podeReenviarDoc(documentoDetalhe)"
@@ -263,7 +263,7 @@
                     class="btn btn-sm btn-warning"
                     @click="reenviarDocNoModal"
                 >
-                    <i class="fa fa-envelope"></i> Reenviar e-mail
+                    <i class="fa fa-envelope"/> Reenviar e-mail
                 </button>
                 <button
                     v-if="documentoDetalhe && documentoExpiradoOuCanceladoDoc(documentoDetalhe)"
@@ -271,7 +271,7 @@
                     class="btn btn-sm btn-success"
                     @click="enviarNovamenteNoModal"
                 >
-                    <i class="fas fa-redo"></i> Enviar novamente
+                    <i class="fas fa-redo"/> Enviar novamente
                 </button>
             </template>
         </modal>

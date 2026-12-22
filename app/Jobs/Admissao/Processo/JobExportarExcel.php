@@ -4,37 +4,41 @@ namespace App\Jobs\Admissao\Processo;
 
 use App\Events\Notificacoes\NotificacaoEvent;
 use App\Exports\ModeloRowsExport;
+use App\Http\Controllers\AdmissaoController;
+use App\Infrastructure\Shared\Queue\ComoQuemPediu;
 use App\Models\ClienteFilial;
 use App\Models\Exportacao;
 use App\Models\FeedbackCurriculo;
+use App\Models\UsuarioDependente;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Event;
+use MasterTag\DataHora;
 
 class JobExportarExcel implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
-//    public $delay;
+
+    //    public $delay;
     public $queue;
+
     public $dados;
+
     public $local;
+
     public $usuario;
+
     public $usuario_id;
+
     public $nome_arquivo;
+
     public $timeout = 0;
 
-
-    /**
-     * @param $usuario_id
-     * @param $local
-     * @param $dados
-     * @param $nome_arquivo
-     */
     public function __construct($usuario_id, $local, $dados, $nome_arquivo)
     {
         $this->local = $local;
@@ -68,13 +72,19 @@ class JobExportarExcel implements ShouldQueue
                     'VagaAberta.Municipio:id,nome',
                     'Empresa:id,razao_social,cnpj,nome,cpf,area_id',
                     'Empresa.Area',
-                    'VagaAberta.Projetos.Projeto'
+                    'VagaAberta.Projetos.Projeto',
                 ])->whereIn('id', $dados->selecionados)->get();
         } else {
-            $filtrados = (new AdmissaoController())->filtro($dados)->get();
+            $filtrados = (new AdmissaoController)->filtro($dados)->get();
         }
 
         $this->dados = $filtrados;
+    }
+
+    /** Roda como quem pediu, sem `login()` no worker. */
+    public function middleware(): array
+    {
+        return [new ComoQuemPediu($this->usuario_id)];
     }
 
     /**
@@ -86,121 +96,121 @@ class JobExportarExcel implements ShouldQueue
     {
 
         $filtrados = $this->dados;
-        $Usuario = auth()->loginUsingId($this->usuario_id);
-//        $clienteFilial = new ClienteFilial();
-//        $clienteTemFilial = $clienteFilial->temFilial($Usuario->empresa_id);
+        $Usuario = auth()->user();
+        //        $clienteFilial = new ClienteFilial();
+        //        $clienteTemFilial = $clienteFilial->temFilial($Usuario->empresa_id);
 
         $head = [
-            "Nome",
-            "Naturalidade",
-            "Estado Civil",
-            "Sexo",
-            "CPF",
-            "Pai",
-            "Mãe",
-            "PCD",
-            "Destro/Canhoto",
-            "CNH",
-            "Nascimento",
-            "Idade",
-            "Formação",
-            "Calça",
-            "Bota",
-            "Camisa Meia",
-            "Camisa Proteção",
-            "Empresa",
-            "Vaga",
-            "Ex Funcionário",
-            "Contato",
-            "E-mail",
-            "Disponibilidade para turnos 6X2",
-            "Indicado por quem",
-            "Indicado para qual área",
-            "Endereço",
-            "Tem Rota que atende",
-            "Qual",
-            "Bairro Rota",
-            "Ponto de referência Rota",
-            "Informado sobre ponto de referência",
-            "Qual",
-            "Bairro Residência",
-            "Ponto de referência Residência",
-            "Teste aplicado",
-            "Resultado Teste Prático",
-            "Rigger",
-            "Plataforma Movél",
-            "Ponte Rolante",
-            "Encaminhado para Documentos",
-            "Data Encaminhado para Documentos",
-            "Encaminhado para Exame",
-            "Data Encaminhado para Exame",
-            "Encaminhado para treinamento",
-            "Data Encaminhado para Treinamento",
-            "Área",
-            "Centro de Custo",
-            "CNPJ Filial",
-            "Centro de custo filial",
-            "Função",
-            "Cargo",
-            "Salário R$",
-            "Documento",
-            "Documento Portaria",
-            "Tipo de admissão",
-            "Treinamento",
-            "Tipo de Treinamento",
-            "Data Treinamento",
-            "Número Crachá",
-            "Data do ASO",
-            "PIS",
-            "CTPS",
-            "CTPS Série",
-            "CTPS Data Emissão",
-            "CTPS UF",
-            "Título de Eleitor",
-            "Título de Eleitor Sessão",
-            "Título de Eleitor Zona",
-            "Certificado de Reservista",
-            "Certificado de Reservista Categoria",
-            "Dependentes",
-            "Conta PIX",
-            "Tipo de Chave PIX",
-            "Chave PIX",
-            "Banco",
-            "Agência",
-            "Conta",
-            "Status Carteira de Treinamento e Etiqueta",
-            "Status",
-            "Data da Admissão",
-            "Foto",
-            "Quem Admitiu",
-            "Quem Alterou",
+            'Nome',
+            'Naturalidade',
+            'Estado Civil',
+            'Sexo',
+            'CPF',
+            'Pai',
+            'Mãe',
+            'PCD',
+            'Destro/Canhoto',
+            'CNH',
+            'Nascimento',
+            'Idade',
+            'Formação',
+            'Calça',
+            'Bota',
+            'Camisa Meia',
+            'Camisa Proteção',
+            'Empresa',
+            'Vaga',
+            'Ex Funcionário',
+            'Contato',
+            'E-mail',
+            'Disponibilidade para turnos 6X2',
+            'Indicado por quem',
+            'Indicado para qual área',
+            'Endereço',
+            'Tem Rota que atende',
+            'Qual',
+            'Bairro Rota',
+            'Ponto de referência Rota',
+            'Informado sobre ponto de referência',
+            'Qual',
+            'Bairro Residência',
+            'Ponto de referência Residência',
+            'Teste aplicado',
+            'Resultado Teste Prático',
+            'Rigger',
+            'Plataforma Movél',
+            'Ponte Rolante',
+            'Encaminhado para Documentos',
+            'Data Encaminhado para Documentos',
+            'Encaminhado para Exame',
+            'Data Encaminhado para Exame',
+            'Encaminhado para treinamento',
+            'Data Encaminhado para Treinamento',
+            'Área',
+            'Centro de Custo',
+            'CNPJ Filial',
+            'Centro de custo filial',
+            'Função',
+            'Cargo',
+            'Salário R$',
+            'Documento',
+            'Documento Portaria',
+            'Tipo de admissão',
+            'Treinamento',
+            'Tipo de Treinamento',
+            'Data Treinamento',
+            'Número Crachá',
+            'Data do ASO',
+            'PIS',
+            'CTPS',
+            'CTPS Série',
+            'CTPS Data Emissão',
+            'CTPS UF',
+            'Título de Eleitor',
+            'Título de Eleitor Sessão',
+            'Título de Eleitor Zona',
+            'Certificado de Reservista',
+            'Certificado de Reservista Categoria',
+            'Dependentes',
+            'Conta PIX',
+            'Tipo de Chave PIX',
+            'Chave PIX',
+            'Banco',
+            'Agência',
+            'Conta',
+            'Status Carteira de Treinamento e Etiqueta',
+            'Status',
+            'Data da Admissão',
+            'Foto',
+            'Quem Admitiu',
+            'Quem Alterou',
         ];
 
         $rows = [];
 
         foreach ($filtrados as $row) {
-            $dependentes = "";
+            $dependentes = '';
 
             if (count($row->Curriculo->Dependentes) > 0) {
                 $row->Curriculo?->Dependentes?->each(function ($item) use (&$dependentes) {
-                    $cpf = $item->cpf ?: "Não informado";
+                    $cpf = $item->cpf ?: 'Não informado';
                     $nascimento = $item->nascimento ?: 'Não informado';
-                    $dependentes .= "Tipo: ";
-                    $dependentes .= $item->tipo == 'outro' ? $item->outro_tipo : \App\Models\UsuarioDependente::TIPOS_DEPENDENTES[$item->tipo];
-                    $dependentes .= "\nNome: " . $item->nome;
-                    $dependentes .= "\nCPF: " . $cpf;
-                    $dependentes .= "\nData de Nascimento: " . $nascimento;
+                    $dependentes .= 'Tipo: ';
+                    $dependentes .= $item->tipo == 'outro' ? $item->outro_tipo : UsuarioDependente::TIPOS_DEPENDENTES[$item->tipo];
+                    $dependentes .= "\nNome: ".$item->nome;
+                    $dependentes .= "\nCPF: ".$cpf;
+                    $dependentes .= "\nData de Nascimento: ".$nascimento;
                     $dependentes .= "\n\n";
                 });
             }
 
-            $rows[] = array(
+            $rows[] = [
                 $row->Curriculo?->nome,
                 $row->Curriculo?->naturalidade ?? 'NÃO INFORMADO',
                 $row->Curriculo?->estado_civil ?? 'NÃO INFORMADO',
                 $row->Curriculo?->sexo ?? 'NÃO INFORMADO',
                 $row->Curriculo?->cpf,
-                $row->Curriculo?->filiacao_pai ?? "",
+                $row->Curriculo?->filiacao_pai ?? '',
                 $row->Curriculo?->filiacao_mae,
                 $row->Curriculo?->pcd ? 'SIM' : 'NÃO',
                 $row->parecerRh?->destro ?? 'NÃO INFORMADO',
@@ -213,13 +223,13 @@ class JobExportarExcel implements ShouldQueue
                 $row->parecerRh?->camisa_meia ?? 'NÃO INFORMADO',
                 $row->parecerRh?->camisa_protecao ?? 'NÃO INFORMADO',
                 $row->empresa->cnpj ? $row->empresa?->razao_social : $row->empresa?->nome,
-                $row->VagaAberta?->VagaSelecionada->nome . ' - ' . $row->VagaAberta->Municipio->uf,
+                $row->VagaAberta?->VagaSelecionada->nome.' - '.$row->VagaAberta->Municipio->uf,
                 $row->parecerRh?->ex_funcionario ? 'SIM' : 'NÃO',
                 $row->TelPrincipal ? $row->TelPrincipal?->numero : 'NÃO INFORMADO',
                 $row->Curriculo->email,
                 $row->parecerRh ? $row->parecerRh?->turnos_seis_por_dois ? 'SIM' : 'NÃO' : 'NÃO INFORMADO',
-                $row->parecerRh->indicado_por ?? "",
-                $row->parecerTecnica?->indicado_area ?? "",
+                $row->parecerRh->indicado_por ?? '',
+                $row->parecerTecnica?->indicado_area ?? '',
                 $row->Curriculo?->endereco_completo,
                 $row->parecerRota ? $row->parecerRota?->tem_rota ? 'SIM' : 'NÃO' : 'NÃO INFORMADO',
                 $row->parecerRota ? $row->parecerRota?->qual ?: 'NÃO INFORMADO' : 'NÃO INFORMADO',
@@ -235,50 +245,50 @@ class JobExportarExcel implements ShouldQueue
                 $row->parecerTecnica ? $row->parecerTecnica?->opera_plat_movel ? 'SIM' : 'NÃO' : 'NÃO INFORMADO',
                 $row->parecerTecnica ? $row->parecerTecnica?->opera_plat_ponte ? 'SIM' : 'NÃO' : 'NÃO INFORMADO',
                 $row->ResultadoIntegrado?->documentos_entregue ? 'SIM' : 'NÃO',
-                $row->ResultadoIntegrado?->documentos_entregue ? (new \MasterTag\DataHora($row->ResultadoIntegrado?->documentos_entregue_data))->dataCompleta() : '',
+                $row->ResultadoIntegrado?->documentos_entregue ? (new DataHora($row->ResultadoIntegrado?->documentos_entregue_data))->dataCompleta() : '',
                 $row->ResultadoIntegrado?->encaminhado_exame ? 'SIM' : 'NÃO',
-                $row->ResultadoIntegrado?->encaminhado_exame ? (new \MasterTag\DataHora($row->ResultadoIntegrado?->encaminhado_exame_data))->dataCompleta() : '',
+                $row->ResultadoIntegrado?->encaminhado_exame ? (new DataHora($row->ResultadoIntegrado?->encaminhado_exame_data))->dataCompleta() : '',
                 $row->ResultadoIntegrado?->encaminhado_treinamento ? 'SIM' : 'NÃO',
-                $row->ResultadoIntegrado?->encaminhado_treinamento ? (new \MasterTag\DataHora($row->ResultadoIntegrado?->encaminhado_treinamento_data))->dataCompleta() : '',
-                $row->Admissao->AreaEtiqueta->label ?? "NÃO INFORMADO",
-                $row->Admissao->CentroCusto->label ?? "NÃO INFORMADO",
+                $row->ResultadoIntegrado?->encaminhado_treinamento ? (new DataHora($row->ResultadoIntegrado?->encaminhado_treinamento_data))->dataCompleta() : '',
+                $row->Admissao->AreaEtiqueta->label ?? 'NÃO INFORMADO',
+                $row->Admissao->CentroCusto->label ?? 'NÃO INFORMADO',
                 $row->Admissao?->filial ? 'SIM' : 'NÃO',
-                $row->Admissao->CentroCustoFilial?->Filial?->dados->razao_social ?? "",
-                $row->Admissao->funcao ?? "NÃO INFORMADO",
-                $row->Admissao->cargo ?? "NÃO INFORMADO",
-                $row->Admissao->salario ?? "NÃO INFORMADO",
-                $row->Admissao->documento ?? "NÃO INFORMADO",
-                $row->Admissao->documento_portaria ?? "NÃO INFORMADO",
-                $row->Admissao->tipo_admissao ?? "NÃO INFORMADO",
-                $row->Admissao->treinamento ?? "NÃO INFORMADO",
-                $row->Admissao->tipo_treinamento ?? "NÃO INFORMADO",
-                $row->Admissao->data_treinamento ?? "NÃO INFORMADO",
-                $row->Admissao->numero_cracha ?? "NÃO INFORMADO",
-                $row->Admissao->UltimoAso->data_realizacao ?? "NÃO INFORMADO",
-                $row->Admissao->pis ?? "NÃO INFORMADO",
-                $row->Admissao?->DadosAdmissoes?->ctps_numero ?? "NÃO INFORMADO",
-                $row->Admissao?->DadosAdmissoes?->ctps_serie ?? "NÃO INFORMADO",
-                $row->Admissao?->DadosAdmissoes?->ctps_data_emissao ?? "NÃO INFORMADO",
-                $row->Admissao?->DadosAdmissoes?->ctps_uf ?? "NÃO INFORMADO",
-                $row->Admissao?->DadosAdmissoes?->titulo_eleitor_numero ?? "NÃO INFORMADO",
-                $row->Admissao?->DadosAdmissoes?->titulo_eleitor_sessao ?? "NÃO INFORMADO",
-                $row->Admissao?->DadosAdmissoes?->titulo_eleitor_zona ?? "NÃO INFORMADO",
-                $row->Admissao?->DadosAdmissoes?->cert_reservista_num ?? "NÃO INFORMADO",
-                $row->Admissao?->DadosAdmissoes?->cert_reservista_categoria ?? "NÃO INFORMADO",
+                $row->Admissao->CentroCustoFilial?->Filial?->dados->razao_social ?? '',
+                $row->Admissao->funcao ?? 'NÃO INFORMADO',
+                $row->Admissao->cargo ?? 'NÃO INFORMADO',
+                $row->Admissao->salario ?? 'NÃO INFORMADO',
+                $row->Admissao->documento ?? 'NÃO INFORMADO',
+                $row->Admissao->documento_portaria ?? 'NÃO INFORMADO',
+                $row->Admissao->tipo_admissao ?? 'NÃO INFORMADO',
+                $row->Admissao->treinamento ?? 'NÃO INFORMADO',
+                $row->Admissao->tipo_treinamento ?? 'NÃO INFORMADO',
+                $row->Admissao->data_treinamento ?? 'NÃO INFORMADO',
+                $row->Admissao->numero_cracha ?? 'NÃO INFORMADO',
+                $row->Admissao->UltimoAso->data_realizacao ?? 'NÃO INFORMADO',
+                $row->Admissao->pis ?? 'NÃO INFORMADO',
+                $row->Admissao?->DadosAdmissoes?->ctps_numero ?? 'NÃO INFORMADO',
+                $row->Admissao?->DadosAdmissoes?->ctps_serie ?? 'NÃO INFORMADO',
+                $row->Admissao?->DadosAdmissoes?->ctps_data_emissao ?? 'NÃO INFORMADO',
+                $row->Admissao?->DadosAdmissoes?->ctps_uf ?? 'NÃO INFORMADO',
+                $row->Admissao?->DadosAdmissoes?->titulo_eleitor_numero ?? 'NÃO INFORMADO',
+                $row->Admissao?->DadosAdmissoes?->titulo_eleitor_sessao ?? 'NÃO INFORMADO',
+                $row->Admissao?->DadosAdmissoes?->titulo_eleitor_zona ?? 'NÃO INFORMADO',
+                $row->Admissao?->DadosAdmissoes?->cert_reservista_num ?? 'NÃO INFORMADO',
+                $row->Admissao?->DadosAdmissoes?->cert_reservista_categoria ?? 'NÃO INFORMADO',
                 $dependentes,
-                $row->BancoConta ? $row->BancoConta?->pix ? 'SIM' : 'NÃO' : "NÃO INFORMADO",
-                $row->BancoConta?->tipochavepix ?? "",
-                $row->BancoConta?->chavepix ?? "",
-                $row->BancoConta?->banco ?? "NÃO INFORMADO",
-                $row->BancoConta?->agencia ?? "NÃO INFORMADO",
-                $row->BancoConta?->conta ?? "NÃO INFORMADO",
-                $row->Admissao?->status_carteira_treinamento ?? "NÃO INFORMADO",
-                $row->Admissao?->status ?? "NÃO INFORMADO",
-                $row->Admissao?->data_admissao ?? "NÃO INFORMADO",
+                $row->BancoConta ? $row->BancoConta?->pix ? 'SIM' : 'NÃO' : 'NÃO INFORMADO',
+                $row->BancoConta?->tipochavepix ?? '',
+                $row->BancoConta?->chavepix ?? '',
+                $row->BancoConta?->banco ?? 'NÃO INFORMADO',
+                $row->BancoConta?->agencia ?? 'NÃO INFORMADO',
+                $row->BancoConta?->conta ?? 'NÃO INFORMADO',
+                $row->Admissao?->status_carteira_treinamento ?? 'NÃO INFORMADO',
+                $row->Admissao?->status ?? 'NÃO INFORMADO',
+                $row->Admissao?->data_admissao ?? 'NÃO INFORMADO',
                 $row->Curriculo ? $row->Curriculo?->FotoTres ? $row->Curriculo?->FotoTres?->count() > 0 ? 'SIM' : 'NÃO' : 'NÃO' : 'NÃO',
-                $row->Admissao?->QuemAdmitiu?->nome ?? "",
-                $row->Admissao?->QuemAlterou?->nome ?? "",
-            );
+                $row->Admissao?->QuemAdmitiu?->nome ?? '',
+                $row->Admissao?->QuemAlterou?->nome ?? '',
+            ];
         }
 
         $userId = is_object($Usuario) ? (int) $Usuario->id : (int) $this->usuario_id;
@@ -302,7 +312,7 @@ class JobExportarExcel implements ShouldQueue
     {
         try {
             if ($row->Curriculo?->Escolaridade && $row->Curriculo?->Escolaridade?->id >= 8) {
-                return $row->Curriculo?->Escolaridade?->tipo . ' - ' . $row->Curriculo?->formacao_curso ?? 'NÃO INFORMADO';
+                return $row->Curriculo?->Escolaridade?->tipo.' - '.$row->Curriculo?->formacao_curso ?? 'NÃO INFORMADO';
             }
 
             if ($row->Curriculo?->Escolaridade && $row->Curriculo?->Escolaridade?->id <= 7) {
@@ -311,7 +321,7 @@ class JobExportarExcel implements ShouldQueue
 
             return 'NÃO INFORMADO';
         } catch (\Exception $e) {
-            \Log::debug($e->getMessage() . ' - ' . $row->Curriculo->nome);
+            \Log::debug($e->getMessage().' - '.$row->Curriculo->nome);
         }
     }
 }

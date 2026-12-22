@@ -13,7 +13,7 @@ class AddCamposClientesTable extends Migration
      */
     public function up()
     {
-        Schema::table('clientes', function (Blueprint $table){
+        Schema::table('clientes', function (Blueprint $table) {
             $table->longText('missao')->nullable();
             $table->longText('visao')->nullable();
             $table->longText('valores')->nullable();

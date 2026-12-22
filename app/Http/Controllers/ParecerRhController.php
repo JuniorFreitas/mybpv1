@@ -2,20 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use App\Exports\Entrevistas\entrevistaRhExport;
-use App\Exports\Entrevistas\parecerRhExport;
 use App\Http\Requests\Entrevista\StoreParecerRhRequest;
 use App\Http\Requests\Entrevista\UpdateParecerRhRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Jobs\JobExportaExcel;
 use App\Models\FeedbackCurriculo;
 use App\Models\ParecerRh;
 use App\Models\SimuladoVaga;
 use App\Models\Sistema;
 use App\Models\User;
+use App\Support\EmBlocos;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Maatwebsite\Excel\Facades\Excel;
 use MasterTag\DataHora;
 use PDF;
 
@@ -24,7 +25,7 @@ class ParecerRhController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -34,7 +35,7 @@ class ParecerRhController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -44,8 +45,8 @@ class ParecerRhController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
     public function store(StoreParecerRhRequest $request)
     {
@@ -55,85 +56,77 @@ class ParecerRhController extends Controller
 
         try {
             DB::beginTransaction();
-            $feedback = FeedbackCurriculo::find($dados['id']);
+            $feedback = FeedbackCurriculo::findOrFail($dados['id']);
             $dadosRh['curriculo_id'] = $feedback->curriculo_id;
 
-                /****
-                 * 1 - atualiza a Vaga e cliente
-                 * 2 - atualiza municipio (curriculo)
-                 * 3 - se tem cursos formacao cria
-                 * 4 - se tem nr cria
-                 * 5 - se tem individual
-                 */
+            /****
+             * 1 - atualiza a Vaga e cliente
+             * 2 - atualiza municipio (curriculo)
+             * 3 - se tem cursos formacao cria
+             * 4 - se tem nr cria
+             * 5 - se tem individual
+             */
 
-                // atualiza a Vaga e cliente
-                $feedback->update([
-                    'vaga_id' => $dados['vaga_id'],
-                    'cliente_id' => $dados['cliente_id'],
-                ]);
+            // atualiza a Vaga e cliente
+            $feedback->update([
+                'vaga_id' => $dados['vaga_id'],
+                'cliente_id' => $dados['cliente_id'],
+            ]);
 
-                // atualiza municipio (curriculo)
-                $feedback->Curriculo->update([
-                    'municipio_id' => $dados['curriculo']['municipio_id']
-                ]);
+            // atualiza municipio (curriculo)
+            $feedback->Curriculo->update([
+                'municipio_id' => $dados['curriculo']['municipio_id'],
+            ]);
 
-                // cria Cursos de formações se tiver
-                if ($request->filled('cursos_formacoes')) {
-                    foreach ($dados['cursos_formacoes'] as $curso) {
-                        $curso['curriculo_id'] = $dados['curriculo_id'];
-                        $feedback->CursosFormacoes()->create($curso);
-                    }
+            // cria Cursos de formações se tiver
+            if ($request->filled('cursos_formacoes')) {
+                foreach ($dados['cursos_formacoes'] as $curso) {
+                    $curso['curriculo_id'] = $dados['curriculo_id'];
+                    $feedback->CursosFormacoes()->create($curso);
                 }
-
-                // cria Certificados NR se tiver
-                if ($request->filled('certificados_nr')) {
-                    foreach ($dados['certificados_nr'] as $curso) {
-                        $nr['curriculo_id'] = $dados['curriculo_id'];
-                        $feedback->CertificadosNr()->create($curso);
-                    }
-                }
-
-                // Cira se tiver  entrevista Individual
-                if ($request->filled('parecer_rh.individual_rh') && $feedback->Cliente->area_id > 1) {
-                    $dadosRh['individual_rh']['curriculo_id'] = $dados['curriculo_id'];
-                    $feedback->individualRh()->create($dadosRh['individual_rh']);
-                }
-
-                // Por fim cria o parecerRH
-                $feedback->parecerRh()->create($dadosRh);
-
-                DB::commit();
-                return response()->json([], 201);
-
-            } catch (\Exception $e) {
-                DB::rollback();
-                $msg = "error PARECER RH STORE:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()}| Usuario: " . User::find(auth()->id())->nome;
-                \Log::debug($msg);
-                return response()->json(['msg' => $msg], 400);
-                return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
             }
-    }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\ParecerRh $parecerRh
-     * @return \Illuminate\Http\Response
-     */
-    public function show(ParecerRh $parecerRh)
-    {
-        //
+            // cria Certificados NR se tiver
+            if ($request->filled('certificados_nr')) {
+                foreach ($dados['certificados_nr'] as $curso) {
+                    $nr['curriculo_id'] = $dados['curriculo_id'];
+                    $feedback->CertificadosNr()->create($curso);
+                }
+            }
+
+            // Cira se tiver  entrevista Individual
+            if ($request->filled('parecer_rh.individual_rh') && $feedback->Cliente->area_id > 1) {
+                $dadosRh['individual_rh']['curriculo_id'] = $dados['curriculo_id'];
+                $feedback->individualRh()->create($dadosRh['individual_rh']);
+            }
+
+            // Por fim cria o parecerRH
+            $feedback->parecerRh()->create($dadosRh);
+
+            DB::commit();
+
+            return response()->json([], 201);
+
+        } catch (\Exception $e) {
+            DB::rollback();
+            $msg = "error PARECER RH STORE:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()}| Usuario: ".User::findOrFail(auth()->id())->nome;
+            \Log::debug($msg);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
+
+            return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
+        }
     }
 
     /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\ParecerRh $parecerRh
-     * @return \Illuminate\Http\Response
+     * @param  ParecerRh  $parecerRh
+     * @return Response
      */
     public function edit(FeedbackCurriculo $parecerRh)
     {
-        $feedback = $parecerRh; //FeedbackCurriculo
+        $feedback = $parecerRh; // FeedbackCurriculo
 
         $feedback->load('parecerRh.individualRh',
             'parecerRh.gestorRh',
@@ -151,15 +144,14 @@ class ParecerRhController extends Controller
                 $query->with('SimuladoVaga.Simulado');
             }]);
 
-        $feedback->Curriculo->autocomplete_label_municipio_modal = $feedback->Curriculo->Cidade ? $feedback->Curriculo->Cidade->nome . ' - ' . $feedback->Curriculo->Cidade->uf : '';
-        $feedback->Curriculo->autocomplete_label_municipio_modal_anterior = $feedback->Curriculo->Cidade ? $feedback->Curriculo->Cidade->nome . ' - ' . $feedback->Curriculo->Cidade->uf : '';
+        $feedback->Curriculo->autocomplete_label_municipio_modal = $feedback->Curriculo->Cidade ? $feedback->Curriculo->Cidade->nome.' - '.$feedback->Curriculo->Cidade->uf : '';
+        $feedback->Curriculo->autocomplete_label_municipio_modal_anterior = $feedback->Curriculo->Cidade ? $feedback->Curriculo->Cidade->nome.' - '.$feedback->Curriculo->Cidade->uf : '';
 
+        $feedback->autocomplete_label_vaga_modal = $feedback->VagaAberta?->VagaSelecionada ? implode(' - ', array_filter([$feedback->VagaAberta->VagaSelecionada->nome, $feedback->VagaAberta->Municipio?->uf])) : '';
+        $feedback->autocomplete_label_vaga_modal_anterior = $feedback->VagaAberta?->VagaSelecionada ? implode(' - ', array_filter([$feedback->VagaAberta->VagaSelecionada->nome, $feedback->VagaAberta->Municipio?->uf])) : '';
 
-        $feedback->autocomplete_label_vaga_modal = $feedback->VagaAberta->vagaSelecionada ? $feedback->VagaAberta->vagaSelecionada->nome . ' - ' . $feedback->VagaAberta->Municipio->uf : '';
-        $feedback->autocomplete_label_vaga_modal_anterior = $feedback->VagaAberta->vagaSelecionada ? $feedback->VagaAberta->vagaSelecionada->nome . ' - ' . $feedback->VagaAberta->Municipio->uf : '';
-
-        $feedback->autocomplete_label_cliente_modal = $feedback->Cliente ? $feedback->Cliente->razao_social . ' | ' . $feedback->Cliente->cnpj : '';
-        $feedback->autocomplete_label_cliente_modal_anterior = $feedback->Cliente ? $feedback->Cliente->razao_social . ' | ' . $feedback->Cliente->cnpj : '';
+        $feedback->autocomplete_label_cliente_modal = $feedback->Cliente ? $feedback->Cliente->razao_social.' | '.$feedback->Cliente->cnpj : '';
+        $feedback->autocomplete_label_cliente_modal_anterior = $feedback->Cliente ? $feedback->Cliente->razao_social.' | '.$feedback->Cliente->cnpj : '';
 
         $simulados = SimuladoVaga::whereVagaId($feedback->vaga_id)
             ->whereHas('Simulado', function ($q) {
@@ -172,9 +164,8 @@ class ParecerRhController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\ParecerRh $parecerRh
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
     public function update(UpdateParecerRhRequest $request, ParecerRh $parecerRh)
     {
@@ -185,94 +176,85 @@ class ParecerRhController extends Controller
         try {
             DB::beginTransaction();
 
-                /****
-                 * 1 - atualiza a Vaga e cliente
-                 * 2 - atualiza municipio (curriculo)
-                 * 3 - se tem cursos formacao cria
-                 * 4 - se tem nr cria
-                 * 5 - se tem individual
-                 */
+            /****
+             * 1 - atualiza a Vaga e cliente
+             * 2 - atualiza municipio (curriculo)
+             * 3 - se tem cursos formacao cria
+             * 4 - se tem nr cria
+             * 5 - se tem individual
+             */
 
-                // atualiza a Vaga e cliente
-                $parecerRh->FeedbackCurriculo->update([
-                    'vaga_id' => $dados['vaga_id'],
-                    'cliente_id' => $dados['cliente_id'],
-                ]);
+            // atualiza a Vaga e cliente
+            $parecerRh->FeedbackCurriculo->update([
+                'vaga_id' => $dados['vaga_id'],
+                'cliente_id' => $dados['cliente_id'],
+            ]);
 
-                // atualiza municipio (curriculo)
-                $parecerRh->FeedbackCurriculo->Curriculo->update([
-                    'municipio_id' => $dados['curriculo']['municipio_id']
-                ]);
+            // atualiza municipio (curriculo)
+            $parecerRh->FeedbackCurriculo->Curriculo->update([
+                'municipio_id' => $dados['curriculo']['municipio_id'],
+            ]);
 
-                if (isset($infCurriculo['cursos_formacoesDelete'])) {
-                    foreach ($infCurriculo['cursos_formacoesDelete'] as $index) {
-                        $parecerRh->FeedbackCurriculo->CursosFormacoes->find($index)->delete();
-                    }
+            if (isset($dados['cursos_formacoesDelete'])) {
+                foreach ($dados['cursos_formacoesDelete'] as $index) {
+                    // Só apaga curso do próprio currículo.
+                    $parecerRh->FeedbackCurriculo->CursosFormacoes->find($index)?->delete();
                 }
-
-                // cria Cursos de formações se tiver
-                if ($request->filled('cursos_formacoes')) {
-                    foreach ($dados['cursos_formacoes'] as $linha) {
-                        if (isset($linha['id'])) {
-                            $parecerRh->FeedbackCurriculo->CursosFormacoes->find($linha['id'])->update($linha);
-                        } else {
-                            $linha['curriculo_id'] = $dados['curriculo_id'];
-                            $parecerRh->FeedbackCurriculo->CursosFormacoes()->create($linha);
-                        }
-                    }
-                }
-
-                if (isset($infCurriculo['certificados_nrDelete'])) {
-                    foreach ($infCurriculo['certificados_nrDelete'] as $index) {
-                        $parecerRh->FeedbackCurriculo->CertificadosNr->find($index)->delete();
-                    }
-                }
-
-                // cria Certificados NR se tiver
-                if ($request->filled('certificados_nr')) {
-                    foreach ($dados['certificados_nr'] as $linha) {
-                        if (isset($linha['id'])) {
-                            $parecerRh->FeedbackCurriculo->CertificadosNr->find($linha['id'])->update($linha);
-                        } else {
-                            $linha['curriculo_id'] = $dados['curriculo_id'];
-                            $parecerRh->FeedbackCurriculo->CertificadosNr()->create($linha);
-                        }
-                    }
-                }
-
-                // Cria se tiver  entrevista Individual
-                if ($request->filled('parecer_rh.individual_rh')) {
-                    $parecerRh->FeedbackCurriculo->individualRh()->create($dadosRh['individual_rh']);
-                }
-
-                // Por fim cria o parecerRH
-                $parecerRh->update($dadosRh);
-
-                DB::commit();
-                return response()->json([], 201);
-
-            } catch (\Exception $e) {
-                DB::rollback();
-                $msg = "error PARECER RH UPDATE:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()}| Usuario: " . User::find(auth()->id())->nome;
-                \Log::debug($msg);
-                return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
             }
+
+            // cria Cursos de formações se tiver
+            if ($request->filled('cursos_formacoes')) {
+                foreach ($dados['cursos_formacoes'] as $linha) {
+                    if (isset($linha['id'])) {
+                        $parecerRh->FeedbackCurriculo->CursosFormacoes->find($linha['id'])->update($linha);
+                    } else {
+                        $linha['curriculo_id'] = $dados['curriculo_id'];
+                        $parecerRh->FeedbackCurriculo->CursosFormacoes()->create($linha);
+                    }
+                }
+            }
+
+            if (isset($infCurriculo['certificados_nrDelete'])) {
+                foreach ($infCurriculo['certificados_nrDelete'] as $index) {
+                    $parecerRh->FeedbackCurriculo->CertificadosNr->find($index)->delete();
+                }
+            }
+
+            // cria Certificados NR se tiver
+            if ($request->filled('certificados_nr')) {
+                foreach ($dados['certificados_nr'] as $linha) {
+                    if (isset($linha['id'])) {
+                        $parecerRh->FeedbackCurriculo->CertificadosNr->find($linha['id'])->update($linha);
+                    } else {
+                        $linha['curriculo_id'] = $dados['curriculo_id'];
+                        $parecerRh->FeedbackCurriculo->CertificadosNr()->create($linha);
+                    }
+                }
+            }
+
+            // Cria se tiver  entrevista Individual
+            if ($request->filled('parecer_rh.individual_rh')) {
+                $parecerRh->FeedbackCurriculo->individualRh()->create($dadosRh['individual_rh']);
+            }
+
+            // Por fim cria o parecerRH
+            $parecerRh->update($dadosRh);
+
+            DB::commit();
+
+            return response()->json([], 201);
+
+        } catch (\Exception $e) {
+            DB::rollback();
+            $msg = "error PARECER RH UPDATE:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()}| Usuario: ".User::findOrFail(auth()->id())->nome;
+            \Log::debug($msg);
+
+            return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
+        }
     }
 
     /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\ParecerRh $parecerRh
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(ParecerRh $parecerRh)
-    {
-        //
-    }
-
-    /**
-     * @param Request $request
-     * @return FeedbackCurriculo|\Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder
+     * @return FeedbackCurriculo|Builder|\Illuminate\Database\Query\Builder
      */
     protected function filtro(Request $request)
     {
@@ -291,8 +273,8 @@ class ParecerRhController extends Controller
 
         if ($filtroPeriodo) {
             $periodo = explode(' até ', $request->periodo);
-            $dataInicio = new DataHora($periodo[0]. ' 00:00:00');
-            $dataFim = new DataHora($periodo[1]. ' 23:59:59');
+            $dataInicio = new DataHora($periodo[0].' 00:00:00');
+            $dataFim = new DataHora($periodo[1].' 23:59:59');
             $resultado->whereHas('parecerRh', function ($q) use ($dataInicio, $dataFim) {
                 $q->where('created_at', '>=', $dataInicio->dataHoraInsert())
                     ->where('created_at', '<=', $dataFim->dataHoraInsert());
@@ -304,8 +286,8 @@ class ParecerRhController extends Controller
 
         if ($request->filled('campoBusca')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->where('nome', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')
+                $query->where('nome', 'like', '%'.$request->campoBusca.'%')
+                    ->orWhere('cpf', 'like', '%'.$request->campoBusca.'%')
                     ->orWhere('id', $request->campoBusca);
             });
         }
@@ -389,15 +371,16 @@ class ParecerRhController extends Controller
     public function atualizar(Request $request)
     {
         $pg = $this->filtro($request)->paginate($request->porPag ?: 20);
+
         return Sistema::pg($pg);
     }
 
     public function export(Request $request)
     {
         if ($request->selecionados) {
-            $resultado = $this->filtro($request)->whereIn('id', $request->selecionados)->get();
+            $resultado = EmBlocos::de($this->filtro($request)->whereIn('id', $request->selecionados));
         } else {
-            $resultado = $this->filtro($request)->get();
+            $resultado = EmBlocos::de($this->filtro($request));
         }
 
         $head = [
@@ -469,17 +452,17 @@ class ParecerRhController extends Controller
             $bool = function ($value) {
                 return $value !== null ? ($value ? 'Sim' : 'Não') : 'Não informado';
             };
-            $rows[] = array(
+            $rows[] = [
                 $row->Curriculo->id,
                 $row->Curriculo->nome,
                 $parecer?->destro ?: 'Não informado',
                 $row->Curriculo->nascimento,
                 $row->Curriculo->idade,
-                $row->Curriculo->logradouro . ', ' . $row->Curriculo->bairro . ', ' . $row->Curriculo->municipio . ' - ' . $row->Curriculo->uf,
+                $row->Curriculo->logradouro.', '.$row->Curriculo->bairro.', '.$row->Curriculo->municipio.' - '.$row->Curriculo->uf,
                 $row->TelPrincipal ? $row->TelPrincipal->numero : 'não informado',
                 $row->Curriculo->email,
-                $row->VagaAberta->VagaSelecionada->nome . ' - ' . $row->VagaAberta->Municipio->uf,
-                $row->Curriculo->Formacao->tipo ? '(' . $row->Curriculo->Formacao->tipo . ')' : 'Não informado',
+                implode(' - ', array_filter([$row->VagaAberta?->VagaSelecionada?->nome, $row->VagaAberta?->Municipio?->uf])) ?: 'Não informado',
+                $row->Curriculo->Formacao?->tipo ? '('.$row->Curriculo->Formacao->tipo.')' : 'Não informado',
                 $parecer?->ex_funcionario ?: 'Não informado',
                 $parecer?->cnh_tipo ?: 'Não informado',
                 $parecer?->rota_bairro ?: 'Não informado',
@@ -529,23 +512,26 @@ class ParecerRhController extends Controller
                 $row->parecerRota ? $row->parecerRota->tem_rota ? 'Sim' : 'Não' : 'aguardando',
                 $row->parecerTecnica ? $row->parecerTecnica->nota : 'aguardando',
                 $row->parecerTeste ? $row->parecerTeste->nota_teste == 0 ? 'Não se Aplica' : $row->parecerTeste->nota_teste : 'aguardando',
-            );
+            ];
         }
 
-        $nameArquivo = "parecer_rh" . rand(1000, 9999) . "_" . date('YmdHis') . ".xlsx";
-        JobExportaExcel::dispatch(auth()->id(), "Entrevista - Parecer RH", $head, $rows, $nameArquivo);
+        $nameArquivo = 'parecer_rh'.rand(1000, 9999).'_'.date('YmdHis').'.xlsx';
+        JobExportaExcel::dispatch(auth()->id(), 'Entrevista - Parecer RH', $head, $rows, $nameArquivo);
+
         return response()->json(['msg' => 'Estamos gerando seu arquivo excel, assim que finalizado você será notificado.']);
     }
 
     public function getFichaPdf(Request $request)
     {
         $parecer_rh = ParecerRh::whereKey($request->id)
-            ->where('empresa_id', auth()->user()->empresa_id)
+            // parecer_rh não tem empresa_id: a empresa é a do feedback.
+            ->whereHas('FeedbackCurriculo', fn (Builder $q) => $q->where('empresa_id', auth()->user()->empresa_id))
             ->firstOrFail()
             ->append('data_entrevista');
         $dados = $parecer_rh;
         $pdf = PDF::loadView('pdf.entrevista.parecer_rh.ficha', compact('dados'));
         $pdf->setPaper('A4', 'portrait');
-        return $pdf->stream("parecer_rh" . Str::slug($parecer_rh->FeedbackCurriculo->Curriculo->nome) . ".pdf");
+
+        return $pdf->stream('parecer_rh'.Str::slug($parecer_rh->FeedbackCurriculo->Curriculo->nome).'.pdf');
     }
 }

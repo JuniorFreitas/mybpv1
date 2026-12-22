@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\PromocaoFeedback
@@ -17,12 +19,13 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string $motivo
  * @property float $percentual
  * @property string $tipo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $novo_salario_format
  * @property-read mixed $tipo_text
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|PromocaoFeedback newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PromocaoFeedback newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PromocaoFeedback query()
@@ -35,16 +38,19 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|PromocaoFeedback wherePercentual($value)
  * @method static \Illuminate\Database\Eloquent\Builder|PromocaoFeedback whereTipo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|PromocaoFeedback whereUpdatedAt($value)
+ *
  * @mixin \Eloquent
  */
 class PromocaoFeedback extends Model
 {
-
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'ocorrencias';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -54,7 +60,7 @@ class PromocaoFeedback extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $fillable = [
@@ -79,7 +85,7 @@ class PromocaoFeedback extends Model
 
     protected $appends = ['novo_salario_format'];
 
-    //Modificador ->valor
+    // Modificador ->valor
     public function setNovoSalarioAttribute($value)
     {
         if ($value) {
@@ -93,27 +99,30 @@ class PromocaoFeedback extends Model
     }
 
     const PROMOCAO = 'promocao';
+
     const REAJUSTE = 'reajuste';
+
     const ACORDOCOLETIVO = 'acordocoletivo';
+
     const MERITO = 'merito';
 
     public function getTipoTextAttribute()
     {
         switch ($this->tipo) {
             case self::PROMOCAO:
-                return "Promoção";
+                return 'Promoção';
                 break;
 
             case self::REAJUSTE:
-                return "Reajuste";
+                return 'Reajuste';
                 break;
 
             case self::ACORDOCOLETIVO:
-                return "Acordo Coletivo";
+                return 'Acordo Coletivo';
                 break;
 
             case self::MERITO:
-                return "Mérito";
+                return 'Mérito';
                 break;
         }
     }

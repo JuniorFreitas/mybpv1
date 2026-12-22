@@ -1,15 +1,17 @@
 <?php
 
 namespace App\Models;
-use App\Support\DocumentoPreadmissaoDescricaoSanitizer;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use App\Services\Preadmissao\DocumentoPreadmissaoCadastroService;
+use App\Support\DocumentoPreadmissaoDescricaoSanitizer;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Cache;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\DocumentosCurriculosAdmissaoEmpresa
@@ -25,6 +27,7 @@ use Illuminate\Support\Facades\Cache;
  * @property array|null $configuracoes
  * @property int $ordem
  * @property bool $ativo
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|DocumentosCurriculosAdmissaoEmpresa newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|DocumentosCurriculosAdmissaoEmpresa newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|DocumentosCurriculosAdmissaoEmpresa query()
@@ -39,8 +42,10 @@ use Illuminate\Support\Facades\Cache;
  * @method static \Illuminate\Database\Eloquent\Builder|DocumentosCurriculosAdmissaoEmpresa whereOrdem($value)
  * @method static \Illuminate\Database\Eloquent\Builder|DocumentosCurriculosAdmissaoEmpresa whereTipo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|DocumentosCurriculosAdmissaoEmpresa whereUrlArquivo($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class DocumentosCurriculosAdmissaoEmpresa extends Model
@@ -60,6 +65,7 @@ class DocumentosCurriculosAdmissaoEmpresa extends Model
     }
 
     public const CACHE_KEY_PREFIX = 'docAdmEmpresa_';
+
     public const CACHE_TTL_HORAS = 168;
 
     protected $table = 'documentos_curriculos_adm_empresa';
@@ -121,7 +127,7 @@ class DocumentosCurriculosAdmissaoEmpresa extends Model
 
     public static function cacheKey(int $empresaId): string
     {
-        return self::CACHE_KEY_PREFIX . $empresaId;
+        return self::CACHE_KEY_PREFIX.$empresaId;
     }
 
     public static function limparCache(int $empresaId): void
@@ -131,13 +137,13 @@ class DocumentosCurriculosAdmissaoEmpresa extends Model
 
     public static function getDocumentoCurriculoAdmissaoEmpresa($empresa_id)
     {
-        app(\App\Services\Preadmissao\DocumentoPreadmissaoCadastroService::class)
+        app(DocumentoPreadmissaoCadastroService::class)
             ->garantirPadraoSistema((int) $empresa_id);
 
         $key = self::cacheKey((int) $empresa_id);
         $docAdmEmpresa = Cache::get($key);
 
-        if (!$docAdmEmpresa) {
+        if (! $docAdmEmpresa) {
             $docAdmEmpresa = self::query()
                 ->where('documentos_curriculos_adm_empresa.empresa_id', $empresa_id)
                 ->whereAtivo(true)
@@ -149,6 +155,7 @@ class DocumentosCurriculosAdmissaoEmpresa extends Model
                     $labelCategoria = $doc->getRelation('categoria')?->label;
                     $doc->unsetRelation('categoria');
                     $doc->setAttribute('categoria', $labelCategoria);
+
                     return $doc;
                 });
             Cache::put($key, $docAdmEmpresa, now()->addHours(self::CACHE_TTL_HORAS));

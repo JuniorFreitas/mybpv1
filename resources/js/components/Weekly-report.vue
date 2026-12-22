@@ -25,7 +25,7 @@
             :style="preloadBoard ? { background: quadroTileBg(quadroAtivo?.id) } : null"
         >
             <div v-if="preloadBoard" class="wr-app__board-loading">
-                <i class="fa fa-spinner fa-pulse fa-2x mb-2 d-block"></i>
+                <i class="fa fa-spinner fa-pulse fa-2x mb-2 d-block"/>
                 Abrindo quadro...
             </div>
             <KanbanBoard
@@ -74,13 +74,13 @@
         <modal id="wrConfirmDelete" titulo="Confirmar exclusão" ref="confirmModal">
             <template #conteudo>
                 <div class="alert alert-warning mb-0">
-                    <i class="fas fa-exclamation-triangle"></i>
+                    <i class="fas fa-exclamation-triangle"/>
                     {{ confirmMsg }}
                                                 </div>
                                             </template>
             <template #rodape>
                 <button type="button" class="btn btn-sm btn-danger" :disabled="confirmBusy" @click="confirmAction">
-                    <i v-if="confirmBusy" class="fa fa-spinner fa-pulse"></i>
+                    <i v-if="confirmBusy" class="fa fa-spinner fa-pulse"/>
                     Confirmar
                                                     </button>
             </template>

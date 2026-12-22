@@ -67,7 +67,7 @@ class LotacaoCentroCustoNormalizer
         $ids = [];
         foreach ($filialIdsDoCentroCusto as $id) {
             $id = (int) $id;
-            if ($id > 0 && !in_array($id, $ids, true)) {
+            if ($id > 0 && ! in_array($id, $ids, true)) {
                 $ids[] = $id;
             }
         }

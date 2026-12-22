@@ -3,42 +3,43 @@
 namespace App\Http\Controllers;
 
 use App\Exports\ClientesExport;
+use App\Http\Controllers\Concerns\ValidaAcessoAnexoTenant;
 use App\Http\Requests\Documentos\StoreDocumentoContratoRequest;
 use App\Http\Requests\Documentos\UpdateDocumentoContratoRequest;
-use App\Mail\Movimentacao\FeriasPrevista\SaidaMail;
-use App\Mail\Movimentacao\FeriasPrevista\VencimentoMail;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Jobs\AssinaturaDigital\JobProcessarEnvioAssinatura;
+use App\Jobs\JobStoreMaatwebsiteExport;
 use App\Models\Area;
 use App\Models\Arquivo;
 use App\Models\Cliente;
 use App\Models\ClienteConfig;
-use App\Models\DocumentoEmpresa;
 use App\Models\DocumentoContratos;
 use App\Models\DocumentoParaAssinatura;
-use App\Models\DocumentoSsma;
-use App\Models\FeriasPrevista;
 use App\Models\FormaContrato;
-use App\Models\Habilidade;
-use App\Models\Papel;
 use App\Models\Servico;
 use App\Models\Sistema;
 use App\Models\TipoDocumento;
 use App\Models\User;
-use App\Rules\CpfValidoEmpresaRules;
-use App\Rules\VerificaCpfEmpresaRules;
+use App\Services\AssinaturaDigital\AssinaturaCotaService;
 use DB;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Mail;
 use MasterTag\DataHora;
 use PDF;
 
 class DocumentosLegaisContratoController extends Controller
 {
+    use ValidaAcessoAnexoTenant;
+
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -48,8 +49,8 @@ class DocumentosLegaisContratoController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @return JsonResponse
      */
     public function store(StoreDocumentoContratoRequest $request)
     {
@@ -60,78 +61,78 @@ class DocumentosLegaisContratoController extends Controller
             DB::beginTransaction();
             DocumentoContratos::create($dados);
 
-//                // Se tem Documento legais
-//                if (isset($dados['servicos_cliente'])) {
-//                    foreach ($dados['servicos_cliente'] as $linha) {
-//                        $linha['ativo'] = $linha['ativo'] == 'true' ? true : false;
-//                        if (isset($linha['anexos'])) {
-//                            foreach ($linha['anexos'] as $index => $anexo) {
-//                                //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
-//                                if ($anexo['chave'] == null) {
-//                                    Arquivo::whereId($anexo['id'])->update([
-//                                        'nome' => $anexo['nome'],
-//                                    ]);
-//                                } else {
-//                                    $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
-//                                    if ($arquivo) {
-//                                        $arquivo->temporario = false;
-//                                        $arquivo->chave = '';
-//                                        $arquivo->save();
-//                                    }
-//                                }
-//
-//                            }
-//                        }
-//                    }
-//                }
-//
-//                if (isset($linha['logo'])) {
-//                    foreach ($linha['logo'] as $index => $anexo) {
-//                        //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
-//                        if ($anexo['chave'] == null) {
-//                            Arquivo::whereId($anexo['id'])->update([
-//                                'nome' => $anexo['nome'],
-//                            ]);
-//                        } else {
-//                            $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
-//                            if ($arquivo) {
-//                                $arquivo->temporario = false;
-//                                $arquivo->chave = '';
-//                                $arquivo->save();
-//                                $cliente->Logo()->attach($arquivo->id);
-//                            }
-//                        }
-//                    }
-//                }
-//                if (isset($dados['cliente_config'])) {
-//                    $dados['cliente_config']['envia_whatsapp'] = $dados['cliente_config']['envia_whatsapp'] == 'true' ? true : false;
-//                    $dadosClienteConfig = [
-//                        'verifica_mes_vencimento' => $dados['cliente_config']['verifica_mes_vencimento'],
-//                        'envia_whatsapp' => $dados['cliente_config']['envia_whatsapp'],
-//                        'vencimento_aso' => $dados['cliente_config']['vencimento_aso'],
-//                        'cliente_id' => $cliente->id
-//                    ];
-//                    ClienteConfig::create($dadosClienteConfig);
-//
-//                }
-//
-
+            //                // Se tem Documento legais
+            //                if (isset($dados['servicos_cliente'])) {
+            //                    foreach ($dados['servicos_cliente'] as $linha) {
+            //                        $linha['ativo'] = $linha['ativo'] == 'true' ? true : false;
+            //                        if (isset($linha['anexos'])) {
+            //                            foreach ($linha['anexos'] as $index => $anexo) {
+            //                                //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
+            //                                if ($anexo['chave'] == null) {
+            //                                    Arquivo::whereId($anexo['id'])->update([
+            //                                        'nome' => $anexo['nome'],
+            //                                    ]);
+            //                                } else {
+            //                                    $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
+            //                                    if ($arquivo) {
+            //                                        $arquivo->temporario = false;
+            //                                        $arquivo->chave = '';
+            //                                        $arquivo->save();
+            //                                    }
+            //                                }
+            //
+            //                            }
+            //                        }
+            //                    }
+            //                }
+            //
+            //                if (isset($linha['logo'])) {
+            //                    foreach ($linha['logo'] as $index => $anexo) {
+            //                        //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
+            //                        if ($anexo['chave'] == null) {
+            //                            Arquivo::whereId($anexo['id'])->update([
+            //                                'nome' => $anexo['nome'],
+            //                            ]);
+            //                        } else {
+            //                            $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
+            //                            if ($arquivo) {
+            //                                $arquivo->temporario = false;
+            //                                $arquivo->chave = '';
+            //                                $arquivo->save();
+            //                                $cliente->Logo()->attach($arquivo->id);
+            //                            }
+            //                        }
+            //                    }
+            //                }
+            //                if (isset($dados['cliente_config'])) {
+            //                    $dados['cliente_config']['envia_whatsapp'] = $dados['cliente_config']['envia_whatsapp'] == 'true' ? true : false;
+            //                    $dadosClienteConfig = [
+            //                        'verifica_mes_vencimento' => $dados['cliente_config']['verifica_mes_vencimento'],
+            //                        'envia_whatsapp' => $dados['cliente_config']['envia_whatsapp'],
+            //                        'vencimento_aso' => $dados['cliente_config']['vencimento_aso'],
+            //                        'cliente_id' => $cliente->id
+            //                    ];
+            //                    ClienteConfig::create($dadosClienteConfig);
+            //
+            //                }
+            //
 
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
-            $msg = "error STORE DOCUMENTOS LEGAIS:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error STORE DOCUMENTOS LEGAIS:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json([
-                'msg' => $msg,
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
 
     /**
-     * @param DocumentoContratos $contrato
      * @return DocumentoContratos
      */
     public function edit(DocumentoContratos $contrato)
@@ -139,6 +140,7 @@ class DocumentosLegaisContratoController extends Controller
         $contrato = $contrato->load('Anexo');
         $contrato->Anexo->transform(function ($item) {
             $item->anexosDel = [];
+
             return $item;
         });
 
@@ -147,13 +149,13 @@ class DocumentosLegaisContratoController extends Controller
     }
 
     /**
-     * @param Request $request
-     * @param DocumentoContratos $contrato
-     * @return \Illuminate\Http\JsonResponse
-     * @throws \Illuminate\Auth\Access\AuthorizationException
+     * @param  Request  $request
+     * @return JsonResponse
+     *
+     * @throws AuthorizationException
      * @throws \Throwable
      */
-    public function update(\App\Http\Requests\Documentos\UpdateDocumentoContratoRequest $request, DocumentoContratos $contrato)
+    public function update(UpdateDocumentoContratoRequest $request, DocumentoContratos $contrato)
     {
         $this->authorize('administracao_documentos_legais_insert');
         $dados = $request->all();
@@ -164,15 +166,17 @@ class DocumentosLegaisContratoController extends Controller
             $contrato->update($dados);
 
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
 
             DB::rollBack();
-            $msg = "error UPDATE DOCUMENTOS EMPRESA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error UPDATE DOCUMENTOS EMPRESA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json([
-                'msg' => $msg,
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
@@ -183,7 +187,7 @@ class DocumentosLegaisContratoController extends Controller
         $itens = $resultado->getCollection();
         $contratoIds = $itens->pluck('id')->filter()->values()->all();
         $docsByContratoId = [];
-        if (!empty($contratoIds)) {
+        if (! empty($contratoIds)) {
             $docs = DocumentoParaAssinatura::withoutGlobalScopes()
                 ->select(['id', 'token', 'status', 'arquivo_assinado_id', 'tipo_documento', 'documentable_id'])
                 ->where('empresa_id', auth()->user()->empresa_id)
@@ -193,7 +197,7 @@ class DocumentosLegaisContratoController extends Controller
                 ->get();
 
             foreach ($docs as $doc) {
-                if (!isset($docsByContratoId[$doc->documentable_id])) {
+                if (! isset($docsByContratoId[$doc->documentable_id])) {
                     $docsByContratoId[$doc->documentable_id] = [
                         'id' => $doc->id,
                         'token' => $doc->token,
@@ -207,6 +211,7 @@ class DocumentosLegaisContratoController extends Controller
 
         $itens = $itens->map(function ($item) use ($docsByContratoId) {
             $item->documento_para_assinatura = $docsByContratoId[$item->id] ?? null;
+
             return $item;
         })->values();
         $areas = Area::get();
@@ -217,9 +222,10 @@ class DocumentosLegaisContratoController extends Controller
             'insert' => auth()->user()->can('administracao_documentos_legais_contrato_insert'),
             'update' => auth()->user()->can('administracao_documentos_legais_contrato_update'),
             'delete' => auth()->user()->can('administracao_documentos_legais_contrato_delete'),
-              'show' => auth()->user()->can('administracao_documentos_legais_contrato_show'),
-               'pdf' => auth()->user()->can('administracao_documentos_legais_contrato_pdf')
+            'show' => auth()->user()->can('administracao_documentos_legais_contrato_show'),
+            'pdf' => auth()->user()->can('administracao_documentos_legais_contrato_pdf'),
         ];
+
         return response()->json([
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
@@ -230,8 +236,8 @@ class DocumentosLegaisContratoController extends Controller
                 'tipos_servicos' => $tiposServicos,
                 'formas_contrato' => $formasContrato,
                 'areas' => $areas,
-                'permissoes' => $permissoes
-            ]
+                'permissoes' => $permissoes,
+            ],
         ]);
     }
 
@@ -240,14 +246,10 @@ class DocumentosLegaisContratoController extends Controller
         $resultado = DocumentoContratos::orderByDesc('id');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%');
-
-            $resultado->where('razao_social', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('nome_fantasia', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('cnpj', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('nome', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('id', $request->campoBusca);
+            // Razão social, nome, CNPJ e CPF ficam no JSON `dados_cadastrais`; não existem como colunas.
+            $termo = '%'.mb_strtolower((string) $request->campoBusca).'%';
+            $resultado->where(fn ($q) => $q->whereRaw('LOWER(CAST(dados_cadastrais AS CHAR)) LIKE ?', [$termo])
+                ->orWhere('id', $request->campoBusca));
         }
 
         if ($request->filled('campoTipo')) {
@@ -264,7 +266,7 @@ class DocumentosLegaisContratoController extends Controller
 
     public function ativaDesativa(DocumentoContratos $contrato)
     {
-        $contrato->ativo = !$contrato->ativo;
+        $contrato->ativo = ! $contrato->ativo;
         $contrato->save();
         $contrato->refresh();
 
@@ -289,11 +291,15 @@ class DocumentosLegaisContratoController extends Controller
 
     public function logoShow(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_DOCUMENTO_CONTRATO, $arquivo);
+
         return Arquivo::anexoShow(Arquivo::DISCO_DOCUMENTO_CONTRATO, $arquivo);
     }
 
     public function logoDelete(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_DOCUMENTO_CONTRATO, $arquivo);
+
         return Arquivo::anexoDelete(Arquivo::DISCO_DOCUMENTO_CONTRATO, $arquivo);
     }
 
@@ -304,27 +310,34 @@ class DocumentosLegaisContratoController extends Controller
 
     public function anexoShow(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_DOCUMENTO_CONTRATO, $arquivo);
+
         return Arquivo::anexoShow(Arquivo::DISCO_DOCUMENTO_CONTRATO, $arquivo);
     }
 
     public function anexoDelete(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_DOCUMENTO_CONTRATO, $arquivo);
+
         return Arquivo::anexoDelete(Arquivo::DISCO_DOCUMENTO_CONTRATO, $arquivo);
     }
 
-    //foto
+    // foto
     public function logoDownload(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_DOCUMENTO_CONTRATO, $arquivo);
+
         return Arquivo::anexoDownload(Arquivo::DISCO_DOCUMENTO_CONTRATO, $arquivo);
     }
 
-    //PDF
+    // PDF
     public function getContratoPdf(DocumentoContratos $contrato)
     {
         $dados = $contrato;
         $pdf = PDF::loadView('pdf/administracao/documentoslegais/contrato/contratopdf', compact('dados'));
         $pdf->setPaper('A4', 'portrait');
-        return $pdf->stream("contrato" . STR::slug($dados->dados_cadastrais->tipo == 'Pessoa Jurídica' ? $dados->dados_cadastrais->razao_social : $dados->dados_cadastrais->nome) . ".pdf");
+
+        return $pdf->stream('contrato'.Str::slug($dados->dados_cadastrais->tipo == 'Pessoa Jurídica' ? $dados->dados_cadastrais->razao_social : $dados->dados_cadastrais->nome).'.pdf');
     }
 
     /**
@@ -348,7 +361,7 @@ class DocumentosLegaisContratoController extends Controller
 
             $empresaId = auth()->user()->empresa_id;
             DocumentoContratos::where('empresa_id', $empresaId)->findOrFail($request->contrato_id);
-            app(\App\Services\AssinaturaDigital\AssinaturaCotaService::class)->validarDisponibilidadeOrFail($empresaId);
+            app(AssinaturaCotaService::class)->validarDisponibilidadeOrFail($empresaId);
 
             JobProcessarEnvioAssinatura::dispatch(
                 JobProcessarEnvioAssinatura::TIPO_CONTRATO,
@@ -359,20 +372,22 @@ class DocumentosLegaisContratoController extends Controller
             );
 
             \Log::info('AssinaturaDigital [contrato]: envio enfileirado', ['contrato_id' => $request->contrato_id]);
+
             return response()->json([
                 'success' => true,
                 'message' => 'Solicitação recebida. O documento será processado e enviado para assinatura.',
             ], 202);
-        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+        } catch (AuthorizationException $e) {
             \Log::warning('AssinaturaDigital [contrato]: não autorizado');
+
             return response()->json(['success' => false, 'message' => 'Sem permissão para esta ação.'], 403);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             \Log::warning('AssinaturaDigital [contrato]: validação falhou', ['errors' => $e->errors()]);
             throw $e;
         } catch (\RuntimeException $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => MensagemErroSegura::paraUsuario($e),
             ], 422);
         } catch (\Throwable $e) {
             \Log::error('AssinaturaDigital [contrato]: erro ao enviar', [
@@ -381,9 +396,10 @@ class DocumentosLegaisContratoController extends Controller
                 'line' => $e->getLine(),
                 'trace' => $e->getTraceAsString(),
             ]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Erro ao enviar para assinatura: ' . $e->getMessage(),
+                'message' => 'Erro ao enviar para assinatura: '.MensagemErroSegura::paraUsuario($e),
             ], 500);
         }
     }
@@ -391,8 +407,8 @@ class DocumentosLegaisContratoController extends Controller
     public function export()
     {
         $dataUnica = new DataHora(null);
-        $nomeArquivo = 'cliente_' . $dataUnica->nomeUnico() . '.xlsx';
-        \App\Jobs\JobStoreMaatwebsiteExport::dispatch(
+        $nomeArquivo = 'cliente_'.$dataUnica->nomeUnico().'.xlsx';
+        JobStoreMaatwebsiteExport::dispatch(
             auth()->id(),
             'Administração - Documentos Contrato',
             $nomeArquivo,
@@ -405,10 +421,10 @@ class DocumentosLegaisContratoController extends Controller
         ]);
     }
 
-    //Verifica Servicos Clientes Vencidos
+    // Verifica Servicos Clientes Vencidos
     public function clientesProximoVencimento()
     {
-        $hoje = new DataHora();
+        $hoje = new DataHora;
         $trintaDias = new DataHora($hoje->addDia(30));
 
         $clientes = Cliente::whereAtivo(true)->whereHas('ServicosCliente', function ($query) use ($trintaDias) {
@@ -421,15 +437,17 @@ class DocumentosLegaisContratoController extends Controller
         if ($clientes->count() >= 1) {
             $dados = ['dados' => $clientes->get(['id', 'razao_social', 'nome_fantasia', 'nome'])];
             try {
-                Mail::send('email.clientes.vencendo', $dados, function ($m) use ($dados) {
+                Mail::send('email.clientes.vencendo', $dados, function ($m) {
                     $m->from('naoresponda@mybp.com.br', 'SGIBPSE - E-mail Automatico');
-                    $m->subject("Serviços de Clientes Vencidos ou próximo ao vencimento");
+                    $m->subject('Serviços de Clientes Vencidos ou próximo ao vencimento');
                     $m->to('adm.sede@bpse.com.br');
                 });
                 \Log::info("E-mail enviado com sucesso para clientes vencidos total de {$clientes->count()}");
+
                 return response()->json(['enviado' => true], 200);
             } catch (\Exception $e) {
                 \Log::debug("Error ao enviar e-maill de Vencimento de Servicos: {$e->getMessage()}, {$e->getFile()}, {$e->getLine()}, {$e->getCode()}, {$e->getTrace()} ");
+
                 return response()->json(['enviado' => false], 400);
             }
         }

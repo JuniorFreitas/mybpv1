@@ -8,6 +8,7 @@ use App\Models\CartaOfertaAceite;
 use App\Models\CartaOfertaTemplate;
 use App\Models\Sistema;
 use App\Services\Demissao\ComunicadoDispensaSemJustaCausaPdfService;
+use Barryvdh\DomPDF\PDF;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -20,8 +21,7 @@ class CartaOfertaPdfService
         protected CartaOfertaContextoBuilder $contexto,
         protected CartaOfertaTemplateRenderer $renderer,
         protected ComunicadoDispensaSemJustaCausaPdfService $documentoPadrao,
-    ) {
-    }
+    ) {}
 
     public function gerar(CartaOferta $carta, ?string $solicitante = null): string
     {
@@ -36,7 +36,7 @@ class CartaOfertaPdfService
             ->orderBy('versao', 'desc')
             ->first();
 
-        /** @var \Barryvdh\DomPDF\PDF $pdf */
+        /** @var PDF $pdf */
         $pdf = app('dompdf.wrapper');
 
         if ($template) {
@@ -91,7 +91,7 @@ class CartaOfertaPdfService
     public function guardar(CartaOferta $carta, string $conteudo, string $prefixo, string $nome): Arquivo
     {
         $disco = Arquivo::DISCO_DOCUMENTO_ASSINATURA;
-        $path = 'carta-oferta/' . $carta->id . '/' . $prefixo . '_' . Str::lower(Str::random(20)) . '.pdf';
+        $path = 'carta-oferta/'.$carta->id.'/'.$prefixo.'_'.Str::lower(Str::random(20)).'.pdf';
         Storage::disk($disco)->put($path, $conteudo);
 
         return Arquivo::create([
@@ -142,17 +142,16 @@ class CartaOfertaPdfService
         if (trim((string) ($dados['cnpj'] ?? '')) === '') {
             $dados['cnpj'] = trim((string) ($empresaContexto['cnpj'] ?? ''));
         }
-        if (!isset($dados['empresa_id'])) {
+        if (! isset($dados['empresa_id'])) {
             $dados['empresa_id'] = $empresaId;
         }
         if ($logo === '') {
             $dados['logo'] = '';
         }
-        if (!isset($dados['endereco_completo'])) {
+        if (! isset($dados['endereco_completo'])) {
             $dados['endereco_completo'] = '';
         }
 
         return $dados;
     }
-
 }

@@ -157,9 +157,7 @@ const app = createApp({
         },
 
         async gerarCarteiras() {
-            const ids = (this.selecionados || [])
-                .map((id) => Number(id))
-                .filter((id) => Number.isFinite(id) && id > 0)
+            const ids = (this.selecionados || []).map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0)
             if (!ids.length) return
 
             const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
@@ -179,12 +177,12 @@ const app = createApp({
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-                        'Accept': 'text/html,application/xhtml+xml',
+                        Accept: 'text/html,application/xhtml+xml',
                         'X-Requested-With': 'XMLHttpRequest',
-                        ...(token ? { 'X-CSRF-TOKEN': token } : {}),
+                        ...(token ? { 'X-CSRF-TOKEN': token } : {})
                     },
                     body,
-                    credentials: 'same-origin',
+                    credentials: 'same-origin'
                 })
                 const html = await response.text()
                 if (novaAba) {

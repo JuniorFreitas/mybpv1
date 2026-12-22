@@ -3,6 +3,7 @@
 namespace App\Events\WeeklyReport;
 
 use App\Support\WeeklyReport\WeeklyReportAnexoUrls;
+use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PresenceChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
@@ -14,13 +15,19 @@ class AnexoEvent implements ShouldBroadcastNow
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     const INSERT = 'insert';
+
     const UPDATE = 'update';
+
     const DELETE = 'delete';
 
     public $obj;
+
     public $evento;
+
     public $idDelete;
+
     public $afterCommit = true; // só dispara se for comitado
+
     public $acao = null;
 
     /**
@@ -38,7 +45,7 @@ class AnexoEvent implements ShouldBroadcastNow
     /**
      * Get the channels the event should broadcast on.
      *
-     * @return \Illuminate\Broadcasting\Channel|array
+     * @return Channel|array
      */
     public function broadcastOn()
     {

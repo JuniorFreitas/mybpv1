@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AprovacaoExtraConfig;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -163,7 +164,7 @@ class AprovacaoExtraConfigTest extends TestCase
         ])->assertStatus(500)->assertJsonPath('success', false);
 
         $this->deleteJson("/g/administracao/aprovacao-extra-config/{$outra->id}")
-            ->assertStatus(500)->assertJsonPath('success', false);
+            ->assertNotFound();
 
         $this->assertDatabaseHas('aprovacao_extra_configs', [
             'id' => $outra->id,
@@ -226,7 +227,7 @@ class AprovacaoExtraConfigTest extends TestCase
             $payload['usuarios_autorizados'] = json_encode($payload['usuarios_autorizados']);
         }
 
-        $id = \Illuminate\Support\Facades\DB::table('aprovacao_extra_configs')->insertGetId(array_merge($payload, [
+        $id = DB::table('aprovacao_extra_configs')->insertGetId(array_merge($payload, [
             'created_at' => now(),
             'updated_at' => now(),
         ]));
@@ -282,7 +283,7 @@ class AprovacaoExtraConfigTest extends TestCase
 
     private function persistirUsuario(User $user): void
     {
-        \Illuminate\Support\Facades\DB::table('users')->updateOrInsert(
+        DB::table('users')->updateOrInsert(
             ['id' => $user->id],
             [
                 'nome' => $user->nome,

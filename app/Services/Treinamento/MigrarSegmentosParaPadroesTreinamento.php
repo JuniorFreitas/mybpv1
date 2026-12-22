@@ -27,7 +27,7 @@ class MigrarSegmentosParaPadroesTreinamento
             'assinaturas' => 0,
         ];
 
-        if (!Schema::hasTable('segmentos_treinamento') || !Schema::hasTable('padroes_treinamento')) {
+        if (! Schema::hasTable('segmentos_treinamento') || ! Schema::hasTable('padroes_treinamento')) {
             return $stats;
         }
 
@@ -41,7 +41,7 @@ class MigrarSegmentosParaPadroesTreinamento
             $slugBase = Str::slug((string) $segmento->slug) ?: 'padrao';
 
             $carteiraId = DB::table('carteiras_treinamento')->whereNull('empresa_id')->where('slug', $slugBase)->value('id');
-            if (!$carteiraId) {
+            if (! $carteiraId) {
                 $slug = $this->slugUnicoGlobal('carteiras_treinamento', $slugBase);
                 $carteiraId = DB::table('carteiras_treinamento')->insertGetId([
                     'empresa_id' => null,
@@ -58,7 +58,7 @@ class MigrarSegmentosParaPadroesTreinamento
             $segmentoParaCarteira[(int) $segmento->id] = (int) $carteiraId;
 
             $etiquetaId = DB::table('etiquetas_bloqueio')->whereNull('empresa_id')->where('slug', $slugBase)->value('id');
-            if (!$etiquetaId) {
+            if (! $etiquetaId) {
                 $slugEtiqueta = $this->slugUnicoGlobal('etiquetas_bloqueio', $slugBase);
                 $etiquetaId = DB::table('etiquetas_bloqueio')->insertGetId([
                     'empresa_id' => null,
@@ -86,11 +86,11 @@ class MigrarSegmentosParaPadroesTreinamento
         foreach ($empresaIds as $empresaId) {
             foreach ($segmentos as $segmento) {
                 $segmentoId = (int) $segmento->id;
-                if (!$this->empresaUsaSegmento($empresaId, $segmentoId)) {
+                if (! $this->empresaUsaSegmento($empresaId, $segmentoId)) {
                     continue;
                 }
 
-                $chave = $empresaId . ':' . $segmentoId;
+                $chave = $empresaId.':'.$segmentoId;
                 $slugBase = Str::slug((string) $segmento->slug) ?: 'padrao';
                 $padraoId = DB::table('padroes_treinamento')
                     ->where('empresa_id', $empresaId)
@@ -102,7 +102,7 @@ class MigrarSegmentosParaPadroesTreinamento
                     FILTER_VALIDATE_BOOLEAN
                 );
 
-                if (!$padraoId) {
+                if (! $padraoId) {
                     $slugPadrao = $this->slugUnicoEmpresa('padroes_treinamento', $empresaId, $slugBase);
                     $padraoId = DB::table('padroes_treinamento')->insertGetId([
                         'empresa_id' => $empresaId,
@@ -126,7 +126,7 @@ class MigrarSegmentosParaPadroesTreinamento
                     ->where('lotacao_key', 'matriz')
                     ->exists();
 
-                if (!$temMatriz) {
+                if (! $temMatriz) {
                     DB::table('padrao_treinamento_lotacao')->insert([
                         'padrao_treinamento_id' => $padraoId,
                         'is_matriz' => true,
@@ -148,16 +148,16 @@ class MigrarSegmentosParaPadroesTreinamento
             ->get();
 
         foreach ($vencimentos as $vencimento) {
-            $chave = (int) $vencimento->empresa_id . ':' . (int) $vencimento->segmento_treinamento_id;
+            $chave = (int) $vencimento->empresa_id.':'.(int) $vencimento->segmento_treinamento_id;
             $padraoId = $mapaPadrao[$chave] ?? null;
-            if (!$padraoId) {
+            if (! $padraoId) {
                 continue;
             }
             $exists = DB::table('padrao_treinamento_vencimento')
                 ->where('padrao_treinamento_id', $padraoId)
                 ->where('vencimento_id', $vencimento->id)
                 ->exists();
-            if (!$exists) {
+            if (! $exists) {
                 DB::table('padrao_treinamento_vencimento')->insert([
                     'padrao_treinamento_id' => $padraoId,
                     'vencimento_id' => $vencimento->id,
@@ -182,7 +182,7 @@ class MigrarSegmentosParaPadroesTreinamento
                     ->where('padrao_treinamento_id', $padraoId)
                     ->where('vencimento_id', $vencimento->id)
                     ->exists();
-                if (!$exists) {
+                if (! $exists) {
                     DB::table('padrao_treinamento_vencimento')->insert([
                         'padrao_treinamento_id' => $padraoId,
                         'vencimento_id' => $vencimento->id,
@@ -197,7 +197,7 @@ class MigrarSegmentosParaPadroesTreinamento
         $padraoDefaultPorEmpresa = [];
         foreach ($mapaPadrao as $chave => $padraoId) {
             [$empresaIdMapa] = array_map('intval', explode(':', $chave, 2));
-            if (!isset($padraoDefaultPorEmpresa[$empresaIdMapa])) {
+            if (! isset($padraoDefaultPorEmpresa[$empresaIdMapa])) {
                 $padraoDefaultPorEmpresa[$empresaIdMapa] = $padraoId;
             }
         }
@@ -208,9 +208,10 @@ class MigrarSegmentosParaPadroesTreinamento
                 ->value('id');
             if ($alumarPadrao) {
                 $padraoDefaultPorEmpresa[$empresaId] = (int) $alumarPadrao;
+
                 continue;
             }
-            if (!isset($padraoDefaultPorEmpresa[$empresaId])) {
+            if (! isset($padraoDefaultPorEmpresa[$empresaId])) {
                 $primeiro = DB::table('padroes_treinamento')
                     ->where('empresa_id', $empresaId)
                     ->orderBy('id')
@@ -233,14 +234,14 @@ class MigrarSegmentosParaPadroesTreinamento
         foreach ($admissoes as $admissao) {
             $empresaId = (int) $admissao->empresa_id;
             $padraoId = null;
-            if (!empty($admissao->segmento_treinamento_id)) {
-                $chave = $empresaId . ':' . (int) $admissao->segmento_treinamento_id;
+            if (! empty($admissao->segmento_treinamento_id)) {
+                $chave = $empresaId.':'.(int) $admissao->segmento_treinamento_id;
                 $padraoId = $mapaPadrao[$chave] ?? null;
             }
-            if (!$padraoId) {
+            if (! $padraoId) {
                 $padraoId = $padraoDefaultPorEmpresa[$empresaId] ?? null;
             }
-            if (!$padraoId) {
+            if (! $padraoId) {
                 continue;
             }
             DB::table('admissoes')->where('id', $admissao->id)->update([
@@ -258,9 +259,9 @@ class MigrarSegmentosParaPadroesTreinamento
                 ->get();
 
             foreach ($assinaturas as $assinatura) {
-                $chave = (int) $assinatura->empresa_id . ':' . (int) $assinatura->segmento_treinamento_id;
+                $chave = (int) $assinatura->empresa_id.':'.(int) $assinatura->segmento_treinamento_id;
                 $padraoId = $mapaPadrao[$chave] ?? null;
-                if (!$padraoId) {
+                if (! $padraoId) {
                     continue;
                 }
                 DB::table('carteira_assinaturas')->where('id', $assinatura->id)->update([
@@ -368,7 +369,7 @@ class MigrarSegmentosParaPadroesTreinamento
         $candidate = $slug;
         $i = 2;
         while (DB::table($table)->whereNull('empresa_id')->where('slug', $candidate)->exists()) {
-            $candidate = $slug . '-' . $i;
+            $candidate = $slug.'-'.$i;
             $i++;
         }
 
@@ -381,7 +382,7 @@ class MigrarSegmentosParaPadroesTreinamento
         $candidate = $slug;
         $i = 2;
         while (DB::table($table)->where('empresa_id', $empresaId)->where('slug', $candidate)->exists()) {
-            $candidate = $slug . '-' . $i;
+            $candidate = $slug.'-'.$i;
             $i++;
         }
 

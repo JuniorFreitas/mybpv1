@@ -2,15 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Admin\StoreHabilidadeRequest;
+use App\Http\Requests\Admin\UpdateHabilidadeRequest;
 use App\Models\Habilidade;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class HabilidadesController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -20,7 +23,7 @@ class HabilidadesController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -30,62 +33,51 @@ class HabilidadesController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
-    public function store(\App\Http\Requests\Admin\StoreHabilidadeRequest $request)
+    public function store(StoreHabilidadeRequest $request)
     {
         $this->authorize('configuracao_habilidades_insert');
         Habilidade::create($request->validated());
-        return response()->json([
-            'erro' => 'n'
-        ]);
-    }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  \App\Models\Habilidade  $habilidade
-     * @return \Illuminate\Http\Response
-     */
-    public function show(Habilidade $habilidade)
-    {
-        //
+        return response()->json([
+            'erro' => 'n',
+        ]);
     }
 
     /**
      * Show the form for editing the specified resource.
      *
-     * @param  \App\Models\Habilidade  $habilidade
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function edit(Habilidade $habilidade)
     {
         $this->authorize('configuracao_habilidades_update');
-        return  $habilidade;
+
+        return $habilidade;
     }
 
     /**
      * Update the specified resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \App\Models\Habilidade  $habilidade
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
-    public function update(\App\Http\Requests\Admin\UpdateHabilidadeRequest $request, Habilidade $habilidade)
+    public function update(UpdateHabilidadeRequest $request, Habilidade $habilidade)
     {
         $this->authorize('configuracao_habilidades_update');
         $habilidade->update($request->validated());
+
         return response()->json([
-            'erro' => 'n'
+            'erro' => 'n',
         ]);
     }
 
     /**
      * Remove the specified resource from storage.
      *
-     * @param  \App\Models\Habilidade  $habilidade
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function destroy(Habilidade $habilidade)
     {
@@ -93,29 +85,31 @@ class HabilidadesController extends Controller
         $habilidade->delete();
     }
 
-    public function atualizar(Request $request){
-        //$this->authorize('habilidades');
+    public function atualizar(Request $request)
+    {
+        // $this->authorize('habilidades');
         $porPagina = $request->get('porPagina');
         $busca = false;
 
-        if($request->has('campoBusca')){
+        if ($request->has('campoBusca')) {
 
             $busca = $request->get('campoBusca');
 
-            $resultado = Habilidade::where('nome', 'like', '%' . $busca . '%')
-                ->orWhere('descricao', 'like', '%' . $busca . '%')
+            $resultado = Habilidade::where('nome', 'like', '%'.$busca.'%')
+                ->orWhere('descricao', 'like', '%'.$busca.'%')
                 ->orderBy('nome');
 
-        }else{
+        } else {
             $resultado = Habilidade::orderBy('nome'); // senao busca tudo
         }
 
         $resultado = $resultado->paginate($porPagina);
+
         return response()->json([
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
-            'dados' => $resultado->items()
+            'dados' => $resultado->items(),
         ]);
 
     }

@@ -2,26 +2,30 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\PeriodoJornada
  *
  * @property int $id
  * @property int $jornada_id
- * @property \Illuminate\Support\Carbon $entrada
- * @property \Illuminate\Support\Carbon $saida
- * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property Carbon $entrada
+ * @property Carbon $saida
+ * @property Carbon|null $deleted_at
  * @property int|null $user_deletou_id
- * @property-read \App\Models\EscalaJornada|null $Jornada
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read EscalaJornada|null $Jornada
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|PeriodoJornada newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PeriodoJornada newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PeriodoJornada onlyTrashed()
@@ -34,22 +38,31 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|PeriodoJornada whereUserDeletouId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|PeriodoJornada withTrashed()
  * @method static \Illuminate\Database\Eloquent\Builder|PeriodoJornada withoutTrashed()
+ *
  * @mixin \Eloquent
  */
 class PeriodoJornada extends Model
 {
     use HasFactory,LogsActivity, HasActivitylogOptions, SoftDeletes;
+
     protected static $logFillable = true;
+
     protected static $logName = 'PeriodoJornada';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
-    public $timestamps=false;
+
+    public $timestamps = false;
+
     protected $table = 'periodo_jornadas';
+
     protected $fillable = [
-        'jornada_id' ,
-        'entrada' ,
-        'saida' ,
+        'jornada_id',
+        'entrada',
+        'saida',
     ];
+
     protected $casts = [
         'id' => 'int',
         'jornada_id' => 'int',
@@ -58,19 +71,24 @@ class PeriodoJornada extends Model
 
     ];
 
-    public function getDescriptionForEvent(string $eventName): string {
+    public function getDescriptionForEvent(string $eventName): string
+    {
         return $eventName;
     }
 
-    public function tapActivity(Activity $activity, string $eventName) {
-        $activity->descricao = "";
+    public function tapActivity(Activity $activity, string $eventName)
+    {
+        $activity->descricao = '';
     }
 
-    protected function serializeDate(DateTimeInterface $date) {
+    protected function serializeDate(DateTimeInterface $date)
+    {
         return $date->format('Y-m-d H:i:s');
     }
 
-    public function Jornada(){
-        return $this->hasOne(EscalaJornada::class,'id','jornada_id');
+    /** @return HasOne<EscalaJornada, $this> */
+    public function Jornada()
+    {
+        return $this->hasOne(EscalaJornada::class, 'id', 'jornada_id');
     }
 }

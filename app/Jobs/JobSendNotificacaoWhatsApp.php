@@ -15,7 +15,9 @@ class JobSendNotificacaoWhatsApp implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $dados;
+
     public $upload;
 
     /**
@@ -35,17 +37,17 @@ class JobSendNotificacaoWhatsApp implements ShouldQueue
      */
     public function handle()
     {
-        $zap = new ZapNotificacao();
+        $zap = new ZapNotificacao;
 
-        if (!$zap->deveEnviarWhatsapp($this->dados)) {
+        if (! $zap->deveEnviarWhatsapp($this->dados)) {
             return;
         }
 
         $dados = $zap->normalizarDadosEnvio($this->dados);
         $send = $zap->send($dados);
-        if (!isset($this->dados['sistema'])) {
+        if (! isset($this->dados['sistema'])) {
             if ($send['status']) {
-                $notificacao = new NotificacaoWhatsapp();
+                $notificacao = new NotificacaoWhatsapp;
                 $notificacao->enviado_id = $this->dados['enviado_id'];
                 $notificacao->user_id = auth()->id() ?? 1;
                 $notificacao->messageid = 0;
@@ -56,7 +58,7 @@ class JobSendNotificacaoWhatsApp implements ShouldQueue
         }
 
         \Log::info(print_r($send, true));
-//        var_dump($send);
-//        return $send;
+        //        var_dump($send);
+        //        return $send;
     }
 }

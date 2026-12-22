@@ -8,36 +8,41 @@ use App\Models\PesquisaClimaPergunta;
 use App\Models\PesquisaClimaPerguntaRespostaCandidato;
 use App\Models\User;
 use DB;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Foundation\Application;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\View\View;
 
 class PesquisaClimaController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Contracts\View\Factory|\Illuminate\Foundation\Application|\Illuminate\Http\Response|\Illuminate\View\View
+     * @return Factory|Application|Response|View
      */
     public function index()
     {
         return view('pesquisaclima.index');
     }
 
-
     public function autenticar(Request $request)
     {
         $login = mb_strtolower(trim((string) $request->input('login', '')));
-        $throttleKey = 'pesquisa-clima-auth:' . sha1($login . '|' . $request->ip());
-        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($throttleKey, 5)) {
+        $throttleKey = 'pesquisa-clima-auth:'.sha1($login.'|'.$request->ip());
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             return response()->json([
                 'msg' => 'Muitas tentativas. Aguarde antes de tentar novamente.',
                 'autenticado' => false,
             ], 429);
         }
 
-        //faz a autenticacao
+        // faz a autenticacao
         if (Auth::attempt(['login' => $request->login, 'password' => $request->password, 'tipo' => 'Pessoa', 'ativo' => 1])) {
-            \Illuminate\Support\Facades\RateLimiter::clear($throttleKey);
+            RateLimiter::clear($throttleKey);
             $request->session()->regenerate();
 
             $candidato = User::whereKey(auth()->id())
@@ -45,8 +50,9 @@ class PesquisaClimaController extends Controller
                 ->with('Cliente.PesquisaClimaCliente.Tipo.PesquisaClimaPergunta.Resposta', 'Feedback')
                 ->first();
 
-            if (!$candidato || !$candidato->Feedback || !$candidato->Cliente) {
+            if (! $candidato || ! $candidato->Feedback || ! $candidato->Cliente) {
                 Auth::logout();
+
                 return response()->json(['msg' => 'Pesquisa de clima não disponível para este usuário.', 'autenticado' => false], 403);
             }
 
@@ -57,21 +63,22 @@ class PesquisaClimaController extends Controller
                 $item->respostacandidato = '';
                 $item->feedback_id = $feedback_id;
                 $item->cliente_id = $cliente_id;
+
                 return $item;
             });
 
             return response()->json(['curriculo' => $candidato, 'autenticado' => true]);
         } else {
-            \Illuminate\Support\Facades\RateLimiter::hit($throttleKey, 60);
+            RateLimiter::hit($throttleKey, 60);
+
             return response()->json(['msg' => 'Não foi possivel autenticar, CPF e/ou Data de Nascimento inválido. Ou a EMPRESA ainda não autorizou seu acesso.', 'autenticado' => false], 400);
         }
     }
 
-
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -81,8 +88,8 @@ class PesquisaClimaController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
     public function store(StorePesquisaClimaRequest $request)
     {
@@ -91,7 +98,7 @@ class PesquisaClimaController extends Controller
         $feedbackId = $usuario?->Feedback?->id;
         $clienteId = $usuario?->empresa_id;
 
-        if (!$feedbackId || !$clienteId) {
+        if (! $feedbackId || ! $clienteId) {
             return response()->json(['msg' => 'Usuário sem vínculo válido para pesquisa de clima.'], 403);
         }
 
@@ -99,7 +106,7 @@ class PesquisaClimaController extends Controller
             DB::beginTransaction();
 
             foreach ($dados as $d) {
-                if (!is_array($d) || !isset($d['id'])) {
+                if (! is_array($d) || ! isset($d['id'])) {
                     continue;
                 }
 
@@ -115,7 +122,7 @@ class PesquisaClimaController extends Controller
                     PesquisaClimaPerguntaRespostaCandidato::create($array2);
 
                 }
-                if (!empty($d['resposta'])) {
+                if (! empty($d['resposta'])) {
                     $array = [
                         'feedback_id' => $feedbackId,
                         'cliente_id' => $clienteId,
@@ -128,21 +135,21 @@ class PesquisaClimaController extends Controller
             }
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
             $msg = "error STORE PESQUISA CLIMA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()}";
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro ao salvar a pesquisa de clima.'], 400);
         }
     }
-
 
     public function indexAdm()
     {
         return view('g.administracao.pesquisaclima.index');
     }
-
 
     public function chart($cliente_id)
     {
@@ -153,20 +160,20 @@ class PesquisaClimaController extends Controller
 
         $tipo = PesquisaClimaCliente::where('cliente_id', $cliente_id)->first();
 
+        abort_unless($tipo !== null, 404, 'Pesquisa não configurada para este cliente.');
 
         $perguntas = PesquisaClimaPergunta::where('tipo_id', $tipo->tipo_id)
             ->whereHas('PerguntaResposta', function ($q) use ($cliente_id) {
                 $q->where('cliente_id', $cliente_id);
             })->with('Resposta.PerguntaResposta');
 
-        if ($perguntas->count() == 0){
-            return response()->json(['msg' => 'Nenhum Questionado respondido'],400);
+        if ($perguntas->count() == 0) {
+            return response()->json(['msg' => 'Nenhum Questionado respondido'], 400);
         }
 
         $perguntas = $perguntas->get();
 
         $respostas = [];
-
 
         foreach ($perguntas as $key => $pergunta) {
             $dados = [];
@@ -176,15 +183,16 @@ class PesquisaClimaController extends Controller
                     $dados[] =
                         [
                             'resposta' => $resposta['resposta'],
-                            'contagem' => intval($numero)
+                            'contagem' => intval($numero),
                         ];
                 }
                 if ($resposta['id'] == 143) {
-                    foreach ($resposta['PerguntaResposta'] as $digitada)
+                    foreach ($resposta['PerguntaResposta'] as $digitada) {
                         $dados[] =
                             [
                                 'respostadigitada' => $digitada['respostadigitada'],
                             ];
+                    }
                 }
             }
             $respostas[$key] = $dados;
@@ -196,9 +204,10 @@ class PesquisaClimaController extends Controller
                 $valor += $n['contagem'];
             }
         }
+
         return response()->json([
             'respostas' => $respostas,
-            'entrevistados' => $valor
+            'entrevistados' => $valor,
         ], 200);
     }
 
@@ -208,7 +217,7 @@ class PesquisaClimaController extends Controller
 
         $user = auth()->user();
         $query = PesquisaClimaCliente::with('Cliente');
-        if ((int) $user->empresa_id !== User::MYBP_EMPRESA_ID || !$user->can('administracao_clientes')) {
+        if ((int) $user->empresa_id !== User::MYBP_EMPRESA_ID || ! $user->can('administracao_clientes')) {
             $query->where('cliente_id', $user->empresa_id);
         }
         $resultado = $query->get();
@@ -219,36 +228,36 @@ class PesquisaClimaController extends Controller
 
     }
 
-//    public function contador($cliente_id)
-//    {
-//        $tipo = PesquisaClimaCliente::where('cliente_id', $cliente_id)->first();
-//
-//        $perguntas = PesquisaClimaPergunta::where('tipo_id', $tipo->tipo_id)
-//            ->whereHas('PerguntaResposta', function ($q) use ($cliente_id) {
-//                $q->where('cliente_id', $cliente_id);
-//            })->with('Resposta.PerguntaResposta')->get();
-//
-//        $respostas = [];
-//
-//        //dd($perguntas[0]);
-//
-//        foreach ($perguntas as $key => $pergunta) {
-//            $dados = [];
-//            foreach ($pergunta['Resposta'] as $resposta) {
-//                $numero = count($resposta['PerguntaResposta']);
-//                if ($resposta['pergunta_id'] === $perguntas[$key]['id']) {
-//                    $dados[] =
-//                        [
-//                            'resposta' => $resposta['resposta'],
-//                            'contagem' => intval($numero)
-//                        ];
-//                }
-//            }
-//            $respostas[$key] = $dados;
-//            $respostas[$key] += ['pergunta' => $pergunta['pergunta']];
-//        }
-//
-//        return response()->json(['respostas' => $respostas]);
-//    }
+    //    public function contador($cliente_id)
+    //    {
+    //        $tipo = PesquisaClimaCliente::where('cliente_id', $cliente_id)->first();
+    //
+    //        $perguntas = PesquisaClimaPergunta::where('tipo_id', $tipo->tipo_id)
+    //            ->whereHas('PerguntaResposta', function ($q) use ($cliente_id) {
+    //                $q->where('cliente_id', $cliente_id);
+    //            })->with('Resposta.PerguntaResposta')->get();
+    //
+    //        $respostas = [];
+    //
+    //        //dd($perguntas[0]);
+    //
+    //        foreach ($perguntas as $key => $pergunta) {
+    //            $dados = [];
+    //            foreach ($pergunta['Resposta'] as $resposta) {
+    //                $numero = count($resposta['PerguntaResposta']);
+    //                if ($resposta['pergunta_id'] === $perguntas[$key]['id']) {
+    //                    $dados[] =
+    //                        [
+    //                            'resposta' => $resposta['resposta'],
+    //                            'contagem' => intval($numero)
+    //                        ];
+    //                }
+    //            }
+    //            $respostas[$key] = $dados;
+    //            $respostas[$key] += ['pergunta' => $pergunta['pergunta']];
+    //        }
+    //
+    //        return response()->json(['respostas' => $respostas]);
+    //    }
 
 }

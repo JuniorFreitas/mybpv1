@@ -1,13 +1,13 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
-use App\Scopes\ScopeEmpresa;
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\Tag
@@ -15,14 +15,17 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $nome
  * @property int|null $empresa_id
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Tag newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Tag newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Tag query()
  * @method static \Illuminate\Database\Eloquent\Builder|Tag whereEmpresaId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Tag whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Tag whereNome($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class Tag extends Model
@@ -41,13 +44,15 @@ class Tag extends Model
         $activity->descricao = '';
     }
 
-    protected $table='tags';
-    protected $fillable = ['nome','empresa_id'];
+    protected $table = 'tags';
+
+    protected $fillable = ['nome', 'empresa_id'];
+
     protected $casts = [
         'id' => 'int',
         'nome' => 'string',
-        'empresa_id' => 'int'
+        'empresa_id' => 'int',
     ];
-    public $timestamps = false;
 
+    public $timestamps = false;
 }

@@ -31,6 +31,7 @@ class MudancaCargoExportQueryBuilder
         ])->where('empresa_id', $user->empresa_id);
 
         (new MudancaCargoFilterApplier($filtros, $user))->apply($query);
+
         return $query;
     }
 }

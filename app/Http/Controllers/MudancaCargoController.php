@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\GaranteAprovacaoDoGestor;
+use App\Http\Requests\Movimentacao\StoreMudancaCargoRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Jobs\Movimentacao\MudaCargoPrevista\JobMudaCargoPrevistaExportaExcel;
 use App\Jobs\Movimentacao\MudancaCargo\JobNotificacaoRecursiva;
 use App\Models\Admissao;
@@ -13,18 +16,23 @@ use App\Models\LogHistorico;
 use App\Models\MudancaCargo;
 use App\Models\PeriodoAquisitivo;
 use App\Models\Sistema;
+use App\Services\MudancaCargo\MudancaCargoFilterApplier;
 use App\Services\Planejamento\Movimentacao\LotacaoCentroCustoNormalizer;
 use App\Services\Planejamento\Movimentacao\LotacaoLabelResolver;
 use DB;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use MasterTag\DataHora;
 
 class MudancaCargoController extends Controller
 {
+    use GaranteAprovacaoDoGestor;
+
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -34,7 +42,7 @@ class MudancaCargoController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -44,10 +52,10 @@ class MudancaCargoController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
-    public function store(\App\Http\Requests\Movimentacao\StoreMudancaCargoRequest $request)
+    public function store(StoreMudancaCargoRequest $request)
     {
         $dados = $request->all();
         $dados = $this->normalizarLotacaoMudancaCargo($dados);
@@ -60,14 +68,14 @@ class MudancaCargoController extends Controller
                 ->whereNull('status_aprovacao_rh')
                 ->first();
 
-            if (!is_null($temMudancaCargoAprovar)) {
+            if (! is_null($temMudancaCargoAprovar)) {
                 return response()->json([
-                    'msg' => 'Colaborador com mudança de cargo pendente de aprovação'
+                    'msg' => 'Colaborador com mudança de cargo pendente de aprovação',
                 ], 400);
             }
 
             $dados['empresa_id'] = auth()->user()->empresa_id;
-            $dados['data_solicitacao'] = (new DataHora())->dataHoraInsert();
+            $dados['data_solicitacao'] = (new DataHora)->dataHoraInsert();
             $dados['solicitante_id'] = auth()->user()->id;
 
             $dadosMudancaCargo = [
@@ -78,15 +86,15 @@ class MudancaCargoController extends Controller
                 'anterior_centro_custo_id' => $dados['anterior_centro_custo_id'],
                 'anterior_filial' => $dados['anterior_filial'],
                 'anterior_centro_custo_filial_id' => $dados['anterior_filial'] ? $dados['anterior_centro_custo_filial_id'] : null,
-                'novo_centro_custo_id' => !$dados['mantem_centro_custo'] ? $dados['novo_centro_custo_id'] : null,
+                'novo_centro_custo_id' => ! $dados['mantem_centro_custo'] ? $dados['novo_centro_custo_id'] : null,
                 'novo_filial' => $dados['novo_filial'],
                 'novo_centro_custo_filial_id' => $dados['novo_filial'] ? $dados['novo_centro_custo_filial_id'] : null,
                 'mantem_cargo' => $dados['mantem_cargo'],
                 'anterior_vaga_aberta_id' => $dados['anterior_vaga_aberta_id'],
-                'nova_vaga_aberta_id' => !$dados['mantem_cargo'] ? $dados['nova_vaga_aberta_id'] : null,
+                'nova_vaga_aberta_id' => ! $dados['mantem_cargo'] ? $dados['nova_vaga_aberta_id'] : null,
                 'mantem_funcao' => $dados['mantem_funcao'],
                 'anterior_funcao' => $dados['anterior_funcao'],
-                'nova_funcao' => !$dados['mantem_funcao'] ? $dados['nova_funcao'] : null,
+                'nova_funcao' => ! $dados['mantem_funcao'] ? $dados['nova_funcao'] : null,
                 'mantem_salario' => $dados['mantem_salario'],
                 'anterior_salario' => $dados['anterior_salario'] ?? '0,00',
                 'novo_salario' => $dados['mantem_salario'] ? '0,00' : ($dados['novo_salario'] ?? '0,00'),
@@ -95,8 +103,8 @@ class MudancaCargoController extends Controller
                 'data_solicitacao' => $dados['data_solicitacao'],
                 'gestor_id' => $dados['gestor_id'],
                 'treinamento_funcao' => $dados['treinamento_funcao'] ?? false,
-                'treinamento_data_inicio' => isset($dados['treinamento_data_inicio']) && !empty($dados['treinamento_data_inicio']) ? (new DataHora($dados['treinamento_data_inicio']))->dataInsert() : null,
-                'treinamento_data_fim' => isset($dados['treinamento_data_fim']) && !empty($dados['treinamento_data_fim']) ? (new DataHora($dados['treinamento_data_fim']))->dataInsert() : null,
+                'treinamento_data_inicio' => isset($dados['treinamento_data_inicio']) && ! empty($dados['treinamento_data_inicio']) ? (new DataHora($dados['treinamento_data_inicio']))->dataInsert() : null,
+                'treinamento_data_fim' => isset($dados['treinamento_data_fim']) && ! empty($dados['treinamento_data_fim']) ? (new DataHora($dados['treinamento_data_fim']))->dataInsert() : null,
                 'aprovado_via_script' => false,
             ];
 
@@ -146,27 +154,16 @@ class MudancaCargoController extends Controller
             return response()->json('', 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "erro ao salvar Solicitação de Mudança de Cargo:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "erro ao salvar Solicitação de Mudança de Cargo:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
             Sistema::LogFormatado($dados);
-            return response()->json(['msg' => $msg], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\MudancaCargo $mudancaCargo
-     * @return \Illuminate\Http\Response
-     */
-    public function show(MudancaCargo $mudancaCargo)
-    {
-        //
-    }
-
-    /**
-     * @param MudancaCargo $mudancaCargo
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function edit(MudancaCargo $mudancaCargo)
     {
@@ -210,6 +207,7 @@ class MudancaCargoController extends Controller
         })->values();
         $mudancaCargo->anexos = $mudancaCargo->Anexos->filter(function ($anexo) {
             $tipo = $anexo->pivot->tipo_anexo ?? null;
+
             // Inclui apenas anexos com tipo_anexo = 'anexo_default' ou null (anexos antigos sem tipo)
             return $tipo === 'anexo_default' || $tipo === null;
         })->values();
@@ -223,47 +221,36 @@ class MudancaCargoController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\MudancaCargo $mudancaCargo
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function update(Request $request, MudancaCargo $mudancaCargo)
     {
         //
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\MudancaCargo $mudancaCargo
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(MudancaCargo $mudancaCargo)
-    {
-        //
-    }
-
-
     public function aprovarGestor(Request $request)
     {
-        $this->authorize('privilegio_aprovar_por_gestor');
+        $this->exigirGestorOuRh();
+
         $dados = $request->input();
+
+        $this->garantirAprovacaoDoGestor([MudancaCargo::findOrFail($dados['id'] ?? null)]);
 
         try {
             DB::beginTransaction();
 
-            $mudanca_cargo = MudancaCargo::find($dados['id']);
+            $mudanca_cargo = MudancaCargo::findOrFail($dados['id']);
 
             $mudanca_cargo->update([
                 'gestor_aprovacao_id' => auth()->id(),
-                'data_aprovacao_gestor' => (new DataHora())->dataHoraInsert(),
+                'data_aprovacao_gestor' => (new DataHora)->dataHoraInsert(),
                 'obs_gestor_aprovacao' => $dados['obs_gestor_aprovacao'],
                 'status_aprovacao_gestor' => $dados['status_aprovacao_gestor'],
             ]);
 
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
+                    $arquivo = Arquivo::findOrFail($id_anexo);
                     $arquivo->excluir();
                 }
             }
@@ -339,9 +326,10 @@ class MudancaCargoController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error ao aprovar Solicitação de Mudança de Cargo - Gestor:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar Solicitação de Mudança de Cargo - Gestor:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
             Sistema::LogFormatado($dados);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -353,23 +341,23 @@ class MudancaCargoController extends Controller
         // Busca configuração ativa de aprovação extra para mudança de cargo
         $config = AprovacaoExtraConfig::getConfigAtiva(auth()->user()->empresa_id, 'mudanca_cargo');
 
-        if (!$config) {
+        if (! $config) {
             return response()->json(['msg' => 'Não existe configuração de aprovação extra ativa'], 400);
         }
 
         // Verifica se o usuário pode aprovar
-        if (!$config->podeAprovar(auth()->id())) {
+        if (! $config->podeAprovar(auth()->id())) {
             return response()->json(['msg' => 'Você não tem permissão para aprovar esta solicitação'], 403);
         }
 
         try {
             DB::beginTransaction();
 
-            $mudanca_cargo = MudancaCargo::find($dados['id']);
+            $mudanca_cargo = MudancaCargo::findOrFail($dados['id']);
 
             $mudanca_cargo->update([
                 'aprovacao_extra_id' => auth()->id(),
-                'data_aprovacao_extra' => (new DataHora())->dataHoraInsert(),
+                'data_aprovacao_extra' => (new DataHora)->dataHoraInsert(),
                 'obs_aprovacao_extra' => $dados['obs_aprovacao_extra'] ?? null,
                 'status_aprovacao_extra' => $dados['status_aprovacao_extra'],
             ]);
@@ -382,9 +370,10 @@ class MudancaCargoController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "erro ao aprovar Solicitação de Mudança de Cargo - Aprovação Extra: {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "erro ao aprovar Solicitação de Mudança de Cargo - Aprovação Extra: {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
             Sistema::LogFormatado($dados);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -392,8 +381,9 @@ class MudancaCargoController extends Controller
     public function aprovarRH(Request $request)
     {
         $this->authorize('privilegio_aprovar_por_rh');
+        $request->validate(['id' => ['required', 'integer']]);
         $dados = $request->input();
-        $mudancaCargo = MudancaCargo::find($dados['id']);
+        $mudancaCargo = MudancaCargo::findOrFail($dados['id']);
         try {
             DB::beginTransaction();
 
@@ -401,7 +391,7 @@ class MudancaCargoController extends Controller
                 'rh_aprovacao_id' => auth()->id(),
                 'status_aprovacao_rh' => $dados['status_aprovacao_rh'],
                 'obs_rh' => $dados['obs_rh'],
-                'data_aprovacao_rh' => (new DataHora())->dataHoraInsert()
+                'data_aprovacao_rh' => (new DataHora)->dataHoraInsert(),
             ]);
 
             $admissao = Admissao::with('Feedback')->find($dados['admissao_id']);
@@ -409,52 +399,52 @@ class MudancaCargoController extends Controller
 
             if ($dados['status_aprovacao_rh'] === 'aprovado') {
 
-                if (!$dados['mantem_cargo']) {
+                if (! $dados['mantem_cargo']) {
                     $admissao->Feedback->update([
-                        'vagas_abertas_id' => $mudancaCargo->VagaAbertaNova->id
+                        'vagas_abertas_id' => $mudancaCargo->VagaAbertaNova->id,
                     ]);
                 }
                 $admissao->update([
-                    'centro_custo_filial_id' => !$dados['mantem_centro_custo'] && $dados['novo_filial'] ? $dados['novo_centro_custo_filial_id'] : $admissao->centro_custo_filial_id,
-                    'filial' => !$dados['mantem_centro_custo'] ? $dados['novo_filial'] : $admissao->filial,
-                    'centro_custo_id' => !$dados['mantem_centro_custo'] ? $dados['novo_centro_custo_id'] : $admissao->centro_custo_id,
-                    'funcao' => !$dados['mantem_funcao'] ? $dados['nova_funcao'] : $admissao->funcao,
-                    'cargo' => !$dados['mantem_cargo'] ? $mudancaCargo->VagaAbertaNova->Vaga->nome : $admissao->cargo,
-                    'salario' => !$dados['mantem_salario'] ? $dados['novo_salario'] : $admissao->salario,
+                    'centro_custo_filial_id' => ! $dados['mantem_centro_custo'] && $dados['novo_filial'] ? $dados['novo_centro_custo_filial_id'] : $admissao->centro_custo_filial_id,
+                    'filial' => ! $dados['mantem_centro_custo'] ? $dados['novo_filial'] : $admissao->filial,
+                    'centro_custo_id' => ! $dados['mantem_centro_custo'] ? $dados['novo_centro_custo_id'] : $admissao->centro_custo_id,
+                    'funcao' => ! $dados['mantem_funcao'] ? $dados['nova_funcao'] : $admissao->funcao,
+                    'cargo' => ! $dados['mantem_cargo'] ? $mudancaCargo->VagaAbertaNova->Vaga->nome : $admissao->cargo,
+                    'salario' => ! $dados['mantem_salario'] ? $dados['novo_salario'] : $admissao->salario,
                 ]);
             }
 
             // Log de mudança de centro de custo
-            if (!$dados['mantem_centro_custo'] && $mudancaCargo->CentroCustoAnterior && $mudancaCargo->CentroCustoNovo) {
+            if (! $dados['mantem_centro_custo'] && $mudancaCargo->CentroCustoAnterior && $mudancaCargo->CentroCustoNovo) {
                 LogHistorico::createLog(
                     $admissao->Feedback->id,
-                    'Solicitação foi ' . $dados['status_aprovacao_rh'] . ' pelo RH na mudança de Centro de Custo de ' . $mudancaCargo->CentroCustoAnterior->label . ' para ' . $mudancaCargo->CentroCustoNovo->label . ' na solicitação de mudança de cargo #' . $mudancaCargo->id
+                    'Solicitação foi '.$dados['status_aprovacao_rh'].' pelo RH na mudança de Centro de Custo de '.$mudancaCargo->CentroCustoAnterior->label.' para '.$mudancaCargo->CentroCustoNovo->label.' na solicitação de mudança de cargo #'.$mudancaCargo->id
                 );
             }
 
             // Log de mudança de cargo
-            if (!$dados['mantem_cargo'] && $mudancaCargo->VagaAbertaAnterior && $mudancaCargo->VagaAbertaNova) {
+            if (! $dados['mantem_cargo'] && $mudancaCargo->VagaAbertaAnterior && $mudancaCargo->VagaAbertaNova) {
                 $cargoAnterior = $mudancaCargo->VagaAbertaAnterior->Vaga ? $mudancaCargo->VagaAbertaAnterior->Vaga->nome : ($admissao->cargo ?? 'sem cargo');
                 $cargoNovo = $mudancaCargo->VagaAbertaNova->Vaga ? $mudancaCargo->VagaAbertaNova->Vaga->nome : 'sem cargo';
                 LogHistorico::createLog(
                     $admissao->Feedback->id,
-                    'Solicitação foi ' . $dados['status_aprovacao_rh'] . ' pelo RH na mudança de Cargo de ' . $cargoAnterior . ' para ' . $cargoNovo . ' na solicitação de mudança de cargo #' . $mudancaCargo->id
+                    'Solicitação foi '.$dados['status_aprovacao_rh'].' pelo RH na mudança de Cargo de '.$cargoAnterior.' para '.$cargoNovo.' na solicitação de mudança de cargo #'.$mudancaCargo->id
                 );
             }
 
             // Log de mudança de função
-            if (!$dados['mantem_funcao'] && $mudancaCargo->anterior_funcao && $mudancaCargo->nova_funcao) {
+            if (! $dados['mantem_funcao'] && $mudancaCargo->anterior_funcao && $mudancaCargo->nova_funcao) {
                 LogHistorico::createLog(
                     $admissao->Feedback->id,
-                    'Solicitação foi ' . $dados['status_aprovacao_rh'] . ' pelo RH na mudança de Função de ' . $mudancaCargo->anterior_funcao . ' para ' . $mudancaCargo->nova_funcao . ' na solicitação de mudança de cargo #' . $mudancaCargo->id
+                    'Solicitação foi '.$dados['status_aprovacao_rh'].' pelo RH na mudança de Função de '.$mudancaCargo->anterior_funcao.' para '.$mudancaCargo->nova_funcao.' na solicitação de mudança de cargo #'.$mudancaCargo->id
                 );
             }
 
             // Log de mudança de salário
-            if (!$dados['mantem_salario'] && isset($mudancaCargo->anterior_salario) && isset($mudancaCargo->novo_salario)) {
+            if (! $dados['mantem_salario'] && isset($mudancaCargo->anterior_salario) && isset($mudancaCargo->novo_salario)) {
                 LogHistorico::createLog(
                     $admissao->Feedback->id,
-                    'Solicitação foi ' . $dados['status_aprovacao_rh'] . ' pelo RH na mudança de Salário na solicitação de mudança de cargo #' . $mudancaCargo->id
+                    'Solicitação foi '.$dados['status_aprovacao_rh'].' pelo RH na mudança de Salário na solicitação de mudança de cargo #'.$mudancaCargo->id
                 );
             }
 
@@ -466,13 +456,13 @@ class MudancaCargoController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error ao aprovar solicitação - RH:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar solicitação - RH:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
             Sistema::LogFormatado($dados);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
-
 
     public function atualizar(Request $request)
     {
@@ -497,7 +487,7 @@ class MudancaCargoController extends Controller
                 'habilidades' => auth()->user()->listaDeHabilidades(),
                 'config_id' => $config->id,
                 'usuarios_autorizados' => $config->usuarios_autorizados,
-                'pode_aprovar_extra' => $podeAprovarExtra
+                'pode_aprovar_extra' => $podeAprovarExtra,
             ]);
         }
 
@@ -534,8 +524,8 @@ class MudancaCargoController extends Controller
                 'tem_aprovacao_extra' => $config ? true : false,
                 'nome_aprovacao_extra' => $nomeAprovacaoExtra,
                 'mimes' => Arquivo::MIMEAPENASIMAGENSPDF,
-                'cc' => (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id),
-            ]
+                'cc' => (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id),
+            ],
         ]);
     }
 
@@ -577,13 +567,13 @@ class MudancaCargoController extends Controller
             ])
             ->where('empresa_id', $user->empresa_id);
 
-        $filterApplier = new \App\Services\MudancaCargo\MudancaCargoFilterApplier($request->all(), $user);
+        $filterApplier = new MudancaCargoFilterApplier($request->all(), $user);
         $filterApplier->apply($resultado);
 
         return $resultado;
     }
 
-    //Excel
+    // Excel
     public function export(Request $request)
     {
         $filtros = $request->all();
@@ -591,8 +581,9 @@ class MudancaCargoController extends Controller
             || auth()->user()->can('privilegio_aprovar_por_rh')
             || auth()->user()->can('privilegio_aprovar_rh');
 
-        $nomeArquivo = 'mudanca_cargo_' . rand(1000, 9999) . '_' . date('YmdHis') . '.csv';
+        $nomeArquivo = 'mudanca_cargo_'.rand(1000, 9999).'_'.date('YmdHis').'.csv';
         JobMudaCargoPrevistaExportaExcel::dispatch(auth()->id(), 'Planejamento - Movimentação - Mudança de Cargo', $nomeArquivo, $filtros);
+
         return response()->json(['msg' => 'Estamos gerando seu arquivo, assim que finalizado você será notificado.']);
     }
 

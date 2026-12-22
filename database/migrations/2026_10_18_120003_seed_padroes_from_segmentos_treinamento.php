@@ -7,7 +7,7 @@ class SeedPadroesFromSegmentosTreinamento extends Migration
 {
     public function up()
     {
-        (new MigrarSegmentosParaPadroesTreinamento())->executar();
+        (new MigrarSegmentosParaPadroesTreinamento)->executar();
     }
 
     public function down()

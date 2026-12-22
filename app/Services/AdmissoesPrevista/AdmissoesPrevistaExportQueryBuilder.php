@@ -24,6 +24,7 @@ class AdmissoesPrevistaExportQueryBuilder
         ])->where('empresa_id', $user->empresa_id);
 
         (new AdmissoesPrevistaFilterApplier($filtros, $user))->apply($query);
+
         return $query;
     }
 }

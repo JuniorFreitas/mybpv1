@@ -2,12 +2,12 @@
     <div>
         <modal :id="hash" :titulo="tituloJanela" :size="90" ref="modalRef">
             <template #conteudo>
-                <preload v-show="preload" class="text-center"></preload>
+                <preload v-show="preload" class="text-center"/>
                 <div class="alert alert-success alert-dismissible" v-show="cadastrado">
-                    <h4><i class="icon fa fa-check"></i>Solicitação cadastrada com sucesso!</h4>
+                    <h4><i class="icon fa fa-check"/>Solicitação cadastrada com sucesso!</h4>
                 </div>
                 <div class="alert alert-success alert-dismissible" v-show="atualizado">
-                    <h4><i class="icon fa fa-check"></i>Solicitação alterada com sucesso!</h4>
+                    <h4><i class="icon fa fa-check"/>Solicitação alterada com sucesso!</h4>
                 </div>
                 <form
                     v-if="!preload && !cadastrado && !atualizado"
@@ -29,7 +29,7 @@
                                 :verifica="visualizar || aprovando || aprovandoGestorDestino || aprovandoExtra || aprovandoRh"
                                 :hash="hash"
                                 @evtseleciona="onColaboradorSelecionado"
-                            ></colaborador>
+                            />
                         </div>
 
                         <div class="row">
@@ -141,7 +141,7 @@
                                         v-model="form.data_transferencia"
                                         :disabled="visualizar || aprovando || aprovandoGestorDestino || aprovandoExtra || aprovandoRh"
                                         @input="onInputDataTransferencia"
-                                    ></datepicker>
+                                    />
                                 </div>
                             </div>
                         </div>
@@ -191,7 +191,7 @@
                         <div class="row">
                             <div class="col-12">
                                 <div class="alert alert-info mb-0" role="alert">
-                                    <i class="fa fa-info-circle"></i> Esta empresa usa aprovador único para transferências —
+                                    <i class="fa fa-info-circle"/> Esta empresa usa aprovador único para transferências —
                                     gestor de origem e destino não participam deste fluxo.
                                     <strong v-if="form.label_gestor_aprovacao_unico">Aprovador: {{ form.label_gestor_aprovacao_unico }}</strong>
                                 </div>
@@ -211,7 +211,7 @@
                                         rows="3"
                                         placeholder="Informações relevantes sobre a transferência"
                                         :readonly="visualizar || aprovando || aprovandoGestorDestino || aprovandoExtra || aprovandoRh"
-                                    ></textarea>
+                                    />
                                 </div>
                             </div>
                             <div class="col-12">
@@ -226,7 +226,7 @@
                                         label="Selecionar"
                                         @onProgresso="anexoUploadAndamento = true"
                                         @onFinalizado="anexoUploadAndamento = false"
-                                    ></upload>
+                                    />
                                 </div>
                             </div>
                         </div>
@@ -337,7 +337,7 @@
 
                     <template v-if="visualizar && !modoDecisaoAprovacao">
                         <div v-if="!temAprovacaoExtra" class="alert alert-info mb-3">
-                            <i class="fa fa-info-circle"></i> Esta empresa não possui aprovação extra configurada.
+                            <i class="fa fa-info-circle"/> Esta empresa não possui aprovação extra configurada.
                         </div>
                         <mybp-aprovacao-decisao
                             v-if="temAprovacaoExtra"
@@ -364,18 +364,18 @@
             <template #rodape>
                 <div v-show="!emFluxoAprovacao">
                     <button type="button" class="btn btn-sm mr-1 btn-primary" v-show="editando && !atualizado && !preload" :disabled="bloqueiaSalvarSemGestorDestino" @click.prevent="alterar">
-                        <i class="fa fa-edit"></i> Alterar
+                        <i class="fa fa-edit"/> Alterar
                     </button>
                     <button type="button" class="btn btn-sm mr-1 btn-primary" v-show="cadastrando && !cadastrado && !preload" :disabled="bloqueiaSalvarSemGestorDestino" @click.prevent="cadastrar">
-                        <i class="fa fa-save"></i> Salvar
+                        <i class="fa fa-save"/> Salvar
                     </button>
                 </div>
                 <div v-show="modoDecisaoAprovacao && !preload" class="mybp-aprovacao-acoes">
                     <button type="button" class="btn btn-sm btn-outline-danger" @click.prevent="decidirAprovacao('reprovado')">
-                        <i class="fas fa-times"></i> Reprovar
+                        <i class="fas fa-times"/> Reprovar
                     </button>
                     <button type="button" class="btn btn-sm btn-success" @click.prevent="decidirAprovacao('aprovado')">
-                        <i class="fas fa-check"></i> Aprovar
+                        <i class="fas fa-check"/> Aprovar
                     </button>
                 </div>
             </template>
@@ -386,7 +386,7 @@
                 <div class="col-12">
                     <div class="form-group">
                         <label>Observação</label>
-                        <textarea class="form-control form-control-sm" v-model="formConfirmacao.obs_aprovacao" cols="5" rows="5"></textarea>
+                        <textarea class="form-control form-control-sm" v-model="formConfirmacao.obs_aprovacao" cols="5" rows="5"/>
                     </div>
                 </div>
                 <div class="col-12">
@@ -542,7 +542,7 @@
 
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="controle.carregando">
-                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-search'"></i>
+                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-search'"/>
                     Buscar
                 </button>
                 <button
@@ -559,7 +559,7 @@
                     @click.prevent="exportaExcel()"
                     :disabled="controle.carregando || preloadExportacao || (!controle.carregando && !lista.length)"
                 >
-                    <i class="fas fa-file-excel"></i> Exportar Excel
+                    <i class="fas fa-file-excel"/> Exportar Excel
                 </button>
                 <button
                     type="button"
@@ -574,14 +574,14 @@
         </FiltroListagem>
 
         <div class="d-flex justify-content-end my-2">
-            <mybp-visualizacao-listagem v-model="visualizacao" :tela="tela"></mybp-visualizacao-listagem>
+            <mybp-visualizacao-listagem v-model="visualizacao" :tela="tela"/>
         </div>
 
-        <preload class="text-center" v-if="controle.carregando"></preload>
+        <preload class="text-center" v-if="controle.carregando"/>
 
         <div id="conteudo">
             <div class="alert alert-warning" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="mybp-cards-lista" v-show="!controle.carregando && lista.length > 0 && visualizacao === 'lista'">
@@ -608,7 +608,7 @@
                                     :aria-expanded="isDropdownOpen(item.id) ? 'true' : 'false'"
                                     @click.prevent.stop="toggleDropdown(item.id)"
                                 >
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div
                                     class="dropdown-menu mybp-dropdown-menu dropdown-menu-right"
@@ -723,7 +723,7 @@
                         </section>
                         <section class="mybp-card-secao mybp-card-secao--fluxo">
                             <div class="mybp-card-secao__titulo">
-                                <i class="fas fa-project-diagram" aria-hidden="true"></i> Fluxo de aprovação
+                                <i class="fas fa-project-diagram" aria-hidden="true"/> Fluxo de aprovação
                             </div>
                             <mybp-fluxo-aprovacao :steps="fluxoStepsLista(item)" />
                         </section>
@@ -756,7 +756,7 @@
                         <td data-label="Status"><mybp-status-badge :variante="chaveStatusLista(item)" :texto="textoStatusLista(item)" /></td>
                         <td data-label="Ações">
                             <div class="dropdown d-inline-block" :class="{ show: isDropdownOpen(item.id) }">
-                                <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(item.id); posicionarMenuAcoes($event)"><i class="fas fa-ellipsis-v"></i></a>
+                                <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(item.id); posicionarMenuAcoes($event)"><i class="fas fa-ellipsis-v"/></a>
                                 <div class="dropdown-menu mybp-dropdown-menu dropdown-menu-right" :class="{ show: isDropdownOpen(item.id) }" @click="fecharDropdown">
                                     <a class="dropdown-item" href="javascript://" v-if="exibeEtapaGestorOrigem(item) && !item.status_aprovacao && podeAprovarGestorOrigemItem(item)" @click.prevent="abrirModalAposFormOpen(item.id, { visualizar: false, aprovando: true, aprovandoGestorDestino: false, aprovandoExtra: false, aprovandoRh: false, podeanexar: true })">Aprovação Gestor Origem</a>
                                     <a class="dropdown-item" href="javascript://" v-if="item.exige_aprovacao_gestor_destino && origemEtapaConcluida(item) && !item.status_aprovacao_gestor_destino && podeAprovarGestorDestinoItem(item)" @click.prevent="abrirModalAposFormOpen(item.id, { visualizar: false, aprovando: false, aprovandoGestorDestino: true, aprovandoExtra: false, aprovandoRh: false, podeanexar: true })">Aprovação Gestor Destino</a>
@@ -780,8 +780,8 @@
             :url="urlPaginacao"
             :por-pagina="controle.dados.pages"
             :dados="controle.dados"
-            v-on:carregou="carregou"
-            v-on:carregando="carregando"
+            @carregou="carregou"
+            @carregando="carregando"
         />
     </div>
 </template>

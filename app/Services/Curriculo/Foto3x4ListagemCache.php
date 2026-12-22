@@ -28,7 +28,7 @@ class Foto3x4ListagemCache
      */
     public static function paraListagem(?Arquivo $foto): ?string
     {
-        if (!$foto || !$foto->file) {
+        if (! $foto || ! $foto->file) {
             return null;
         }
 
@@ -101,9 +101,9 @@ class Foto3x4ListagemCache
             $img->fit(72, 96, function ($constraint) {
                 $constraint->upsize();
             });
-            $dataUrl = 'data:image/jpeg;base64,' . base64_encode((string) $img->encode('jpg', 68));
+            $dataUrl = 'data:image/jpeg;base64,'.base64_encode((string) $img->encode('jpg', 68));
         } catch (\Throwable) {
-            $dataUrl = 'data:image/jpeg;base64,' . base64_encode($binario);
+            $dataUrl = 'data:image/jpeg;base64,'.base64_encode($binario);
         }
 
         $ttl = (int) config('cache.ttl.foto3x4_listagem', 10800);
@@ -130,7 +130,7 @@ class Foto3x4ListagemCache
 
     private static function chave(string $disco, string $path): string
     {
-        return self::PREFIX . md5($disco . ':' . $path);
+        return self::PREFIX.md5($disco.':'.$path);
     }
 
     private static function lerBinario(string $disco, string $path): ?string
@@ -146,7 +146,7 @@ class Foto3x4ListagemCache
             }
 
             $disk = Storage::disk($disco);
-            if (!$disk->exists($path)) {
+            if (! $disk->exists($path)) {
                 return null;
             }
             $content = $disk->get($path);

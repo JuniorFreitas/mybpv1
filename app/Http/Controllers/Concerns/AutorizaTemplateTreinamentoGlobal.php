@@ -25,7 +25,7 @@ trait AutorizaTemplateTreinamentoGlobal
 
     protected function autorizarTemplateGlobal(): void
     {
-        if (!$this->isAdminTemplatesGlobais()) {
+        if (! $this->isAdminTemplatesGlobais()) {
             abort(403, 'O cadastro de Carteiras e Etiquetas é restrito à MyBP (empresa 100).');
         }
     }
@@ -41,7 +41,7 @@ trait AutorizaTemplateTreinamentoGlobal
             return;
         }
 
-        if ((int) $empresaIdDoRegistro !== $this->empresaIdUsuario() && !$this->isAdminTemplatesGlobais()) {
+        if ((int) $empresaIdDoRegistro !== $this->empresaIdUsuario() && ! $this->isAdminTemplatesGlobais()) {
             abort(403, 'Sem permissão para alterar este template.');
         }
     }
@@ -59,7 +59,7 @@ trait AutorizaTemplateTreinamentoGlobal
             return null;
         }
 
-        if (!$request->filled('empresa_id')) {
+        if (! $request->filled('empresa_id')) {
             throw ValidationException::withMessages([
                 'empresa_id' => 'Informe a empresa do template customizado ou marque como global.',
             ]);
@@ -71,7 +71,7 @@ trait AutorizaTemplateTreinamentoGlobal
             ->where('ativo', true)
             ->exists();
 
-        if (!$existe) {
+        if (! $existe) {
             throw ValidationException::withMessages([
                 'empresa_id' => 'Empresa inválida ou inativa.',
             ]);
@@ -86,7 +86,7 @@ trait AutorizaTemplateTreinamentoGlobal
      */
     protected function aplicarFiltroEscopoListagem(Builder $query, Request $request): void
     {
-        if (!$this->isAdminTemplatesGlobais()) {
+        if (! $this->isAdminTemplatesGlobais()) {
             $query->where('empresa_id', $this->empresaIdUsuario());
 
             return;
@@ -121,7 +121,7 @@ trait AutorizaTemplateTreinamentoGlobal
         $base = rtrim($nome);
         $limite = 255 - strlen($sufixo);
 
-        return Str::limit($base, $limite, '') . $sufixo;
+        return Str::limit($base, $limite, '').$sufixo;
     }
 
     protected function gerarSlugUnico(string $table, string $nome, ?int $empresaId, ?int $ignoreId = null): string
@@ -140,11 +140,11 @@ trait AutorizaTemplateTreinamentoGlobal
             if ($ignoreId) {
                 $query->where('id', '!=', $ignoreId);
             }
-            if (!$query->exists()) {
+            if (! $query->exists()) {
                 return $candidate;
             }
-            $suffix = '-' . $i;
-            $candidate = Str::limit($base, 50 - strlen($suffix), '') . $suffix;
+            $suffix = '-'.$i;
+            $candidate = Str::limit($base, 50 - strlen($suffix), '').$suffix;
             $i++;
         }
     }

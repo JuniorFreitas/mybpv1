@@ -15,7 +15,7 @@ trait GuardsWeeklyReportTenant
     {
         $authEmpresaId = (int) (auth()->user()->empresa_id ?? 0);
 
-        if (!$authEmpresaId || $authEmpresaId !== $empresaId) {
+        if (! $authEmpresaId || $authEmpresaId !== $empresaId) {
             throw new HttpException(403, 'Acesso negado a este tenant.');
         }
     }
@@ -35,7 +35,7 @@ trait GuardsWeeklyReportTenant
         }
 
         // Estilo Trello: só membro do quadro acessa
-        if (!$quadro->temMembro(auth()->user())) {
+        if (! $quadro->temMembro(auth()->user())) {
             throw new HttpException(403, 'Você não é membro deste quadro.');
         }
 
@@ -58,7 +58,7 @@ trait GuardsWeeklyReportTenant
 
     protected function assertQuadroDono(Quadro $quadro): void
     {
-        if (!$quadro->isDono(auth()->user())) {
+        if (! $quadro->isDono(auth()->user())) {
             throw new HttpException(403, 'Apenas o dono do quadro pode realizar esta ação.');
         }
     }

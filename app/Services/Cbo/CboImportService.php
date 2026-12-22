@@ -221,7 +221,7 @@ class CboImportService
             }
             $merged = implode("\n\n", $unicos);
             if (strlen($merged) > $maxBytes) {
-                $merged = substr($merged, 0, $maxBytes) . "\n…";
+                $merged = substr($merged, 0, $maxBytes)."\n…";
             }
 
             try {
@@ -269,9 +269,9 @@ class CboImportService
      * CSVs como cbo2002-perfilocupacional.csv repetem o mesmo código de ocupação em várias linhas
      * (atividades). Mantém uma linha por código, com título mais frequente e primeira família válida.
      *
-     * @param array<int, array<int, string>> $rows
-     * @param array<int, string> $headers
-     * @param array{codigo: int|null, titulo: int|null, familia: int|null} $map
+     * @param  array<int, array<int, string>>  $rows
+     * @param  array<int, string>  $headers
+     * @param  array{codigo: int|null, titulo: int|null, familia: int|null}  $map
      * @return array<int, array<int, string>>
      */
     private function consolidateOcupacaoRows(array $rows, array $headers, array $map): array

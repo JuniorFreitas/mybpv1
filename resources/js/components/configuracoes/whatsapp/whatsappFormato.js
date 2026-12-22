@@ -4,10 +4,7 @@
 export function whatsappFormatoParaHtml(texto) {
     if (!texto) return ''
 
-    const escapeHtml = (str) => String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
+    const escapeHtml = (str) => String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
     let html = escapeHtml(texto)
 

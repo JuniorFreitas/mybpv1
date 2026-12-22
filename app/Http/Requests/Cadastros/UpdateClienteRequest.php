@@ -40,10 +40,10 @@ class UpdateClienteRequest extends FormRequest
         ];
 
         if ($this->input('tipo') == Cliente::TIPO_PESSOA_JURIDICA) {
-            $rules['cnpj'] = 'required|min:18|unique:clientes,cnpj,' . $clienteId;
+            $rules['cnpj'] = 'required|min:18|unique:clientes,cnpj,'.$clienteId;
             $rules['razao_social'] = 'required|min:2';
         } else {
-            $rules['cpf'] = 'required|min:14|unique:clientes,cpf,' . $clienteId;
+            $rules['cpf'] = 'required|min:14|unique:clientes,cpf,'.$clienteId;
             $rules['nome'] = 'required|min:2';
         }
 

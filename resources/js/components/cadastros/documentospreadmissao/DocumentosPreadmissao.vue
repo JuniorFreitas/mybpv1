@@ -11,7 +11,7 @@
             @fechou="aoFecharModal"
         >
             <template #conteudo>
-                <preload class="text-center" v-if="carregandoModal"></preload>
+                <preload class="text-center" v-if="carregandoModal"/>
                 <fieldset class="mt-0" v-if="!carregandoModal">
                     <legend>Informações</legend>
                     <p class="mybp-campo-obrigatorio-legenda mb-3">
@@ -158,7 +158,7 @@
             </template>
             <template #rodape>
                 <button type="button" class="btn btn-sm mr-1 btn-secondary" :disabled="carregandoModal || salvando" @click="fecharModal">
-                    <i class="fa fa-times"></i> Cancelar
+                    <i class="fa fa-times"/> Cancelar
                 </button>
                 <button
                     type="button"
@@ -168,10 +168,10 @@
                     @click="cadastrar()"
                 >
                     <span v-if="salvando">
-                        <span class="spinner-border spinner-border-sm mr-1" role="status"></span>
+                        <span class="spinner-border spinner-border-sm mr-1" role="status"/>
                         Salvando...
                     </span>
-                    <span v-else><i class="fa fa-save"></i> Cadastrar</span>
+                    <span v-else><i class="fa fa-save"/> Cadastrar</span>
                 </button>
                 <button
                     type="button"
@@ -181,10 +181,10 @@
                     @click="alterarForm()"
                 >
                     <span v-if="salvando">
-                        <span class="spinner-border spinner-border-sm mr-1" role="status"></span>
+                        <span class="spinner-border spinner-border-sm mr-1" role="status"/>
                         Salvando...
                     </span>
-                    <span v-else><i class="fa fa-save"></i> Salvar</span>
+                    <span v-else><i class="fa fa-save"/> Salvar</span>
                 </button>
             </template>
         </ModalComponent>
@@ -254,24 +254,24 @@
             </template>
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="controle.carregando">
-                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i> Atualizar
+                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/> Atualizar
                 </button>
                 <button v-if="canInsert" type="button" class="btn btn-sm btn-secondary" :disabled="controle.carregando" @click="abrirModalNovo">
-                    <i class="fa fa-plus"></i> Cadastrar
+                    <i class="fa fa-plus"/> Cadastrar
                 </button>
             </template>
         </FiltroListagem>
         <div class="d-flex justify-content-end my-2">
-            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-documentos-preadmissao"></mybp-visualizacao-listagem>
+            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-documentos-preadmissao"/>
         </div>
 
         <div id="conteudo">
             <p class="mt-2 text-center" v-if="controle.carregando">
-                <preload></preload>
+                <preload/>
             </p>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="mybp-cards-lista" v-show="!controle.carregando && lista.length > 0 && visualizacao === 'lista'">
@@ -290,7 +290,7 @@
                                 :rota="`cadastro/documentos-preadmissao/${item.id}/ativa-desativa`"
                                 :model="item"
                                 @atualizou="atualizar()"
-                            ></bt-ativo>
+                            />
                             <div class="dropdown" v-if="canUpdate && !item.padrao_sistema" :class="{ show: isDropdownOpen(item.id) }">
                                 <a
                                     class="mybp-btn-acoes-compact"
@@ -300,7 +300,7 @@
                                     :aria-expanded="isDropdownOpen(item.id) ? 'true' : 'false'"
                                     @click.prevent.stop="toggleDropdown(item.id)"
                                 >
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div
                                     class="dropdown-menu mybp-dropdown-menu dropdown-menu-right"
@@ -308,7 +308,7 @@
                                     @click="fecharDropdown"
                                 >
                                     <a class="dropdown-item" href="javascript://" title="Editar" @click.prevent="abrirModalAlterar(item.id)">
-                                        <i class="fa fa-edit mr-1"></i> Editar
+                                        <i class="fa fa-edit mr-1"/> Editar
                                     </a>
                                 </div>
                             </div>
@@ -316,31 +316,31 @@
                     </div>
                     <div class="mybp-card-details-row">
                         <div class="mybp-detail-item">
-                            <i class="fas fa-layer-group text-muted"></i>
+                            <i class="fas fa-layer-group text-muted"/>
                             <span class="mybp-detail-label">Categoria</span>
                             <span class="mybp-detail-value">{{ valorOuNaoInformado(item.categoria_label || item.categoria?.label) }}</span>
                         </div>
                         <div class="mybp-detail-item">
-                            <i class="fas fa-fingerprint text-muted"></i>
+                            <i class="fas fa-fingerprint text-muted"/>
                             <span class="mybp-detail-label">Tipo</span>
                             <span class="mybp-detail-value">{{ valorOuNaoInformado(item.tipo) }}</span>
                         </div>
                         <div class="mybp-detail-item">
-                            <i class="fas fa-sort-numeric-up text-muted"></i>
+                            <i class="fas fa-sort-numeric-up text-muted"/>
                             <span class="mybp-detail-label">Ordem</span>
                             <span class="mybp-detail-value">{{ valorOuNaoInformado(item.ordem) }}</span>
                         </div>
                     </div>
                     <div class="mybp-card-secoes-row mt-2">
                         <div class="mybp-card-destaque mybp-card-destaque--primary">
-                            <i class="fas fa-file-alt text-primary"></i>
+                            <i class="fas fa-file-alt text-primary"/>
                             <div class="mybp-card-destaque-info">
                                 <small class="mybp-card-destaque-etapa">Arquivo</small>
                                 <strong class="mybp-card-destaque-valor">{{ resumoArquivo(item.configuracoes) }}</strong>
                             </div>
                         </div>
                         <div class="mybp-card-destaque mybp-card-destaque--info">
-                            <i class="fas fa-clipboard-check text-info"></i>
+                            <i class="fas fa-clipboard-check text-info"/>
                             <div class="mybp-card-destaque-info">
                                 <small class="mybp-card-destaque-etapa">Regras</small>
                                 <strong class="mybp-card-destaque-valor">{{ resumoRegras(item.configuracoes) }}</strong>
@@ -382,16 +382,16 @@
                                 :rota="`cadastro/documentos-preadmissao/${item.id}/ativa-desativa`"
                                 :model="item"
                                 @atualizou="atualizar()"
-                            ></bt-ativo>
+                            />
                             <span v-else>{{ item.ativo ? 'Ativo' : 'Inativo' }}</span>
                         </td>
                         <td data-label="Ações">
                             <div class="dropdown d-inline-block" v-if="canUpdate && !item.padrao_sistema" :class="{ show: isDropdownOpen(item.id) }">
                                 <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(item.id); posicionarMenuAcoes($event)">
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div class="dropdown-menu mybp-dropdown-menu dropdown-menu-right" :class="{ show: isDropdownOpen(item.id) }" @click="fecharDropdown">
-                                    <a class="dropdown-item" href="javascript://" @click.prevent="abrirModalAlterar(item.id)"><i class="fa fa-edit mr-1"></i> Editar</a>
+                                    <a class="dropdown-item" href="javascript://" @click.prevent="abrirModalAlterar(item.id)"><i class="fa fa-edit mr-1"/> Editar</a>
                                 </div>
                             </div>
                         </td>
@@ -407,9 +407,9 @@
                 :url="urlPaginacao"
                 :por-pagina="controle.dados.pages"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

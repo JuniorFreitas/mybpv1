@@ -20,7 +20,7 @@ class DivisorRelatorioImportacaoTreinamento
             'erros_count' => 0,
         ];
 
-        if (!is_readable($relatorioPath)) {
+        if (! is_readable($relatorioPath)) {
             return $resultado;
         }
 
@@ -30,7 +30,7 @@ class DivisorRelatorioImportacaoTreinamento
         }
 
         $header = fgetcsv($fp, 0, ';');
-        if (!is_array($header)) {
+        if (! is_array($header)) {
             fclose($fp);
 
             return $resultado;
@@ -48,7 +48,7 @@ class DivisorRelatorioImportacaoTreinamento
         $linhasErro = [];
 
         while (($row = fgetcsv($fp, 0, ';')) !== false) {
-            if (!is_array($row) || count($row) < 1) {
+            if (! is_array($row) || count($row) < 1) {
                 continue;
             }
             $resultado['total']++;
@@ -63,18 +63,18 @@ class DivisorRelatorioImportacaoTreinamento
         }
         fclose($fp);
 
-        if (!is_dir($dirSaida)) {
+        if (! is_dir($dirSaida)) {
             mkdir($dirSaida, 0755, true);
         }
 
         if (count($linhasSucesso) > 0) {
-            $pathSucesso = rtrim($dirSaida, '/') . '/' . $prefixo . '_sucesso.csv';
+            $pathSucesso = rtrim($dirSaida, '/').'/'.$prefixo.'_sucesso.csv';
             $this->gravarCsv($pathSucesso, $header, $linhasSucesso);
             $resultado['sucesso'] = $pathSucesso;
         }
 
         if (count($linhasErro) > 0) {
-            $pathErro = rtrim($dirSaida, '/') . '/' . $prefixo . '_erro.csv';
+            $pathErro = rtrim($dirSaida, '/').'/'.$prefixo.'_erro.csv';
             $this->gravarCsv($pathErro, $header, $linhasErro);
             $resultado['erro'] = $pathErro;
         }
@@ -83,8 +83,8 @@ class DivisorRelatorioImportacaoTreinamento
     }
 
     /**
-     * @param list<string> $header
-     * @param list<list<string|null>> $linhas
+     * @param  list<string>  $header
+     * @param  list<list<string|null>>  $linhas
      */
     private function gravarCsv(string $path, array $header, array $linhas): void
     {
@@ -92,7 +92,7 @@ class DivisorRelatorioImportacaoTreinamento
         if ($arquivo === false) {
             return;
         }
-        fprintf($arquivo, chr(0xEF) . chr(0xBB) . chr(0xBF));
+        fprintf($arquivo, chr(0xEF).chr(0xBB).chr(0xBF));
         fputcsv($arquivo, $header, ';');
         foreach ($linhas as $linha) {
             fputcsv($arquivo, $linha, ';');

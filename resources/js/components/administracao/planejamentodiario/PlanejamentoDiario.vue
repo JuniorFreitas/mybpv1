@@ -2,9 +2,9 @@
     <div id="componentePlanejamentoDiario">
         <modal ref="modalPlanejamentoDiario" :modal-pai="modal" :titulo="titulo_janela_form_planejamentodiario" id="janelaFormPlanejamentoDiario" :size="65">
             <template #conteudo>
-                <p class="mt-2 text-center" v-if="preload"><i class="fa fa-spinner fa-pulse"></i>Carregando...</p>
+                <p class="mt-2 text-center" v-if="preload"><i class="fa fa-spinner fa-pulse"/>Carregando...</p>
                 <div class="alert alert-success alert-dismissible" v-show="cadastrado">
-                    <h6 class="text-center"><i class="icon fa fa-check"></i> Cadastrado com sucesso!</h6>
+                    <h6 class="text-center"><i class="icon fa fa-check"/> Cadastrado com sucesso!</h6>
                 </div>
                 <div v-if="!preload && !cadastrado">
                     <fieldset>
@@ -12,21 +12,21 @@
                         <div class="row">
                             <div class="col-6">
                                 <div class="form-group">
-                                    <date-picker label="Início" v-model="form.data" :disabled="editando"></date-picker>
+                                    <date-picker label="Início" v-model="form.data" :disabled="editando"/>
                                 </div>
                             </div>
                             <div class="col-12">
                                 <label>Tarefas Agendadas</label>
-                                <textarea class="form-control" :disabled="editando" v-model="form.tarefas_agendadas" type="text" cols="3"></textarea>
+                                <textarea class="form-control" :disabled="editando" v-model="form.tarefas_agendadas" type="text" cols="3"/>
                             </div>
                             <div class="col-12">
                                 <label>Importante</label>
-                                <textarea class="form-control" :disabled="editando" v-model="form.importante" type="text" cols="3"></textarea>
+                                <textarea class="form-control" :disabled="editando" v-model="form.importante" type="text" cols="3"/>
                             </div>
                         </div>
                     </fieldset>
 
-                    <button class="btn btn-sm mr-1 btn-primary mb-3" :disabled="editando" @click="addLITarefas"><i class="fa fa-plus"></i> Adicionar Tarefa</button>
+                    <button class="btn btn-sm mr-1 btn-primary mb-3" :disabled="editando" @click="addLITarefas"><i class="fa fa-plus"/> Adicionar Tarefa</button>
 
                     <template v-if="form.tarefas.length > 0" >
                         <fieldset class="mb-2" v-for="(obj, index) in form.tarefas" :key="index + 1">
@@ -46,10 +46,10 @@
                                     </select>
                                 </div>
                                 <div class="col-12 mt-3" v-show="obj.novo">
-                                    <button class="btn btn-sm mr-1 btn-danger" @click="removerLITarefas(index)"><i class="fa fa-times"></i> Remover</button>
+                                    <button class="btn btn-sm mr-1 btn-danger" @click="removerLITarefas(index)"><i class="fa fa-times"/> Remover</button>
 
                                     <button class="btn btn-sm mr-1 btn-primary mt" @click="addLITarefas" v-show="index >= 1">
-                                        <i class="fa fa-plus"></i> Adicionar
+                                        <i class="fa fa-plus"/> Adicionar
                                     </button>
                                 </div>
                             </div>
@@ -83,22 +83,22 @@
 
                 <div class="col-12 col-md-12">
                     <button type="button" class="btn btn-sm mr-1 btn-success" :disabled="controle.carregando" @click="atualizar">
-                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                         Atualizar
                     </button>
 
                     <button type="button" class="btn btn-sm mr-1 btn-primary mb-1" :disabled="controle.carregando" @click="formNovo">
-                        <i class="fa fa-plus"></i> Cadastrar Planejamento Diário
+                        <i class="fa fa-plus"/> Cadastrar Planejamento Diário
                     </button>
                 </div>
             </form>
         </fieldset>
 
         <div id="conteudo">
-            <p class="mt-2 text-center" v-if="controle.carregando"><i class="fa fa-spinner fa-pulse"></i> Carregando...</p>
+            <p class="mt-2 text-center" v-if="controle.carregando"><i class="fa fa-spinner fa-pulse"/> Carregando...</p>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="table-responsive" v-show="!controle.carregando && lista.length > 0">
@@ -116,7 +116,7 @@
                             <td class="text-center">{{ planejamentodiario.data }}</td>
                             <td class="text-center">
                                 <button type="button" class="btn btn-sm mr-1 btn-primary" @click="alterarPlanejamentoDiario(planejamentodiario.id)">
-                                    <i class="fa fa-edit"></i>
+                                    <i class="fa fa-edit"/>
                                 </button>
                                 <!--                            <button class="btn btn-sm mr-1 btn-outline-default" @click="gerarPdf(planejamentodiario.id)"><i-->
                                 <!--                                class="fas fa-file-pdf"></i> GERAR PDF-->
@@ -134,9 +134,9 @@
                 :url="urlPaginacao"
                 :por-pagina="qntPag"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

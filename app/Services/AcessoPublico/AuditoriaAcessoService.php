@@ -13,17 +13,29 @@ use Illuminate\Support\Str;
 class AuditoriaAcessoService
 {
     public const EVENTO_CODIGO_SOLICITADO = 'codigo_solicitado';
+
     public const EVENTO_CPF_CONFIRMADO = 'cpf_confirmado';
+
     public const EVENTO_CODIGO_REENVIADO = 'codigo_reenviado';
+
     public const EVENTO_CODIGO_NEGADO = 'codigo_negado';
+
     public const EVENTO_CODIGO_VALIDADO = 'codigo_validado';
+
     public const EVENTO_CODIGO_INVALIDO = 'codigo_invalido';
+
     public const EVENTO_TERMO_ACEITO = 'termo_aceito';
+
     public const EVENTO_DOCUMENTOS_ENVIADOS = 'documentos_enviados';
+
     public const EVENTO_COMPROVANTE_EMITIDO = 'comprovante_emitido';
+
     public const EVENTO_CARTA_ENVIADA = 'carta_enviada';
+
     public const EVENTO_PROPOSTA_VISUALIZADA = 'proposta_visualizada';
+
     public const EVENTO_CARTA_ACEITA = 'carta_aceita';
+
     public const EVENTO_CARTA_RECUSADA = 'carta_recusada';
 
     /**
@@ -76,7 +88,7 @@ class AuditoriaAcessoService
 
     public function novoProtocolo(string $prefixo): string
     {
-        return $prefixo . '-' . now()->format('Ymd') . '-' . Str::upper(Str::random(8));
+        return $prefixo.'-'.now()->format('Ymd').'-'.Str::upper(Str::random(8));
     }
 
     /**
@@ -89,7 +101,7 @@ class AuditoriaAcessoService
             return $digitos === '' ? null : '***';
         }
 
-        return '***.' . substr($digitos, 3, 3) . '.' . substr($digitos, 6, 3) . '-**';
+        return '***.'.substr($digitos, 3, 3).'.'.substr($digitos, 6, 3).'-**';
     }
 
     protected function assinar(array $atributos): string

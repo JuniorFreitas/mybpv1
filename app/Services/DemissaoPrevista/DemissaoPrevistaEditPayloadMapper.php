@@ -149,7 +149,7 @@ class DemissaoPrevistaEditPayloadMapper
 
         $data = new DataHora($texto);
 
-        return $data->dataCompleta() . ' às ' . $data->hora() . ':' . $data->minuto() . ':' . $data->segundo();
+        return $data->dataCompleta().' às '.$data->hora().':'.$data->minuto().':'.$data->segundo();
     }
 
     /**
@@ -157,7 +157,7 @@ class DemissaoPrevistaEditPayloadMapper
      */
     private function mapAnexos(DemissaoPrevista $item): array
     {
-        if (!$item->relationLoaded('Anexos')) {
+        if (! $item->relationLoaded('Anexos')) {
             return [];
         }
 
@@ -186,7 +186,7 @@ class DemissaoPrevistaEditPayloadMapper
      */
     private function mapUserResumo(?User $user): ?array
     {
-        if (!$user) {
+        if (! $user) {
             return null;
         }
 

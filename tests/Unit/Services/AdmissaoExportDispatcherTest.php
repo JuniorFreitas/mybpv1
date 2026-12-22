@@ -29,7 +29,7 @@ class AdmissaoExportDispatcherTest extends TestCase
     public function impede_duplicidade_enquanto_em_andamento(): void
     {
         Queue::fake();
-        $key = 'export_admissoes_7_' . md5(json_encode(['status' => 'admitido']));
+        $key = 'export_admissoes_7_'.md5(json_encode(['status' => 'admitido']));
         Cache::put($key, ['status' => 'processing', 'attempt' => 1, 'max_tries' => 3], now()->addMinutes(5));
 
         $result = app(AdmissaoExportDispatcher::class)->dispatch(7, ['status' => 'admitido']);

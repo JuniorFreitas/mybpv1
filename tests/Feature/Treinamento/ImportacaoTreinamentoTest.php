@@ -227,7 +227,7 @@ class ImportacaoTreinamentoTest extends TestCase
         return new User([
             'id' => $empresaId,
             'nome' => 'Tester',
-            'login' => 'tester' . $empresaId . '@example.com',
+            'login' => 'tester'.$empresaId.'@example.com',
             'tipo' => 'ADMINISTRADOR',
             'ativo' => true,
             'temp' => false,
@@ -237,8 +237,8 @@ class ImportacaoTreinamentoTest extends TestCase
 
     private function criarArquivoUpload(): UploadedFile
     {
-        $path = storage_path('app/test_upload_treinamento_' . uniqid() . '.xlsx');
-        $spreadsheet = new Spreadsheet();
+        $path = storage_path('app/test_upload_treinamento_'.uniqid().'.xlsx');
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Dados');
         $sheet->setCellValue('A1', 'colaborador');

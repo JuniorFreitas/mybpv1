@@ -7,31 +7,35 @@ use App\Http\Requests\Cadastros\StoreBeneficioRequest;
 use App\Http\Requests\Cadastros\StoreTipoBeneficioRequest;
 use App\Http\Requests\Cadastros\UpdateBeneficioRequest;
 use App\Http\Requests\Cadastros\UpdateTipoBeneficioRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\Beneficio;
 use App\Models\BeneficioFeedback;
-use App\Models\Cliente;
 use App\Models\TipoBeneficio;
-
 use DB;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class BeneficioController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View|\Illuminate\Http\Response
+     * @return Application|Factory|View|Response
      */
     public function index()
     {
-        //$this->authorize('cadastro_beneficio');
+        // $this->authorize('cadastro_beneficio');
         return view('g.cadastros.beneficio.index');
     }
 
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -41,8 +45,8 @@ class BeneficioController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
     public function store(StoreBeneficioRequest $request)
     {
@@ -54,12 +58,14 @@ class BeneficioController extends Controller
             Beneficio::create($dados);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error STORE BENEFICIO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . \auth()->user()->nome;
+            $msg = "error STORE BENEFICIO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".\auth()->user()->nome;
             \Log::debug($msg);
-            //return response()->json(['msg' => $msg], 400);
+
+            // return response()->json(['msg' => $msg], 400);
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -67,24 +73,14 @@ class BeneficioController extends Controller
     public function cadastroTipo(StoreTipoBeneficioRequest $request)
     {
         TipoBeneficio::create($request->validated());
-        return response()->json([], 201);
-    }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        //
+        return response()->json([], 201);
     }
 
     /**
      * Show the form for editing the specified resource.
      *
-     * @param int $id
+     * @param  int  $id
      * @return Beneficio
      */
     public function edit(Beneficio $beneficio)
@@ -95,9 +91,9 @@ class BeneficioController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param int $id
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @param  int  $id
+     * @return JsonResponse|Response
      */
     public function update(UpdateBeneficioRequest $request, Beneficio $beneficio)
     {
@@ -109,25 +105,16 @@ class BeneficioController extends Controller
             $beneficio->update($dados);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error UPDATE BENEFICIO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error UPDATE BENEFICIO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
-            //return response()->json(['msg' => $msg], 400);
+
+            // return response()->json(['msg' => $msg], 400);
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
-    {
-        //
     }
 
     public function atualizar(Request $request)
@@ -138,14 +125,13 @@ class BeneficioController extends Controller
         $tipos = TipoBeneficio::whereHas('Empresa')->get();
         $tiposAtivos = TipoBeneficio::where('ativo', true)->get();
 
-
         // se tiver busca
         if ($request->filled('campoBusca')) {
             $termo = $request->campoBusca;
             $resultado->where(function ($query) use ($termo) {
-                $query->where('nome', 'like', '%' . $termo . '%')
+                $query->where('nome', 'like', '%'.$termo.'%')
                     ->orWhereHas('TipoBeneficio', function ($q) use ($termo) {
-                        $q->where('nome', 'like', '%' . $termo . '%');
+                        $q->where('nome', 'like', '%'.$termo.'%');
                     });
             });
         }
@@ -162,6 +148,7 @@ class BeneficioController extends Controller
         $permissoes = auth()->user()->listaDeHabilidades();
 
         $resultado = $resultado->orderByDesc('updated_at')->paginate($porPagina);
+
         return response()->json([
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
@@ -171,7 +158,7 @@ class BeneficioController extends Controller
                 'tipos' => $tipos,
                 'tiposAtivos' => $tiposAtivos,
                 'permissoes' => $permissoes,
-            ]
+            ],
         ], 200);
 
     }
@@ -188,7 +175,7 @@ class BeneficioController extends Controller
         return response()->json([
             'beneficio' => $beneficio,
             'listaBeneficio' => $listaBeneficios,
-            'feedback_id' => $feedback
+            'feedback_id' => $feedback,
         ], 200);
 
     }
@@ -201,31 +188,34 @@ class BeneficioController extends Controller
             BeneficioFeedback::create($request->validated());
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error STORE AVALIACAO NOVENTA FEEDBACK:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error STORE AVALIACAO NOVENTA FEEDBACK:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
-            return response()->json(['msg' => $msg], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
-
 
     public function ativaDesativa($beneficio)
     {
         $this->authorize('cadastro_beneficio');
 
-        $beneficio = TipoBeneficio::where('id', $beneficio)->first();
+        $beneficio = TipoBeneficio::where('id', $beneficio)->firstOrFail();
 
-        $beneficio->ativo = !$beneficio->ativo;
+        $beneficio->ativo = ! $beneficio->ativo;
         $beneficio->save();
         $beneficio->refresh();
+
         return response()->json(['ativo' => $beneficio->ativo], 201);
     }
 
     public function editarTipo(TipoBeneficio $tipobeneficio)
     {
         $this->authorize('cadastro_beneficio_update');
+
         return $tipobeneficio;
     }
 
@@ -235,13 +225,14 @@ class BeneficioController extends Controller
             DB::beginTransaction();
             $tipobeneficio->update($request->validated());
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
-
 }

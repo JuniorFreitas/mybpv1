@@ -79,8 +79,7 @@ final class GlossarioRh
 
     public function __construct(
         private readonly TokenizadorManual $tokenizador,
-    ) {
-    }
+    ) {}
 
     /**
      * @param  string  $termo  termo já reduzido ao radical pelo TokenizadorManual

@@ -13,11 +13,6 @@ class GetMessages
 
     /**
      * Path related with the action.
-     *
-     * @param  bool  $paginate
-     * @param  int  $page
-     * @param  int  $quantity
-     * @return string
      */
     public function path(bool $paginate = false, int $page = 1, int $quantity = 10): string
     {
@@ -36,7 +31,7 @@ class GetMessages
     public function __invoke(bool $paginate = false, int $page = 1, int $quantity = 10)
     {
         $this->method('GET');
-        
+
         return $this->request($this->path($paginate, $page, $quantity));
     }
 }

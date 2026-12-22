@@ -2,18 +2,20 @@
     <div id="componente">
         <modal :modal-pai="modal" :titulo="titulo_janela_form" :fechar="!preload" id="janelaForm" ref="modal_janelaForm">
             <template v-slot:conteudo>
-                <p class="mt-2 text-center" v-if="preload"><i class="fa fa-spinner fa-pulse"></i>Carregando...</p>
+                <p class="mt-2 text-center" v-if="preload"><i class="fa fa-spinner fa-pulse"/>Carregando...</p>
                 <fieldset v-if="!preload">
                     <legend>Cadastro Tipo de Avaliadores</legend>
                     <div class="row">
                         <div class="col-12">
                             <label>Nome</label>
-                            <input class="form-control" type="text" placeholder="Informe o label"
+                            <input
+class="form-control" type="text" placeholder="Informe o label"
                                    onblur="valida_campo_vazio(this,1)" v-model="form.label" />
                         </div>
                         <div class="col-12">
                             <label>Descrição</label>
-                            <input class="form-control" type="text" placeholder="Informe uma descrição"
+                            <input
+class="form-control" type="text" placeholder="Informe uma descrição"
                                    v-model="form.descricao" />
                         </div>
                         <br /><br />
@@ -30,11 +32,11 @@
             </template>
             <template v-slot:rodape>
                 <button type="button" class="btn btn-sm mr-1 btn-primary" v-show="!editando && !preload" @click="cadastra">
-                    <i class="fa fa-save"></i> Cadastrar
+                    <i class="fa fa-save"/> Cadastrar
                 </button>
 
                 <button v-show="editando && !preload" type="button" class="btn btn-sm mr-1 btn-primary" @click="alterarForm">
-                    <i class="fa fa-save"></i> Alterar
+                    <i class="fa fa-save"/> Alterar
                 </button>
             </template>
         </modal>
@@ -55,24 +57,25 @@
                     </div>
                 </div>
                 <div class="col-12 col-md-12">
-                    <button type="button" class="btn btn-sm mr-1 btn-success" :disabled="controle.carregando"
+                    <button
+type="button" class="btn btn-sm mr-1 btn-success" :disabled="controle.carregando"
                             @click="atualizar">
-                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                         Atualizar
                     </button>
                     <button type="button" class="btn btn-sm mr-1 btn-secondary" @click="formNovo(); $refs.modal_janelaForm && $refs.modal_janelaForm.abrirModal()">
-                        <i class="fa fa-plus"></i> Cadastrar Tipo de Avaliadores
+                        <i class="fa fa-plus"/> Cadastrar Tipo de Avaliadores
                     </button>
                 </div>
             </form>
         </fieldset>
 
         <div id="conteudo">
-            <p class="mt-2 text-center" v-if="controle.carregando"><i class="fa fa-spinner fa-pulse"></i> Carregando...
+            <p class="mt-2 text-center" v-if="controle.carregando"><i class="fa fa-spinner fa-pulse"/> Carregando...
             </p>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="table-responsive" v-show="!controle.carregando && lista.length > 0">
@@ -90,8 +93,9 @@
                         <td class="text-center">{{ avaliadortipo.label }}</td>
                         <td class="text-center">{{ avaliadortipo.descricao }}</td>
                         <td class="text-center">
-                            <bt-ativo :rota="`cadastro/avaliacoes/avaliadortipo/${avaliadortipo.id}/ativa-desativa`"
-                                      :model="avaliadortipo"></bt-ativo>
+                            <bt-ativo
+:rota="`cadastro/avaliacoes/avaliadortipo/${avaliadortipo.id}/ativa-desativa`"
+                                      :model="avaliadortipo"/>
                         </td>
                         <td class="text-center">
                             <button
@@ -99,7 +103,7 @@
                                 class="btn btn-sm mr-1 btn-primary"
                                 @click="alterar(avaliadortipo.id); $refs.modal_janelaForm && $refs.modal_janelaForm.abrirModal()"
                             >
-                                <i class="fa fa-edit"></i>
+                                <i class="fa fa-edit"/>
                             </button>
                         </td>
                     </tr>
@@ -113,9 +117,9 @@
                 :url="urlPaginacao"
                 :por-pagina="qntPag"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

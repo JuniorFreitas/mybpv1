@@ -1,15 +1,16 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
-use App\Tenant\Traits\TenantTrait;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use App\Domain\Whatsapp\Services\WhatsappConfigService;
+use App\Infrastructure\Whatsapp\WhatsappConfigService;
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Services\Aniversariante\AniversarianteWhatsappService;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\ClienteConfig
@@ -33,7 +34,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property array|null $assinatura_alerta_user_ids IDs de usuários que recebem alerta de cota
  * @property array|null $assinatura_alerta_grupo_ids IDs de grupos (papeis) que recebem alerta de cota
  * @property array|null $configuracoes Configurações adicionais em JSON (ex.: treinamento_fat_obrigatorio, transferencia_notificar_gestor_origem, transferencia_exigir_aprovacao_gestor_origem)
- * @property-read \App\Models\Cliente|null $Cliente
+ * @property-read Cliente|null $Cliente
+ *
  * @method mixed getConfig(string $key, mixed $default = null)
  * @method static \Illuminate\Database\Eloquent\Builder|ClienteConfig newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ClienteConfig newQuery()
@@ -47,16 +49,19 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|ClienteConfig whereScheduleAvaliacaoExperiencia($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ClienteConfig whereScheduleTreinamentoVencimento($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ClienteConfig whereVerificaMesVencimento($value)
+ *
  * @property bool|null $assinatura_exibir_ip_completo
  * @property bool|null $assinatura_exibir_cpf_completo
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ClienteConfig whereAssinaturaAlertaGrupoIds($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ClienteConfig whereAssinaturaAlertaUserIds($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ClienteConfig whereAssinaturaDigitalHabilitada($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ClienteConfig whereAssinaturaExibirCpfCompleto($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ClienteConfig whereAssinaturaExibirIpCompleto($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ClienteConfig whereLimiteAssinaturasMensal($value)
+ *
  * @mixin \Eloquent
  */
 class ClienteConfig extends Model
@@ -130,31 +135,37 @@ class ClienteConfig extends Model
     /**
      * Retorna um valor da chave em configuracoes (JSON), com default.
      *
-     * @param string $key
-     * @param mixed $default
+     * @param  mixed  $default
      * @return mixed
      */
     public function getConfig(string $key, $default = null)
     {
         $config = $this->configuracoes ?? [];
+
         return $config[$key] ?? $default;
     }
 
+    /** @return HasOne<Cliente, $this> */
     public function Cliente()
     {
         return $this->hasOne(Cliente::class, 'id', 'cliente_id');
     }
 
     const TRINTA_DIAS = '30 dias';
+
     const QUARENTA_E_CINCO_DIAS = '45 dias';
+
     const SESSENTA_DIAS = '60 dias';
+
     const NOVENTA_DIAS = '90 dias';
+
     const CENTO_E_VINTE_DIAS = '120 dias';
 
     const CENTRO_DE_CUSTO = 'centro_de_custo';
-    const AREA = 'area';
-    public const MODELO_CIH = ['centro_de_custo' => 'Centro de Custo', 'area' => 'Área'];
 
+    const AREA = 'area';
+
+    public const MODELO_CIH = ['centro_de_custo' => 'Centro de Custo', 'area' => 'Área'];
 
     const LISTA_VENCIMENTOS = [
         1 => self::TRINTA_DIAS,

@@ -14,7 +14,7 @@ const app = createApp({
         datepicker,
         upload,
         Filial,
-        WhatsappConfig,
+        WhatsappConfig
     },
     data() {
         return {
@@ -107,7 +107,7 @@ const app = createApp({
                     configuracoes: {
                         treinamento_fat_obrigatorio: false,
                         transferencia_notificar_gestor_origem: true,
-                        transferencia_exigir_aprovacao_gestor_origem: true,
+                        transferencia_exigir_aprovacao_gestor_origem: true
                     },
                     assinatura_digital_habilitada: false,
                     descricao_vaga_ia_habilitada: false,
@@ -309,7 +309,7 @@ const app = createApp({
                             configuracoes: {
                                 treinamento_fat_obrigatorio: false,
                                 transferencia_notificar_gestor_origem: true,
-                                transferencia_exigir_aprovacao_gestor_origem: true,
+                                transferencia_exigir_aprovacao_gestor_origem: true
                             },
                             assinatura_digital_habilitada: false,
                             descricao_vaga_ia_habilitada: false,
@@ -323,9 +323,7 @@ const app = createApp({
                         this.form.cliente_config.mfa_login_habilitado = !!this.form.cliente_config.mfa_login_habilitado
                         this.form.cliente_config.mfa_login_email = this.form.cliente_config.mfa_login_email !== false
                         this.form.cliente_config.mfa_login_whatsapp = !!this.form.cliente_config.mfa_login_whatsapp
-                        this.form.cliente_config.mfa_login_periodo_dias = Number(
-                            this.form.cliente_config.mfa_login_periodo_dias ?? 30
-                        )
+                        this.form.cliente_config.mfa_login_periodo_dias = Number(this.form.cliente_config.mfa_login_periodo_dias ?? 30)
                         this.form.cliente_config.assinatura_digital_habilitada = !!this.form.cliente_config.assinatura_digital_habilitada
                         this.form.cliente_config.descricao_vaga_ia_habilitada = !!this.form.cliente_config.descricao_vaga_ia_habilitada
                         this.form.cliente_config.limite_assinaturas_mensal = this.form.cliente_config.limite_assinaturas_mensal ?? ''
@@ -536,10 +534,8 @@ const app = createApp({
             this.form.cliente_config.configuracoes = {
                 ...atuais,
                 treinamento_fat_obrigatorio: !!atuais.treinamento_fat_obrigatorio,
-                transferencia_notificar_gestor_origem:
-                    notificarOrigem === undefined || notificarOrigem === null ? true : !!notificarOrigem,
-                transferencia_exigir_aprovacao_gestor_origem:
-                    exigirOrigem === undefined || exigirOrigem === null ? true : !!exigirOrigem,
+                transferencia_notificar_gestor_origem: notificarOrigem === undefined || notificarOrigem === null ? true : !!notificarOrigem,
+                transferencia_exigir_aprovacao_gestor_origem: exigirOrigem === undefined || exigirOrigem === null ? true : !!exigirOrigem
             }
         },
         sincronizarMfaPeriodoPreset() {
@@ -560,7 +556,7 @@ const app = createApp({
             }
 
             this.form.cliente_config.mfa_login_periodo_dias = Number(this.mfaPeriodoPreset)
-        },
+        }
     }
 })
 

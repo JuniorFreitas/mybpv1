@@ -4,8 +4,8 @@ import NotificacoesConfig from '../../../components/configuracoes/notificacoes/N
 
 const app = createApp({
     components: {
-        NotificacoesConfig,
-    },
+        NotificacoesConfig
+    }
 })
 
 registerGlobals(app)

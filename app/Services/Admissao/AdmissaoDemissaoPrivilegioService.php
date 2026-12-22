@@ -29,7 +29,7 @@ class AdmissaoDemissaoPrivilegioService
             })
             ->first();
 
-        if (!$admissao) {
+        if (! $admissao) {
             return $this->erroGenerico();
         }
 
@@ -38,7 +38,7 @@ class AdmissaoDemissaoPrivilegioService
             ->where('empresa_id', $empresaId)
             ->first(['id', 'curriculo_id', 'empresa_id']);
 
-        if (!$feedback || !$feedback->curriculo_id) {
+        if (! $feedback || ! $feedback->curriculo_id) {
             return $this->erroGenerico();
         }
 
@@ -51,7 +51,7 @@ class AdmissaoDemissaoPrivilegioService
         }
 
         $userIdAtor = $actorUserId ?? (auth()->id() ? (int) auth()->id() : null);
-        if (!$userIdAtor) {
+        if (! $userIdAtor) {
             return $this->erroGenerico();
         }
 

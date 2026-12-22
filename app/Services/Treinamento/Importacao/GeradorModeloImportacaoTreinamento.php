@@ -2,11 +2,11 @@
 
 namespace App\Services\Treinamento\Importacao;
 
+use App\Models\Admissao;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use App\Models\Admissao;
 use RuntimeException;
 
 /**
@@ -16,10 +16,15 @@ use RuntimeException;
 class GeradorModeloImportacaoTreinamento
 {
     public const ABA_DADOS = 'Dados';
+
     public const ABA_LISTAS = 'Listas';
+
     public const ABA_INSTRUCOES = 'Instrucoes';
+
     private const LINHAS_VALIDACAO = 2000;
+
     public const FORMATO_DATA = 'dd/mm/aaaa';
+
     public const EXEMPLO_DATA = '15/03/2026';
 
     /**
@@ -35,7 +40,7 @@ class GeradorModeloImportacaoTreinamento
         $colaboradores = $this->listarColaboradores($empresaId);
         $treinamentos = $this->listarTreinamentos($empresaId, $contratoPadrao);
 
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $dados = $spreadsheet->getActiveSheet();
         $dados->setTitle(self::ABA_DADOS);
         $dados->setCellValue('A1', 'colaborador');
@@ -47,10 +52,10 @@ class GeradorModeloImportacaoTreinamento
         $listas->setTitle(self::ABA_LISTAS);
 
         foreach ($treinamentos as $index => $valor) {
-            $listas->setCellValue('A' . ($index + 1), $valor);
+            $listas->setCellValue('A'.($index + 1), $valor);
         }
         foreach ($colaboradores as $index => $valor) {
-            $listas->setCellValue('B' . ($index + 1), $valor);
+            $listas->setCellValue('B'.($index + 1), $valor);
         }
 
         $this->aplicarValidacoes($dados, count($colaboradores), count($treinamentos));
@@ -72,7 +77,7 @@ class GeradorModeloImportacaoTreinamento
         }
         $meta = stream_get_meta_data($tmp);
         $tmpPath = $meta['uri'] ?? null;
-        if (!$tmpPath) {
+        if (! $tmpPath) {
             fclose($tmp);
             throw new RuntimeException('Caminho temporário inválido para o modelo.');
         }
@@ -88,7 +93,7 @@ class GeradorModeloImportacaoTreinamento
 
         return [
             'binario' => $binario,
-            'nome_arquivo' => 'modelo_importacao_treinamentos_' . $empresaId . '.xlsx',
+            'nome_arquivo' => 'modelo_importacao_treinamentos_'.$empresaId.'.xlsx',
         ];
     }
 
@@ -207,8 +212,8 @@ class GeradorModeloImportacaoTreinamento
         $ultimaLinha = self::LINHAS_VALIDACAO;
 
         if ($totalColaboradores > 0) {
-            $rangeColaboradores = self::ABA_LISTAS . '!$B$1:$B$' . $totalColaboradores;
-            $validationColaborador = new DataValidation();
+            $rangeColaboradores = self::ABA_LISTAS.'!$B$1:$B$'.$totalColaboradores;
+            $validationColaborador = new DataValidation;
             $validationColaborador->setType(DataValidation::TYPE_LIST);
             $validationColaborador->setErrorStyle(DataValidation::STYLE_STOP);
             $validationColaborador->setAllowBlank(true);
@@ -222,8 +227,8 @@ class GeradorModeloImportacaoTreinamento
         }
 
         if ($totalTreinamentos > 0) {
-            $rangeTreinamentos = self::ABA_LISTAS . '!$A$1:$A$' . $totalTreinamentos;
-            $validationTreinamento = new DataValidation();
+            $rangeTreinamentos = self::ABA_LISTAS.'!$A$1:$A$'.$totalTreinamentos;
+            $validationTreinamento = new DataValidation;
             $validationTreinamento->setType(DataValidation::TYPE_LIST);
             $validationTreinamento->setErrorStyle(DataValidation::STYLE_STOP);
             $validationTreinamento->setAllowBlank(true);
@@ -240,21 +245,21 @@ class GeradorModeloImportacaoTreinamento
             $sheetDados,
             "C2:C{$ultimaLinha}",
             'Data do treinamento',
-            'Formato obrigatório: ' . self::FORMATO_DATA . '. Exemplo: ' . self::EXEMPLO_DATA,
+            'Formato obrigatório: '.self::FORMATO_DATA.'. Exemplo: '.self::EXEMPLO_DATA,
             'C2'
         );
         $this->aplicarValidacaoData(
             $sheetDados,
             "D2:D{$ultimaLinha}",
             'Data de vencimento (opcional)',
-            'Opcional. Vazio = data_treinamento + prazo do treinamento. Preenchido: ' . self::FORMATO_DATA,
+            'Opcional. Vazio = data_treinamento + prazo do treinamento. Preenchido: '.self::FORMATO_DATA,
             'D2'
         );
     }
 
     private function aplicarValidacaoData($sheetDados, string $range, string $titulo, string $prompt, string $celulaFormula): void
     {
-        $validationData = new DataValidation();
+        $validationData = new DataValidation;
         $validationData->setType(DataValidation::TYPE_CUSTOM);
         $validationData->setErrorStyle(DataValidation::STYLE_WARNING);
         $validationData->setAllowBlank(true);
@@ -264,10 +269,10 @@ class GeradorModeloImportacaoTreinamento
         $validationData->setPrompt($prompt);
         $validationData->setErrorTitle('Formato de data');
         $validationData->setError(
-            'Use o formato ' . self::FORMATO_DATA . ' (exemplo: ' . self::EXEMPLO_DATA . ') ou deixe em branco.'
+            'Use o formato '.self::FORMATO_DATA.' (exemplo: '.self::EXEMPLO_DATA.') ou deixe em branco.'
         );
         $validationData->setFormula1(
-            'OR(' . $celulaFormula . '="",ISNUMBER(' . $celulaFormula . '),AND(LEN(' . $celulaFormula . ')=10,MID(' . $celulaFormula . ',3,1)="/",MID(' . $celulaFormula . ',6,1)="/"))'
+            'OR('.$celulaFormula.'="",ISNUMBER('.$celulaFormula.'),AND(LEN('.$celulaFormula.')=10,MID('.$celulaFormula.',3,1)="/",MID('.$celulaFormula.',6,1)="/"))'
         );
         $sheetDados->setDataValidation($range, $validationData);
     }
@@ -284,12 +289,12 @@ class GeradorModeloImportacaoTreinamento
         $sheetDados->getComment('C1')
             ->getText()
             ->createTextRun(
-                'Preencha a data no formato ' . self::FORMATO_DATA . '. Exemplo: ' . self::EXEMPLO_DATA
+                'Preencha a data no formato '.self::FORMATO_DATA.'. Exemplo: '.self::EXEMPLO_DATA
             );
         $sheetDados->getComment('D1')
             ->getText()
             ->createTextRun(
-                'Opcional. Vazio = calcula com o prazo do treinamento (igual carteira). Preenchido: ' . self::FORMATO_DATA
+                'Opcional. Vazio = calcula com o prazo do treinamento (igual carteira). Preenchido: '.self::FORMATO_DATA
             );
     }
 
@@ -304,19 +309,19 @@ class GeradorModeloImportacaoTreinamento
             '1) Use a aba Dados. Não altere os cabeçalhos da linha 1.',
             '2) Coluna colaborador: escolha no dropdown.',
             '3) Coluna treinamento: escolha no dropdown.',
-            '4) Coluna data_treinamento: formato obrigatório ' . self::FORMATO_DATA . '.',
-            '   Exemplo válido: ' . self::EXEMPLO_DATA,
+            '4) Coluna data_treinamento: formato obrigatório '.self::FORMATO_DATA.'.',
+            '   Exemplo válido: '.self::EXEMPLO_DATA,
             '   Evite: 15-03-2026, 15.03.2026, 3/15/2026 ou 15/03/26.',
             '5) Coluna data_vencimento (opcional):',
             '   - Vazia: usa data_treinamento + prazo do treinamento (igual carteira).',
-            '   - Preenchida: usa o valor informado em ' . self::FORMATO_DATA . '.',
+            '   - Preenchida: usa o valor informado em '.self::FORMATO_DATA.'.',
             '6) Criar e atualizar seguem o mesmo fluxo da carteira/etiquetas.',
             '7) Salve o arquivo .xlsx e envie na tela Importação.',
             '8) O resultado fica na aba Importados (CSV de sucesso e de erro), no sino e por e-mail.',
         ];
 
         foreach ($linhas as $index => $texto) {
-            $sheet->setCellValue('A' . ($index + 1), $texto);
+            $sheet->setCellValue('A'.($index + 1), $texto);
         }
 
         $sheet->getColumnDimension('A')->setWidth(110);

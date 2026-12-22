@@ -19,7 +19,7 @@ class FeriasPrevistaEditPayloadMapperTest extends TestCase
         $curriculo = new Curriculo(['nome' => 'Ana Silva']);
         $curriculo->id = 10;
 
-        $feedback = new FeedbackCurriculo();
+        $feedback = new FeedbackCurriculo;
         $feedback->id = 11;
         $feedback->setRelation('Curriculo', $curriculo);
 
@@ -101,7 +101,7 @@ class FeriasPrevistaEditPayloadMapperTest extends TestCase
         $item->setRelation('FeriasPrevista', null);
         $item->setRelation('Anexos', collect([$anexo]));
 
-        $payload = (new FeriasPrevistaEditPayloadMapper())->map($item);
+        $payload = (new FeriasPrevistaEditPayloadMapper)->map($item);
 
         $this->assertSame(7, $payload['id']);
         // colaborador_id no fluxo de férias é feedback_curriculos.id (não curriculo/users.id)

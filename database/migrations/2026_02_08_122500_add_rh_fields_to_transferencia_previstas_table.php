@@ -9,16 +9,16 @@ class AddRhFieldsToTransferenciaPrevistasTable extends Migration
     public function up()
     {
         Schema::table('transferencia_previstas', function (Blueprint $table) {
-            if (!Schema::hasColumn('transferencia_previstas', 'user_rh_id')) {
+            if (! Schema::hasColumn('transferencia_previstas', 'user_rh_id')) {
                 $table->unsignedBigInteger('user_rh_id')->nullable()->after('aprovacao_extra_id');
             }
-            if (!Schema::hasColumn('transferencia_previstas', 'resposta_rh')) {
+            if (! Schema::hasColumn('transferencia_previstas', 'resposta_rh')) {
                 $table->string('resposta_rh')->nullable()->after('user_rh_id');
             }
-            if (!Schema::hasColumn('transferencia_previstas', 'obs_rh')) {
+            if (! Schema::hasColumn('transferencia_previstas', 'obs_rh')) {
                 $table->text('obs_rh')->nullable()->after('resposta_rh');
             }
-            if (!Schema::hasColumn('transferencia_previstas', 'data_aprovacao_rh')) {
+            if (! Schema::hasColumn('transferencia_previstas', 'data_aprovacao_rh')) {
                 $table->dateTime('data_aprovacao_rh')->nullable()->after('obs_rh');
             }
         });

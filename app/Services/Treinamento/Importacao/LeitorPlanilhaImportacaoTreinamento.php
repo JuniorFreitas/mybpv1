@@ -2,8 +2,12 @@
 
 namespace App\Services\Treinamento\Importacao;
 
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use RuntimeException;
 
 /**
@@ -33,7 +37,7 @@ class LeitorPlanilhaImportacaoTreinamento
     public function ler(string $path, int $empresaId): array
     {
         $fullPath = $this->resolvePath($path);
-        if (!is_readable($fullPath)) {
+        if (! is_readable($fullPath)) {
             throw new RuntimeException("Arquivo não encontrado ou não legível: {$path}");
         }
 
@@ -63,7 +67,7 @@ class LeitorPlanilhaImportacaoTreinamento
         $registros = [];
         for ($row = 2; $row <= $highestRow; $row++) {
             // formatData=false: datas do Excel vêm como serial numérico (mais confiável que string formatada)
-            $rowData = $sheet->rangeToArray('A' . $row . ':D' . $row, null, true, false, false)[0] ?? [];
+            $rowData = $sheet->rangeToArray('A'.$row.':D'.$row, null, true, false, false)[0] ?? [];
             $colaboradorRaw = trim((string) ($rowData[$idxColaborador] ?? ''));
             $treinamentoRaw = trim((string) ($rowData[$idxTreinamento] ?? ''));
             $dataRaw = $this->valorCelulaData($sheet, $row, $idxData, $rowData[$idxData] ?? null);
@@ -85,13 +89,13 @@ class LeitorPlanilhaImportacaoTreinamento
                 throw new RuntimeException("Linha {$row}: colaborador, treinamento e data_treinamento são obrigatórios.");
             }
 
-            if (!$this->dataNoFormatoBrasileiro($dataTreinamento)) {
+            if (! $this->dataNoFormatoBrasileiro($dataTreinamento)) {
                 throw new RuntimeException(
                     "Linha {$row}: data_treinamento inválida. Use o formato dd/mm/aaaa (exemplo: 15/03/2026)."
                 );
             }
 
-            if ($dataVencimento !== null && $dataVencimento !== '' && !$this->dataNoFormatoBrasileiro($dataVencimento)) {
+            if ($dataVencimento !== null && $dataVencimento !== '' && ! $this->dataNoFormatoBrasileiro($dataVencimento)) {
                 throw new RuntimeException(
                     "Linha {$row}: data_vencimento inválida. Use o formato dd/mm/aaaa ou deixe em branco."
                 );
@@ -121,10 +125,10 @@ class LeitorPlanilhaImportacaoTreinamento
             return $path;
         }
 
-        return storage_path('app/' . ltrim($path, '/'));
+        return storage_path('app/'.ltrim($path, '/'));
     }
 
-    private function obterAbaDados(\PhpOffice\PhpSpreadsheet\Spreadsheet $spreadsheet): \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet
+    private function obterAbaDados(Spreadsheet $spreadsheet): Worksheet
     {
         $sheet = $spreadsheet->getSheetByName(self::ABA_DADOS);
         if ($sheet !== null) {
@@ -140,7 +144,7 @@ class LeitorPlanilhaImportacaoTreinamento
     }
 
     /**
-     * @param array<int, mixed> $headerRow
+     * @param  array<int, mixed>  $headerRow
      * @return array<int, string>
      */
     private function normalizarCabecalhos(array $headerRow): array
@@ -158,7 +162,7 @@ class LeitorPlanilhaImportacaoTreinamento
     }
 
     /**
-     * @param array<int, string> $headers
+     * @param  array<int, string>  $headers
      */
     private function indiceColuna(array $headers, string $nome): ?int
     {
@@ -204,18 +208,18 @@ class LeitorPlanilhaImportacaoTreinamento
      * Obtém valor bruto da célula de data (serial Excel / DateTime / texto).
      */
     private function valorCelulaData(
-        \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet,
+        Worksheet $sheet,
         int $row,
         int $colIndex,
         mixed $fallback
     ): mixed {
         try {
             // rangeToArray usa índice 0 = coluna A
-            $coordinate = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colIndex + 1) . $row;
+            $coordinate = Coordinate::stringFromColumnIndex($colIndex + 1).$row;
             $cell = $sheet->getCell($coordinate);
             $value = $cell->getValue();
 
-            if ($value instanceof \PhpOffice\PhpSpreadsheet\RichText\RichText) {
+            if ($value instanceof RichText) {
                 $value = $value->getPlainText();
             }
 
@@ -240,7 +244,7 @@ class LeitorPlanilhaImportacaoTreinamento
         }
 
         // Serial Excel (célula de data real). Ex.: 20/01/2020 ≈ 43850
-        if (is_int($value) || is_float($value) || (is_string($value) && is_numeric($value) && !preg_match('/[\/.\-]/', (string) $value))) {
+        if (is_int($value) || is_float($value) || (is_string($value) && is_numeric($value) && ! preg_match('/[\/.\-]/', (string) $value))) {
             try {
                 return ExcelDate::excelToDateTimeObject((float) $value)->format('d/m/Y');
             } catch (\Throwable) {
@@ -268,7 +272,7 @@ class LeitorPlanilhaImportacaoTreinamento
 
     private function dataNoFormatoBrasileiro(string $data): bool
     {
-        if (!preg_match('/^\d{2}\/\d{2}\/\d{4}$/', $data)) {
+        if (! preg_match('/^\d{2}\/\d{2}\/\d{4}$/', $data)) {
             return false;
         }
 

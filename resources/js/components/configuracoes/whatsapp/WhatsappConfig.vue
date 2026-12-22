@@ -1,7 +1,7 @@
 <template>
     <div class="container-fluid">
         <div class="alert alert-warning" v-if="!whatsappLiberado">
-            <i class="fa fa-info-circle"></i>
+            <i class="fa fa-info-circle"/>
             O envio de WhatsApp não está habilitado para esta empresa. Entre em contato com o administrador MyBPIN.
             Os campos abaixo estão em modo somente leitura.
         </div>
@@ -44,7 +44,7 @@
                     <div class="col-12">
                         <div class="form-group">
                             <label>Endereço completo</label>
-                            <textarea v-model="form.endereco_completo" class="form-control form-control-sm" rows="2" :disabled="readonly"></textarea>
+                            <textarea v-model="form.endereco_completo" class="form-control form-control-sm" rows="2" :disabled="readonly"/>
                             <small class="text-muted">Fallback: {{ resolved.endereco_completo }}</small>
                         </div>
                     </div>
@@ -66,7 +66,7 @@
                     </div>
                 </div>
                 <button v-if="!readonly" class="btn btn-success btn-sm mt-2" :disabled="salvando" @click="salvarConfig">
-                    <i :class="salvando ? 'fa fa-spinner fa-spin' : 'fa fa-save'"></i> Salvar
+                    <i :class="salvando ? 'fa fa-spinner fa-spin' : 'fa fa-save'"/> Salvar
                 </button>
             </fieldset>
         </div>
@@ -97,7 +97,7 @@
                     </label>
                 </div>
                 <p v-if="!readonly" class="small text-muted mb-0 mt-2">
-                    <span v-if="salvandoModulos"><i class="fa fa-spinner fa-spin"></i> Salvando…</span>
+                    <span v-if="salvandoModulos"><i class="fa fa-spinner fa-spin"/> Salvando…</span>
                     <span v-else-if="modulosSalvosEm">Salvo automaticamente {{ modulosSalvosEm }}</span>
                     <span v-else>Alterações são salvas automaticamente.</span>
                 </p>
@@ -159,7 +159,7 @@
                     />
                     <div class="mt-2">
                         <button v-if="!readonly" class="btn btn-success btn-sm mr-1" :disabled="salvando" @click="salvarTemplate">
-                            <i :class="salvando ? 'fa fa-spinner fa-spin' : 'fa fa-save'"></i> Salvar template
+                            <i :class="salvando ? 'fa fa-spinner fa-spin' : 'fa fa-save'"/> Salvar template
                         </button>
                         <button v-if="!readonly && templateAtual.customizado" class="btn btn-warning btn-sm mr-1" :disabled="salvando" @click="restaurarPadrao">
                             Restaurar padrão MyBPIN

@@ -9,7 +9,7 @@ return new class extends Migration
     {
         $habId = DB::table('habilidades')->where('nome', 'treinamento_importacao')->value('id');
 
-        if (!$habId) {
+        if (! $habId) {
             $habId = DB::table('habilidades')->insertGetId([
                 'nome' => 'treinamento_importacao',
                 'descricao' => 'Acessar rota/menu Importação de Treinamentos',
@@ -21,7 +21,7 @@ return new class extends Migration
             ->where('nome', 'treinamento_carteira-etiquetas')
             ->value('id');
 
-        if (!$habCarteiraId) {
+        if (! $habCarteiraId) {
             return;
         }
 
@@ -35,7 +35,7 @@ return new class extends Migration
                 ->where('habilidade_id', $habId)
                 ->exists();
 
-            if (!$jaTem) {
+            if (! $jaTem) {
                 DB::table('papeis_habilidades')->insert([
                     'papel_id' => $papelId,
                     'habilidade_id' => $habId,

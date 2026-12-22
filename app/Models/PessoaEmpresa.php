@@ -2,23 +2,27 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\PessoaEmpresa
  *
- * @property-read \App\Models\Cliente|null $Cliente
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Cliente|null $Cliente
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property mixed $cpf
  * @property mixed $email
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|PessoaEmpresa newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PessoaEmpresa newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PessoaEmpresa query()
+ *
  * @mixin \Eloquent
  */
 class PessoaEmpresa extends Model
@@ -26,8 +30,11 @@ class PessoaEmpresa extends Model
     use HasFactory, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'PessoaEmpresa';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -37,9 +44,8 @@ class PessoaEmpresa extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
-
 
     protected $fillable = [
         'cliente_id',
@@ -78,6 +84,7 @@ class PessoaEmpresa extends Model
         return strtolower($this->attributes['email']);
     }
 
+    /** @return HasOne<Cliente, $this> */
     public function Cliente()
     {
         return $this->hasOne(Cliente::class, 'id', 'cliente_id');

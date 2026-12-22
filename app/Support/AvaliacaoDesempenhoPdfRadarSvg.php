@@ -68,13 +68,13 @@ final class AvaliacaoDesempenhoPdfRadarSvg
                 return $text;
             }
 
-            return rtrim(mb_substr($text, 0, $maxChars - 1, 'UTF-8')) . '…';
+            return rtrim(mb_substr($text, 0, $maxChars - 1, 'UTF-8')).'…';
         }
         if (strlen($text) <= $maxChars) {
             return $text;
         }
 
-        return substr($text, 0, $maxChars - 1) . '…';
+        return substr($text, 0, $maxChars - 1).'…';
     }
 
     /**

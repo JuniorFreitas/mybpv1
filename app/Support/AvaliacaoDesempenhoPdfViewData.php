@@ -37,7 +37,7 @@ final class AvaliacaoDesempenhoPdfViewData
             return 'AUTOAVALIAÇÃO';
         }
 
-        return 'AVALIADOR ' . ($indice + 1);
+        return 'AVALIADOR '.($indice + 1);
     }
 
     /**
@@ -58,7 +58,7 @@ final class AvaliacaoDesempenhoPdfViewData
             return 'Autoavaliação';
         }
 
-        return 'Avaliador ' . ($indice + 1);
+        return 'Avaliador '.($indice + 1);
     }
 
     /** Mesma regra do modal: uma casa decimal ou 0.0 se inválido. */
@@ -152,7 +152,7 @@ final class AvaliacaoDesempenhoPdfViewData
 
         return $titulo === 'AUTOAVALIAÇÃO'
             ? 'CONSIDERAÇÕES DA AUTOAVALIAÇÃO'
-            : 'CONSIDERAÇÕES DO ' . $titulo;
+            : 'CONSIDERAÇÕES DO '.$titulo;
     }
 
     /**
@@ -377,7 +377,7 @@ final class AvaliacaoDesempenhoPdfViewData
             ->values()
             ->map(function (array $row) use ($fluxo): array {
                 $av = $row['avaliadores'] ?? null;
-                if ($av instanceof \Illuminate\Support\Collection) {
+                if ($av instanceof Collection) {
                     $av = $av->values()->all();
                 }
                 if (! is_array($av) || $av === []) {

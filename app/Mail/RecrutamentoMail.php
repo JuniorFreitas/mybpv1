@@ -23,7 +23,7 @@ class RecrutamentoMail extends Mailable
 
         $localidade = null;
         if ($vagaAberta?->Municipio) {
-            $localidade = trim(($vagaAberta->Municipio->nome ?? '') . '/' . ($vagaAberta->Municipio->uf ?? ''), '/');
+            $localidade = trim(($vagaAberta->Municipio->nome ?? '').'/'.($vagaAberta->Municipio->uf ?? ''), '/');
         }
 
         $tituloVaga = $vagaAberta?->titulo ?: 'vaga aberta';
@@ -39,7 +39,7 @@ class RecrutamentoMail extends Mailable
             'razao_social' => $razaoSocial,
         ];
 
-        $assunto = 'Candidatura recebida — ' . $tituloVaga;
+        $assunto = 'Candidatura recebida — '.$tituloVaga;
 
         $this->to($this->dados['email'], $this->dados['nome']);
         $this->from('naoresponda@mybp.com.br', $razaoSocial);

@@ -12,6 +12,7 @@ use App\Models\Sistema;
 use App\Models\Tarefa;
 use App\Models\User;
 use App\Support\WeeklyReportHtml;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 
 /**
@@ -24,7 +25,7 @@ class AttachMentionedMembers
      * Sincroniza membros da descrição: adiciona mencionados e remove
      * quem estava na descrição anterior e saiu do HTML.
      *
-     * @return array{added: \Illuminate\Support\Collection, removed: \Illuminate\Support\Collection}
+     * @return array{added: Collection, removed: Collection}
      */
     public function syncDescriptionMentions(
         Tarefa $tarefa,
@@ -50,7 +51,7 @@ class AttachMentionedMembers
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, User> membros efetivamente adicionados
+     * @return Collection<int, User> membros efetivamente adicionados
      */
     public function attachFromHtml(Tarefa $tarefa, Quadro $quadro, int $empresa, ?string $html)
     {
@@ -66,8 +67,8 @@ class AttachMentionedMembers
     }
 
     /**
-     * @param list<int> $userIds
-     * @return \Illuminate\Support\Collection<int, User>
+     * @param  list<int>  $userIds
+     * @return Collection<int, User>
      */
     private function addMembers(
         Tarefa $tarefa,
@@ -96,8 +97,8 @@ class AttachMentionedMembers
 
         $adicionados = collect();
         foreach ($membros as $membro) {
-            if (!$quadro->temMembro($membro)) {
-                if (!app(GrantWeeklyReportAccess::class)->handle($membro)) {
+            if (! $quadro->temMembro($membro)) {
+                if (! app(GrantWeeklyReportAccess::class)->handle($membro)) {
                     continue;
                 }
                 QuadroMembro::query()->firstOrCreate(
@@ -148,8 +149,8 @@ class AttachMentionedMembers
     }
 
     /**
-     * @param list<int> $userIds
-     * @return \Illuminate\Support\Collection<int, User>
+     * @param  list<int>  $userIds
+     * @return Collection<int, User>
      */
     private function removeMembers(Tarefa $tarefa, Quadro $quadro, array $userIds)
     {
@@ -163,7 +164,7 @@ class AttachMentionedMembers
 
         $removidos = collect();
         foreach ($membros as $membro) {
-            if (!$tarefa->Membros()->where('users.id', $membro->id)->exists()) {
+            if (! $tarefa->Membros()->where('users.id', $membro->id)->exists()) {
                 continue;
             }
 

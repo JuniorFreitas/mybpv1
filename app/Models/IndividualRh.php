@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\IndividualRh
@@ -18,14 +21,15 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string|null $entrevistado_por
  * @property int|null $user_id
  * @property string|null $comentario
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property string|null $avaliacao_psicologica
  * @property int|null $formulario_id
- * @property-read \App\Models\Curriculo|null $Curriculo
- * @property-read \App\Models\FeedbackCurriculo|null $Feedback
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Curriculo|null $Curriculo
+ * @property-read FeedbackCurriculo|null $Feedback
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|IndividualRh newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|IndividualRh newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|IndividualRh query()
@@ -40,6 +44,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|IndividualRh whereParecer($value)
  * @method static \Illuminate\Database\Eloquent\Builder|IndividualRh whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|IndividualRh whereUserId($value)
+ *
  * @mixin \Eloquent
  */
 class IndividualRh extends Model
@@ -47,8 +52,11 @@ class IndividualRh extends Model
     use HasFactory, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'individual_rh';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -58,7 +66,7 @@ class IndividualRh extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $fillable = [
@@ -69,8 +77,9 @@ class IndividualRh extends Model
         'entrevistado_por',
         'user_id',
         'comentario',
-        'avaliacao_psicologica'
+        'avaliacao_psicologica',
     ];
+
     protected $casts = [
         'id' => 'int',
         'feedback_id' => 'int',
@@ -80,14 +89,16 @@ class IndividualRh extends Model
         'entrevistado_por' => 'string',
         'user_id' => 'int',
         'comentario' => 'string',
-        'avaliacao_psicologica' => 'string'
+        'avaliacao_psicologica' => 'string',
     ];
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function Feedback()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
+    /** @return HasOne<Curriculo, $this> */
     public function Curriculo()
     {
         return $this->hasOne(Curriculo::class, 'id', 'curriculo_id');

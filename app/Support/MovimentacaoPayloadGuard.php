@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Domain\Movimentacao\Enums\StatusAprovacao;
 use Illuminate\Support\Arr;
 
 /**
@@ -45,7 +46,7 @@ final class MovimentacaoPayloadGuard
     ];
 
     /**
-     * @param array<string, mixed> $dados
+     * @param  array<string, mixed>  $dados
      * @return array<string, mixed>
      */
     public static function filtrarParaCadastro(array $dados): array
@@ -55,11 +56,6 @@ final class MovimentacaoPayloadGuard
 
     public static function statusAprovacaoValido(?string $status): ?string
     {
-        if ($status === null) {
-            return null;
-        }
-        $normalizado = mb_strtolower(trim($status));
-
-        return in_array($normalizado, ['aprovado', 'reprovado'], true) ? $normalizado : null;
+        return StatusAprovacao::tryFromInput($status)?->value;
     }
 }

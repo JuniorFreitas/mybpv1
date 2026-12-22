@@ -2,19 +2,22 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Scopes\ScopeOrderFeedback;
 use App\Tenant\Traits\TenantTrait;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Request;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-
 
 /**
  * App\Models\FeedbackCurriculo
@@ -49,116 +52,117 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int|null $empresa_id
  * @property int|null $vagas_abertas_id
  * @property int|null $vaga_projeto_id
- * @property \Illuminate\Support\Carbon|null $deleted_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $AcordoHora
+ * @property Carbon|null $deleted_at
+ * @property-read Collection<int, Arquivo> $AcordoHora
  * @property-read int|null $acordo_hora_count
- * @property-read \App\Models\Admissao|null $Admissao
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Afastamento> $Afastamentos
+ * @property-read Admissao|null $Admissao
+ * @property-read Collection<int, Afastamento> $Afastamentos
  * @property-read int|null $afastamentos_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $ArquivamentoDossie
+ * @property-read Collection<int, Arquivo> $ArquivamentoDossie
  * @property-read int|null $arquivamento_dossie_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $ArquivamentoEletronico
+ * @property-read Collection<int, Arquivo> $ArquivamentoEletronico
  * @property-read int|null $arquivamento_eletronico_count
- * @property-read \App\Models\AvaliacaoNoventaVencimento|null $AvaliacaoNoventaVencimento
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $AvisoFerias
+ * @property-read AvaliacaoNoventaVencimento|null $AvaliacaoNoventaVencimento
+ * @property-read Collection<int, Arquivo> $AvisoFerias
  * @property-read int|null $aviso_ferias_count
- * @property-read \App\Models\UsuarioConta|null $BancoConta
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $BookRescisao
+ * @property-read UsuarioConta|null $BancoConta
+ * @property-read Collection<int, Arquivo> $BookRescisao
  * @property-read int|null $book_rescisao_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $CartoesPonto
+ * @property-read Collection<int, Arquivo> $CartoesPonto
  * @property-read int|null $cartoes_ponto_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $CertificadoTreinSeg
+ * @property-read Collection<int, Arquivo> $CertificadoTreinSeg
  * @property-read int|null $certificado_trein_seg_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\CertificadoNr> $CertificadosNr
+ * @property-read Collection<int, CertificadoNr> $CertificadosNr
  * @property-read int|null $certificados_nr_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $ChaveFgts
+ * @property-read Collection<int, Arquivo> $ChaveFgts
  * @property-read int|null $chave_fgts_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Cih> $Cih
+ * @property-read Collection<int, Cih> $Cih
  * @property-read int|null $cih_count
- * @property-read \App\Models\ClassificacaoRescisaoCurriculo|null $ClassificacaoRescisao
- * @property-read \App\Models\Cliente|null $Cliente
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $ComprovanteDevCtp
+ * @property-read ClassificacaoRescisaoCurriculo|null $ClassificacaoRescisao
+ * @property-read Cliente|null $Cliente
+ * @property-read Collection<int, Arquivo> $ComprovanteDevCtp
  * @property-read int|null $comprovante_dev_ctp_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $ComprovanteDevolucaoCtps
+ * @property-read Collection<int, Arquivo> $ComprovanteDevolucaoCtps
  * @property-read int|null $comprovante_devolucao_ctps_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $ComprovantePagamento
+ * @property-read Collection<int, Arquivo> $ComprovantePagamento
  * @property-read int|null $comprovante_pagamento_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $ContraChequeMensais
+ * @property-read Collection<int, Arquivo> $ContraChequeMensais
  * @property-read int|null $contra_cheque_mensais_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $ContratoTrabalhoAssinado
+ * @property-read Collection<int, Arquivo> $ContratoTrabalhoAssinado
  * @property-read int|null $contrato_trabalho_assinado_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $ControleAsos
+ * @property-read Collection<int, Arquivo> $ControleAsos
  * @property-read int|null $controle_asos_count
- * @property-read \App\Models\Curriculo|null $Curriculo
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\CursoFormacaoRH> $CursosFormacoes
+ * @property-read Curriculo|null $Curriculo
+ * @property-read Collection<int, CursoFormacaoRH> $CursosFormacoes
  * @property-read int|null $cursos_formacoes_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $DeclaracaoDependentesImposto
+ * @property-read Collection<int, Arquivo> $DeclaracaoDependentesImposto
  * @property-read int|null $declaracao_dependentes_imposto_count
- * @property-read \App\Models\Demissao|null $Demissao
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $DocChecklist
+ * @property-read Demissao|null $Demissao
+ * @property-read Collection<int, Arquivo> $DocChecklist
  * @property-read int|null $doc_checklist_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $DocSelecao
+ * @property-read Collection<int, Arquivo> $DocSelecao
  * @property-read int|null $doc_selecao_count
- * @property-read \App\Models\Cliente|null $Empresa
- * @property-read \App\Models\EntrevistaDesligamento|null $EntrevistaDesligamento
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Etapas> $EtapaStatus
+ * @property-read Cliente|null $Empresa
+ * @property-read EntrevistaDesligamento|null $EntrevistaDesligamento
+ * @property-read Collection<int, Etapas> $EtapaStatus
  * @property-read int|null $etapa_status_count
- * @property-read \App\Models\ExameTreinamento|null $Exame
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $ExameDemissional
+ * @property-read ExameTreinamento|null $Exame
+ * @property-read Collection<int, Arquivo> $ExameDemissional
  * @property-read int|null $exame_demissional_count
- * @property-read \App\Models\ExameFuncionario|null $ExamesFuncionario
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $FichaEntregaEpi
+ * @property-read ExameFuncionario|null $ExamesFuncionario
+ * @property-read Collection<int, Arquivo> $FichaEntregaEpi
  * @property-read int|null $ficha_entrega_epi_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $FichaRegistrada
+ * @property-read Collection<int, Arquivo> $FichaRegistrada
  * @property-read int|null $ficha_registrada_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $GuiaSeguroDesemprego
+ * @property-read Collection<int, Arquivo> $GuiaSeguroDesemprego
  * @property-read int|null $guia_seguro_desemprego_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\MedidaAdministrativa> $MedidasAdministrativas
+ * @property-read Collection<int, MedidaAdministrativa> $MedidasAdministrativas
  * @property-read int|null $medidas_administrativas_count
- * @property-read \App\Models\MotivoRescisaoCurriculo|null $MotivoRescisao
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $NadaConstaFichaEpi
+ * @property-read MotivoRescisaoCurriculo|null $MotivoRescisao
+ * @property-read Collection<int, Arquivo> $NadaConstaFichaEpi
  * @property-read int|null $nada_consta_ficha_epi_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $OrdemServicoAssinada
+ * @property-read Collection<int, Arquivo> $OrdemServicoAssinada
  * @property-read int|null $ordem_servico_assinada_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $PlanoSaudeAssinado
+ * @property-read Collection<int, Arquivo> $PlanoSaudeAssinado
  * @property-read int|null $plano_saude_assinado_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $PppAssinado
+ * @property-read Collection<int, Arquivo> $PppAssinado
  * @property-read int|null $ppp_assinado_count
- * @property-read \App\Models\User|null $QuemMarcou
- * @property-read \App\Models\ResultadoIntegrado|null $ResultadoIntegrado
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $SalarioFamiliaAssinado
+ * @property-read User|null $QuemMarcou
+ * @property-read ResultadoIntegrado|null $ResultadoIntegrado
+ * @property-read Collection<int, Arquivo> $SalarioFamiliaAssinado
  * @property-read int|null $salario_familia_assinado_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Examesesmt> $Sesmt
+ * @property-read Collection<int, Examesesmt> $Sesmt
  * @property-read int|null $sesmt_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\SimuladoCandidato> $Simulados
+ * @property-read Collection<int, SimuladoCandidato> $Simulados
  * @property-read int|null $simulados_count
- * @property-read \App\Models\TelefoneCurriculo|null $TelPrincipal
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $TermoConfiabilidade
+ * @property-read TelefoneCurriculo|null $TelPrincipal
+ * @property-read Collection<int, Arquivo> $TermoConfiabilidade
  * @property-read int|null $termo_confiabilidade_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $TermoRescisao
+ * @property-read Collection<int, Arquivo> $TermoRescisao
  * @property-read int|null $termo_rescisao_count
- * @property-read \App\Models\TipoAvisoCurriculo|null $TipoAviso
- * @property-read \App\Models\Treinamento|null $Treinamento
- * @property-read \App\Models\Examesesmt|null $UltimoAso
- * @property-read \App\Models\VagasAbertas|null $VagaAberta
- * @property-read \App\Models\VagaProjetoFeedback|null $VagaProjeto
- * @property-read \App\Models\Vaga|null $VagaSelecionada
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $ValeTransporteAssinado
+ * @property-read TipoAvisoCurriculo|null $TipoAviso
+ * @property-read Treinamento|null $Treinamento
+ * @property-read Examesesmt|null $UltimoAso
+ * @property-read VagasAbertas|null $VagaAberta
+ * @property-read VagaProjetoFeedback|null $VagaProjeto
+ * @property-read Vaga|null $VagaSelecionada
+ * @property-read Collection<int, Arquivo> $ValeTransporteAssinado
  * @property-read int|null $vale_transporte_assinado_count
- * @property-read \App\Models\Vinculo|null $Vinculo
- * @property-read \App\Models\NotificacaoWhats|null $WhatsAppNotificacao
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Vinculo|null $Vinculo
+ * @property-read NotificacaoWhats|null $WhatsAppNotificacao
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
- * @property-read \App\Models\EntrevistaRh|null $entrevistaRh
- * @property-read \App\Models\GestorRh|null $gestorRh
+ * @property-read EntrevistaRh|null $entrevistaRh
+ * @property-read GestorRh|null $gestorRh
  * @property mixed $datalido
  * @property-read mixed $f_c_token
  * @property-read mixed $vaga_aberta_municipio
- * @property-read \App\Models\IndividualRh|null $individualRh
- * @property-read \App\Models\ParecerRh|null $parecerRh
- * @property-read \App\Models\ParecerRota|null $parecerRota
- * @property-read \App\Models\ParecerEntrevistaTecnica|null $parecerTecnica
- * @property-read \App\Models\ParecerTestePratico|null $parecerTeste
+ * @property-read IndividualRh|null $individualRh
+ * @property-read ParecerRh|null $parecerRh
+ * @property-read ParecerRota|null $parecerRota
+ * @property-read ParecerEntrevistaTecnica|null $parecerTecnica
+ * @property-read ParecerTestePratico|null $parecerTeste
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|FeedbackCurriculo admitidos()
  * @method static \Illuminate\Database\Eloquent\Builder|FeedbackCurriculo demitidos()
  * @method static \Illuminate\Database\Eloquent\Builder|FeedbackCurriculo newModelQuery()
@@ -198,12 +202,15 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|FeedbackCurriculo whereVagasAbertasId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|FeedbackCurriculo withTrashed()
  * @method static \Illuminate\Database\Eloquent\Builder|FeedbackCurriculo withoutTrashed()
- * @property-read \App\Models\Examesesmt|null $AsoAdmissional
- * @property-read \App\Models\TelefoneCurriculo|null $telCadPrincipal
+ *
+ * @property-read Examesesmt|null $AsoAdmissional
+ * @property-read TelefoneCurriculo|null $telCadPrincipal
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|FeedbackCurriculo filtrarPorCnpjECentroCusto($request)
  * @method static \Illuminate\Database\Eloquent\Builder|FeedbackCurriculo filtrarPorNome($dados)
  * @method static \Illuminate\Database\Eloquent\Builder|FeedbackCurriculo filtrarPorTipoExame($dados)
  * @method static \Illuminate\Database\Eloquent\Builder|FeedbackCurriculo filtrarPorUltimoAso($dados)
+ *
  * @mixin \Eloquent
  */
 class FeedbackCurriculo extends Model
@@ -211,8 +218,11 @@ class FeedbackCurriculo extends Model
     use LogsActivity, HasActivitylogOptions, TenantTrait, SoftDeletes;
 
     protected static $logFillable = true;
+
     protected static $logName = 'Feedback';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName)
@@ -222,7 +232,7 @@ class FeedbackCurriculo extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     public function usesTimestamps()
@@ -231,6 +241,7 @@ class FeedbackCurriculo extends Model
     }
 
     const TABELA = 'feedback_curriculos';
+
     protected $table = self::TABELA;
 
     protected $fillable = [
@@ -262,6 +273,7 @@ class FeedbackCurriculo extends Model
         'vaga_projeto_id',
         'empresa_id',
     ];
+
     protected $casts = [
         'id' => 'int',
         'curriculo_id' => 'int',
@@ -325,7 +337,7 @@ class FeedbackCurriculo extends Model
         'PppAssinado',
         'PlanoSaudeAssinado',
         'ArquivamentoEletronico',
-        'ArquivamentoDossie'
+        'ArquivamentoDossie',
     ];
 
     public function getFCTokenAttribute()
@@ -338,25 +350,26 @@ class FeedbackCurriculo extends Model
         return $date->format('Y-m-d H:i:s');
     }
 
-    //Modificador ->datalido
+    // Modificador ->datalido
     public function setDatalidoAttribute($value)
     {
         $data = new DataHora($value);
         $this->attributes['datalido'] = $data->dataHoraInsert();
     }
 
-    //Acessor ->datalido
+    // Acessor ->datalido
     public function getDatalidoAttribute($value)
     {
         $data = new DataHora($this->attributes['datalido']);
+
         return $data->dataCompleta();
     }
 
-    //Modificador ->updated_at
+    // Modificador ->updated_at
     public function setUpdatedAtAttribute($value)
     {
-        if (!is_null($value)) {
-            $this->attributes['updated_at'] = (new DataHora())->dataHoraInsert();
+        if (! is_null($value)) {
+            $this->attributes['updated_at'] = (new DataHora)->dataHoraInsert();
         } else {
             $this->attributes['updated_at'] = null;
         }
@@ -364,31 +377,33 @@ class FeedbackCurriculo extends Model
 
     private function formatDate($value, $field)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes[$field]);
-            return $data->dataCompleta() . ' às ' . $data->hora() . ':' . $data->minuto();
+
+            return $data->dataCompleta().' às '.$data->hora().':'.$data->minuto();
         } else {
             $this->attributes[$field] = null;
         }
     }
 
-    //Acessor ->updated_at
+    // Acessor ->updated_at
     public function getUpdatedAtAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['updated_at']);
-            return $data->dataCompleta() . ' às ' . $data->hora() . ':' . $data->minuto();
+
+            return $data->dataCompleta().' às '.$data->hora().':'.$data->minuto();
         } else {
             $this->attributes['updated_at'] = null;
         }
     }
 
-    //Modificador ->entrevista
+    // Modificador ->entrevista
     public function setDataEntrevistaAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $newTime = explode(' às ', $value);
-            $newDH = $newTime[0] . ' ' . $newTime[1];
+            $newDH = $newTime[0].' '.$newTime[1];
             $data = new DataHora($newDH);
             $this->attributes['data_entrevista'] = $data->dataHoraInsert();
         } else {
@@ -396,93 +411,97 @@ class FeedbackCurriculo extends Model
         }
     }
 
-    //Acessor ->entrevista
+    // Acessor ->entrevista
     public function getDataEntrevistaAttribute($value)
     {
         $data = new DataHora($this->attributes['data_entrevista']);
-        return $data->dataCompleta() . ' às ' . $data->hora() . ':' . $data->minuto();
+
+        return $data->dataCompleta().' às '.$data->hora().':'.$data->minuto();
     }
 
-
-    //Modificador ->data_envia_mail_provas
+    // Modificador ->data_envia_mail_provas
     public function setDataEnviaMailProvasAttribute($value)
     {
-        if (!is_null($value)) {
-            $this->attributes['data_envia_mail_provas'] = (new DataHora())->dataHoraInsert();
+        if (! is_null($value)) {
+            $this->attributes['data_envia_mail_provas'] = (new DataHora)->dataHoraInsert();
         } else {
             $this->attributes['data_envia_mail_provas'] = null;
         }
     }
 
-    //Acessor ->data_envia_mail_provas
+    // Acessor ->data_envia_mail_provas
     public function getDataEnviaMailProvasAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['data_envia_mail_provas']);
-            return $data->dataCompleta() . ' às ' . $data->hora() . ':' . $data->minuto();
+
+            return $data->dataCompleta().' às '.$data->hora().':'.$data->minuto();
         } else {
             $this->attributes['data_envia_mail_provas'] = null;
         }
     }
 
-    //Modificador ->data_envia_mail_proxima_etapa
+    // Modificador ->data_envia_mail_proxima_etapa
     public function setDataEnviaMailProximaEtapaAttribute($value)
     {
-        if (!is_null($value)) {
-            $this->attributes['data_envia_mail_proxima_etapa'] = (new DataHora())->dataHoraInsert();
+        if (! is_null($value)) {
+            $this->attributes['data_envia_mail_proxima_etapa'] = (new DataHora)->dataHoraInsert();
         } else {
             $this->attributes['data_envia_mail_proxima_etapa'] = null;
         }
     }
 
-    //Acessor ->data_envia_mail_desclassificacao
+    // Acessor ->data_envia_mail_desclassificacao
     public function getDataEnviaMailProximaEtapaAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['data_envia_mail_proxima_etapa']);
-            return $data->dataCompleta() . ' às ' . $data->hora() . ':' . $data->minuto();
+
+            return $data->dataCompleta().' às '.$data->hora().':'.$data->minuto();
         } else {
             $this->attributes['data_envia_mail_proxima_etapa'] = null;
         }
     }
 
-    //Modificador ->data_envia_mail_desclassificacao
+    // Modificador ->data_envia_mail_desclassificacao
     public function setDataEnviaMailDesclassificacaoAttribute($value)
     {
-        if (!is_null($value)) {
-            $this->attributes['data_envia_mail_desclassificacao'] = (new DataHora())->dataHoraInsert();
+        if (! is_null($value)) {
+            $this->attributes['data_envia_mail_desclassificacao'] = (new DataHora)->dataHoraInsert();
         } else {
             $this->attributes['data_envia_mail_desclassificacao'] = null;
         }
     }
 
-    //Acessor ->data_envia_mail_proxima_etapa
+    // Acessor ->data_envia_mail_proxima_etapa
     public function getDataEnviaMailDesclassificacaoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['data_envia_mail_desclassificacao']);
-            return $data->dataCompleta() . ' às ' . $data->hora() . ':' . $data->minuto();
+
+            return $data->dataCompleta().' às '.$data->hora().':'.$data->minuto();
         } else {
             $this->attributes['data_envia_mail_desclassificacao'] = null;
         }
     }
 
-    //Modificador ->data_envia_whatsapp
+    // Modificador ->data_envia_whatsapp
     public function setDataEnviaWhatsappAttribute($value)
     {
-        if (!is_null($value)) {
-            $this->attributes['data_envia_whatsapp'] = (new DataHora())->dataHoraInsert();
+        if (! is_null($value)) {
+            $this->attributes['data_envia_whatsapp'] = (new DataHora)->dataHoraInsert();
         } else {
             $this->attributes['data_envia_whatsapp'] = null;
         }
     }
 
-    //Acessor ->data_envia_whatsapp
+    // Acessor ->data_envia_whatsapp
     public function getDataEnviaWhatsappAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['data_envia_whatsapp']);
-            return $data->dataCompleta() . ' às ' . $data->hora() . ':' . $data->minuto();
+
+            return $data->dataCompleta().' às '.$data->hora().':'.$data->minuto();
         } else {
             $this->attributes['data_envia_whatsapp'] = null;
         }
@@ -490,162 +509,192 @@ class FeedbackCurriculo extends Model
 
     public function getVagaAbertaMunicipioAttribute()
     {
-        return $this->VagaAberta ? $this->VagaAberta->Vaga->nome . ' - ' . $this->VagaAberta->Municipio->nome . ' - ' . $this->VagaAberta->Municipio->uf : null;
+        return $this->VagaAberta ? $this->VagaAberta->Vaga->nome.' - '.$this->VagaAberta->Municipio->nome.' - '.$this->VagaAberta->Municipio->uf : null;
     }
 
-    //-----------------------Models
+    // -----------------------Models
 
+    /** @return HasOne<Curriculo, $this> */
     public function Curriculo()
     {
         return $this->hasOne(Curriculo::class, 'id', 'curriculo_id');
     }
 
+    /** @return HasOne<Vaga, $this> */
     public function VagaSelecionada()
     {
         return $this->hasOne(Vaga::class, 'id', 'vaga_id');
     }
 
+    /** @return HasOne<VagasAbertas, $this> */
     public function VagaAberta()
     {
         return $this->hasOne(VagasAbertas::class, 'id', 'vagas_abertas_id');
     }
 
+    /** @return HasOne<Cliente, $this> */
     public function Cliente()
     {
         return $this->hasOne(Cliente::class, 'id', 'cliente_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function QuemMarcou()
     {
         return $this->hasOne(User::class, 'id', 'usuario_entrevista_marcado');
     }
 
+    /** @return HasOne<TelefoneCurriculo, $this> */
     public function TelPrincipal()
     {
         return $this->hasOne(TelefoneCurriculo::class, 'id', 'telefone_id');
     }
 
+    /** @return HasOne<ParecerRh, $this> */
     public function parecerRh()
     {
         return $this->hasOne(ParecerRh::class, 'feedback_id', 'id');
     }
 
+    /** @return HasOne<ParecerEntrevistaTecnica, $this> */
     public function parecerTecnica()
     {
         return $this->hasOne(ParecerEntrevistaTecnica::class, 'feedback_id', 'id');
     }
 
+    /** @return HasOne<ParecerRota, $this> */
     public function parecerRota()
     {
         return $this->hasOne(ParecerRota::class, 'feedback_id', 'id');
     }
 
+    /** @return HasOne<ParecerTestePratico, $this> */
     public function parecerTeste()
     {
         return $this->hasOne(ParecerTestePratico::class, 'feedback_id', 'id');
     }
 
+    /** @return HasOne<IndividualRh, $this> */
     public function individualRh()
     {
         return $this->hasOne(IndividualRh::class, 'feedback_id', 'id');
     }
 
+    /** @return HasOne<GestorRh, $this> */
     public function gestorRh()
     {
         return $this->hasOne(GestorRh::class, 'feedback_id', 'id');
     }
 
+    /** @return HasOne<EntrevistaRh, $this> */
     public function entrevistaRh()
     {
         return $this->hasOne(EntrevistaRh::class, 'feedback_id', 'id');
     }
 
+    /** @return HasOne<ResultadoIntegrado, $this> */
     public function ResultadoIntegrado()
     {
         return $this->hasOne(ResultadoIntegrado::class, 'feedback_id', 'id');
     }
 
+    /** @return HasOne<ExameTreinamento, $this> */
     public function Exame()
     {
         return $this->hasOne(ExameTreinamento::class, 'feedback_id', 'id');
     }
 
+    /** @return HasMany<SimuladoCandidato, $this> */
     public function Simulados()
     {
         return $this->hasMany(SimuladoCandidato::class, 'feedback_id', 'id');
     }
 
+    /** @return HasMany<Etapas, $this> */
     public function EtapaStatus()
     {
         return $this->hasMany(Etapas::class, 'feedback_id', 'id')->orderByDesc('id');
     }
 
+    /** @return HasOne<Vinculo, $this> */
     public function Vinculo()
     {
         return $this->hasOne(Vinculo::class, 'feedback_id', 'id');
     }
 
+    /** @return HasMany<CursoFormacaoRH, $this> */
     public function CursosFormacoes()
     {
         return $this->hasMany(CursoFormacaoRH::class, 'feedback_id', 'id');
     }
 
+    /** @return HasMany<CertificadoNr, $this> */
     public function CertificadosNr()
     {
         return $this->hasMany(CertificadoNr::class, 'feedback_id', 'id');
     }
 
+    /** @return HasOne<NotificacaoWhats, $this> */
     public function WhatsAppNotificacao()
     {
         return $this->hasOne(NotificacaoWhats::class, 'feedback_id', 'id');
     }
 
+    /** @return HasMany<MedidaAdministrativa, $this> */
     public function MedidasAdministrativas()
     {
         return $this->hasMany(MedidaAdministrativa::class, 'feedback_id', 'id');
     }
 
+    /** @return HasOne<Admissao, $this> */
     public function Admissao()
     {
         return $this->hasOne(Admissao::class, 'feedback_id', 'id');
     }
 
+    /** @return HasOne<MotivoRescisaoCurriculo, $this> */
     public function MotivoRescisao()
     {
         return $this->hasOne(MotivoRescisaoCurriculo::class, 'feedback_id', 'id');
     }
 
+    /** @return HasOne<TipoAvisoCurriculo, $this> */
     public function TipoAviso()
     {
         return $this->hasOne(TipoAvisoCurriculo::class, 'feedback_id', 'id');
     }
 
+    /** @return HasOne<ClassificacaoRescisaoCurriculo, $this> */
     public function ClassificacaoRescisao()
     {
         return $this->hasOne(ClassificacaoRescisaoCurriculo::class, 'feedback_id', 'id');
     }
 
+    /** @return HasOne<EntrevistaDesligamento, $this> */
     public function EntrevistaDesligamento()
     {
         return $this->hasOne(EntrevistaDesligamento::class, 'feedback_id', 'id');
     }
 
-
+    /** @return HasOne<Treinamento, $this> */
     public function Treinamento()
     {
         return $this->hasOne(Treinamento::class, 'feedback_id', 'id');
     }
 
+    /** @return HasOne<UsuarioConta, $this> */
     public function BancoConta()
     {
         return $this->hasOne(UsuarioConta::class, 'user_id', 'curriculo_id');
     }
 
+    /** @return HasOne<Cliente, $this> */
     public function Empresa()
     {
         return $this->hasOne(Cliente::class, 'id', 'empresa_id');
     }
 
+    /** @return HasOne<AvaliacaoNoventaVencimento, $this> */
     public function AvaliacaoNoventaVencimento()
     {
         return $this->hasOne(AvaliacaoNoventaVencimento::class, 'feedback_id', 'id');
@@ -675,6 +724,7 @@ class FeedbackCurriculo extends Model
     }
 
     // Método genérico para obter relacionamento de documento
+    /** @return BelongsToMany<Arquivo, $this> */
     public function getDocumentoRelacionado($tipo)
     {
         return $this->belongsToMany(Arquivo::class, 'dossie', 'feedback_id', 'arquivo_id')
@@ -682,36 +732,43 @@ class FeedbackCurriculo extends Model
             ->wherePivot('tipo', $tipo);
     }
 
+    /** @return HasOne<Demissao, $this> */
     public function Demissao()
     {
         return $this->hasOne(Demissao::class, 'feedback_id', 'id');
     }
 
+    /** @return HasOne<VagaProjetoFeedback, $this> */
     public function VagaProjeto()
     {
         return $this->hasOne(VagaProjetoFeedback::class, 'feedback_id', 'id');
     }
 
+    /** @return HasMany<Afastamento, $this> */
     public function Afastamentos()
     {
         return $this->hasMany(Afastamento::class, 'feedback_id', 'id');
     }
 
+    /** @return BelongsToMany<Cih, $this> */
     public function Cih()
     {
         return $this->belongsToMany(Cih::class, 'cih_feedback', 'feedback_id', 'cih_id');
     }
 
+    /** @return HasOne<ExameFuncionario, $this> */
     public function ExamesFuncionario()
     {
         return $this->hasOne(ExameFuncionario::class, 'feedback_id', 'id');
     }
 
+    /** @return HasMany<Examesesmt, $this> */
     public function Sesmt()
     {
         return $this->hasMany(Examesesmt::class, 'feedback_id', 'id');
     }
 
+    /** @return HasOne<Examesesmt, $this> */
     public function UltimoAso()
     {
         return $this->hasOne(Examesesmt::class, 'feedback_id', 'id')
@@ -721,6 +778,7 @@ class FeedbackCurriculo extends Model
             ->orderByDesc('data_vencimento');
     }
 
+    /** @return HasOne<Examesesmt, $this> */
     public function AsoAdmissional()
     {
         return $this->hasOne(Examesesmt::class, 'feedback_id', 'id')
@@ -732,20 +790,20 @@ class FeedbackCurriculo extends Model
             ->orderByDesc('data_vencimento');
     }
 
-
+    /** @return HasOne<TelefoneCurriculo, $this> */
     public function telCadPrincipal()
     {
         return $this->hasOne(TelefoneCurriculo::class, 'curriculo_id', 'curriculo_id')->wherePrincipal(true);
     }
 
     /**/
-    //scopeManual
-//    public function scopeEmpresa($query)
-//    {
-//        if (auth()->user()->cliente_id !== User::BPSE) {
-//            return $query->where('cliente_id', auth()->user()->cliente_id);
-//        }
-//    }
+    // scopeManual
+    //    public function scopeEmpresa($query)
+    //    {
+    //        if (auth()->user()->cliente_id !== User::BPSE) {
+    //            return $query->where('cliente_id', auth()->user()->cliente_id);
+    //        }
+    //    }
 
     public function scopeAdmitidos($query)
     {
@@ -758,16 +816,15 @@ class FeedbackCurriculo extends Model
     }
 
     /**
-     * @param $query
-     * @param $request
      * @return mixed
+     *
      * @throws ContainerExceptionInterface
      * @throws NotFoundExceptionInterface
      */
     public function scopeFiltrarPorCnpjECentroCusto($query, $request)
     {
-        $cliente = new Cliente();
-        $centroCusto = new CentroCusto();
+        $cliente = new Cliente;
+        $centroCusto = new CentroCusto;
         $lotacao = $cliente->findFiliarOuMatriz(auth()->user()->empresa_id);
         $semfilial = is_array($lotacao) && array_key_exists('matriz', $lotacao);
 
@@ -784,7 +841,7 @@ class FeedbackCurriculo extends Model
 
         $request->merge(['campoCnpj' => $campoCnpj]);
 
-        if (!$request->filled('campoCentroCusto')) {
+        if (! $request->filled('campoCentroCusto')) {
             return $query->whereHas('Admissao', function ($query) use ($cc) {
                 return $cc[0]['matriz']
                     ? $this->filtrarPorMatriz($query, $cc)
@@ -807,8 +864,8 @@ class FeedbackCurriculo extends Model
             if ($filtroVencimento && $campoVencimento !== '') {
                 $periodo = explode(' até ', $campoVencimento);
                 if (count($periodo) >= 2 && trim($periodo[0]) !== '' && trim($periodo[1]) !== '') {
-                    $dataInicio = new DataHora(trim($periodo[0]) . ' 00:00:00');
-                    $dataFim = new DataHora(trim($periodo[1]) . ' 23:59:59');
+                    $dataInicio = new DataHora(trim($periodo[0]).' 00:00:00');
+                    $dataFim = new DataHora(trim($periodo[1]).' 23:59:59');
                     $q->whereBetween('data_vencimento', [
                         $dataInicio->dataInsert(),
                         $dataFim->dataInsert(),
@@ -833,7 +890,7 @@ class FeedbackCurriculo extends Model
         });
     }
 
-    function scopeFiltrarPorNome($query, $dados)
+    public function scopeFiltrarPorNome($query, $dados)
     {
         $busca = $dados['campoBusca'] ?? null;
         if ($busca === null || $busca === '') {
@@ -841,13 +898,11 @@ class FeedbackCurriculo extends Model
         }
 
         return $query->whereHas('Curriculo', function ($q) use ($busca) {
-            $q->where('nome', 'like', '%' . $busca . '%');
+            $q->where('nome', 'like', '%'.$busca.'%');
         });
     }
 
     /**
-     * @param $query
-     * @param $cc
      * @return mixed
      */
     private function filtrarPorMatriz($query, $cc)
@@ -858,8 +913,6 @@ class FeedbackCurriculo extends Model
     }
 
     /**
-     * @param $query
-     * @param $cc
      * @return mixed
      */
     private function filtrarPorFilial($query, $cc)
@@ -870,9 +923,6 @@ class FeedbackCurriculo extends Model
     }
 
     /**
-     * @param $query
-     * @param $request
-     * @param $cc
      * @return mixed
      */
     private function filtrarPorMatrizComCentroCusto($query, $request, $cc)
@@ -883,9 +933,6 @@ class FeedbackCurriculo extends Model
     }
 
     /**
-     * @param $query
-     * @param $request
-     * @param $cc
      * @return mixed
      */
     private function filtrarPorFilialComCentroCusto($query, $request, $cc)
@@ -895,22 +942,27 @@ class FeedbackCurriculo extends Model
         return $query->where('centro_custo_filial_id', $campoCentroCusto)->where('filial', true);
     }
 
-    //Scopo de ClienteID (Empresa)
+    // Scopo de ClienteID (Empresa)
 
     /**
      * @return void
      */
     protected static function booted()
     {
+        // E1-11: antes estes hooks sobrescreviam "quem marcou a entrevista" em QUALQUER
+        // gravação (ex.: aprovação de mudança de cargo) e gravavam null em jobs/API.
         static::creating(function ($model) {
-            $model->usuario_entrevista_marcado = auth()->id();
+            $model->usuario_entrevista_marcado ??= auth()->id();
         });
 
         static::updating(function ($model) {
-            $model->usuario_entrevista_marcado = auth()->id();
+            $entrevistaRemarcada = $model->isDirty('data_entrevista') || $model->isDirty('local_entrevista');
+
+            if ($entrevistaRemarcada && ! $model->isDirty('usuario_entrevista_marcado') && auth()->id()) {
+                $model->usuario_entrevista_marcado = auth()->id();
+            }
         });
 
-        static::addGlobalScope(new ScopeOrderFeedback());
+        static::addGlobalScope(new ScopeOrderFeedback);
     }
-
 }

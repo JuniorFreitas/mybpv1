@@ -20,6 +20,7 @@ class VerificaSaidaFeriasJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $timeout = 300;
 
     /**
@@ -27,13 +28,9 @@ class VerificaSaidaFeriasJob implements ShouldQueue
      *
      * @return void
      */
+    public function __construct() {}
 
-    public function __construct()
-    {
-
-    }
-
-    //Comentar esse metodo se for usar com Job
+    // Comentar esse metodo se for usar com Job
     public function __invoke()
     {
         $this->handle();
@@ -47,45 +44,45 @@ class VerificaSaidaFeriasJob implements ShouldQueue
     public function handle()
     {
         try {
-        $agora = new DataHora();
-        $inicio = $agora->dataInsert();
-        $ultimoDiaMes = $agora->ultimoDiaMes();
-        $mes = $agora->mes();
-        $ano = $agora->ano();
-        $dataHora = $ano . '-' . $mes . '-' . $ultimoDiaMes;
-        $fim = new DataHora($dataHora);
-        $fim = $fim->dataInsert();
+            $agora = new DataHora;
+            $inicio = $agora->dataInsert();
+            $ultimoDiaMes = $agora->ultimoDiaMes();
+            $mes = $agora->mes();
+            $ano = $agora->ano();
+            $dataHora = $ano.'-'.$mes.'-'.$ultimoDiaMes;
+            $fim = new DataHora($dataHora);
+            $fim = $fim->dataInsert();
 
-        $listaDeEmprasaID = Sistema::listaEmpresas();
+            $listaDeEmprasaID = Sistema::listaEmpresas();
 
-        foreach ($listaDeEmprasaID as $empresa_id) {
+            foreach ($listaDeEmprasaID as $empresa_id) {
 
-            $tarefaParaLembrar = FeriasPrevista::withoutGlobalScopes()->whereEmpresaId($empresa_id)
-                ->whereBetween('data_saida', [$inicio, $fim])
-                ->with(['Colaborador' => function ($q) {
-                    $q->withoutGlobalScopes();
-                }])->get();
+                $tarefaParaLembrar = FeriasPrevista::withoutGlobalScopes()->whereEmpresaId($empresa_id)
+                    ->whereBetween('data_saida', [$inicio, $fim])
+                    ->with(['Colaborador' => function ($q) {
+                        $q->withoutGlobalScopes();
+                    }])->get();
 
-            if ($tarefaParaLembrar->isEmpty()) {
-                continue;
+                if ($tarefaParaLembrar->isEmpty()) {
+                    continue;
+                }
+
+                $usuarios = User::withoutGlobalScopes()
+                    ->paraNotificacaoEmail(TipoRecebeEmail::VENCIMENTO_FERIAS, (int) $empresa_id)
+                    ->select(['users.id', 'users.nome', 'users.login'])
+                    ->get();
+
+                foreach ($usuarios as $usuario) {
+                    Mail::send(new SaidaMail([
+                        'usuario' => $usuario,
+                        'vencimento' => $tarefaParaLembrar,
+                        'empresa_id' => $empresa_id,
+                    ]));
+                    \Log::info("E-mail de Verificar Saida de Ferias enviado com sucesso - {$usuario['nome']} - {$empresa_id} horario: {$agora}");
+                }
             }
-
-            $usuarios = User::withoutGlobalScopes()
-                ->paraNotificacaoEmail(TipoRecebeEmail::VENCIMENTO_FERIAS, (int) $empresa_id)
-                ->select(['users.id', 'users.nome', 'users.login'])
-                ->get();
-
-            foreach ($usuarios as $usuario) {
-                Mail::send(new SaidaMail([
-                    'usuario' => $usuario,
-                    'vencimento' => $tarefaParaLembrar,
-                    'empresa_id' => $empresa_id
-                ]));
-                \Log::info("E-mail de Verificar Saida de Ferias enviado com sucesso - {$usuario['nome']} - {$empresa_id} horario: {$agora}");
-            }
-        }
         } catch (\Exception $e) {
-            \Log::error($e->getFile() . " - " . $e->getMessage() . " - " . $e->getCode() . ' Verifica Saida Ferias');
+            \Log::error($e->getFile().' - '.$e->getMessage().' - '.$e->getCode().' Verifica Saida Ferias');
         }
     }
 }

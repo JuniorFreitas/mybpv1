@@ -2,29 +2,36 @@
 
 namespace App\Jobs\Movimentacao\MudaIntermitenteFixoPrevista;
 
-use App\Mail\Movimentacao\IntermitenteFixoPrevista\NotificacaoAprovacaoMail;
+use App\Mail\Movimentacao\MudaIntermitenteFixoPrevista\NotificacaoAprovacaoMail;
 use App\Models\IntermitenteFixoPrevista;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 
-class JobNotificacaoAprovacaoRH implements ShouldQueue
+class JobMudaIntermitenteFixoPrevistaAprovarRH implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $timeout = 300;
 
     protected $intermitenteId;
+
     protected $emailsRH; // Array de emails
+
     protected $usuarioDeId;
+
     protected $etapa;
+
     protected $tipo;
+
     protected $status;
+
     protected $empresaId;
 
     /**
@@ -59,7 +66,7 @@ class JobNotificacaoAprovacaoRH implements ShouldQueue
             ->select('id', 'colaborador_id')
             ->find($this->intermitenteId);
 
-        if (!$intermitente) {
+        if (! $intermitente) {
             return;
         }
 
@@ -68,10 +75,9 @@ class JobNotificacaoAprovacaoRH implements ShouldQueue
             ->select('id', 'nome')
             ->find($this->usuarioDeId);
 
-        if (!$usuarioDe) {
+        if (! $usuarioDe) {
             return;
         }
-
 
         // Busca empresa
         $empresa = DB::table('clientes')

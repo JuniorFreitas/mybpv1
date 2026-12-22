@@ -16,8 +16,7 @@ final class ManualTrecho
         public readonly string $ancora,
         public readonly ?int $paginaPdf,
         public readonly string $texto,
-    ) {
-    }
+    ) {}
 
     /**
      * @param  array<string, mixed>  $linha

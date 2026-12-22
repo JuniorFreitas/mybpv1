@@ -22,7 +22,7 @@ class BpChamadosWidgetTokenTest extends TestCase
 
     public function testRetornaTokenParaUsuarioAutenticado(): void
     {
-        $user = new User();
+        $user = new User;
         $user->forceFill([
             'id' => 7,
             'nome' => 'João Widget',
@@ -48,7 +48,7 @@ class BpChamadosWidgetTokenTest extends TestCase
     {
         config(['services.bp_chamados.enabled' => false]);
 
-        $user = new User();
+        $user = new User;
         $user->forceFill([
             'id' => 8,
             'nome' => 'João Widget',

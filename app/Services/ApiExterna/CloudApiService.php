@@ -52,7 +52,7 @@ class CloudApiService
             ->where('c.empresa_id', $empresaId)
             ->when($ativo !== null, fn ($qb) => $qb->where('c.ativo', $ativo))
             ->when($q !== null && $q !== '', function ($qb) use ($q) {
-                $like = '%' . addcslashes($q, '%_\\') . '%';
+                $like = '%'.addcslashes($q, '%_\\').'%';
                 $qb->where(function ($inner) use ($like) {
                     $inner->where('c.nome', 'like', $like)
                         ->orWhere('c.slug', 'like', $like);
@@ -155,7 +155,7 @@ class CloudApiService
             ->orderBy('ic.label');
 
         if ($busca !== '') {
-            $like = '%' . addcslashes($busca, '%_\\') . '%';
+            $like = '%'.addcslashes($busca, '%_\\').'%';
             $query->where('ic.label', 'like', $like);
             if ($pastaId !== null && ! $recursivo) {
                 $query->where('ic.pertence', $pastaId);
@@ -300,9 +300,9 @@ class CloudApiService
                 'filhos_pastas_count' => (int) ($porTipo->get('pasta')->total ?? 0),
                 'filhos_arquivos_count' => (int) ($porTipo->get('arquivo')->total ?? 0),
                 'links' => [
-                    'self' => url('/api/v3/cloud/' . $cloudPublicId . '/itens/' . $itemPublicId),
-                    'children' => url('/api/v3/cloud/' . $cloudPublicId . '/itens') . '?pasta_public_id=' . $itemPublicId,
-                    'pastas' => url('/api/v3/cloud/' . $cloudPublicId . '/pastas') . '?pasta_public_id=' . $itemPublicId,
+                    'self' => url('/api/v3/cloud/'.$cloudPublicId.'/itens/'.$itemPublicId),
+                    'children' => url('/api/v3/cloud/'.$cloudPublicId.'/itens').'?pasta_public_id='.$itemPublicId,
+                    'pastas' => url('/api/v3/cloud/'.$cloudPublicId.'/pastas').'?pasta_public_id='.$itemPublicId,
                 ],
                 'created_at' => $p->created_at,
                 'updated_at' => $p->updated_at,
@@ -368,8 +368,8 @@ class CloudApiService
             'caminho' => $caminho,
             'path' => collect($caminho)->pluck('slug')->implode('/'),
             'links' => [
-                'itens' => url('/api/v3/cloud/' . ApiExternaId::encode($cloudId) . '/itens')
-                    . '?pasta_public_id=' . ApiExternaId::encode($pertence),
+                'itens' => url('/api/v3/cloud/'.ApiExternaId::encode($cloudId).'/itens')
+                    .'?pasta_public_id='.ApiExternaId::encode($pertence),
             ],
         ];
     }
@@ -781,23 +781,23 @@ class CloudApiService
             return [];
         }
 
-        $base = url('/api/v3/cloud/' . $cloudPublicId . '/itens/' . $itemPublicId);
+        $base = url('/api/v3/cloud/'.$cloudPublicId.'/itens/'.$itemPublicId);
 
         if ($tipo === 'pasta') {
             return [
                 'self' => $base,
-                'children' => url('/api/v3/cloud/' . $cloudPublicId . '/itens') . '?pasta_public_id=' . $itemPublicId,
-                'pastas' => url('/api/v3/cloud/' . $cloudPublicId . '/pastas') . '?pasta_public_id=' . $itemPublicId,
+                'children' => url('/api/v3/cloud/'.$cloudPublicId.'/itens').'?pasta_public_id='.$itemPublicId,
+                'pastas' => url('/api/v3/cloud/'.$cloudPublicId.'/pastas').'?pasta_public_id='.$itemPublicId,
             ];
         }
 
         return [
             'self' => $base,
-            'url' => $base . '/arquivo',
-            'url_download' => $base . '/download',
-            'url_thumb' => $base . '/thumb',
-            'urlDownload' => $base . '/download',
-            'urlThumb' => $base . '/thumb',
+            'url' => $base.'/arquivo',
+            'url_download' => $base.'/download',
+            'url_thumb' => $base.'/thumb',
+            'urlDownload' => $base.'/download',
+            'urlThumb' => $base.'/thumb',
         ];
     }
 

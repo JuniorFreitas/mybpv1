@@ -15,10 +15,10 @@
                 </div>
                 <div v-else>
                     <div class="alert alert-warning" v-if="mensagem">
-                        <i class="fa fa-exclamation-triangle"></i> {{ mensagem }}
+                        <i class="fa fa-exclamation-triangle"/> {{ mensagem }}
                     </div>
                     <div class="alert alert-info">
-                        <i class="fab fa-whatsapp text-success"></i>
+                        <i class="fab fa-whatsapp text-success"/>
                         O ideal é cadastrar um telefone do tipo <strong>WhatsApp</strong> e marcá-lo como
                         <strong>Principal</strong> para receber as notificações do sistema via WhatsApp.
                     </div>
@@ -43,7 +43,7 @@
                     :disabled="salvando"
                     @click="salvar"
                 >
-                    <i v-if="salvando" class="fa fa-spinner fa-spin"></i>
+                    <i v-if="salvando" class="fa fa-spinner fa-spin"/>
                     Salvar
                 </button>
             </template>

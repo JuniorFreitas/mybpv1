@@ -20,11 +20,15 @@ class JobNotificacaoRecursiva implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     protected $admissao;
+
     protected $config;
+
     protected $emailsRH;
+
     protected $usuariosCarregados;
 
     public $timeout = 300;
+
     public $tries = 3;
 
     /**
@@ -39,7 +43,7 @@ class JobNotificacaoRecursiva implements ShouldQueue
             'UserCadastrou:id,nome,login',
             'UserAprovacao:id,nome,login',
             'Cargo:id,nome',
-            'CentroCusto:id,label'
+            'CentroCusto:id,label',
         ]);
 
         $this->usuariosCarregados = [];
@@ -52,7 +56,7 @@ class JobNotificacaoRecursiva implements ShouldQueue
      */
     public function handle()
     {
-        Log::info("=== JOB NOTIFICAÇÃO RECURSIVA - INICIADO ===");
+        Log::info('=== JOB NOTIFICAÇÃO RECURSIVA - INICIADO ===');
         Log::info("Admissão ID: {$this->admissao->id}");
         Log::info("Status Aprovação: {$this->admissao->status_aprovacao}");
         Log::info("Status Aprovação Extra: {$this->admissao->status_aprovacao_extra}");
@@ -69,17 +73,18 @@ class JobNotificacaoRecursiva implements ShouldQueue
         $destinatarios = $this->buscarDestinatarios($tipo);
 
         Log::info("Tipo de notificação: {$tipo}");
-        Log::info("Destinatários encontrados: " . count($destinatarios));
+        Log::info('Destinatários encontrados: '.count($destinatarios));
 
         if (empty($destinatarios)) {
-            Log::warning("Nenhum destinatário encontrado - abortando");
+            Log::warning('Nenhum destinatário encontrado - abortando');
+
             return;
         }
 
         // Envia email com todos os destinatários
         $this->enviarEmail($destinatarios, $tipo);
 
-        Log::info("=== JOB NOTIFICAÇÃO RECURSIVA - CONCLUÍDO ===");
+        Log::info('=== JOB NOTIFICAÇÃO RECURSIVA - CONCLUÍDO ===');
     }
 
     /**
@@ -104,7 +109,7 @@ class JobNotificacaoRecursiva implements ShouldQueue
         // Determina próxima etapa se aprovado
         if ($this->admissao->status_aprovacao === 'aprovado') {
             // Usa config cacheada (evita query duplicada)
-            if ($this->config && !$this->admissao->status_aprovacao_extra) {
+            if ($this->config && ! $this->admissao->status_aprovacao_extra) {
                 // Próxima etapa: Aprovação Extra
                 return 'pendente_aprovacao_extra';
             }
@@ -148,10 +153,11 @@ class JobNotificacaoRecursiva implements ShouldQueue
      */
     private function buscarEmailUsuario(int $userId): ?string
     {
-        if (!isset($this->usuariosCarregados[$userId])) {
+        if (! isset($this->usuariosCarregados[$userId])) {
             $user = User::select('id', 'login')->find($userId);
             $this->usuariosCarregados[$userId] = $user ? $user->login : null;
         }
+
         return $this->usuariosCarregados[$userId];
     }
 
@@ -261,10 +267,10 @@ class JobNotificacaoRecursiva implements ShouldQueue
         if (count($destinatarios) > 1) {
             $mailable->bcc(array_slice($destinatarios, 1));
             Log::info("Email principal: {$primeiroEmail}");
-            Log::info("BCC: " . implode(', ', array_slice($destinatarios, 1)));
+            Log::info('BCC: '.implode(', ', array_slice($destinatarios, 1)));
         }
 
         Mail::to($primeiroEmail)->send($mailable);
-        Log::info("Email enviado com sucesso");
+        Log::info('Email enviado com sucesso');
     }
 }

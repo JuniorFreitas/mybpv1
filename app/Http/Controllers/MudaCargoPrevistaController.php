@@ -2,87 +2,95 @@
 
 namespace App\Http\Controllers;
 
-
+use App\Http\Controllers\Concerns\GaranteAprovacaoDoGestor;
+use App\Http\Requests\Movimentacao\StoreMudaCargoPrevistaRequest;
+use App\Http\Requests\Movimentacao\UpdateMudaCargoPrevistaRequest;
 use App\Jobs\Movimentacao\MudaCargoPrevista\JobMudaCargoPrevistaAprovar;
 use App\Jobs\Movimentacao\MudaCargoPrevista\JobMudaCargoPrevistaAprovarRH;
 use App\Jobs\Movimentacao\MudaCargoPrevista\JobMudaCargoPrevistaExportaExcel;
-use App\Models\Arquivo;
 use App\Models\AprovacaoExtraConfig;
+use App\Models\Arquivo;
 use App\Models\CentroCusto;
 use App\Models\Cliente;
 use App\Models\MudaCargoPrevista;
 use App\Services\Cih\CihLotacaoResolver;
-use App\Services\Planejamento\Movimentacao\LotacaoLabelResolver;
 use App\Services\MudaCargoPrevista\MudaCargoPrevistaEditPayloadMapper;
 use App\Services\MudaCargoPrevista\MudaCargoPrevistaFilterApplier;
+use App\Services\Planejamento\Movimentacao\LotacaoLabelResolver;
+use App\Support\MovimentacaoPayloadGuard;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use MasterTag\DataHora;
 
 class MudaCargoPrevistaController extends Controller
 {
+    use GaranteAprovacaoDoGestor;
+
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @return JsonResponse
      */
-    public function store(\App\Http\Requests\Movimentacao\StoreMudaCargoPrevistaRequest $request)
+    public function store(StoreMudaCargoPrevistaRequest $request)
     {
-        $dados = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
+        $dados = MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
         $dados['salario_anterior'] = $dados['salario_anterior_format'];
         $dados['novo_salario'] = $dados['novo_salario_format'];
         $dados['user_id'] = auth()->user()->id;
 
-            try {
-                DB::beginTransaction();
-                $mudaCargoPrevista = MudaCargoPrevista::create($dados);
-                if (isset($dados['anexosDel']) && is_array($dados['anexosDel'])) {
-                    foreach ($dados['anexosDel'] as $id_anexo) {
-                        Arquivo::excluirAnexoDoRegistro($mudaCargoPrevista, (int) $id_anexo);
-                    }
+        try {
+            DB::beginTransaction();
+            $mudaCargoPrevista = MudaCargoPrevista::create($dados);
+            if (isset($dados['anexosDel']) && is_array($dados['anexosDel'])) {
+                foreach ($dados['anexosDel'] as $id_anexo) {
+                    Arquivo::excluirAnexoDoRegistro($mudaCargoPrevista, (int) $id_anexo);
                 }
-
-                if (isset($dados['anexos'])) {
-                    foreach ($dados['anexos'] as $index => $anexo) {
-                        $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
-                        if ($arquivo) {
-                            $arquivo->temporario = false;
-                            $arquivo->chave = '';
-                            $arquivo->save();
-                            $mudaCargoPrevista->Anexos()->attach($arquivo->id);
-                        }
-                    }
-                }
-                DB::commit();
-                return response()->json('', 201);
-            } catch (\Exception $e) {
-                DB::rollback();
-                $msg = "erro ao salvar Mudança de Cargo:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
-                \Log::debug($msg);
-                return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
             }
+
+            if (isset($dados['anexos'])) {
+                foreach ($dados['anexos'] as $index => $anexo) {
+                    $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
+                    if ($arquivo) {
+                        $arquivo->temporario = false;
+                        $arquivo->chave = '';
+                        $arquivo->save();
+                        $mudaCargoPrevista->Anexos()->attach($arquivo->id);
+                    }
+                }
+            }
+            DB::commit();
+
+            return response()->json('', 201);
+        } catch (\Exception $e) {
+            DB::rollback();
+            $msg = "erro ao salvar Mudança de Cargo:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
+            \Log::debug($msg);
+
+            return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
+        }
     }
 
     /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\MudaCargoPrevista $mudaCargoPrevista
-     * @return MudaCargoPrevista|\Illuminate\Http\Response
+     * @return MudaCargoPrevista|Response
      */
     public function edit(MudaCargoPrevista $mudaCargoPrevista)
     {
-        $mapper = new MudaCargoPrevistaEditPayloadMapper();
+        $mapper = new MudaCargoPrevistaEditPayloadMapper;
 
         $item = MudaCargoPrevista::query()
             ->select(MudaCargoPrevistaEditPayloadMapper::MUDA_CARGO_COLUMNS)
             ->with([
-                'Colaborador:' . implode(',', MudaCargoPrevistaEditPayloadMapper::USER_COLUMNS),
-                'GestorAprovacao:' . implode(',', MudaCargoPrevistaEditPayloadMapper::USER_COLUMNS),
-                'UserAprovacao:' . implode(',', MudaCargoPrevistaEditPayloadMapper::USER_COLUMNS),
-                'AprovacaoExtra:' . implode(',', MudaCargoPrevistaEditPayloadMapper::USER_COLUMNS),
-                'CargoAnterior:' . implode(',', MudaCargoPrevistaEditPayloadMapper::VAGA_COLUMNS),
-                'NovoCargo:' . implode(',', MudaCargoPrevistaEditPayloadMapper::VAGA_COLUMNS),
+                'Colaborador:'.implode(',', MudaCargoPrevistaEditPayloadMapper::USER_COLUMNS),
+                'GestorAprovacao:'.implode(',', MudaCargoPrevistaEditPayloadMapper::USER_COLUMNS),
+                'UserAprovacao:'.implode(',', MudaCargoPrevistaEditPayloadMapper::USER_COLUMNS),
+                'AprovacaoExtra:'.implode(',', MudaCargoPrevistaEditPayloadMapper::USER_COLUMNS),
+                'CargoAnterior:'.implode(',', MudaCargoPrevistaEditPayloadMapper::VAGA_COLUMNS),
+                'NovoCargo:'.implode(',', MudaCargoPrevistaEditPayloadMapper::VAGA_COLUMNS),
                 'Anexos' => function ($query) {
                     $query->select(MudaCargoPrevistaEditPayloadMapper::ANEXO_COLUMNS);
                 },
@@ -96,56 +104,46 @@ class MudaCargoPrevistaController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\MudaCargoPrevista $mudaCargoPrevista
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
-    public function update(\App\Http\Requests\Movimentacao\UpdateMudaCargoPrevistaRequest $request, MudaCargoPrevista $mudaCargoPrevista)
+    public function update(UpdateMudaCargoPrevistaRequest $request, MudaCargoPrevista $mudaCargoPrevista)
     {
-        $dados = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
+        $dados = MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
         $dados['salario_anterior'] = $dados['salario_anterior_format'];
         $dados['novo_salario'] = $dados['novo_salario_format'];
         $dados['user_id'] = auth()->user()->id;
 
-            try {
-                DB::beginTransaction();
-                $mudaCargoPrevista->update($dados);
-                if (isset($dados['anexosDel']) && is_array($dados['anexosDel'])) {
-                    foreach ($dados['anexosDel'] as $id_anexo) {
-                        Arquivo::excluirAnexoDoRegistro($mudaCargoPrevista, (int) $id_anexo);
-                    }
+        try {
+            DB::beginTransaction();
+            $mudaCargoPrevista->update($dados);
+            if (isset($dados['anexosDel']) && is_array($dados['anexosDel'])) {
+                foreach ($dados['anexosDel'] as $id_anexo) {
+                    Arquivo::excluirAnexoDoRegistro($mudaCargoPrevista, (int) $id_anexo);
                 }
-
-                if (isset($dados['anexos'])) {
-                    foreach ($dados['anexos'] as $index => $anexo) {
-                        $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
-                        if ($arquivo) {
-                            $arquivo->temporario = false;
-                            $arquivo->chave = '';
-                            $arquivo->save();
-                            $mudaCargoPrevista->Anexos()->attach($arquivo->id);
-                        }
-                    }
-                }
-                DB::commit();
-                return response()->json('', 201);
-            } catch (\Exception $e) {
-                DB::rollback();
-                $msg = "erro ao salvar Mudança de Cargo:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
-                \Log::debug($msg);
-                return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
             }
-    }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\MudaCargoPrevista $mudaCargoPrevista
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(MudaCargoPrevista $mudaCargoPrevista)
-    {
-        //
+            if (isset($dados['anexos'])) {
+                foreach ($dados['anexos'] as $index => $anexo) {
+                    $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
+                    if ($arquivo) {
+                        $arquivo->temporario = false;
+                        $arquivo->chave = '';
+                        $arquivo->save();
+                        $mudaCargoPrevista->Anexos()->attach($arquivo->id);
+                    }
+                }
+            }
+            DB::commit();
+
+            return response()->json('', 201);
+        } catch (\Exception $e) {
+            DB::rollback();
+            $msg = "erro ao salvar Mudança de Cargo:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
+            \Log::debug($msg);
+
+            return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
+        }
     }
 
     public function aprovarRH(Request $request, MudaCargoPrevista $mudaCargoPrevista)
@@ -158,7 +156,7 @@ class MudaCargoPrevistaController extends Controller
                 'user_rh_id' => auth()->id(),
                 'resposta_rh' => $dados['resposta_rh'],
                 'obs_rh' => $dados['obs_rh'],
-                'data_aprovacao_rh' => (new DataHora())->dataHoraInsert(),
+                'data_aprovacao_rh' => (new DataHora)->dataHoraInsert(),
             ]);
 
             DB::commit();
@@ -168,8 +166,9 @@ class MudaCargoPrevistaController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error ao aprovar solicitação RH:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar solicitação RH:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
 
@@ -177,19 +176,22 @@ class MudaCargoPrevistaController extends Controller
 
     public function aprovar(Request $request, MudaCargoPrevista $mudaCargoPrevista)
     {
-        $this->authorize('privilegio_aprovar_por_gestor');
+        $this->exigirGestorOuRh();
+
         $dados = $request->input();
+        $this->garantirAprovacaoDoGestor([$mudaCargoPrevista]);
+
         try {
             DB::beginTransaction();
             $mudaCargoPrevista->update([
                 'user_aprovacao_id' => auth()->id(),
-                'data_aprovacao' => (new DataHora())->dataHoraInsert(),
+                'data_aprovacao' => (new DataHora)->dataHoraInsert(),
                 'obs_aprovacao' => $dados['obs_aprovacao'],
                 'status_aprovacao' => $dados['status_aprovacao'],
             ]);
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
+                    $arquivo = Arquivo::findOrFail($id_anexo);
                     $arquivo->excluir();
                 }
             }
@@ -211,8 +213,9 @@ class MudaCargoPrevistaController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error ao aprovar Mudança de Cargo:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar Mudança de Cargo:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
 
@@ -260,8 +263,8 @@ class MudaCargoPrevistaController extends Controller
                 'tem_aprovacao_extra' => $config ? true : false,
                 'nome_aprovacao_extra' => $nomeAprovacaoExtra,
                 'mimes' => Arquivo::MIMEAPENASIMAGENSPDF,
-                'cc' => (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id),
-            ]
+                'cc' => (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id),
+            ],
         ]);
     }
 
@@ -307,7 +310,7 @@ class MudaCargoPrevistaController extends Controller
             || auth()->user()->can('privilegio_aprovar_por_rh')
             || auth()->user()->can('privilegio_aprovar_rh');
 
-        $nomeArquivo = 'muda_cargo_prevista_' . rand(1000, 9999) . '_' . date('YmdHis') . '.csv';
+        $nomeArquivo = 'muda_cargo_prevista_'.rand(1000, 9999).'_'.date('YmdHis').'.csv';
         JobMudaCargoPrevistaExportaExcel::dispatch(
             auth()->id(),
             'Planejamento - Movimentação - Mudança de Cargo Prevista',
@@ -317,14 +320,17 @@ class MudaCargoPrevistaController extends Controller
 
         return response()->json(['msg' => 'Estamos gerando seu arquivo excel, assim que finalizado você será notificado.']);
     }
+
     public function atualizacaoStatus(Request $request)
     {
-        $this->authorize('privilegio_aprovar_por_gestor');
+        $this->exigirGestorOuRh();
 
-        $status = \App\Support\MovimentacaoPayloadGuard::statusAprovacaoValido($request->input('status_aprovacao'));
+        $status = MovimentacaoPayloadGuard::statusAprovacaoValido($request->input('status_aprovacao'));
         if ($status === null) {
             return response()->json(['msg' => 'Status de aprovação inválido.'], 422);
         }
+
+        $this->garantirAprovacaoDoGestor(MudaCargoPrevista::whereIn('id', (array) ($request->selecionados[0] ?? []))->get());
 
         try {
             DB::beginTransaction();
@@ -332,24 +338,26 @@ class MudaCargoPrevistaController extends Controller
             foreach (($request->selecionados[0] ?? []) as $selecionado) {
 
                 $dados = MudaCargoPrevista::lockForUpdate()->find($selecionado);
-                if (!$dados) {
+                if (! $dados) {
                     continue;
                 }
 
                 $dados->update([
                     'user_aprovacao_id' => auth()->id(),
-                    'data_aprovacao' => (new DataHora())->dataHoraInsert(),
+                    'data_aprovacao' => (new DataHora)->dataHoraInsert(),
                     'obs_aprovacao' => $request->obs_aprovacao,
                     'status_aprovacao' => $status,
                 ]);
             }
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error ao aprovar solicitação em massa:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar solicitação em massa:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }

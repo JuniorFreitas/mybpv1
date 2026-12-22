@@ -2,7 +2,10 @@
 
 namespace App\Services\AssinaturaDigital;
 
+use Endroid\QrCode\QrCode;
+use Endroid\QrCode\Writer\PngWriter;
 use Illuminate\Support\Facades\Log;
+use setasign\Fpdi\Fpdi;
 
 /**
  * Gera uma cópia do PDF com QR code de verificação no canto inferior esquerdo de todas as páginas
@@ -12,7 +15,6 @@ use Illuminate\Support\Facades\Log;
  */
 class PdfMarcaAssinaturaService
 {
-
     /**
      * Converte texto UTF-8 para ISO-8859-1 para exibição correta no FPDF (acentos, ç, etc.).
      * Substitui caracteres que não existem em ISO-8859-1 (ex.: em dash) por equivalentes ASCII.
@@ -32,10 +34,11 @@ class PdfMarcaAssinaturaService
         foreach ($map as $unicode => $ascii) {
             $text = str_replace($unicode, $ascii, $text);
         }
-        if (!mb_check_encoding($text, 'UTF-8')) {
+        if (! mb_check_encoding($text, 'UTF-8')) {
             return $text;
         }
         $converted = @iconv('UTF-8', 'ISO-8859-1//IGNORE', $text);
+
         return $converted !== false ? $converted : $text;
     }
 
@@ -43,16 +46,17 @@ class PdfMarcaAssinaturaService
      * Retorna o conteúdo do PDF com QR code de verificação no canto inferior esquerdo de todas as páginas
      * e página final "Página de assinaturas".
      *
-     * @param string $pdfContent Conteúdo binário do PDF original
-     * @param string|null $dataAssinatura Ignorado (mantido por compatibilidade)
-     * @param array $signatarios [ ['qr_payload' => 'url', ... ], ... ]
-     * @param array $dadosPagina [ 'identificador' => '', 'data_ultima_atualizacao' => '', 'eventos' => [...] ]
+     * @param  string  $pdfContent  Conteúdo binário do PDF original
+     * @param  string|null  $dataAssinatura  Ignorado (mantido por compatibilidade)
+     * @param  array  $signatarios  [ ['qr_payload' => 'url', ... ], ... ]
+     * @param  array  $dadosPagina  [ 'identificador' => '', 'data_ultima_atualizacao' => '', 'eventos' => [...] ]
      * @return string|null Conteúdo do novo PDF ou null em caso de erro
      */
     public function adicionarMarcaAgua(string $pdfContent, ?string $dataAssinatura = null, array $signatarios = [], array $dadosPagina = []): ?string
     {
-        if (!class_exists(\setasign\Fpdi\Fpdi::class)) {
+        if (! class_exists(Fpdi::class)) {
             Log::warning('PdfMarcaAssinaturaService: FPDI nao instalado. Rode: composer require setasign/fpdi setasign/fpdf');
+
             return null;
         }
 
@@ -65,10 +69,11 @@ class PdfMarcaAssinaturaService
             $tempIn = tempnam(sys_get_temp_dir(), 'doc_');
             if ($tempIn === false || file_put_contents($tempIn, $pdfContent) === false) {
                 Log::warning('PdfMarcaAssinaturaService: falha ao criar arquivo temporário');
+
                 return null;
             }
 
-            $pdf = new \setasign\Fpdi\Fpdi();
+            $pdf = new Fpdi;
             $pageCount = $pdf->setSourceFile($tempIn);
 
             for ($pageNo = 1; $pageNo <= $pageCount; $pageNo++) {
@@ -104,6 +109,7 @@ class PdfMarcaAssinaturaService
                 'file' => $e->getFile(),
                 'line' => $e->getLine(),
             ]);
+
             return null;
         } finally {
             if ($tempIn && is_file($tempIn)) {
@@ -116,11 +122,10 @@ class PdfMarcaAssinaturaService
      * Adiciona a última página "Página de assinaturas" no estilo autenticação eletrônica:
      * bloco de autenticação (identificador, data), blocos de assinatura por signatário, e histórico.
      *
-     * @param \setasign\Fpdi\Fpdi $pdf
-     * @param array $signatarios [ ['nome' => '', 'email' => '', 'cpf' => '', 'data_formatada' => ''], ... ]
-     * @param array $dadosPagina [ 'identificador' => '', 'data_ultima_atualizacao' => '', 'eventos' => [...] ]
+     * @param  array  $signatarios  [ ['nome' => '', 'email' => '', 'cpf' => '', 'data_formatada' => ''], ... ]
+     * @param  array  $dadosPagina  [ 'identificador' => '', 'data_ultima_atualizacao' => '', 'eventos' => [...] ]
      */
-    protected function adicionarPaginaAssinaturas(\setasign\Fpdi\Fpdi $pdf, array $signatarios, array $dadosPagina = []): void
+    protected function adicionarPaginaAssinaturas(Fpdi $pdf, array $signatarios, array $dadosPagina = []): void
     {
         $pdf->AddPage('P', 'A4');
         $margin = 18;
@@ -134,7 +139,7 @@ class PdfMarcaAssinaturaService
         $dataAtualizacao = $this->paraPdf((string) ($dadosPagina['data_ultima_atualizacao'] ?? date('d M Y \a\s H:i')));
         $pdf->SetFont('Helvetica', '', 8);
         $pdf->SetXY($margin + $w - 75, $margin);
-        $pdf->MultiCell(75, 4, $this->paraPdf("Autenticacao eletronica\nData e horarios em Horario de Brasilia (GMT-3)\nUltima atualizacao em ") . $dataAtualizacao . "\n" . $this->paraPdf('Identificador: ') . $identificador, 0, 'R');
+        $pdf->MultiCell(75, 4, $this->paraPdf("Autenticacao eletronica\nData e horarios em Horario de Brasilia (GMT-3)\nUltima atualizacao em ").$dataAtualizacao."\n".$this->paraPdf('Identificador: ').$identificador, 0, 'R');
         $pdf->Ln(2);
 
         // ---- Título central ----
@@ -165,27 +170,27 @@ class PdfMarcaAssinaturaService
             $pdf->SetTextColor(0, 0, 0);
             $pdf->SetXY($xTexto, $yInicio);
             $nome = $this->paraPdf(mb_strtoupper($s['nome'] ?? '-', 'UTF-8'));
-            $linha1 = $this->paraPdf((string) ($s['rotulo'] ?? 'Assinado digitalmente por: ')) . $nome;
+            $linha1 = $this->paraPdf((string) ($s['rotulo'] ?? 'Assinado digitalmente por: ')).$nome;
             $pdf->MultiCell($larguraTexto, 4, $this->truncar($linha1, 85), 0, 'L');
             $pdf->SetX($xTexto);
             $cpfPdf = $this->paraPdf((string) ($s['cpf'] ?? '-'));
-            $pdf->Cell($larguraTexto, 4, $this->paraPdf('CPF: ') . $cpfPdf, 0, 1, 'L');
+            $pdf->Cell($larguraTexto, 4, $this->paraPdf('CPF: ').$cpfPdf, 0, 1, 'L');
             $pdf->SetX($xTexto);
             $pdf->Cell($larguraTexto, 4, $this->paraPdf((string) ($s['data_local_br'] ?? '-')), 0, 1, 'L');
             $pdf->SetX($xTexto);
             $localAssinatura = (string) ($s['local_assinatura'] ?? '');
             if ($localAssinatura !== '') {
-                $pdf->Cell($larguraTexto, 4, $this->paraPdf('Local (por IP): ') . $this->paraPdf($localAssinatura), 0, 1, 'L');
+                $pdf->Cell($larguraTexto, 4, $this->paraPdf('Local (por IP): ').$this->paraPdf($localAssinatura), 0, 1, 'L');
                 $pdf->SetX($xTexto);
             }
-            $pdf->Cell($larguraTexto, 4, $this->paraPdf('Horario de Brasilia (ISO): ') . $this->paraPdf((string) ($s['timestamp_brasilia_iso'] ?? $s['gmt_timestamp'] ?? '-')), 0, 1, 'L');
+            $pdf->Cell($larguraTexto, 4, $this->paraPdf('Horario de Brasilia (ISO): ').$this->paraPdf((string) ($s['timestamp_brasilia_iso'] ?? $s['gmt_timestamp'] ?? '-')), 0, 1, 'L');
             $pdf->SetX($xTexto);
             $hash = $s['hash_evidencia'] ?? '';
-            $pdf->Cell($larguraTexto, 4, $this->paraPdf('Hash da evidencia (SHA-256): ') . ($hash ?: $this->paraPdf('-')), 0, 1, 'L');
+            $pdf->Cell($larguraTexto, 4, $this->paraPdf('Hash da evidencia (SHA-256): ').($hash ?: $this->paraPdf('-')), 0, 1, 'L');
             $pdf->SetX($xTexto);
             $ip = $this->paraPdf((string) ($s['ip'] ?? '-'));
             $ua = $this->paraPdf($this->truncar((string) ($s['user_agent'] ?? '-'), 60));
-            $identif = $this->paraPdf('Identificacao: IP: ') . $ip . $this->paraPdf('; Navegador: ') . $ua;
+            $identif = $this->paraPdf('Identificacao: IP: ').$ip.$this->paraPdf('; Navegador: ').$ua;
             $pdf->MultiCell($larguraTexto, 4, $identif, 0, 'L');
 
             $yLinha = $pdf->GetY() + 2;
@@ -218,7 +223,7 @@ class PdfMarcaAssinaturaService
             $colDesc = $w - $colData;
 
             $pdf->SetXY($margin, $yLinha);
-            $pdf->MultiCell($colData, 5, $dataFormatada . "\n" . $hora, 0, 'L');
+            $pdf->MultiCell($colData, 5, $dataFormatada."\n".$hora, 0, 'L');
             $yData = $pdf->GetY();
 
             $pdf->SetXY($margin + $colData, $yLinha);
@@ -233,7 +238,7 @@ class PdfMarcaAssinaturaService
         $pdf->SetTextColor(120, 120, 120);
         $dataGeracao = $this->paraPdf((string) ($dadosPagina['data_geracao_ptbr'] ?? ''));
         $rodape = $dataGeracao !== ''
-            ? $this->paraPdf('Documento gerado eletronicamente em ') . $dataGeracao . $this->paraPdf('. Validade juridica conforme Lei 14.063/2020 e MP 2.200-2/2001. Para verificar a autenticidade, consulte o identificador e os eventos no sistema MyBPIN.')
+            ? $this->paraPdf('Documento gerado eletronicamente em ').$dataGeracao.$this->paraPdf('. Validade juridica conforme Lei 14.063/2020 e MP 2.200-2/2001. Para verificar a autenticidade, consulte o identificador e os eventos no sistema MyBPIN.')
             : $this->paraPdf('Documento gerado eletronicamente. Validade juridica conforme Lei 14.063/2020 e MP 2.200-2/2001. Para verificar a autenticidade, consulte o identificador e os eventos no sistema MyBPIN.');
         $pdf->MultiCell(0, 4, $rodape, 0, 'L');
     }
@@ -244,20 +249,20 @@ class PdfMarcaAssinaturaService
      */
     protected function gerarQrCodeTemp(string $payload): string
     {
-        if (empty($payload) || !class_exists(\Endroid\QrCode\QrCode::class)) {
+        if (empty($payload) || ! class_exists(QrCode::class)) {
             return '';
         }
         try {
-            $qr = \Endroid\QrCode\QrCode::create($payload);
+            $qr = QrCode::create($payload);
             if (method_exists($qr, 'setSize')) {
                 $qr->setSize(200);
             }
             if (method_exists($qr, 'setMargin')) {
                 $qr->setMargin(5);
             }
-            $writer = new \Endroid\QrCode\Writer\PngWriter();
+            $writer = new PngWriter;
             $result = $writer->write($qr);
-            $path = sys_get_temp_dir() . '/qr_' . uniqid('', true) . '.png';
+            $path = sys_get_temp_dir().'/qr_'.uniqid('', true).'.png';
             $string = $result->getString();
             if ($string !== null && file_put_contents($path, $string) !== false) {
                 return $path;
@@ -265,6 +270,7 @@ class PdfMarcaAssinaturaService
         } catch (\Throwable $e) {
             Log::warning('PdfMarcaAssinaturaService: QR code falhou', ['message' => $e->getMessage()]);
         }
+
         return '';
     }
 
@@ -274,6 +280,7 @@ class PdfMarcaAssinaturaService
         if (strlen($s) <= $max) {
             return $s;
         }
-        return substr($s, 0, $max - 3) . '...';
+
+        return substr($s, 0, $max - 3).'...';
     }
 }

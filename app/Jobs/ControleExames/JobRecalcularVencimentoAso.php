@@ -27,24 +27,23 @@ class JobRecalcularVencimentoAso implements ShouldQueue
         public int $empresaId,
         public array $tipos,
         public ?string $dataAplicacao = null
-    ) {
-    }
+    ) {}
 
     public static function cacheLockKey(int $empresaId): string
     {
-        return 'aso:recalc:' . $empresaId;
+        return 'aso:recalc:'.$empresaId;
     }
 
     public static function cacheTiposRestantesKey(int $empresaId): string
     {
-        return 'aso:recalc:' . $empresaId . ':tipos';
+        return 'aso:recalc:'.$empresaId.':tipos';
     }
 
     public function handle(): void
     {
         $lockKey = self::cacheLockKey($this->empresaId);
 
-        if (!Cache::add($lockKey, 1, self::CACHE_LOCK_TTL)) {
+        if (! Cache::add($lockKey, 1, self::CACHE_LOCK_TTL)) {
             Log::info('Recálculo ASO já em andamento; job orquestrador ignorado.', [
                 'empresa_id' => $this->empresaId,
             ]);

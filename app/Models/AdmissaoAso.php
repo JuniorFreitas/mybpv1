@@ -4,12 +4,14 @@ namespace App\Models;
 
 use App\Models\Concerns\HasActivitylogOptions;
 use App\Services\ControleExames\AsoPeriodicidadeService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-
 
 /**
  * App\Models\AdmissaoAso
@@ -21,12 +23,13 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string $data_aso
  * @property string $data_vencimento
  * @property bool $ativo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \App\Models\Admissao|null $Admissao
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Admissao|null $Admissao
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $data_vencimento_formatada
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|AdmissaoAso newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AdmissaoAso newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AdmissaoAso query()
@@ -39,6 +42,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @method static \Illuminate\Database\Eloquent\Builder|AdmissaoAso whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AdmissaoAso whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AdmissaoAso whereUserAlterouId($value)
+ *
  * @mixin \Eloquent
  */
 class AdmissaoAso extends Model
@@ -46,8 +50,11 @@ class AdmissaoAso extends Model
     use HasFactory, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'admissao_aso';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -57,7 +64,7 @@ class AdmissaoAso extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $fillable = [
@@ -66,7 +73,7 @@ class AdmissaoAso extends Model
         'user_alterou_id',
         'data_aso',
         'data_vencimento',
-        'ativo'
+        'ativo',
     ];
 
     protected $casts = [
@@ -88,16 +95,17 @@ class AdmissaoAso extends Model
         return (new DataHora($this->data_vencimento))->dataCompleta();
     }
 
-    //Acessor ->data_aso
+    // Acessor ->data_aso
     public function getDataAsoAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_aso']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->data_aso
+    // Modificador ->data_aso
     public function setDataAsoAttribute($value)
     {
         if ($value) {
@@ -106,6 +114,7 @@ class AdmissaoAso extends Model
         }
     }
 
+    /** @return HasOne<Admissao, $this> */
     public function Admissao()
     {
         return $this->hasOne(Admissao::class, 'id', 'admissao_id');
@@ -113,9 +122,7 @@ class AdmissaoAso extends Model
 
     /**
      * Cria ou atualiza Admissao ASO
-     * @param $admissao_id
-     * @param $empresa_id
-     * @param $data_aso
+     *
      * @return void
      */
     public static function criarAtualizar($admissao_id, $empresa_id, $data_aso)
@@ -161,8 +168,8 @@ class AdmissaoAso extends Model
     {
         $dataBase = $model->attributes['data_aso'] ?? null;
         $empresaId = (int) ($model->empresa_id ?: 0);
-        if (!$dataBase || !$empresaId) {
-            return (new DataHora())->dataInsert();
+        if (! $dataBase || ! $empresaId) {
+            return (new DataHora)->dataInsert();
         }
 
         $vencimento = app(AsoPeriodicidadeService::class)
@@ -170,6 +177,4 @@ class AdmissaoAso extends Model
 
         return (new DataHora($vencimento))->dataInsert();
     }
-
-
 }

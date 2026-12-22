@@ -17,6 +17,7 @@ use App\Models\Projeto;
 use App\Models\ResultadoIntegrado;
 use App\Models\Treinamento;
 use App\Models\VagaProjeto;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use MasterTag\DataHora;
@@ -33,25 +34,28 @@ class MobilizacaoController extends Controller
     {
         $projetos = Projeto::whereEmpresaId(auth()->user()->empresa_id)->with('VagasProjeto.VagaAberta.VagaSelecionada')->get()->map(function ($projeto) {
             $projeto->text = $projeto->nome;
+
             return $projeto;
         });
+
         return response()->json($projetos);
     }
 
     /**
-     * @param Collection | array $feedbacks
-     * @param array | string $status
+     * @param  Collection | array  $feedbacks
+     * @param  array | string  $status
      * @return int
      */
     private function statusAdmissao($feedbacks, $status)
     {
         is_array($status) ?: $status = [$status];
+
         return Admissao::whereIn('feedback_id', $feedbacks)->whereIn('status', $status)->count();
     }
 
     /**
-     * @param Collection | array $feedbacks
-     * @param string $tipo
+     * @param  Collection | array  $feedbacks
+     * @param  string  $tipo
      * @return int
      */
     private function tipoAdmissao($feedbacks, $tipo)
@@ -60,16 +64,13 @@ class MobilizacaoController extends Controller
     }
 
     /**
-     * @param $projeto
-     * @return \Illuminate\Http\JsonResponse|Collection
+     * @return JsonResponse|Collection
      */
     public function selecionaProjeto($projeto): Collection
     {
         $projeto = Projeto::whereId($projeto)->whereEmpresaId(auth()->user()->empresa_id)->first();
 
-        if (!$projeto) {
-            return response()->json(['msg' => 'Sem autorização'], 403);
-        }
+        abort_unless($projeto !== null, 404, 'Projeto não encontrado.');
 
         $vagasProjeto = VagaProjeto::whereEmpresaId(auth()->user()->empresa_id)
             ->whereProjetoId($projeto->id)
@@ -81,7 +82,7 @@ class MobilizacaoController extends Controller
 
             $item->feedbacks = $feedbacks->count();
 
-            //Admissao status
+            // Admissao status
             $item->em_processo_selecao = $this->statusAdmissao($feedbacks, Admissao::STATUS_EM_PROCESSO_SELECAO);
             $item->status_aguardando_qualificacao = $this->statusAdmissao($feedbacks, Admissao::STATUS_ADMISSAO_AGUARDANDOQUALIFICACAO);
             $item->status_pronto_para_admissao = $this->statusAdmissao($feedbacks, Admissao::STATUS_ADMISSAO_PRONTOPARAADMISSAO);
@@ -102,7 +103,7 @@ class MobilizacaoController extends Controller
             $item->documento_portaria = Admissao::whereIn('feedback_id', $feedbacks)->where('documento_portaria', Admissao::DOC_CONCLUIDO)->count();
             $item->entregue_area = Admissao::whereIn('feedback_id', $feedbacks)->whereNotNull('data_entrega_area')->count();
 
-            //Tipos de admissão
+            // Tipos de admissão
             $item->tipo_admissao_temporario = $this->tipoAdmissao($feedbacks, Admissao::TIPO_ADMISSAO_TEMPORARIO);
             $item->tipo_admissao_intermitente = $this->tipoAdmissao($feedbacks, Admissao::TIPO_ADMISSAO_INTERMITENTE);
             $item->tipo_admissao_determinado = $this->tipoAdmissao($feedbacks, Admissao::TIPO_ADMISSAO_DETERMINADO);
@@ -150,7 +151,7 @@ class MobilizacaoController extends Controller
 
     public function exportExcel(Request $request)
     {
-        $resultado = (object)$this->selecionaProjeto($request->projeto);
+        $resultado = (object) $this->selecionaProjeto($request->projeto);
         $head = [
             'Projeto',
             'Quantidade total no projeto',
@@ -182,47 +183,48 @@ class MobilizacaoController extends Controller
         $rows = [];
 
         foreach ($resultado['vagas_projeto'] as $row) {
-            $rows[] = array(
+            $rows[] = [
                 $resultado['projeto']->nome,
-                $resultado['projeto']->qnt_total == 0 ? "0" : $resultado['projeto']->qnt_total,
-                $resultado['projeto']->preenchidas == 0 ? "0" : $resultado['projeto']->preenchidas,
-                $row->VagaAberta->titulo . ' - (' . $row->VagaAberta->Vaga->nome . ')',
-                $row->qnt_total == 0 ? "0" : $row->qnt_total,
-                $row->qnt_preenchida == 0 ? "0" : $row->qnt_preenchida,
-                $row->em_processo_selecao == 0 ? "0" : $row->em_processo_selecao,
-                $row->treinamento_fase_1 == 0 ? "0" : $row->treinamento_fase_1,
-                $row->status_pendente_treinamento == 0 ? "0" : $row->status_pendente_treinamento,
-                $row->status_encaminhado_exame == 0 ? "0" : $row->status_encaminhado_exame,
-                $row->documento_portaria == 0 ? "0" : $row->documento_portaria,
-                $row->status_aguardando_qualificacao == 0 ? "0" : $row->status_aguardando_qualificacao,
-                $row->status_aso_no_ambulatorio == 0 ? "0" : $row->status_aso_no_ambulatorio,
-                $row->status_cancelado == 0 ? "0" : $row->status_cancelado,
-                $row->status_desistencia == 0 ? "0" : $row->status_desistencia,
-                $row->status_encaminhado_exame == 0 ? "0" : $row->status_encaminhado_exame,
-                $row->status_pendente_aso == 0 ? "0" : $row->status_pendente_aso,
-                $row->status_pendente_documento == 0 ? "0" : $row->status_pendente_documento,
-                $row->status_pronto_para_admissao == 0 ? "0" : $row->status_pronto_para_admissao,
-                $row->status_admitido == 0 ? "0" : $row->status_admitido,
-                $row->entregue_area == 0 ? "0" : $row->entregue_area,
-                $row->status_standby == 0 ? "0" : $row->status_standby,
-                $row->tipo_admissao_determinado == 0 ? "0" : $row->tipo_admissao_determinado,
-                $row->tipo_admissao_fixo == 0 ? "0" : $row->tipo_admissao_fixo,
-                $row->tipo_admissao_intermitente == 0 ? "0" : $row->tipo_admissao_intermitente,
-                $row->tipo_admissao_temporario == 0 ? "0" : $row->tipo_admissao_temporario
-            );
+                $resultado['projeto']->qnt_total == 0 ? '0' : $resultado['projeto']->qnt_total,
+                $resultado['projeto']->preenchidas == 0 ? '0' : $resultado['projeto']->preenchidas,
+                $row->VagaAberta->titulo.' - ('.$row->VagaAberta->Vaga->nome.')',
+                $row->qnt_total == 0 ? '0' : $row->qnt_total,
+                $row->qnt_preenchida == 0 ? '0' : $row->qnt_preenchida,
+                $row->em_processo_selecao == 0 ? '0' : $row->em_processo_selecao,
+                $row->treinamento_fase_1 == 0 ? '0' : $row->treinamento_fase_1,
+                $row->status_pendente_treinamento == 0 ? '0' : $row->status_pendente_treinamento,
+                $row->status_encaminhado_exame == 0 ? '0' : $row->status_encaminhado_exame,
+                $row->documento_portaria == 0 ? '0' : $row->documento_portaria,
+                $row->status_aguardando_qualificacao == 0 ? '0' : $row->status_aguardando_qualificacao,
+                $row->status_aso_no_ambulatorio == 0 ? '0' : $row->status_aso_no_ambulatorio,
+                $row->status_cancelado == 0 ? '0' : $row->status_cancelado,
+                $row->status_desistencia == 0 ? '0' : $row->status_desistencia,
+                $row->status_encaminhado_exame == 0 ? '0' : $row->status_encaminhado_exame,
+                $row->status_pendente_aso == 0 ? '0' : $row->status_pendente_aso,
+                $row->status_pendente_documento == 0 ? '0' : $row->status_pendente_documento,
+                $row->status_pronto_para_admissao == 0 ? '0' : $row->status_pronto_para_admissao,
+                $row->status_admitido == 0 ? '0' : $row->status_admitido,
+                $row->entregue_area == 0 ? '0' : $row->entregue_area,
+                $row->status_standby == 0 ? '0' : $row->status_standby,
+                $row->tipo_admissao_determinado == 0 ? '0' : $row->tipo_admissao_determinado,
+                $row->tipo_admissao_fixo == 0 ? '0' : $row->tipo_admissao_fixo,
+                $row->tipo_admissao_intermitente == 0 ? '0' : $row->tipo_admissao_intermitente,
+                $row->tipo_admissao_temporario == 0 ? '0' : $row->tipo_admissao_temporario,
+            ];
         }
 
-        $nameArquivo = "mobilizacao_projeto_" . \Str::slug($resultado['projeto']->nome) . rand(1000, 9999) . "_" . date('YmdHis') . ".xlsx";
-        JobExportaExcel::dispatch(auth()->id(), "Mobilização - Projeto " . $resultado['projeto']->nome, $head, $rows, $nameArquivo);
+        $nameArquivo = 'mobilizacao_projeto_'.\Str::slug($resultado['projeto']->nome).rand(1000, 9999).'_'.date('YmdHis').'.xlsx';
+        JobExportaExcel::dispatch(auth()->id(), 'Mobilização - Projeto '.$resultado['projeto']->nome, $head, $rows, $nameArquivo);
+
         return response()->json(['msg' => 'Estamos gerando seu arquivo excel, assim que finalizado você será notificado.']);
     }
 
     public function geraPdf($projeto)
     {
-        $dados = (object)$this->selecionaProjeto($projeto);
+        $dados = (object) $this->selecionaProjeto($projeto);
         $pdf = PDF::loadView('pdf.planejamento.mobilizacao.projeto', compact('dados'));
         $pdf->setPaper('A4');
 
-        return $pdf->stream("mobilizacao_projeto_" . \Str::slug($dados['projeto']->nome) . (new DataHora())->nomeUnico() . ".pdf");
+        return $pdf->stream('mobilizacao_projeto_'.\Str::slug($dados['projeto']->nome).(new DataHora)->nomeUnico().'.pdf');
     }
 }

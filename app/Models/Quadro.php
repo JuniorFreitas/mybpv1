@@ -3,11 +3,17 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasActivitylogOptions;
-use App\Scopes\ScopeEmpresa;
+use App\Tenant\Traits\TenantTrait;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -17,20 +23,21 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int $id
  * @property int $user_id
  * @property string $titulo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int $empresa_id
  * @property int|null $quem_deletou_id
- * @property \Illuminate\Support\Carbon|null $deleted_at
- * @property-read \App\Models\Cliente|null $Empresa
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ListaTarefa> $Listas
+ * @property Carbon|null $deleted_at
+ * @property-read Cliente|null $Empresa
+ * @property-read Collection<int, ListaTarefa> $Listas
  * @property-read int|null $listas_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\LogWeekly> $Logs
+ * @property-read Collection<int, LogWeekly> $Logs
  * @property-read int|null $logs_count
- * @property-read \App\Models\User|null $Usuario
- * @property-read \App\Models\User|null $QuemDeletou
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read User|null $Usuario
+ * @property-read User|null $QuemDeletou
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Quadro newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Quadro newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Quadro query()
@@ -40,23 +47,32 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @method static \Illuminate\Database\Eloquent\Builder|Quadro whereTitulo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Quadro whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Quadro whereUserId($value)
+ *
  * @mixin \Eloquent
  */
-class Quadro extends Model {
-    use HasFactory, SoftDeletes, LogsActivity, HasActivitylogOptions;
+class Quadro extends Model
+{
+    use HasFactory, SoftDeletes, LogsActivity, HasActivitylogOptions, TenantTrait;
 
     protected static $logFillable = true;
+
     protected static $logName = 'Quadros';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
+
     public $timestamps = true;
+
     protected $table = 'quadros';
+
     protected $fillable = [
         'titulo',
         'empresa_id',
         'user_id',
         'quem_deletou_id',
     ];
+
     protected $casts = [
         'id' => 'int',
         'empresa_id' => 'int',
@@ -68,7 +84,8 @@ class Quadro extends Model {
         'deleted_at' => 'datetime:d/m/Y à\s H:i:s',
     ];
 
-    protected function serializeDate(DateTimeInterface $date) {
+    protected function serializeDate(DateTimeInterface $date)
+    {
         return $date->format('Y-m-d H:i:s');
     }
 
@@ -79,14 +96,13 @@ class Quadro extends Model {
         static::creating(function ($model) {
             $user = auth()->user();
             if ($user) {
-                $model->empresa_id = $user->empresa_id;
                 $model->user_id = $user->id;
             }
         });
 
         static::created(function (Quadro $model) {
             $userId = (int) $model->user_id;
-            if (!$userId) {
+            if (! $userId) {
                 return;
             }
             QuadroMembro::query()->firstOrCreate(
@@ -105,15 +121,13 @@ class Quadro extends Model {
                 return;
             }
             $userId = (int) auth()->id();
-            if (!$userId) {
+            if (! $userId) {
                 return;
             }
             // Grava quem excluiu antes do soft delete
             $model->quem_deletou_id = $userId;
             $model->saveQuietly();
         });
-
-        static::addGlobalScope(new ScopeEmpresa());
     }
 
     public function getDeletedAtBrAttribute(): ?string
@@ -121,27 +135,35 @@ class Quadro extends Model {
         return $this->deleted_at?->format('d/m/Y \à\s H:i');
     }
 
-    public function getDescriptionForEvent(string $eventName): string {
+    public function getDescriptionForEvent(string $eventName): string
+    {
         return $eventName;
     }
 
-    public function tapActivity(Activity $activity, string $eventName) {
-        $activity->descricao = "";
+    public function tapActivity(Activity $activity, string $eventName)
+    {
+        $activity->descricao = '';
     }
 
-    public function Empresa() {
+    /** @return HasOne<Cliente, $this> */
+    public function Empresa()
+    {
         return $this->hasOne(Cliente::class, 'id', 'empresa_id');
     }
 
-    public function Usuario() {
+    /** @return HasOne<User, $this> */
+    public function Usuario()
+    {
         return $this->hasOne(User::class, 'id', 'user_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function QuemDeletou()
     {
         return $this->belongsTo(User::class, 'quem_deletou_id', 'id');
     }
 
+    /** @return BelongsToMany<User, $this> */
     public function Membros()
     {
         return $this->belongsToMany(User::class, 'quadros_membros', 'quadro_id', 'user_id')
@@ -150,16 +172,21 @@ class Quadro extends Model {
             ->select(['users.id', 'users.nome', 'users.login']);
     }
 
+    /** @return HasMany<QuadroMembro, $this> */
     public function QuadrosMembros()
     {
         return $this->hasMany(QuadroMembro::class, 'quadro_id', 'id');
     }
 
-    public function Listas() {
+    public function Listas()
+    {
         return $this->hasMany(ListaTarefa::class, 'quadro_id', 'id'); // nao colocar orderBy('ordem')
     }
-    public function Logs(){
-        return $this->hasMany(LogWeekly::class,'quadro_id', 'id')->whereNull('tarefa_id')
+
+    /** @return HasMany<LogWeekly, $this> */
+    public function Logs()
+    {
+        return $this->hasMany(LogWeekly::class, 'quadro_id', 'id')->whereNull('tarefa_id')
             ->with('Usuario:id,nome')
             ->orderByDesc('created_at');
     }
@@ -167,7 +194,7 @@ class Quadro extends Model {
     public function temMembro(?User $user = null): bool
     {
         $userId = (int) ($user?->id ?? auth()->id());
-        if (!$userId) {
+        if (! $userId) {
             return false;
         }
 
@@ -177,7 +204,7 @@ class Quadro extends Model {
     public function isDono(?User $user = null): bool
     {
         $userId = (int) ($user?->id ?? auth()->id());
-        if (!$userId) {
+        if (! $userId) {
             return false;
         }
 
@@ -190,7 +217,7 @@ class Quadro extends Model {
     public function papelDoUsuario(?User $user = null): ?string
     {
         $userId = (int) ($user?->id ?? auth()->id());
-        if (!$userId) {
+        if (! $userId) {
             return null;
         }
 

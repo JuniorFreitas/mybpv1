@@ -124,7 +124,7 @@ class IntermitenteFixoPrevistaEditPayloadMapper
      */
     private function mapAnexos(IntermitenteFixoPrevista $item): array
     {
-        if (!$item->relationLoaded('Anexos')) {
+        if (! $item->relationLoaded('Anexos')) {
             return [];
         }
 
@@ -153,7 +153,7 @@ class IntermitenteFixoPrevistaEditPayloadMapper
      */
     private function mapUserResumo(?User $user): ?array
     {
-        if (!$user) {
+        if (! $user) {
             return null;
         }
 

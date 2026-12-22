@@ -13,7 +13,7 @@ class AddNomePdfTable extends Migration
      */
     public function up()
     {
-        Schema::table('motivo_rescisao', function (Blueprint $table){
+        Schema::table('motivo_rescisao', function (Blueprint $table) {
             $table->string('nome_pdf')->nullable();
         });
     }

@@ -4,6 +4,7 @@ namespace App\Services\Historico;
 
 use App\Models\Arquivo;
 use App\Models\AuditoriaInterna;
+use App\Models\FeedbackCurriculo;
 use App\Models\LogHistorico;
 use App\Models\MedidaAdministrativa;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,6 @@ class MedidaAdministrativaService
     /**
      * Valida os dados das medidas administrativas
      *
-     * @param array $dados
      * @return \Illuminate\Contracts\Validation\Validator
      */
     public function validarDados(array $dados)
@@ -31,9 +31,8 @@ class MedidaAdministrativaService
     /**
      * Cria ou atualiza medidas administrativas
      *
-     * @param array $dados
-     * @param int $feedbackId
      * @return void
+     *
      * @throws \Exception
      */
     public function storeMedidas(array $dados, int $feedbackId)
@@ -43,23 +42,23 @@ class MedidaAdministrativaService
             foreach ($dados['medidas_administrativas'] as $medida) {
                 $medida['feedback_id'] = $feedbackId;
                 $medida['user_id'] = auth()->id();
-                
+
                 if (isset($medida['novo'])) {
                     $medidaAdm = MedidaAdministrativa::create($medida);
                     $this->processarAnexos($medidaAdm, $medida);
                     $this->logCriacao($feedbackId, $medidaAdm);
                 } else {
                     $medidaExistente = MedidaAdministrativa::find($medida['id']);
-                    
-                    if (!$medidaExistente) {
+
+                    if (! $medidaExistente) {
                         throw new \Exception("Medida administrativa não encontrada: {$medida['id']}");
                     }
-                    
+
                     $this->processarAnexos($medidaExistente, $medida);
                     $this->logAtualizacao($feedbackId, $medidaExistente);
                 }
             }
-            
+
             DB::commit();
         } catch (\Exception $e) {
             DB::rollback();
@@ -70,9 +69,8 @@ class MedidaAdministrativaService
     /**
      * Atualiza medidas administrativas (método legado)
      *
-     * @param array $dados
-     * @param int $feedbackId
      * @return void
+     *
      * @throws \Exception
      */
     public function updateMedidas(array $dados, int $feedbackId)
@@ -82,24 +80,24 @@ class MedidaAdministrativaService
             foreach ($dados['medidas_administrativas'] as $medida) {
                 $medida['feedback_id'] = $feedbackId;
                 $medida['user_id'] = auth()->id();
-                
-                if (!isset($medida['id'])) {
+
+                if (! isset($medida['id'])) {
                     $medidaSingle = MedidaAdministrativa::create($medida);
                     $this->processarAnexos($medidaSingle, $medida);
                     $this->logCriacao($feedbackId, $medidaSingle);
                 } else {
                     $medidaSingle = MedidaAdministrativa::find($medida['id']);
-                    
-                    if (!$medidaSingle) {
+
+                    if (! $medidaSingle) {
                         throw new \Exception("Medida administrativa não encontrada: {$medida['id']}");
                     }
-                    
+
                     $this->processarAnexos($medidaSingle, $medida);
                     $medidaSingle->update($medida);
                     $this->logAtualizacao($feedbackId, $medidaSingle);
                 }
             }
-            
+
             DB::commit();
         } catch (\Exception $e) {
             DB::rollback();
@@ -110,9 +108,8 @@ class MedidaAdministrativaService
     /**
      * Remove uma medida administrativa (soft delete)
      *
-     * @param int $medidaId
-     * @param string|null $motivo
      * @return void
+     *
      * @throws \Exception
      */
     public function removerMedidaAdministrativa(int $medidaId, ?string $motivo = null)
@@ -120,22 +117,22 @@ class MedidaAdministrativaService
         DB::beginTransaction();
         try {
             $medidaAdministrativa = MedidaAdministrativa::find($medidaId);
-            
-            if (!$medidaAdministrativa) {
+
+            if (! $medidaAdministrativa) {
                 throw new \Exception('Medida administrativa não encontrada!');
             }
-            
+
             $feedbackId = $medidaAdministrativa->feedback_id;
-            $feedback = \App\Models\FeedbackCurriculo::find($feedbackId);
-            
+            $feedback = FeedbackCurriculo::find($feedbackId);
+
             // Atualiza quem_deletou_id antes de deletar
             $medidaAdministrativa->update([
-                'quem_deletou_id' => auth()->id()
+                'quem_deletou_id' => auth()->id(),
             ]);
-            
+
             // Deleta a medida administrativa (soft delete)
             $medidaAdministrativa->delete();
-            
+
             // Cria auditoria
             $dadosAuditoria = [
                 'empresa_id' => auth()->user()->empresa_id,
@@ -143,16 +140,16 @@ class MedidaAdministrativaService
                 'feedback_id' => $feedbackId,
                 'colaborador_id' => $feedback ? $feedback->curriculo_id : null,
                 'tipo' => 'remocao_medida_administrativa',
-                'descricao' => $motivo ?: ('Medida administrativa removida: ' . $medidaAdministrativa->tipo),
+                'descricao' => $motivo ?: ('Medida administrativa removida: '.$medidaAdministrativa->tipo),
                 'dados' => json_encode([
                     'tipo_medida' => $medidaAdministrativa->tipo,
-                    'motivo_remocao' => $motivo
-                ])
+                    'motivo_remocao' => $motivo,
+                ]),
             ];
             AuditoriaInterna::create($dadosAuditoria);
 
             $this->logRemocao($feedbackId, $medidaAdministrativa);
-            
+
             DB::commit();
         } catch (\Exception $e) {
             DB::rollback();
@@ -163,8 +160,6 @@ class MedidaAdministrativaService
     /**
      * Processa anexos de uma medida administrativa (deletar e anexar)
      *
-     * @param MedidaAdministrativa $medidaAdm
-     * @param array $medida
      * @return void
      */
     private function processarAnexos(MedidaAdministrativa $medidaAdm, array $medida)
@@ -185,7 +180,7 @@ class MedidaAdministrativaService
                 $arquivo = Arquivo::whereChave($anexo['chave'] ?? '')
                     ->whereId($anexo['id'] ?? 0)
                     ->first();
-                    
+
                 if ($arquivo) {
                     $arquivo->temporario = false;
                     $arquivo->chave = '';
@@ -199,52 +194,45 @@ class MedidaAdministrativaService
     /**
      * Registra log de criação de medida administrativa
      *
-     * @param int $feedbackId
-     * @param MedidaAdministrativa $medidaAdm
      * @return void
      */
     private function logCriacao(int $feedbackId, MedidaAdministrativa $medidaAdm)
     {
         LogHistorico::createLog(
             $feedbackId,
-            'O Usuário ' . auth()->user()->nome . ' cadastrou a medida administrativa - ' . $medidaAdm->tipo . ' - cod da medida: #' . $medidaAdm->id
+            'O Usuário '.auth()->user()->nome.' cadastrou a medida administrativa - '.$medidaAdm->tipo.' - cod da medida: #'.$medidaAdm->id
         );
     }
 
     /**
      * Registra log de atualização de medida administrativa
      *
-     * @param int $feedbackId
-     * @param MedidaAdministrativa $medidaExistente
      * @return void
      */
     private function logAtualizacao(int $feedbackId, MedidaAdministrativa $medidaExistente)
     {
         LogHistorico::createLog(
             $feedbackId,
-            'O Usuário ' . auth()->user()->nome . ' atualizou a medida administrativa - ' . $medidaExistente->tipo . ' - cod da medida: #' . $medidaExistente->id
+            'O Usuário '.auth()->user()->nome.' atualizou a medida administrativa - '.$medidaExistente->tipo.' - cod da medida: #'.$medidaExistente->id
         );
     }
 
     /**
      * Registra log de remoção de medida administrativa
      *
-     * @param int $feedbackId
-     * @param MedidaAdministrativa $medidaAdministrativa
      * @return void
      */
     private function logRemocao(int $feedbackId, MedidaAdministrativa $medidaAdministrativa)
     {
         LogHistorico::createLog(
             $feedbackId,
-            'O Usuário ' . auth()->user()->nome . ' realizou a remoção da medida administrativa - ' . $medidaAdministrativa->tipo . ' - cod da medida: #' . $medidaAdministrativa->id
+            'O Usuário '.auth()->user()->nome.' realizou a remoção da medida administrativa - '.$medidaAdministrativa->tipo.' - cod da medida: #'.$medidaAdministrativa->id
         );
     }
 
     /**
      * Busca medida administrativa com relacionamentos para PDF
      *
-     * @param int $medidaId
      * @return MedidaAdministrativa|null
      */
     public function buscarParaPDF(int $medidaId)

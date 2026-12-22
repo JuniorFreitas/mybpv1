@@ -4,10 +4,10 @@ namespace App\Jobs\Movimentacao\MudaIntermitenteFixoPrevista;
 
 use App\Mail\Movimentacao\MudaIntermitenteFixoPrevista\AprovacaoMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobMudaIntermitenteFixoPrevistaAprovar implements ShouldQueue
 {
@@ -19,7 +19,9 @@ class JobMudaIntermitenteFixoPrevistaAprovar implements ShouldQueue
      * @return void
      */
     public $mail;
+
     public $tries = 3;
+
     public $timeout = 300;
 
     public function __construct($mudaIntermitentePrevista)
@@ -33,7 +35,7 @@ class JobMudaIntermitenteFixoPrevistaAprovar implements ShouldQueue
             'cargo_anterior' => $mudaIntermitentePrevista->VagaAbertaAnterior->titulo,
             'cargo_novo' => $mudaIntermitentePrevista->VagaAbertaNova->titulo,
             'colaborador' => '',
-            'empresa_id' => auth()->user()->empresa_id
+            'empresa_id' => auth()->user()->empresa_id,
         ];
 
     }

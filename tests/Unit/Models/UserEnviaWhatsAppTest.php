@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Models;
 
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
 use App\Models\User;
 use Mockery;
 use Tests\TestCase;

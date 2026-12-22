@@ -13,7 +13,7 @@ class AddNovosCamposCurriculosTable extends Migration
      */
     public function up()
     {
-        Schema::table('curriculos', function (Blueprint $table){
+        Schema::table('curriculos', function (Blueprint $table) {
             $table->boolean('disponibilidade_sabado')->default(false)->nullable();
             $table->boolean('disponibilidade_domingo')->default(false)->nullable();
             $table->string('sexo')->nullable();

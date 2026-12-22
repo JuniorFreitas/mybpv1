@@ -12,7 +12,7 @@ class WhatsappTemplateRendererTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->renderer = new WhatsappTemplateRenderer();
+        $this->renderer = new WhatsappTemplateRenderer;
     }
 
     public function testSubstituiPlaceholders(): void

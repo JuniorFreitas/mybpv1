@@ -4,10 +4,10 @@ namespace App\Jobs\Movimentacao\FeriasPrevista;
 
 use App\Mail\Movimentacao\FeriasPrevista\AtualizadaMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobFeriasPrevistaUpdate implements ShouldQueue
 {
@@ -19,7 +19,9 @@ class JobFeriasPrevistaUpdate implements ShouldQueue
      * @return void
      */
     public array $mail;
+
     public int $tries = 3;
+
     public $timeout = 300;
 
     public function __construct($feriasPrevista)

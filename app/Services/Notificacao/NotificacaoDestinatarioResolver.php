@@ -22,7 +22,7 @@ class NotificacaoDestinatarioResolver
         $resolver = fn () => $this->resolverEmails($empresaId, $tipoCodigo, $contexto);
         $cacheKey = $this->cacheKey($empresaId, $tipoCodigo, $contexto);
 
-        if (!$this->cacheSuportaTags()) {
+        if (! $this->cacheSuportaTags()) {
             return $resolver();
         }
 
@@ -35,7 +35,7 @@ class NotificacaoDestinatarioResolver
 
     public function invalidarEmpresa(int $empresaId): void
     {
-        if (!$this->cacheSuportaTags()) {
+        if (! $this->cacheSuportaTags()) {
             return;
         }
 
@@ -95,12 +95,12 @@ class NotificacaoDestinatarioResolver
         $emails = [];
 
         foreach ($grupos as $grupo) {
-            if (!$this->grupoCasaEscopo($grupo, $centroCustoId, $matriz)) {
+            if (! $this->grupoCasaEscopo($grupo, $centroCustoId, $matriz)) {
                 continue;
             }
 
             foreach ($grupo->destinatarios as $user) {
-                if ($permitidosRh !== null && !isset($permitidosRh[(int) $user->id])) {
+                if ($permitidosRh !== null && ! isset($permitidosRh[(int) $user->id])) {
                     continue;
                 }
                 $login = strtolower(trim((string) $user->login));
@@ -130,7 +130,7 @@ class NotificacaoDestinatarioResolver
     private function mapaUsuariosRhSeAplicavel(int $empresaId, string $tipoCodigo): ?array
     {
         $tipo = NotificacaoTipo::query()->where('codigo', $tipoCodigo)->first();
-        if (!$tipo || $tipo->regra_elegibilidade !== NotificacaoTipo::REGRA_PRIVILEGIOS_RH) {
+        if (! $tipo || $tipo->regra_elegibilidade !== NotificacaoTipo::REGRA_PRIVILEGIOS_RH) {
             return null;
         }
 
@@ -180,7 +180,7 @@ class NotificacaoDestinatarioResolver
             ->whereNull('deleted_at')
             ->exists();
 
-        return !$temFilial;
+        return ! $temFilial;
     }
 
     /**

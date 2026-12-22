@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Relatorios;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\Excel\Relatorios\JobExportaFeriasExcel;
-use App\Jobs\Excel\Relatorios\JobExportaVencimentoFeriasExcel;
 use App\Jobs\Relatorios\Ferias\Vencimento\JobExportarExcel;
 use App\Models\Admissao;
 use App\Models\CentroCusto;
@@ -15,12 +14,14 @@ use App\Models\PeriodoAquisitivo;
 use Carbon\Carbon;
 use DB;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Redis;
 use MasterTag\DataHora;
 
 class FeriasController extends Controller
 {
     const DEZOITOMESES = 546;
+
     const VINTEMESES = 607;
 
     public function index()
@@ -36,11 +37,12 @@ class FeriasController extends Controller
     public function listaperiodos()
     {
         $periodosAquisitivos = PeriodoAquisitivo::orderByDesc('ano_final')->limit(3)->get()->toArray();
+
         return [
             'filtro' => [
                 'periodo_aquisitivo' => $periodosAquisitivos,
                 'status_ferias' => Ferias::LISTA_RELATORIO_VENCIMENTO_FERIAS,
-            ]
+            ],
         ];
     }
 
@@ -50,6 +52,7 @@ class FeriasController extends Controller
             return $this->showVencimentoFeriasData($request);
         } catch (\Throwable $e) {
             report($e);
+
             return response()->json([
                 'result' => [],
                 'lista_cargos' => [],
@@ -65,7 +68,7 @@ class FeriasController extends Controller
     {
         $empresa_id = auth()->user()->empresa_id;
 
-        $qntUltimosPeriodos = (int)$request->filled('qntUltimosPeriodos') ? $request->qntUltimosPeriodos : 3;
+        $qntUltimosPeriodos = (int) $request->filled('qntUltimosPeriodos') ? $request->qntUltimosPeriodos : 3;
         // Subconsulta para identificar os admissao_id que têm pelo menos 2 registros
         $subQuery = DB::table('ferias_calculo_avos as ferias_calculo_avos')
             ->select('ferias_calculo_avos.admissao_id')
@@ -81,8 +84,7 @@ class FeriasController extends Controller
                     ->from('afastamentos')
                     ->whereColumn('afastamentos.feedback_id', 'admissoes.feedback_id');
             })
-            ->groupBy('ferias_calculo_avos.admissao_id')//            ->havingRaw('COUNT(ferias_calculo_avos.admissao_id) <= ' . $qntUltimosPeriodos)
-        ;
+            ->groupBy('ferias_calculo_avos.admissao_id'); //            ->havingRaw('COUNT(ferias_calculo_avos.admissao_id) <= ' . $qntUltimosPeriodos)
 
         $result = DB::table('ferias_calculo_avos as ferias_calculo_avos')
             ->joinSub($subQuery, 'sub', 'ferias_calculo_avos.admissao_id', '=', 'sub.admissao_id')
@@ -141,7 +143,7 @@ class FeriasController extends Controller
                         'ferias.dias_saldo',
                         'ferias.qnt_dias',
                         'ferias.qnt_faltas',
-                        DB::raw("IF(ferias.qnt_faltas > 0, 'Sim', 'Não') as tem_faltas")
+                        DB::raw("IF(ferias.qnt_faltas > 0, 'Sim', 'Não') as tem_faltas"),
                     ])
                     ->where('admissao_id', $ll->fca_admissao_id)
                     ->where('periodo_aquisitivo_id', $ll->fca_periodo_aquisitivo_id)
@@ -149,21 +151,20 @@ class FeriasController extends Controller
                     ->where('ferias.status_aprovacao_gestor', 'Aprovado')
                     ->first();
 
-//                $status_ferias = $ll->status_avos == 'Disponivel' ?: 'Saldo insuficiente';
+                //                $status_ferias = $ll->status_avos == 'Disponivel' ?: 'Saldo insuficiente';
                 $status_ferias = $ll->status_avos;
 
                 if ($ferias) {
-                    $ferias_avos = (float)$ll->fca_total_avos;
+                    $ferias_avos = (float) $ll->fca_total_avos;
                     if ($ferias_avos < 30) {
                         $status_ferias = 'Saldo insuficiente';
-                    } elseif ((int)$ll->periodo_aquisitivo_ano_inicial <= 2020) {
+                    } elseif ((int) $ll->periodo_aquisitivo_ano_inicial <= 2020) {
                         $status_ferias = 'Gozada';
                     } else {
                         $status_ferias = isset($ferias->status_ferias) ? ucfirst($ferias->status_ferias == 'aguardando' ? 'Solicitada' : $ferias->status_ferias) : 'Disponivel';
                         $status_ferias = $status_ferias == 'Gozando' ? 'Em férias' : $status_ferias;
                     }
                 }
-
 
                 switch ($status_ferias) {
                     case 'Reprovado':
@@ -231,7 +232,7 @@ class FeriasController extends Controller
                     $ll->periodo_aquisitivo_ano_inicial ?? null,
                     $ferias?->data_saida ?? null,
                     $ferias?->data_retorno ?? null,
-                    $status_ferias ?: "Saldo insuficiente",
+                    $status_ferias ?: 'Saldo insuficiente',
                     $ferias?->aprovado_via_script ?? null,
                     $ferias?->status_aprovacao_gestor ?? null,
                     $ferias?->gestor_aprovacao_id ?? null,
@@ -246,7 +247,7 @@ class FeriasController extends Controller
                     in_array($status_ferias, ['Disponivel']) && $atraso > 0 ? Carbon::now()->subDays($atraso)->diffForHumans(null, true, false, 2) : 0,
                     $dias_atraso ?? 0,
                     $ll->ultima_atualizacao ?: null,
-                    (bool)$ferias
+                    (bool) $ferias
                 );
 
             }
@@ -276,7 +277,7 @@ class FeriasController extends Controller
             if ($atraso < self::DEZOITOMESES) {
                 $colorir = 'bg-white';
             }
-//
+            //
 
             return [
                 'nome' => $item[0]['curriculo_nome'],
@@ -284,13 +285,12 @@ class FeriasController extends Controller
                 'dias_atraso' => $item->sum('dias_atraso'),
                 'tempo_atrasado' => Carbon::now()->subDays($item->sum('dias_atraso'))->diffForHumans(null, true, false, 2),
                 'pintar' => $colorir,
-//                'funcao' => $item[0]['funcao'],
+                //                'funcao' => $item[0]['funcao'],
                 'data_admissao' => $item[0]['data_admissao'],
-                'centro_custo' => !is_null($item[0]['centro_custo_id']) ? $item[0]['centro_custo_label'] : 'Não informado',
+                'centro_custo' => ! is_null($item[0]['centro_custo_id']) ? $item[0]['centro_custo_label'] : 'Não informado',
                 'todos_periodos' => $item,
             ];
         })->sortByDesc('dias_atraso')->values();
-
 
         if ($request->filled('campoPeriodoVencido')) {
             $result = collect($result)->sortByDesc('dias_atraso')->values()->filter(function ($item) use ($request) {
@@ -308,6 +308,7 @@ class FeriasController extends Controller
                         $campoPeriodoVencido = $item['dias_atraso'] >= 360;
                         break;
                 }
+
                 return $item['dias_atraso'] = $campoPeriodoVencido;
             })->values();
         }
@@ -335,6 +336,7 @@ class FeriasController extends Controller
                         return true;
                     }
                 }
+
                 return false;
             })->values();
         }
@@ -350,7 +352,7 @@ class FeriasController extends Controller
             'lista_cargos' => $cargos,
             'lista_centro_custos' => $centro_custos,
             'lista_funcao' => $funcao,
-            'total' => count($result)
+            'total' => count($result),
         ];
     }
 
@@ -363,8 +365,7 @@ class FeriasController extends Controller
         $gestor_aprovacao_id, $rh_aprovacao_id, $gestor_aprovacao_nome, $rh_aprovacao_nome,
         $dias_saldo, $qnt_dias, $qnt_faltas, $tem_faltas, $colorir, $tempo_atrasado, $dias_atraso,
         $ultima_atualizacao, bool $tem_tb_ferias
-    )
-    {
+    ) {
         return [
             'fca_id' => $fca_id,
             'total_avos' => $fca_total_avos,
@@ -397,7 +398,7 @@ class FeriasController extends Controller
             'tempo_atrasado' => $tempo_atrasado,
             'dias_atraso' => $dias_atraso,
             'ultima_atualizacao' => $ultima_atualizacao,
-            'tem_tb_ferias' => $tem_tb_ferias
+            'tem_tb_ferias' => $tem_tb_ferias,
         ];
     }
 
@@ -405,9 +406,9 @@ class FeriasController extends Controller
     {
         $empresa_id = auth()->user()->empresa_id;
 
-//        if (\Cache::has($this->nomeRelatorio())) {
-//            $result = json_decode(\Cache::get($this->nomeRelatorio()), true);
-//        } else {
+        //        if (\Cache::has($this->nomeRelatorio())) {
+        //            $result = json_decode(\Cache::get($this->nomeRelatorio()), true);
+        //        } else {
         $result = Admissao::select(['ferias.id as ferias_id', 'admissoes.id as admissao_id', 'users.nome', 'curriculos.nome',
             'admissoes.feedback_id', 'admissoes.data_admissao', 'admissoes.cargo', 'admissoes.centro_custo_id', 'centro_custos.label as centro_custo_label', 'admissoes.funcao',
             'feedback_curriculos.empresa_id', 'ferias.periodo_aquisitivo_id',
@@ -451,14 +452,13 @@ class FeriasController extends Controller
                         $ferias = $item->where('admissao_id', $t->admissao_id)->where('periodo_aquisitivo_id', $t->periodo_aquisitivo_id)->first();
                         if ($t->total_avos < 30) {
                             $status_ferias = 'Saldo insuficiente';
-                        } elseif (is_null($ferias) && (int)$t->ano_inicial <= 2020) {
+                        } elseif (is_null($ferias) && (int) $t->ano_inicial <= 2020) {
                             $status_ferias = 'Gozada';
                         } else {
                             $status_ferias = isset($ferias->status_ferias) ? ucfirst($ferias->status_ferias == 'aguardando' ? 'Solicitada' : $ferias->status_ferias) : 'Disponivel';
                         }
 
                         $ultimo_dia_avo = collect($t->historico)->sortByDesc('data_mes')->first()['data_mes'];
-
 
                         switch ($status_ferias) {
                             case 'Reprovado':
@@ -481,7 +481,6 @@ class FeriasController extends Controller
                                 $colorir = 'badge-white';
                                 break;
                         }
-
 
                         $atraso = Carbon::now()->diffInDays((new DataHora($ultimo_dia_avo))->dataInsert());
 
@@ -511,7 +510,7 @@ class FeriasController extends Controller
                             'ultima_atualizacao' => (new DataHora(collect($t->historico)->sortByDesc('data_mes')->first()['data_mes']))->dataCompleta(),
                             'atualizado_via_script' => $t->atualizado_via_script,
                             'status_ferias' => $status_ferias,
-                            'tem_tb_ferias' => (bool)$ferias
+                            'tem_tb_ferias' => (bool) $ferias,
                         ];
                     });
 
@@ -544,14 +543,14 @@ class FeriasController extends Controller
                     'pintar' => $colorir,
                     'funcao' => $item->first()->funcao,
                     'data_admissao' => $item->first()->data_admissao,
-                    'centro_custo' => !is_null($item->first()->centro_custo_id) ? $item->first()->centro_custo_label : 'Não informado',
+                    'centro_custo' => ! is_null($item->first()->centro_custo_id) ? $item->first()->centro_custo_label : 'Não informado',
                     'todos_periodos' => $todos_periodos,
                 ];
             })
             ->sortByDesc('dias_atraso')->values();
-//            \Cache::set($this->nomeRelatorio(), json_encode($result), 60 * 24);
-//            Redis::set($this->nomeRelatorio(), \Cache::get($this->nomeRelatorio()));
-//        }
+        //            \Cache::set($this->nomeRelatorio(), json_encode($result), 60 * 24);
+        //            Redis::set($this->nomeRelatorio(), \Cache::get($this->nomeRelatorio()));
+        //        }
 
         if ($request->filled('campoPeriodoVencido')) {
             $result = collect($result)->sortByDesc('dias_atraso')->values()->filter(function ($item) use ($request) {
@@ -569,6 +568,7 @@ class FeriasController extends Controller
                         $campoPeriodoVencido = $item['dias_atraso'] >= 360;
                         break;
                 }
+
                 return $item['dias_atraso'] = $campoPeriodoVencido;
             })->values();
         }
@@ -596,6 +596,7 @@ class FeriasController extends Controller
                         return true;
                     }
                 }
+
                 return false;
             })->values();
         }
@@ -611,7 +612,7 @@ class FeriasController extends Controller
             'lista_cargos' => $cargos,
             'lista_centro_custos' => $centro_custos,
             'lista_funcao' => $funcao,
-            'total' => count($result)
+            'total' => count($result),
         ];
 
     }
@@ -621,26 +622,26 @@ class FeriasController extends Controller
         $user = auth()->user();
         $config = $user->EmpresaConfiguracoes;
         $verificaMes = $config->verifica_mes_vencimento ?? null;
-        if (!$config || !isset(ClienteConfig::LISTA_VENCIMENTOS[$verificaMes])) {
+        if (! $config || ! isset(ClienteConfig::LISTA_VENCIMENTOS[$verificaMes])) {
             return [
                 'dados' => [],
-                'cc' => (new CentroCusto())->listaCentroCustoPorCnpj($user->empresa_id),
+                'cc' => (new CentroCusto)->listaCentroCustoPorCnpj($user->empresa_id),
                 'total' => 0,
                 'graficos' => ['status' => [], 'centros' => []],
             ];
         }
 
         $periodo_vencimento = ClienteConfig::LISTA_VENCIMENTOS[$verificaMes];
-        $periodo_vencimento = (int) preg_replace("/[^0-9]/", "", $periodo_vencimento);
-        $cc = (new CentroCusto())->listaCentroCustoPorCnpj($user->empresa_id);
+        $periodo_vencimento = (int) preg_replace('/[^0-9]/', '', $periodo_vencimento);
+        $cc = (new CentroCusto)->listaCentroCustoPorCnpj($user->empresa_id);
 
         $dataInicio = null;
         $dataFim = null;
         if ($request->filled('periodo_range') && $request->filled('tipo') && $request->tipo === 'data') {
             $periodo = explode(' até ', $request->periodo_range);
             if (count($periodo) >= 2 && trim($periodo[0]) !== '' && trim($periodo[1]) !== '') {
-                $dataInicio = new DataHora(trim($periodo[0]) . ' 00:00:00');
-                $dataFim = new DataHora(trim($periodo[1]) . ' 23:59:59');
+                $dataInicio = new DataHora(trim($periodo[0]).' 00:00:00');
+                $dataFim = new DataHora(trim($periodo[1]).' 23:59:59');
             }
         }
 
@@ -665,8 +666,8 @@ class FeriasController extends Controller
                 $busca = trim((string) $request->campoBusca);
                 $query->whereHas('Feedback.Curriculo', function ($cq) use ($busca) {
                     $cq->where(function ($q) use ($busca) {
-                        $q->where('nome', 'like', '%' . $busca . '%')
-                            ->orWhere('cpf', 'like', '%' . $busca . '%');
+                        $q->where('nome', 'like', '%'.$busca.'%')
+                            ->orWhere('cpf', 'like', '%'.$busca.'%');
                         if (ctype_digit($busca)) {
                             $q->orWhere('id', (int) $busca);
                         }
@@ -700,14 +701,14 @@ class FeriasController extends Controller
 
         foreach ($queryResult->get() as $ferias) {
             $admissao = $ferias->Admissao;
-            if (!$admissao) {
+            if (! $admissao) {
                 continue;
             }
             $feedback = $admissao->Feedback;
             $curriculo = $feedback?->Curriculo;
             $ccInfo = $this->resolverCentroCusto($admissao, $cc);
 
-            $dias_vencer = DataHora::diferencaDias((new DataHora())->dataInsert(), $ferias->data_saida);
+            $dias_vencer = DataHora::diferencaDias((new DataHora)->dataInsert(), $ferias->data_saida);
             $centro_custo = $ccInfo['label']
                 ?? $admissao->CentroCusto?->label
                 ?? 'NÃO INFORMADO';
@@ -725,7 +726,7 @@ class FeriasController extends Controller
                 'gestor' => $ferias->GestorAprovacao?->nome ?? '---',
                 'quem_aprovou' => $ferias->Gestor?->nome ?? '---',
                 'status_aprovacao' => $ferias->status_aprovacao_gestor,
-                'data_aprovacao' => !empty($ferias->data_aprovacao_gestor)
+                'data_aprovacao' => ! empty($ferias->data_aprovacao_gestor)
                     ? (new DataHora($ferias->data_aprovacao_gestor))->dataCompleta()
                     : '',
                 'centro_custo' => $centro_custo,
@@ -743,7 +744,7 @@ class FeriasController extends Controller
                 'resposta_rh' => strlen(trim((string) ($ferias->status_aprovacao_rh ?? ''))) > 0
                     ? $ferias->status_aprovacao_rh
                     : '---',
-                'data_aprovacao_rh' => !empty($ferias->data_aprovacao_rh)
+                'data_aprovacao_rh' => ! empty($ferias->data_aprovacao_rh)
                     ? (new DataHora($ferias->data_aprovacao_rh))->dataCompleta()
                     : '',
                 'rh' => $ferias->aprovado_via_script
@@ -765,8 +766,9 @@ class FeriasController extends Controller
     public function exportExcel(Request $request)
     {
         $ferias = $this->show($request)['dados'];
-        $nameArquivo = "ferias_" . \Str::slug('Ferias') . rand(1000, 9999) . "_" . date('YmdHis') . ".xlsx";
-        JobExportaFeriasExcel::dispatch(auth()->id(), "Ferias ", $ferias, $nameArquivo);
+        $nameArquivo = 'ferias_'.\Str::slug('Ferias').rand(1000, 9999).'_'.date('YmdHis').'.xlsx';
+        JobExportaFeriasExcel::dispatch(auth()->id(), 'Ferias ', $ferias, $nameArquivo);
+
         return response()->json(['msg' => 'Estamos gerando seu arquivo excel, assim que finalizado você será notificado.']);
     }
 
@@ -774,11 +776,13 @@ class FeriasController extends Controller
     {
         try {
             $data = $this->showVencimentoFeriasData($request);
-            $nameArquivo = "vencimento_ferias_" . \Str::slug('Vencimento Ferias') . rand(1000, 9999) . "_" . date('YmdHis') . ".xlsx";
-            JobExportarExcel::dispatch(auth()->id(), "Vencimento Ferias", $data['result']->toArray(), $nameArquivo);
+            $nameArquivo = 'vencimento_ferias_'.\Str::slug('Vencimento Ferias').rand(1000, 9999).'_'.date('YmdHis').'.xlsx';
+            JobExportarExcel::dispatch(auth()->id(), 'Vencimento Ferias', $data['result']->toArray(), $nameArquivo);
+
             return response()->json(['msg' => 'Estamos gerando seu arquivo excel, assim que finalizado você será notificado.']);
         } catch (\Throwable $e) {
             report($e);
+
             return response()->json(['msg' => 'Erro ao gerar exportação. Consulte os logs.'], 422);
         }
     }
@@ -786,6 +790,7 @@ class FeriasController extends Controller
     public function nomeRelatorio()
     {
         $empresa_id = auth()->user()->empresa_id;
+
         return "relatorio_vencimento_ferias_{$empresa_id}";
     }
 
@@ -814,6 +819,7 @@ class FeriasController extends Controller
             foreach ($mapa as $label => $total) {
                 $out[] = ['label' => (string) $label, 'total' => (int) $total];
             }
+
             return $out;
         };
 
@@ -824,12 +830,12 @@ class FeriasController extends Controller
     }
 
     /**
-     * @param  array|\Illuminate\Support\Collection  $cc
+     * @param  array|Collection  $cc
      * @return array|mixed|null
      */
     protected function resolverCentroCusto($admissao, $cc)
     {
-        if (!$admissao) {
+        if (! $admissao) {
             return null;
         }
 
@@ -866,7 +872,7 @@ class FeriasController extends Controller
             $raw = preg_split('/[|,]/', $raw) ?: [];
         }
 
-        if (!is_array($raw)) {
+        if (! is_array($raw)) {
             return [];
         }
 
@@ -875,6 +881,7 @@ class FeriasController extends Controller
                 if (is_array($item)) {
                     return $item['value'] ?? $item['id'] ?? null;
                 }
+
                 return $item;
             })
             ->filter(fn ($value) => $value !== null && $value !== '' && $value !== 'todos')
@@ -888,27 +895,28 @@ class FeriasController extends Controller
     {
         $temCnpj = $request->filled('campoCnpj');
         $idsSelecionados = $this->centrosSelecionadosIds($request);
-        $temCentros = !empty($idsSelecionados);
+        $temCentros = ! empty($idsSelecionados);
 
-        if (!$temCnpj && !$temCentros) {
+        if (! $temCnpj && ! $temCentros) {
             return;
         }
 
         if ($temCnpj) {
-            $centros_custos = (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
+            $centros_custos = (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
             $cnpjKey = preg_replace('/[^0-9]/', '', (string) $request->campoCnpj);
             $cc = $centros_custos['centros_custos'][$request->campoCnpj]
                 ?? $centros_custos['centros_custos'][$cnpjKey]
                 ?? null;
 
-            if (!$cc || !isset($cc[0])) {
+            if (! $cc || ! isset($cc[0])) {
                 $query->whereRaw('1 = 0');
+
                 return;
             }
 
             $cc = collect($cc);
 
-            if (!$temCentros) {
+            if (! $temCentros) {
                 if ($cc[0]['matriz']) {
                     $query->where(function ($q) use ($cc) {
                         $q->whereIn('centro_custo_id', $cc->pluck('id')->toArray())
@@ -920,6 +928,7 @@ class FeriasController extends Controller
                             ->orWhereNull('centro_custo_filial_id');
                     })->where('filial', true);
                 }
+
                 return;
             }
 
@@ -931,6 +940,7 @@ class FeriasController extends Controller
                         ->orWhereIn('centro_custo_filial_id', $idsSelecionados);
                 })->where('filial', true);
             }
+
             return;
         }
 

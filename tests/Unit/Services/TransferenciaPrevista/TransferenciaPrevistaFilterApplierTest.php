@@ -5,20 +5,21 @@ namespace Tests\Unit\Services\TransferenciaPrevista;
 use App\Models\TransferenciaPrevista;
 use App\Models\User;
 use App\Services\TransferenciaPrevista\TransferenciaPrevistaFilterApplier;
+use Illuminate\Database\Eloquent\Builder;
 use Tests\TestCase;
 
 class TransferenciaPrevistaFilterApplierTest extends TestCase
 {
     private function userStub(): User
     {
-        $user = new User();
+        $user = new User;
         $user->id = 1;
         $user->empresa_id = 1;
 
         return $user;
     }
 
-    private function applyStatus(string $status): \Illuminate\Database\Eloquent\Builder
+    private function applyStatus(string $status): Builder
     {
         $query = TransferenciaPrevista::query();
         (new TransferenciaPrevistaFilterApplier([

@@ -111,12 +111,12 @@
                                     :aria-label="`Remover ${l.label}`"
                                     @click="removerLotacao(idx)"
                                 >
-                                    <i class="fa fa-times"></i>
+                                    <i class="fa fa-times"/>
                                 </button>
                             </div>
                         </div>
                         <div class="padrao-empty-hint" v-else>
-                            <i class="fas fa-building text-muted mr-1"></i>
+                            <i class="fas fa-building text-muted mr-1"/>
                             Nenhum CNPJ selecionado. Busque e escolha ao menos um.
                         </div>
                         <div class="mt-2" v-if="opcoesLotacaoDisponiveis.length > 1">
@@ -137,7 +137,7 @@
 
                         <div class="padrao-treino-toolbar">
                             <div class="padrao-treino-busca">
-                                <i class="fas fa-search padrao-treino-busca-icon" aria-hidden="true"></i>
+                                <i class="fas fa-search padrao-treino-busca-icon" aria-hidden="true"/>
                                 <input
                                     id="pad_busca_venc"
                                     v-model="buscaVencimento"
@@ -153,7 +153,7 @@
                                     aria-label="Limpar busca"
                                     @click="buscaVencimento = ''"
                                 >
-                                    <i class="fa fa-times"></i>
+                                    <i class="fa fa-times"/>
                                 </button>
                             </div>
                             <div class="padrao-treino-acoes">
@@ -255,24 +255,24 @@
             </template>
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="controle.carregando">
-                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i> Atualizar
+                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/> Atualizar
                 </button>
                 <button type="button" class="btn btn-sm btn-secondary" :disabled="controle.carregando" @click="abrirModalNovo">
-                    <i class="fa fa-plus"></i> Cadastrar
+                    <i class="fa fa-plus"/> Cadastrar
                 </button>
             </template>
         </FiltroListagem>
         <div class="d-flex justify-content-end my-2">
-            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-padroes-treinamento"></mybp-visualizacao-listagem>
+            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-padroes-treinamento"/>
         </div>
 
         <div id="conteudo">
             <p class="mt-2 text-center" v-if="controle.carregando">
-                <i class="fa fa-spinner fa-pulse fa-2x text-muted"></i>
+                <i class="fa fa-spinner fa-pulse fa-2x text-muted"/>
             </p>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="mybp-cards-lista" v-show="!controle.carregando && lista.length > 0 && visualizacao === 'lista'">
@@ -297,7 +297,7 @@
                                     :aria-expanded="isDropdownOpen(item.id) ? 'true' : 'false'"
                                     @click.prevent.stop="toggleDropdown(item.id)"
                                 >
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div
                                     class="dropdown-menu mybp-dropdown-menu dropdown-menu-right"
@@ -305,7 +305,7 @@
                                     @click="fecharDropdown"
                                 >
                                     <a class="dropdown-item" href="javascript://" title="Editar" @click.prevent="abrirModalAlterar(item)">
-                                        <i class="fa fa-edit mr-1"></i> Editar
+                                        <i class="fa fa-edit mr-1"/> Editar
                                     </a>
                                 </div>
                             </div>
@@ -313,22 +313,22 @@
                     </div>
                     <div class="mybp-card-details-row">
                         <div class="mybp-detail-item">
-                            <i class="fas fa-id-card text-muted"></i>
+                            <i class="fas fa-id-card text-muted"/>
                             <span class="mybp-detail-label">Carteira</span>
                             <span class="mybp-detail-value">{{ nomeCarteira(item) }}</span>
                         </div>
                         <div class="mybp-detail-item">
-                            <i class="fas fa-ban text-muted"></i>
+                            <i class="fas fa-ban text-muted"/>
                             <span class="mybp-detail-label">Etiqueta</span>
                             <span class="mybp-detail-value">{{ nomeEtiqueta(item) }}</span>
                         </div>
                         <div class="mybp-detail-item">
-                            <i class="fas fa-graduation-cap text-muted"></i>
+                            <i class="fas fa-graduation-cap text-muted"/>
                             <span class="mybp-detail-label">Treinamentos</span>
                             <span class="mybp-detail-value">{{ (item.vencimentos && item.vencimentos.length) || 0 }}</span>
                         </div>
                         <div class="mybp-detail-item mybp-detail-item--full" v-if="temOpcoesFilial">
-                            <i class="fas fa-building text-muted"></i>
+                            <i class="fas fa-building text-muted"/>
                             <span class="mybp-detail-label">CNPJs</span>
                             <span class="mybp-detail-value">{{ resumoLotacoes(item) }}</span>
                         </div>
@@ -361,10 +361,10 @@
                         <td data-label="Ações">
                             <div class="dropdown d-inline-block" :class="{ show: isDropdownOpen(item.id) }">
                                 <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(item.id); posicionarMenuAcoes($event)">
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div class="dropdown-menu mybp-dropdown-menu dropdown-menu-right" :class="{ show: isDropdownOpen(item.id) }" @click="fecharDropdown">
-                                    <a class="dropdown-item" href="javascript://" @click.prevent="abrirModalAlterar(item)"><i class="fa fa-edit mr-1"></i> Editar</a>
+                                    <a class="dropdown-item" href="javascript://" @click.prevent="abrirModalAlterar(item)"><i class="fa fa-edit mr-1"/> Editar</a>
                                 </div>
                             </div>
                         </td>

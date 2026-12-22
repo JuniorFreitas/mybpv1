@@ -14,9 +14,7 @@ class HistoricoController extends Controller
 {
     use ResolvesApiExternaContext;
 
-    public function __construct(private readonly HistoricoApiService $service)
-    {
-    }
+    public function __construct(private readonly HistoricoApiService $service) {}
 
     public function index(Request $request): JsonResponse
     {

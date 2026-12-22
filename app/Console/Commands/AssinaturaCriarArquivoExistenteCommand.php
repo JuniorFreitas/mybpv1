@@ -45,8 +45,9 @@ class AssinaturaCriarArquivoExistenteCommand extends Command
             $email = $partes[0] ?? '';
             $nome = $partes[1] ?? '';
             $cpf = $partes[2] ?? null;
-            if (!$email || !$nome) {
+            if (! $email || ! $nome) {
                 $this->error("Signatário inválido: {$item}. Use email:nome:cpf");
+
                 return 1;
             }
             $signatarios[] = [
@@ -57,6 +58,7 @@ class AssinaturaCriarArquivoExistenteCommand extends Command
         }
         if (empty($signatarios)) {
             $this->error('Nenhum signatário informado. Use --signatario=email:nome:cpf');
+
             return 1;
         }
 
@@ -73,11 +75,13 @@ class AssinaturaCriarArquivoExistenteCommand extends Command
                 $dataExpiracao
             );
 
-            $this->info('Documento criado: ID ' . $doc->id);
-            $this->info('Signatários: ' . $doc->signatarios->count());
+            $this->info('Documento criado: ID '.$doc->id);
+            $this->info('Signatários: '.$doc->signatarios->count());
+
             return 0;
         } catch (\Throwable $e) {
-            $this->error('Erro: ' . $e->getMessage());
+            $this->error('Erro: '.$e->getMessage());
+
             return 1;
         }
     }

@@ -1,13 +1,18 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
-use App\Scopes\ScopeEmpresa;
+use App\Models\Concerns\HasActivitylogOptions;
+use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\Examesesmt
@@ -23,13 +28,14 @@ use MasterTag\DataHora;
  * @property bool $vencido
  * @property bool $atual
  * @property int $user_id
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Anexos
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, Arquivo> $Anexos
  * @property-read int|null $anexos_count
- * @property-read \App\Models\User|null $Empresa
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ExameFuncionario> $ExameFuncionario
+ * @property-read User|null $Empresa
+ * @property-read Collection<int, ExameFuncionario> $ExameFuncionario
  * @property-read int|null $exame_funcionario_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Examesesmt newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Examesesmt newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Examesesmt query()
@@ -46,17 +52,20 @@ use MasterTag\DataHora;
  * @method static \Illuminate\Database\Eloquent\Builder|Examesesmt whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Examesesmt whereUserId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Examesesmt whereVencido($value)
- * @property-read \App\Models\FeedbackCurriculo|null $Feedback
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read FeedbackCurriculo|null $Feedback
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class Examesesmt extends Model
 {
-
-    use LogsActivity, HasActivitylogOptions;
+    use LogsActivity, HasActivitylogOptions, TenantTrait;
 
     protected static $logName = 'Examesesmt';
+
+    protected $table = 'examesesmts';
 
     public function getDescriptionForEvent(string $eventName): string
     {
@@ -78,7 +87,7 @@ class Examesesmt extends Model
         'vencido',
         'atual',
         'user_id',
-        'feedback_id'
+        'feedback_id',
     ];
 
     protected $casts = [
@@ -95,9 +104,15 @@ class Examesesmt extends Model
         'feedback_id' => 'int',
     ];
 
-    //Modificador ->data_realizacao
+    // Modificador ->data_realizacao
     public function setDataRealizacaoAttribute($value)
     {
+        if ($value === null || $value === '') {
+            $this->attributes['data_realizacao'] = null;
+
+            return;
+        }
+
         $data = new DataHora($value);
         $this->attributes['data_realizacao'] = $data->dataInsert();
     }
@@ -106,11 +121,19 @@ class Examesesmt extends Model
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_realizacao']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->data_vencimento
+    public function getDataRealizacaoBrAttribute(): ?string
+    {
+        $valor = $this->attributes['data_realizacao'] ?? null;
+
+        return $valor ? (new DataHora($valor))->dataCompleta() : null;
+    }
+
+    // Modificador ->data_vencimento
     public function setDataVencimentoAttribute($value)
     {
         if ($value === null || $value === '') {
@@ -127,45 +150,50 @@ class Examesesmt extends Model
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_vencimento']);
+
             return $data->dataCompleta();
         }
     }
 
+    public function getDataVencimentoBrAttribute(): ?string
+    {
+        $valor = $this->attributes['data_vencimento'] ?? null;
+
+        return $valor ? (new DataHora($valor))->dataCompleta() : null;
+    }
+
+    /** @return HasOne<User, $this> */
     public function Empresa()
     {
         return $this->hasOne(User::class, 'id', 'empresa_id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function Anexos()
     {
         return $this->belongsToMany(Arquivo::class, 'controle_exame_sesmt_anexos', 'examesesmt_id', 'arquivo_id');
     }
 
+    /** @return HasMany<ExameFuncionario, $this> */
     public function ExameFuncionario()
     {
         return $this->hasMany(ExameFuncionario::class, 'id', 'exame_funcionario_id');
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function Feedback()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
-
     protected static function booted()
     {
         static::creating(function ($model) {
-            $model->empresa_id = auth()->user()->empresa_id ?? $model->empresa_id;
-            $model->user_id = auth()->user()->id ?? $model->user_id;
+            $model->user_id = auth()->id() ?? $model->user_id;
         });
 
         static::updating(function ($model) {
-            $model->empresa_id = auth()->user()->empresa_id;
-            $model->user_id = auth()->user()->id;
+            $model->user_id = auth()->id() ?? $model->user_id;
         });
-
-        static::addGlobalScope(new ScopeEmpresa());
     }
-
-
 }

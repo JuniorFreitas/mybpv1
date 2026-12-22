@@ -1,14 +1,16 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
-use DateTimeInterface;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\FeriasPrevistaDados
@@ -17,18 +19,18 @@ use DateTimeInterface;
  * @property int $ferias_prevista_id referencia ao colaborador HASONE
  * @property int|null $centro_custo_id
  * @property int|null $solicitante_id
- * @property \Illuminate\Support\Carbon|null $data_saida
+ * @property Carbon|null $data_saida
  * @property int|null $qnt_dias
- * @property \Illuminate\Support\Carbon|null $data_retorno
+ * @property Carbon|null $data_retorno
  * @property int|null $dias_saldo
  * @property string|null $status
  * @property string|null $obs
  * @property int|null $periodo_aquisitivo_id
  * @property string|null $ultima_data
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $user_aprovacao_id
- * @property \Illuminate\Support\Carbon|null $data_aprovacao
+ * @property Carbon|null $data_aprovacao
  * @property string|null $obs_aprovacao
  * @property string|null $status_aprovacao
  * @property bool $tem_faltas
@@ -36,15 +38,16 @@ use DateTimeInterface;
  * @property int|null $user_rh_id
  * @property string|null $resposta_rh
  * @property string|null $obs_rh
- * @property \Illuminate\Support\Carbon|null $data_aprovacao_rh
+ * @property Carbon|null $data_aprovacao_rh
  * @property int|null $gestor_id
- * @property-read \App\Models\CentroCusto|null $CentroCusto
- * @property-read \App\Models\FeriasPrevistaMov|null $FeriasPrevistaMov
- * @property-read \App\Models\User|null $GestorAprovacao
- * @property-read \App\Models\PeriodoAquisitivo|null $PeriodoAquisitivo
- * @property-read \App\Models\User|null $QuemAprovou
- * @property-read \App\Models\User|null $RhAprovacao
- * @property-read \App\Models\User|null $UserCadastrou
+ * @property-read CentroCusto|null $CentroCusto
+ * @property-read FeriasPrevistaMov|null $FeriasPrevistaMov
+ * @property-read User|null $GestorAprovacao
+ * @property-read PeriodoAquisitivo|null $PeriodoAquisitivo
+ * @property-read User|null $QuemAprovou
+ * @property-read User|null $RhAprovacao
+ * @property-read User|null $UserCadastrou
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|FeriasPrevistaDados newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|FeriasPrevistaDados newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|FeriasPrevistaDados query()
@@ -73,8 +76,10 @@ use DateTimeInterface;
  * @method static \Illuminate\Database\Eloquent\Builder|FeriasPrevistaDados whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|FeriasPrevistaDados whereUserAprovacaoId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|FeriasPrevistaDados whereUserRhId($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class FeriasPrevistaDados extends Model
@@ -151,7 +156,7 @@ class FeriasPrevistaDados extends Model
 
     public function setDataSaidaAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_saida'] = $data->dataInsert();
         } else {
@@ -159,23 +164,25 @@ class FeriasPrevistaDados extends Model
         }
     }
 
-    //Acessor ->data_inicio
+    // Acessor ->data_inicio
     public function getDataSaidaAttribute($value)
     {
         $data = new DataHora($this->attributes['data_saida']);
+
         return $data->dataCompleta();
     }
 
-    //Acessor ->data_inicio
+    // Acessor ->data_inicio
     public function getCreatedAtAttribute($value)
     {
         $data = new DataHora($this->attributes['created_at']);
+
         return $data->dataCompleta();
     }
 
     public function setDataRetornoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_retorno'] = $data->dataInsert();
         } else {
@@ -183,17 +190,19 @@ class FeriasPrevistaDados extends Model
         }
     }
 
-    //Acessor ->data_inicio
+    // Acessor ->data_inicio
     public function getDataRetornoAttribute($value)
     {
         $data = new DataHora($this->attributes['data_retorno']);
+
         return $data->dataCompleta();
     }
 
-    //Acessor ->data_inicio
+    // Acessor ->data_inicio
     public function getDataAprovacaoAttribute($value)
     {
         $data = new DataHora($this->attributes['data_aprovacao']);
+
         return $data->dataCompleta();
     }
 
@@ -201,11 +210,12 @@ class FeriasPrevistaDados extends Model
     {
         if ($value) {
             $data = new DataHora($this->attributes['ultima_data']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->data_fim
+    // Modificador ->data_fim
     public function setUltimaDataAttribute($value)
     {
         if ($value) {
@@ -214,36 +224,43 @@ class FeriasPrevistaDados extends Model
         }
     }
 
+    /** @return HasOne<CentroCusto, $this> */
     public function CentroCusto()
     {
         return $this->hasOne(CentroCusto::class, 'id', 'centro_custo_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function UserCadastrou()
     {
         return $this->hasOne(User::class, 'id', 'solicitante_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function QuemAprovou()
     {
         return $this->hasOne(User::class, 'id', 'user_aprovacao_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function GestorAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'gestor_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function RhAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'user_rh_id');
     }
 
+    /** @return HasOne<FeriasPrevistaMov, $this> */
     public function FeriasPrevistaMov()
     {
         return $this->hasOne(FeriasPrevistaMov::class, 'id', 'ferias_prevista_id');
     }
 
+    /** @return HasOne<PeriodoAquisitivo, $this> */
     public function PeriodoAquisitivo()
     {
         return $this->hasOne(PeriodoAquisitivo::class, 'id', 'periodo_aquisitivo_id');

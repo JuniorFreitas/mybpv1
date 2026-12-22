@@ -2,9 +2,9 @@
 
 namespace App\Contracts\IntegracaoSpa;
 
+use App\Data\IntegracaoSpa\VagasAbertasPagina;
 use App\Data\IntegracaoSpa\VagaSpaDetailData;
 use App\Data\IntegracaoSpa\VagaSpaListItem;
-use App\Data\IntegracaoSpa\VagasAbertasPagina;
 
 interface VagaIntegracaoSpaQuery
 {

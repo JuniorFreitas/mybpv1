@@ -115,7 +115,7 @@ class CartaOfertaContextoBuilderTest extends TestCase
             'cnpj' => '11.111.111/0001-11',
         ]);
 
-        $dados = (new CartaOfertaContextoBuilder())->fake($empresa);
+        $dados = (new CartaOfertaContextoBuilder)->fake($empresa);
 
         $this->assertSame('João da Silva', $dados['colaborador']['nome']);
         $this->assertSame('ACME', $dados['empresa']['nome_fantasia']);
@@ -178,7 +178,7 @@ class CartaOfertaContextoBuilderTest extends TestCase
 
         $this->actingAs($this->usuario($empresaId));
 
-        $dados = (new CartaOfertaContextoBuilder())->paraCarta($carta->fresh());
+        $dados = (new CartaOfertaContextoBuilder)->paraCarta($carta->fresh());
 
         $this->assertSame('ANA PREVIEW', mb_strtoupper($dados['colaborador']['nome']));
         $this->assertSame('Assistente Administrativo', $dados['cargo']);
@@ -194,7 +194,7 @@ class CartaOfertaContextoBuilderTest extends TestCase
             'email' => 'a@b.com',
         ]);
 
-        $dados = (new CartaOfertaContextoBuilder())->paraPreview($curriculo, null, null, []);
+        $dados = (new CartaOfertaContextoBuilder)->paraPreview($curriculo, null, null, []);
 
         $this->assertSame(CartaOfertaContextoBuilder::NAO_INFORMADO, $dados['cargo']);
         $this->assertSame(CartaOfertaContextoBuilder::NAO_INFORMADO, $dados['setor']);
@@ -203,7 +203,7 @@ class CartaOfertaContextoBuilderTest extends TestCase
 
     public function test_salario_zero_ou_vazio_nao_aparece_no_contexto(): void
     {
-        $builder = new CartaOfertaContextoBuilder();
+        $builder = new CartaOfertaContextoBuilder;
 
         $this->assertNull($builder->normalizarSalarioParaPersistencia('0,00'));
         $this->assertNull($builder->normalizarSalarioParaPersistencia('R$ 0,00'));

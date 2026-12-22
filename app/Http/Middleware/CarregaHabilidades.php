@@ -14,13 +14,11 @@ class CarregaHabilidades
     /**
      * Handle an incoming request.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \Closure $next
      * @return mixed
      */
     public function handle(Request $request, Closure $next)
     {
-        if (!auth()->user()->ativo || !$this->verificaSeGrupoEstaAtivo()) {
+        if (! auth()->user()->ativo || ! $this->verificaSeGrupoEstaAtivo()) {
             return redirect()->route('logout');
         }
         $listaDeHabilidadesSistema = Habilidade::select('nome')->pluck('nome')->toArray();
@@ -30,6 +28,7 @@ class CarregaHabilidades
                 if (collect($usuario->listaDeHabilidades())->search($habilidade) !== false) {
                     return true;
                 }
+
                 return false;
             });
         }
@@ -42,7 +41,7 @@ class CarregaHabilidades
         $user = auth()->user();
         $papel = Papel::whereId($user->grupo_id)->where('ativo', true)->first();
 
-        if (!$papel) {
+        if (! $papel) {
             return false;
         }
 

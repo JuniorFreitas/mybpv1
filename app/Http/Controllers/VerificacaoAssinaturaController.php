@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cliente;
+use App\Models\ClienteConfig;
 use App\Models\DocumentoAssinaturaEvento;
 use App\Models\DocumentoAssinaturaSignatario;
 use App\Models\DocumentoParaAssinatura;
-use App\Models\ClienteConfig;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -16,7 +16,7 @@ use Illuminate\View\View;
  */
 class VerificacaoAssinaturaController extends Controller
 {
-    public function index(Request $request, string $apelido = null): View
+    public function index(Request $request, ?string $apelido = null): View
     {
         $documentoId = (int) $request->query('d');
         $signatarioId = (int) $request->query('s');
@@ -92,18 +92,19 @@ class VerificacaoAssinaturaController extends Controller
 
     private function formatarCpf(?string $cpf, bool $exibirCompleto): ?string
     {
-        if (!$cpf) {
+        if (! $cpf) {
             return null;
         }
         if ($exibirCompleto) {
             return $cpf;
         }
+
         return '***.***.***-**';
     }
 
     private function formatarIp(?string $ip, bool $exibirCompleto): ?string
     {
-        if (!$ip) {
+        if (! $ip) {
             return null;
         }
         if ($exibirCompleto) {
@@ -113,6 +114,7 @@ class VerificacaoAssinaturaController extends Controller
             $parts = explode('.', $ip);
             if (count($parts) === 4) {
                 $parts[3] = '***';
+
                 return implode('.', $parts);
             }
         }
@@ -122,8 +124,10 @@ class VerificacaoAssinaturaController extends Controller
             for ($i = max(0, $count - 4); $i < $count; $i++) {
                 $parts[$i] = '****';
             }
+
             return implode(':', $parts);
         }
+
         return $ip;
     }
 
@@ -145,7 +149,7 @@ class VerificacaoAssinaturaController extends Controller
             $email = $payload['email'] ?? '';
             $cpf = isset($payload['cpf']) && $payload['cpf'] ? $payload['cpf'] : '';
             $ip = $payload['ip'] ?? '';
-            if (!$nome && !empty($payload['signatario_id'])) {
+            if (! $nome && ! empty($payload['signatario_id'])) {
                 $s = $signatariosPorId->get($payload['signatario_id']);
                 if ($s) {
                     $nome = $s->nome ?: $s->email;
@@ -157,13 +161,13 @@ class VerificacaoAssinaturaController extends Controller
                     }
                 }
             }
-            if ($cpf && !$exibirCpfCompleto) {
+            if ($cpf && ! $exibirCpfCompleto) {
                 $cpf = '***.***.***-**';
             } elseif ($cpf && strlen(preg_replace('/\D/', '', $cpf)) === 11) {
                 $n = preg_replace('/\D/', '', $cpf);
-                $cpf = substr($n, 0, 3) . '.' . substr($n, 3, 3) . '.' . substr($n, 6, 3) . '-' . substr($n, 9, 2);
+                $cpf = substr($n, 0, 3).'.'.substr($n, 3, 3).'.'.substr($n, 6, 3).'-'.substr($n, 9, 2);
             }
-            if ($ip && !$exibirIpCompleto) {
+            if ($ip && ! $exibirIpCompleto) {
                 $ip = $this->formatarIp($ip, false) ?? $ip;
             }
             $nome = $nome ?: 'Sistema';
@@ -173,23 +177,23 @@ class VerificacaoAssinaturaController extends Controller
                 case DocumentoAssinaturaEvento::EVENTO_ENVIADO:
                     $solicitante = $doc->solicitante;
                     $nomeSol = $solicitante ? $solicitante->nome : 'Sistema';
-                    $descricao = $nomeSol . ' enviou este documento para assinatura digital. (Email: ' . ($solicitante && $solicitante->email ? $solicitante->email : '—') . ')';
+                    $descricao = $nomeSol.' enviou este documento para assinatura digital. (Email: '.($solicitante && $solicitante->email ? $solicitante->email : '—').')';
                     break;
                 case DocumentoAssinaturaEvento::EVENTO_VISUALIZADO:
-                    $descricao = $nome . ' (Email: ' . $email . ($cpf ? ', CPF: ' . $cpf : '') . ') visualizou este documento por meio do IP ' . ($ip ?: '—');
+                    $descricao = $nome.' (Email: '.$email.($cpf ? ', CPF: '.$cpf : '').') visualizou este documento por meio do IP '.($ip ?: '—');
                     break;
                 case DocumentoAssinaturaEvento::EVENTO_ASSINADO:
-                    $descricao = $nome . ' (Email: ' . $email . ($cpf ? ', CPF: ' . $cpf : '') . ') assinou este documento por meio do IP ' . ($ip ?: '—');
+                    $descricao = $nome.' (Email: '.$email.($cpf ? ', CPF: '.$cpf : '').') assinou este documento por meio do IP '.($ip ?: '—');
                     break;
                 case DocumentoAssinaturaEvento::EVENTO_RECUSADO:
                     $motivo = $payload['motivo'] ?? '';
-                    $descricao = $nome . ' (Email: ' . $email . ') recusou este documento.' . ($motivo ? ' Motivo: ' . $motivo : '');
+                    $descricao = $nome.' (Email: '.$email.') recusou este documento.'.($motivo ? ' Motivo: '.$motivo : '');
                     break;
                 case DocumentoAssinaturaEvento::EVENTO_DOWNLOAD:
-                    $descricao = $nome . ' realizou download do documento assinado.' . ($ip ? ' (IP: ' . $ip . ')' : '');
+                    $descricao = $nome.' realizou download do documento assinado.'.($ip ? ' (IP: '.$ip.')' : '');
                     break;
                 default:
-                    $descricao = 'Evento: ' . $ev->evento;
+                    $descricao = 'Evento: '.$ev->evento;
             }
 
             $lista[] = [

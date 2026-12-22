@@ -56,7 +56,7 @@ class CboColumnMapper
     ];
 
     /**
-     * @param array<int, string> $headers índice => chave normalizada
+     * @param  array<int, string>  $headers  índice => chave normalizada
      * @return array{codigo: int|null, titulo: int|null, familia: int|null}
      */
     public function mapOcupacaoColumns(array $headers): array
@@ -69,7 +69,7 @@ class CboColumnMapper
     }
 
     /**
-     * @param array<int, string> $headers
+     * @param  array<int, string>  $headers
      * @return array{codigo: int|null, titulo: int|null}
      */
     public function mapFamiliaColumns(array $headers): array
@@ -81,7 +81,7 @@ class CboColumnMapper
     }
 
     /**
-     * @param array<int, string> $headers
+     * @param  array<int, string>  $headers
      * @return array{codigo_familia: int|null, descricao_sumaria: int|null}
      */
     public function mapPerfilColumns(array $headers): array
@@ -93,8 +93,8 @@ class CboColumnMapper
     }
 
     /**
-     * @param array<int, string> $headers
-     * @param array<int, string> $preferredOrder primeiro match por ordem de preferência
+     * @param  array<int, string>  $headers
+     * @param  array<int, string>  $preferredOrder  primeiro match por ordem de preferência
      */
     private function firstMatchingIndex(array $headers, array $preferredOrder): ?int
     {

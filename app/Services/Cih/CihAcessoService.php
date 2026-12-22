@@ -57,7 +57,7 @@ class CihAcessoService
 
     private function queryCentrosCustoMatrizMontisol(User $user, array $relationships): Builder
     {
-        $centrosPorCnpj = (new CentroCusto())->listaCentroCustoPorCnpj($user->empresa_id);
+        $centrosPorCnpj = (new CentroCusto)->listaCentroCustoPorCnpj($user->empresa_id);
         $centrosMatriz = collect($centrosPorCnpj['centros_custos'][self::CNPJ_MATRIZ_MONTISOL] ?? [])
             ->where('ativo', '=', true);
 

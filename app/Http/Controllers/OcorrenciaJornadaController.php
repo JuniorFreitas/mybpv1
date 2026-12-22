@@ -6,13 +6,14 @@ use App\Http\Requests\Operacional\StoreOcorrenciaJornadaRequest;
 use App\Http\Requests\Operacional\UpdateOcorrenciaJornadaRequest;
 use App\Models\OcorrenciaJornada;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class OcorrenciaJornadaController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -22,7 +23,7 @@ class OcorrenciaJornadaController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -32,8 +33,8 @@ class OcorrenciaJornadaController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
     public function store(StoreOcorrenciaJornadaRequest $request)
     {
@@ -46,21 +47,10 @@ class OcorrenciaJornadaController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param  \App\Models\OcorrenciaJornada  $categoria
-     * @return \Illuminate\Http\Response
-     */
-    public function show(OcorrenciaJornada $categoria)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param  \App\Models\OcorrenciaJornada  $categoriaPlanoConta
-     * @return \Illuminate\Http\Response
+     * @param  OcorrenciaJornada  $categoriaPlanoConta
+     * @return Response
      */
     public function edit(OcorrenciaJornada $ocorrencia_jornada)
     {
@@ -70,9 +60,8 @@ class OcorrenciaJornadaController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \App\Models\OcorrenciaJornada  $ocorrencia_jornada
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
     public function update(UpdateOcorrenciaJornadaRequest $request, OcorrenciaJornada $ocorrencia_jornada)
     {
@@ -87,17 +76,17 @@ class OcorrenciaJornadaController extends Controller
     /**
      * Remove the specified resource from storage.
      *
-     * @param  \App\Models\OcorrenciaJornada  $ocorrencia_jornada
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function destroy(OcorrenciaJornada $ocorrencia_jornada)
     {
         $this->authorize('controle_ponto_ocorrencias_jornadas_delete');
         $ocorrencia_jornada->delete();
+
         return response()->json([], 200);
     }
 
-    //campo de busca
+    // campo de busca
     public function atualizar(Request $request)
     {
         $this->authorize('controle_ponto_ocorrencias_jornadas');
@@ -108,17 +97,18 @@ class OcorrenciaJornadaController extends Controller
             if (intval($busca) > 0) { // se encontrar um numero
                 $resultado = OcorrenciaJornada::where('id', '=', intval($busca))->orderBy('descricao');
             } else {
-                $resultado = OcorrenciaJornada::where('descricao', 'like', '%' . $busca . '%')->orderBy('descricao');
+                $resultado = OcorrenciaJornada::where('descricao', 'like', '%'.$busca.'%')->orderBy('descricao');
             }
         } else {
             $resultado = OcorrenciaJornada::orderBy('descricao'); // senao busca tudo
         }
         $resultado = $resultado->paginate($porPagina);
+
         return response()->json([
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
-            'dados' => $resultado->items()
+            'dados' => $resultado->items(),
         ]);
     }
 }

@@ -20,7 +20,7 @@ class AdmissaoStoreServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new AdmissaoStoreService();
+        $this->service = new AdmissaoStoreService;
 
         foreach (['vagas_abertas', 'vagas', 'users'] as $tabela) {
             Schema::dropIfExists($tabela);
@@ -49,7 +49,7 @@ class AdmissaoStoreServiceTest extends TestCase
             $table->timestamps();
         });
 
-        $authUser = new User();
+        $authUser = new User;
         $authUser->forceFill(['id' => 1, 'empresa_id' => 10, 'nome' => 'RH']);
         Auth::setUser($authUser);
     }

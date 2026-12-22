@@ -26,7 +26,7 @@ class PosAdmissaoControllerFormularioTest extends TestCase
         $method = new ReflectionMethod(PosAdmissaoController::class, 'montarFormularioChecklistVazio');
         $method->setAccessible(true);
 
-        $formulario = new Formulario();
+        $formulario = new Formulario;
         $formulario->setRelation('Setores', collect());
 
         $resultado = $method->invoke($controller, $formulario);

@@ -37,7 +37,7 @@ class AsoPeriodicidadeService
 
     public function ehSemVencimento(?int $exameTipoId): bool
     {
-        if (!$exameTipoId) {
+        if (! $exameTipoId) {
             return false;
         }
 
@@ -59,7 +59,7 @@ class AsoPeriodicidadeService
             return null;
         }
 
-        if (!$exameTipoId) {
+        if (! $exameTipoId) {
             return [
                 'unidade' => self::DEFAULT_UNIDADE,
                 'valor' => self::DEFAULT_VALOR,
@@ -71,7 +71,7 @@ class AsoPeriodicidadeService
             ->where('exame_tipo_id', $exameTipoId)
             ->first(['unidade', 'valor']);
 
-        if (!$row) {
+        if (! $row) {
             return [
                 'unidade' => self::DEFAULT_UNIDADE,
                 'valor' => self::DEFAULT_VALOR,
@@ -238,7 +238,7 @@ class AsoPeriodicidadeService
 
             $alteracoes[] = [
                 'exame_tipo_id' => $item['exame_tipo_id'],
-                'label' => $labels[$item['exame_tipo_id']] ?? ('Tipo #' . $item['exame_tipo_id']),
+                'label' => $labels[$item['exame_tipo_id']] ?? ('Tipo #'.$item['exame_tipo_id']),
                 'unidade_antes' => $antes ? $unidadeAntes : null,
                 'valor_antes' => $antes ? $valorAntes : null,
                 'unidade_depois' => $item['unidade'],
@@ -357,7 +357,7 @@ class AsoPeriodicidadeService
                 ]);
             }
 
-            if (!in_array($unidade, [self::UNIDADE_ANOS, self::UNIDADE_DIAS], true)) {
+            if (! in_array($unidade, [self::UNIDADE_ANOS, self::UNIDADE_DIAS], true)) {
                 throw ValidationException::withMessages([
                     'itens' => 'Unidade de periodicidade inválida.',
                 ]);
@@ -394,14 +394,14 @@ class AsoPeriodicidadeService
     private function validarModo(?string $modoAplicacao, ?string $dataAplicacao): string
     {
         $modo = (string) $modoAplicacao;
-        if (!in_array($modo, [self::MODO_RETROATIVO, self::MODO_FUTURO, self::MODO_A_PARTIR_DE], true)) {
+        if (! in_array($modo, [self::MODO_RETROATIVO, self::MODO_FUTURO, self::MODO_A_PARTIR_DE], true)) {
             throw ValidationException::withMessages([
                 'modo_aplicacao' => 'Selecione como aplicar a alteração (retroativo, futuros ou a partir de uma data).',
             ]);
         }
 
         if ($modo === self::MODO_A_PARTIR_DE) {
-            if (!$dataAplicacao) {
+            if (! $dataAplicacao) {
                 throw ValidationException::withMessages([
                     'data_aplicacao' => 'Informe a data a partir da qual o recálculo deve valer.',
                 ]);
@@ -440,10 +440,10 @@ class AsoPeriodicidadeService
 
         $sufixo = $modo;
         if ($modo === self::MODO_A_PARTIR_DE && $dataAplicacaoInsert) {
-            $sufixo .= ' ' . (new DataHora($dataAplicacaoInsert))->dataCompleta();
+            $sufixo .= ' '.(new DataHora($dataAplicacaoInsert))->dataCompleta();
         }
 
-        return 'alterou periodicidade ASO (' . implode('; ', $partes) . '; modo: ' . $sufixo . ')';
+        return 'alterou periodicidade ASO ('.implode('; ', $partes).'; modo: '.$sufixo.')';
     }
 
     private function mensagemFeedback(string $modo, bool $jobDespachado, ?string $dataAplicacaoInsert): string

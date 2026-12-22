@@ -9,7 +9,7 @@ return new class extends Migration
     {
         $exists = DB::table('habilidades')->where('nome', 'preferencias_notificacao_whatsapp')->exists();
 
-        if (!$exists) {
+        if (! $exists) {
             DB::table('habilidades')->insert([
                 'nome' => 'preferencias_notificacao_whatsapp',
                 'descricao' => 'Escolher quais notificações WhatsApp deseja receber da empresa',

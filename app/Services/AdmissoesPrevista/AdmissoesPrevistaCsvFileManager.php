@@ -10,17 +10,19 @@ class AdmissoesPrevistaCsvFileManager
     private const CHUNK_SIZE = 500;
 
     private string $tempFilePath;
+
     private $fileHandle;
 
     public function createTempFile(array $headers): string
     {
-        $this->tempFilePath = tempnam(sys_get_temp_dir(), 'admissoes_prevista_export_') . '.csv';
+        $this->tempFilePath = tempnam(sys_get_temp_dir(), 'admissoes_prevista_export_').'.csv';
         $this->fileHandle = fopen($this->tempFilePath, 'w');
-        if (!$this->fileHandle) {
+        if (! $this->fileHandle) {
             throw new \RuntimeException("Não foi possível criar arquivo temporário: {$this->tempFilePath}");
         }
         fwrite($this->fileHandle, "\xEF\xBB\xBF");
         fputcsv($this->fileHandle, $headers, ';', '"');
+
         return $this->tempFilePath;
     }
 
@@ -36,6 +38,7 @@ class AdmissoesPrevistaCsvFileManager
                 }
             }
         });
+
         return $rowsWritten;
     }
 
@@ -61,6 +64,6 @@ class AdmissoesPrevistaCsvFileManager
 
     private function isValidRow(array $row): bool
     {
-        return collect($row)->contains(fn($field) => $field !== null && trim((string) $field) !== '');
+        return collect($row)->contains(fn ($field) => $field !== null && trim((string) $field) !== '');
     }
 }

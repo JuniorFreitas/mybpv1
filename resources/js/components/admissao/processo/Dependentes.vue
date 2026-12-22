@@ -5,7 +5,7 @@
 
             <div class="mb-2" v-if="!visualizar">
                 <button class="btn btn-sm btn-secondary" type="button" @click.prevent="add">
-                    <span class="fas fa-plus" aria-hidden="true"></span>
+                    <span class="fas fa-plus" aria-hidden="true"/>
                     Adicionar dependente
                 </button>
             </div>
@@ -23,7 +23,7 @@
                         type="button"
                         @click.prevent="remove(index)"
                     >
-                        <span class="fas fa-times" aria-hidden="true"></span>
+                        <span class="fas fa-times" aria-hidden="true"/>
                         Remover
                     </button>
                 </div>
@@ -46,7 +46,7 @@
                                     :max-results="20"
                                     @opening="fecharOutrosComboboxes(`dep-tipo-${hash}-${index}`)"
                                     @select="onSelectTipo(dependente, index)"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>

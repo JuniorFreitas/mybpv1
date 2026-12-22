@@ -4,17 +4,24 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Cadastros\StoreAreaEtiquetaRequest;
 use App\Http\Requests\Cadastros\UpdateAreaEtiquetaRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\AreaEtiqueta;
-use App\Models\Vaga;
 use DB;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class AreaEtiquetasController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View
+     * @return Application|Factory|View
      */
     public function index()
     {
@@ -24,8 +31,8 @@ class AreaEtiquetasController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
     public function store(StoreAreaEtiquetaRequest $request)
     {
@@ -40,12 +47,14 @@ class AreaEtiquetasController extends Controller
                 'numero_supervisor' => $dados['numero_supervisor'],
             ]);
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
@@ -53,24 +62,25 @@ class AreaEtiquetasController extends Controller
     /**
      * Show the form for editing the specified resource.
      *
-     * @param int $id
-     * @return AreaEtiqueta|AreaEtiqueta[]|\Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Model|\Illuminate\Http\Response
+     * @param  int  $id
+     * @return AreaEtiqueta|AreaEtiqueta[]|Collection|Model|Response
      */
     public function edit($id)
     {
-        $area = AreaEtiqueta::find($id)->load('Gestor');
+        $area = AreaEtiqueta::findOrFail($id)->load('Gestor');
         $area->autocomplete_label_gestor_modal = $area->Gestor ? $area->Gestor->nome : '';
         $area->autocomplete_label_gestor_modal_anterior = $area->Gestor ? $area->Gestor->nome : '';
         $area->numero_supervisor = DB::table('cliente_area_etiquetas')->where('area_etiqueta_id', $id)->value('numero_supervisor');
+
         return $area;
     }
 
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param int $id
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @param  int  $id
+     * @return JsonResponse
      */
     public function update(UpdateAreaEtiquetaRequest $request, $id)
     {
@@ -96,12 +106,14 @@ class AreaEtiquetasController extends Controller
             }
 
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
@@ -115,7 +127,7 @@ class AreaEtiquetasController extends Controller
         if ($request->filled('campoBusca')) {
             $termo = trim((string) $request->campoBusca);
             $resultado->where(function ($query) use ($termo) {
-                $query->where('label', 'like', '%' . $termo . '%');
+                $query->where('label', 'like', '%'.$termo.'%');
                 if (is_numeric($termo)) {
                     $query->orWhere('id', (int) $termo);
                 }
@@ -150,7 +162,7 @@ class AreaEtiquetasController extends Controller
             'dados' => [
                 'items' => $items->values()->all(),
                 'empresa_id' => auth()->user()->empresa_id,
-            ]
+            ],
         ], 200);
     }
 
@@ -158,10 +170,11 @@ class AreaEtiquetasController extends Controller
     {
         $this->authorize('cadastro_areaetiqueta');
 
-        $area = AreaEtiqueta::find($request->id);
-        $area->ativo = !$area->ativo;
+        $area = AreaEtiqueta::findOrFail($request->id);
+        $area->ativo = ! $area->ativo;
         $area->save();
         $area->refresh();
+
         return response()->json(['ativo' => $area->ativo], 201);
     }
 }

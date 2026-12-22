@@ -13,8 +13,6 @@ class AccountStatus
 
     /**
      * Path related with the action.
-     *
-     * @return string
      */
     public function path(): string
     {

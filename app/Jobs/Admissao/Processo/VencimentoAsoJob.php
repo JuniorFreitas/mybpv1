@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Admissao\Processo;
 
+use App\Infrastructure\Shared\Tenant\ComoUsuario;
 use App\Jobs\JobMailVencimentoAso;
 use App\Models\ClienteConfig;
 use App\Models\TipoRecebeEmail;
@@ -12,7 +13,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use MasterTag\DataHora;
 
@@ -22,9 +22,7 @@ class VencimentoAsoJob implements ShouldQueue
 
     public $tries = 3;
 
-    public function __construct()
-    {
-    }
+    public function __construct() {}
 
     public function __invoke()
     {
@@ -40,34 +38,33 @@ class VencimentoAsoJob implements ShouldQueue
 
         foreach ($configs as $clienteConfig) {
             $empresaId = (int) $clienteConfig->cliente_id;
-            if (!$empresaId || !isset(ClienteConfig::LISTA_VENCIMENTOS[$clienteConfig->vencimento_aso])) {
+            if (! $empresaId || ! isset(ClienteConfig::LISTA_VENCIMENTOS[$clienteConfig->vencimento_aso])) {
                 continue;
             }
 
             try {
-                $this->processarEmpresa($service, $empresaId);
+                $usuarioContexto = User::usuarioContextoEmpresa($empresaId);
+                if (! $usuarioContexto) {
+                    Log::info("Vencimento ASO: sem usuário de contexto - empresa {$empresaId}");
+
+                    continue;
+                }
+
+                app(ComoUsuario::class)->executar(
+                    $usuarioContexto,
+                    fn () => $this->processarEmpresa($service, $usuarioContexto, $empresaId)
+                );
             } catch (\Throwable $e) {
                 Log::error('Erro ao processar Vencimento ASO', [
                     'empresa_id' => $empresaId,
                     'erro' => $e->getMessage(),
                 ]);
-            } finally {
-                Auth::logout();
             }
         }
     }
 
-    private function processarEmpresa(AsoVencimentoRelatorioService $service, int $empresaId): void
+    private function processarEmpresa(AsoVencimentoRelatorioService $service, User $usuarioTemp, int $empresaId): void
     {
-        $usuarioTemp = User::usuarioContextoEmpresa($empresaId);
-
-        if (!$usuarioTemp) {
-            Log::info("Vencimento ASO: sem usuário para login temporário - empresa {$empresaId}");
-            return;
-        }
-
-        Auth::login($usuarioTemp);
-
         $usuarios = User::withoutGlobalScopes()
             ->paraNotificacaoEmail(TipoRecebeEmail::VENCIMENTO_ASO, $empresaId)
             ->select(['users.id', 'users.nome', 'users.login', 'users.empresa_id'])
@@ -105,7 +102,7 @@ class VencimentoAsoJob implements ShouldQueue
 
     private function formatarData($data): string
     {
-        if (!$data) {
+        if (! $data) {
             return '—';
         }
         if (is_string($data) && str_contains($data, '/')) {

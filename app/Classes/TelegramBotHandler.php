@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 /*
  * This file is part of the Monolog package.
@@ -15,7 +17,6 @@ use Monolog\Handler\AbstractProcessingHandler;
 use Monolog\Handler\Curl\Util;
 use Monolog\Logger;
 use Monolog\LogRecord;
-
 
 /**
  * Handler send logs to Telegram using Telegram Bot API.
@@ -38,6 +39,7 @@ class TelegramBotHandler extends AbstractProcessingHandler
     /**
      * Telegram bot access token provided by BotFather.
      * Create telegram bot with https://telegram.me/BotFather and use access token from it.
+     *
      * @var string
      */
     private $apiKey;
@@ -45,22 +47,22 @@ class TelegramBotHandler extends AbstractProcessingHandler
     /**
      * Telegram channel name.
      * Since to start with '@' symbol as prefix.
+     *
      * @var string
      */
     private $channel;
 
     /**
-     * @param string $apiKey Telegram bot access token provided by BotFather
-     * @param string $channel Telegram channel name
-     * @inheritDoc
+     * @param  string  $apiKey  Telegram bot access token provided by BotFather
+     * @param  string  $channel  Telegram channel name
+     *                           {@inheritDoc}
      */
     public function __construct(
         string $apiKey,
         string $channel,
         $level = Logger::DEBUG,
         bool $bubble = true
-    )
-    {
+    ) {
         parent::__construct($level, $bubble);
 
         $this->apiKey = $apiKey;
@@ -70,7 +72,7 @@ class TelegramBotHandler extends AbstractProcessingHandler
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     protected function write(LogRecord $record): void
     {
@@ -79,27 +81,26 @@ class TelegramBotHandler extends AbstractProcessingHandler
 
     /**
      * Send request to @link https://api.telegram.org/bot on SendMessage action.
-     * @param string $message
      */
     protected function send(string $message): void
     {
         $ch = curl_init();
-        $url = self::BOT_API . $this->apiKey . '/SendMessage';
+        $url = self::BOT_API.$this->apiKey.'/SendMessage';
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query([
             'text' => $message,
             'chat_id' => $this->channel,
-            'parse_mode' => 'html'
+            'parse_mode' => 'html',
         ]));
 
         $result = Util::execute($ch);
-        //Não Necessita da parte debaixo
-//        $pos = strpos($result, '"ok":true');
-//
-//        if ($pos === 0) {
-//            throw new RuntimeException('Telegram API error. Description: ' . $result['description']);
-//        }
+        // Não Necessita da parte debaixo
+        //        $pos = strpos($result, '"ok":true');
+        //
+        //        if ($pos === 0) {
+        //            throw new RuntimeException('Telegram API error. Description: ' . $result['description']);
+        //        }
     }
 }

@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\Fornecedor
@@ -31,18 +36,19 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string|null $email
  * @property string|null $aniversario
  * @property bool $ativo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Anexos
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, Arquivo> $Anexos
  * @property-read int|null $anexos_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\FornecedorServico> $Servicos
+ * @property-read Collection<int, FornecedorServico> $Servicos
  * @property-read int|null $servicos_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\UsuarioTelefone> $Telefones
+ * @property-read Collection<int, UsuarioTelefone> $Telefones
  * @property-read int|null $telefones_count
- * @property-read \App\Models\User|null $Usuario
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \Spatie\Activitylog\Models\Activity> $activities
+ * @property-read User|null $Usuario
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $endereco_completo
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Fornecedor newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Fornecedor newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Fornecedor query()
@@ -68,15 +74,19 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|Fornecedor whereTipoPessoa($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Fornecedor whereUf($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Fornecedor whereUpdatedAt($value)
+ *
  * @mixin \Eloquent
  */
 class Fornecedor extends Model
 {
-    use  LogsActivity, HasActivitylogOptions, TenantTrait;
+    use LogsActivity, HasActivitylogOptions, TenantTrait;
 
     protected static $logFillable = true;
+
     protected static $logName = 'fornecedores';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -86,7 +96,7 @@ class Fornecedor extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'fornecedores';
@@ -122,18 +132,24 @@ class Fornecedor extends Model
 
     // Constantes
     public const PESSOA_FISICA = 'pessoa_física';
+
     public const PESSOA_JURIDICA = 'pessoa_jurídica';
 
     public const TIPO_FORNECEDOR = 'Fornecedor';
+
     public const TIPO_TERCEIRO = 'Terceiro';
+
     public const TIPO_PARCEIRO = 'Parceiro';
+
     public const TIPO_PARCEIRO_EXTERNO = 'Parceiro Externo';
 
     public const VENCIMENTO_MENSAL = 'mensal';
-    public const VENCIMENTO_TRIMESTRAL = 'trimestral';
-    public const VENCIMENTO_SEMESTRAL = 'semestral';
-    public const VENCIMENTO_ANUAL = 'anual';
 
+    public const VENCIMENTO_TRIMESTRAL = 'trimestral';
+
+    public const VENCIMENTO_SEMESTRAL = 'semestral';
+
+    public const VENCIMENTO_ANUAL = 'anual';
 
     // Accessor
     public function getEnderecoCompletoAttribute()
@@ -144,29 +160,33 @@ class Fornecedor extends Model
             $this->numero ?: 'S/N',
             $this->bairro,
             $this->cep,
-            "{$this->municipio}-{$this->uf}"
+            "{$this->municipio}-{$this->uf}",
         ];
 
         return implode(', ', array_filter($componentes));
     }
 
     // Relacionamentos
+    /** @return HasOne<User, $this> */
     public function Usuario()
     {
         return $this->hasOne(User::class, 'id', 'id');
     }
 
+    /** @return HasMany<FornecedorServico, $this> */
     public function Servicos()
     {
         return $this->hasMany(FornecedorServico::class, 'fornecedor_id', 'id')
             ->orderByDesc('id');
     }
 
+    /** @return HasMany<UsuarioTelefone, $this> */
     public function Telefones()
     {
         return $this->hasMany(UsuarioTelefone::class, 'user_id', 'id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function Anexos()
     {
         return $this->belongsToMany(Arquivo::class, 'fornecedor_anexos', 'fornecedor_id', 'arquivo_id');
@@ -191,6 +211,4 @@ class Fornecedor extends Model
             $model->usuario?->update($userData);
         });
     }
-
-
 }

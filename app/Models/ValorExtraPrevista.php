@@ -1,16 +1,17 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
-use App\Scopes\ScopeClientesEmpresa;
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
 use DateTimeInterface;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use MasterTag\DataHora;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\ValorExtraPrevista
@@ -24,10 +25,10 @@ use MasterTag\DataHora;
  * @property int|null $user_id
  * @property string|null $solicitante
  * @property string|null $obs
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $user_aprovacao_id
- * @property \Illuminate\Support\Carbon|null $data_aprovacao
+ * @property Carbon|null $data_aprovacao
  * @property string|null $obs_aprovacao
  * @property string|null $status_aprovacao
  * @property int|null $empresa_id
@@ -37,20 +38,21 @@ use MasterTag\DataHora;
  * @property int|null $rh_aprovacao_id
  * @property string|null $obs_rh
  * @property string|null $status_aprovacao_rh
- * @property \Illuminate\Support\Carbon|null $data_aprovacao_rh
+ * @property Carbon|null $data_aprovacao_rh
  * @property bool $aprovado_via_script
  * @property int|null $quem_deletou_id
  * @property string|null $deleted_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Anexos
+ * @property-read Collection<int, Arquivo> $Anexos
  * @property-read int|null $anexos_count
- * @property-read \App\Models\CentroCusto|null $CentroCusto
- * @property-read \App\Models\CentroCustoFilial|null $CentroCustoFilial
- * @property-read \App\Models\Cliente|null $Cliente
- * @property-read \App\Models\User|null $Colaborador
- * @property-read \App\Models\User|null $GestorAprovacao
- * @property-read \App\Models\User|null $RhAprovacao
- * @property-read \App\Models\User|null $UserAprovacao
- * @property-read \App\Models\User|null $UserCadastrou
+ * @property-read CentroCusto|null $CentroCusto
+ * @property-read CentroCustoFilial|null $CentroCustoFilial
+ * @property-read Cliente|null $Cliente
+ * @property-read User|null $Colaborador
+ * @property-read User|null $GestorAprovacao
+ * @property-read User|null $RhAprovacao
+ * @property-read User|null $UserAprovacao
+ * @property-read User|null $UserCadastrou
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|ValorExtraPrevista newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ValorExtraPrevista newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ValorExtraPrevista query()
@@ -80,17 +82,20 @@ use MasterTag\DataHora;
  * @method static \Illuminate\Database\Eloquent\Builder|ValorExtraPrevista whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ValorExtraPrevista whereUserAprovacaoId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ValorExtraPrevista whereUserId($value)
+ *
  * @property int|null $aprovacao_extra_id
  * @property string|null $status_aprovacao_extra
  * @property string|null $obs_aprovacao_extra
- * @property \Illuminate\Support\Carbon|null $data_aprovacao_extra
- * @property-read \App\Models\User|null $AprovacaoExtra
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $data_aprovacao_extra
+ * @property-read User|null $AprovacaoExtra
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ValorExtraPrevista whereAprovacaoExtraId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ValorExtraPrevista whereDataAprovacaoExtra($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ValorExtraPrevista whereObsAprovacaoExtra($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ValorExtraPrevista whereStatusAprovacaoExtra($value)
+ *
  * @mixin \Eloquent
  */
 class ValorExtraPrevista extends Model
@@ -168,6 +173,7 @@ class ValorExtraPrevista extends Model
     ];
 
     const STATUS_APROVADO = 'aprovado';
+
     const STATUS_REPROVADO = 'reprovado';
 
     protected function serializeDate(DateTimeInterface $date)
@@ -175,56 +181,67 @@ class ValorExtraPrevista extends Model
         return $date->format('Y-m-d H:i:s');
     }
 
+    /** @return HasOne<Cliente, $this> */
     public function Cliente()
     {
         return $this->hasOne(Cliente::class, 'id', 'cliente_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function Colaborador()
     {
         return $this->hasOne(User::class, 'id', 'colaborador_id');
     }
 
+    /** @return HasOne<CentroCusto, $this> */
     public function CentroCusto()
     {
         return $this->hasOne(CentroCusto::class, 'id', 'centro_custo_id');
     }
 
+    /** @return HasOne<CentroCustoFilial, $this> */
     public function CentroCustoFilial()
     {
         return $this->hasOne(CentroCustoFilial::class, 'id', 'centro_custo_filial_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function UserCadastrou()
     {
         return $this->hasOne(User::class, 'id', 'user_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function GestorAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'gestor_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function UserAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'user_aprovacao_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function RhAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'rh_aprovacao_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function AprovacaoExtra()
     {
         return $this->hasOne(User::class, 'id', 'aprovacao_extra_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function UserAprovacaoExtra()
     {
         return $this->hasOne(User::class, 'id', 'aprovacao_extra_id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function Anexos()
     {
         return $this->belongsToMany(Arquivo::class, 'valor_extra_previstas_anexos', 'valor_extra_prevista_id', 'arquivo_id');

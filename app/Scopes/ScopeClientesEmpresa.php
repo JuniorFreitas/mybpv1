@@ -18,7 +18,7 @@ class ScopeClientesEmpresa implements Scope
     {
         $user = auth()->user();
 
-        if (!$user) {
+        if (! $user) {
             if (app()->runningInConsole()) {
                 return;
             }

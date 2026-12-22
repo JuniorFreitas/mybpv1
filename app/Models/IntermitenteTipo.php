@@ -1,13 +1,14 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
-use App\Scopes\ScopeEmpresa;
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\IntermitenteTipo
@@ -15,9 +16,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $label
  * @property bool $ativo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $empresa_id
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|IntermitenteTipo newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|IntermitenteTipo newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|IntermitenteTipo query()
@@ -27,8 +29,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|IntermitenteTipo whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|IntermitenteTipo whereLabel($value)
  * @method static \Illuminate\Database\Eloquent\Builder|IntermitenteTipo whereUpdatedAt($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class IntermitenteTipo extends Model
@@ -47,7 +51,7 @@ class IntermitenteTipo extends Model
         $activity->descricao = '';
     }
 
-    protected $fillable = ['label', 'ativo','empresa_id'];
-    protected $casts = ['label' => 'string', 'ativo' => 'boolean','empresa_id' => 'int'];
+    protected $fillable = ['label', 'ativo', 'empresa_id'];
 
+    protected $casts = ['label' => 'string', 'ativo' => 'boolean', 'empresa_id' => 'int'];
 }

@@ -4,10 +4,12 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 return new class extends Migration
 {
     private const DOCUMENTO_INDEX = 'doc_adm_empresa_tipo_unique';
+
     private const CATEGORIA_INDEX = 'doc_adm_cat_empresa_label_unique';
 
     public function up(): void
@@ -33,7 +35,7 @@ return new class extends Migration
 
     private function garantirIntegridadeDocumentos(): void
     {
-        if (!Schema::hasTable('documentos_curriculos_adm_empresa')) {
+        if (! Schema::hasTable('documentos_curriculos_adm_empresa')) {
             return;
         }
 
@@ -46,7 +48,7 @@ return new class extends Migration
         if ($duplicado) {
             throw new RuntimeException(
                 'Existem tipos de documentos da pré-admissão duplicados na empresa '
-                . $duplicado->empresa_id . '. Corrija os dados antes de executar esta migration.'
+                .$duplicado->empresa_id.'. Corrija os dados antes de executar esta migration.'
             );
         }
 
@@ -55,11 +57,11 @@ return new class extends Migration
             ->orderBy('id')
             ->chunkById(500, function ($documentos) {
                 foreach ($documentos as $documento) {
-                    $normalizado = strtolower((string) preg_replace('/[^a-zA-Z0-9]+/', '', \Illuminate\Support\Str::ascii((string) $documento->tipo)));
+                    $normalizado = strtolower((string) preg_replace('/[^a-zA-Z0-9]+/', '', Str::ascii((string) $documento->tipo)));
                     if ($normalizado === 'foto3x4' && $documento->tipo !== 'foto3x4') {
                         throw new RuntimeException(
                             'Existe uma variação legada do tipo foto3x4 na empresa '
-                            . $documento->empresa_id . '. Corrija o tipo antes de executar esta migration.'
+                            .$documento->empresa_id.'. Corrija o tipo antes de executar esta migration.'
                         );
                     }
                 }
@@ -72,7 +74,7 @@ return new class extends Migration
 
     private function garantirIntegridadeCategorias(): void
     {
-        if (!Schema::hasTable('documentos_curriculos_cat_adm_empresa')) {
+        if (! Schema::hasTable('documentos_curriculos_cat_adm_empresa')) {
             return;
         }
 
@@ -85,7 +87,7 @@ return new class extends Migration
         if ($duplicada) {
             throw new RuntimeException(
                 'Existem categorias de documentos da pré-admissão duplicadas na empresa '
-                . $duplicada->empresa_id . '. Corrija os dados antes de executar esta migration.'
+                .$duplicada->empresa_id.'. Corrija os dados antes de executar esta migration.'
             );
         }
 

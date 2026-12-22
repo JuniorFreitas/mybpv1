@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\ParecerEntrevistaTecnica
@@ -55,18 +58,19 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int|null $nota
  * @property int|null $entrevistado_por
  * @property string|null $quem_entrevistou
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property string|null $tipo_contratacao
  * @property string|null $texto_livre
  * @property string $tipo_entrevista
  * @property int|null $formulario_id
- * @property-read \App\Models\Curriculo|null $Curriculo
- * @property-read \App\Models\FeedbackCurriculo|null $FeedbackCurriculo
- * @property-read \App\Models\User|null $QuemEntrevistou
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Curriculo|null $Curriculo
+ * @property-read FeedbackCurriculo|null $FeedbackCurriculo
+ * @property-read User|null $QuemEntrevistou
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $data_entrevista
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerEntrevistaTecnica newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerEntrevistaTecnica newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerEntrevistaTecnica query()
@@ -119,6 +123,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerEntrevistaTecnica whereTurno($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerEntrevistaTecnica whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerEntrevistaTecnica whereVaretaSeisPolegada($value)
+ *
  * @mixin \Eloquent
  */
 class ParecerEntrevistaTecnica extends Model
@@ -126,68 +131,74 @@ class ParecerEntrevistaTecnica extends Model
     use HasFactory, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'parecer_entrevista_tecnica';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
-    public function getDescriptionForEvent(string $eventName): string {
+    public function getDescriptionForEvent(string $eventName): string
+    {
         return $eventName;
     }
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'parecer_entrevista_tecnica';
+
     protected $fillable = [
         'feedback_id',
         'formulario_id',
-        "tempo_funcao",
-        "trabalhou_alumar",
-        "indicado",
-        "indicado_por",
-        "rota",
-        "ssma",
-        "ssma_ex",
-        "roupa_pvc",
-        "roupa_pvc_ex",
-        "roupa_pvc_dificuldade",
-        "turno",
-        "trabalhou_mecanico_manutencao",
-        "trabalhou_mecanico_manutencao_ex",
-        "trabalhou_raquete_produto_quimico",
-        "trabalhou_raquete_produto_quimico_ex",
-        "tipos_de_talha",
-        "fechamento_flange",
-        "fechamento_flange_ex",
-        "milimetros_polegada",
-        "manuseio_macarico",
-        "manuseio_macarico_ex",
-        "trocou_valvulas",
-        "trocou_valvulas_ex",
-        "ferramentas_elevacao_carga",
-        "opera_plat_movel",
-        "opera_plat_movel_ex",
-        "opera_plat_ponte",
-        "opera_plat_onte_ex",
-        "experiencia_cargas_rigger",
-        "experiencia_cargas_rigger_ex",
-        "trabalhou_overhaul",
-        "trabalhou_overhaul_ex",
-        "abertura_tubo_seis_polegada",
-        "vareta_seis_polegada",
-        "filete_acabemento",
-        "observacao",
-        "indicado_area",
-        "resultado_final",
-        "nota",
-        "entrevistado_por",
-        "quem_entrevistou",
+        'tempo_funcao',
+        'trabalhou_alumar',
+        'indicado',
+        'indicado_por',
+        'rota',
+        'ssma',
+        'ssma_ex',
+        'roupa_pvc',
+        'roupa_pvc_ex',
+        'roupa_pvc_dificuldade',
+        'turno',
+        'trabalhou_mecanico_manutencao',
+        'trabalhou_mecanico_manutencao_ex',
+        'trabalhou_raquete_produto_quimico',
+        'trabalhou_raquete_produto_quimico_ex',
+        'tipos_de_talha',
+        'fechamento_flange',
+        'fechamento_flange_ex',
+        'milimetros_polegada',
+        'manuseio_macarico',
+        'manuseio_macarico_ex',
+        'trocou_valvulas',
+        'trocou_valvulas_ex',
+        'ferramentas_elevacao_carga',
+        'opera_plat_movel',
+        'opera_plat_movel_ex',
+        'opera_plat_ponte',
+        'opera_plat_onte_ex',
+        'experiencia_cargas_rigger',
+        'experiencia_cargas_rigger_ex',
+        'trabalhou_overhaul',
+        'trabalhou_overhaul_ex',
+        'abertura_tubo_seis_polegada',
+        'vareta_seis_polegada',
+        'filete_acabemento',
+        'observacao',
+        'indicado_area',
+        'resultado_final',
+        'nota',
+        'entrevistado_por',
+        'quem_entrevistou',
         'tipo_contratacao',
         'tipo_entrevista',
         'texto_livre',
     ];
+
     protected $casts = [
         'id' => 'int',
         'feedback_id' => 'int',
@@ -236,27 +247,31 @@ class ParecerEntrevistaTecnica extends Model
         'tipo_contratacao' => 'string',
         'tipo_entrevista' => 'string',
         'texto_livre' => 'string',
-//        'created_at' => 'date:d/m/Y H:i',
-//        'updated_at' => 'date:d/m/Y H:i'
+        //        'created_at' => 'date:d/m/Y H:i',
+        //        'updated_at' => 'date:d/m/Y H:i'
     ];
 
-    //Acessor ->datalido
+    // Acessor ->datalido
     public function getDataEntrevistaAttribute($value)
     {
         $data = new DataHora($this->attributes['created_at']);
-        return $data->dataCompleta() . ' ' . $data->hora() . ':' . $data->minuto() . 'h';
+
+        return $data->dataCompleta().' '.$data->hora().':'.$data->minuto().'h';
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function FeedbackCurriculo()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
+    /** @return HasOne<Curriculo, $this> */
     public function Curriculo()
     {
         return $this->hasOne(Curriculo::class, 'id', 'curriculo_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function QuemEntrevistou()
     {
         return $this->hasOne(User::class, 'id', 'entrevistado_por');

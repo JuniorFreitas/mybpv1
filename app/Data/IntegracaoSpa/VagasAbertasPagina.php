@@ -5,7 +5,7 @@ namespace App\Data\IntegracaoSpa;
 final class VagasAbertasPagina
 {
     /**
-     * @param list<VagaSpaListItem> $itens
+     * @param  list<VagaSpaListItem>  $itens
      */
     public function __construct(
         public readonly array $itens,
@@ -13,8 +13,7 @@ final class VagasAbertasPagina
         public readonly int $lastPage,
         public readonly int $perPage,
         public readonly int $total,
-    ) {
-    }
+    ) {}
 
     public function toArray(): array
     {

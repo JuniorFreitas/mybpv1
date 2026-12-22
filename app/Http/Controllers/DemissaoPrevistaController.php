@@ -2,30 +2,41 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Movimentacao\Enums\TipoMovimentacao;
+use App\Http\Controllers\Concerns\ExecutaAprovacaoMovimentacao;
+use App\Http\Controllers\Concerns\GaranteAprovacaoDoGestor;
+use App\Http\Requests\Movimentacao\StoreDemissaoPrevistaRequest;
+use App\Http\Requests\Movimentacao\UpdateDemissaoPrevistaRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
+use App\Jobs\AssinaturaDigital\JobProcessarEnvioAssinatura;
 use App\Jobs\Movimentacao\DemissaoPrevista\JobDemissaoPrevistaExportaExcel;
 use App\Jobs\Movimentacao\DemissaoPrevista\JobNotificacaoRecursiva;
-use App\Jobs\AssinaturaDigital\JobProcessarEnvioAssinatura;
 use App\Models\AprovacaoExtraConfig;
 use App\Models\Arquivo;
 use App\Models\CentroCusto;
-use App\Models\DemissaoPrevista;
 use App\Models\Cliente;
+use App\Models\DemissaoPrevista;
 use App\Models\DocumentoParaAssinatura;
+use App\Services\AssinaturaDigital\AssinaturaCotaService;
 use App\Services\Demissao\ComunicadoDispensaSemJustaCausaPdfService;
 use App\Services\DemissaoPrevista\DemissaoPrevistaEditPayloadMapper;
 use App\Services\DemissaoPrevista\DemissaoPrevistaFilterApplier;
 use App\Services\DemissaoPrevista\DemissaoPrevistaLotacaoNormalizer;
 use App\Services\Planejamento\Movimentacao\LotacaoLabelResolver;
+use App\Support\MovimentacaoPayloadGuard;
 use App\Support\RuntimePublicId;
 use DB;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use MasterTag\DataHora;
-use PDF;
 
 class DemissaoPrevistaController extends Controller
 {
+    use GaranteAprovacaoDoGestor;
+    use ExecutaAprovacaoMovimentacao;
+
     /**
      * Listagem vive no hub de Movimentação (SPA).
      */
@@ -37,13 +48,14 @@ class DemissaoPrevistaController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @return JsonResponse
+     *
      * @throws \Throwable
      */
-    public function store(\App\Http\Requests\Movimentacao\StoreDemissaoPrevistaRequest $request)
+    public function store(StoreDemissaoPrevistaRequest $request)
     {
-        $dados = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
+        $dados = MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
         $dados['valor'] = $dados['valor_format'];
         $dados['user_id'] = auth()->user()->id;
         $dados = app(DemissaoPrevistaLotacaoNormalizer::class)->aplicar($dados);
@@ -64,7 +76,7 @@ class DemissaoPrevistaController extends Controller
                 }
             }
             DB::commit();
-            Log::info('DemissaoPrevistaController@store - Demissão Prevista ID: ' . $demissaoPrevista->id);
+            Log::info('DemissaoPrevistaController@store - Demissão Prevista ID: '.$demissaoPrevista->id);
 
             // Notifica próxima etapa + etapas anteriores (recursivo)
             JobNotificacaoRecursiva::dispatch($demissaoPrevista->id, $demissaoPrevista->empresa_id);
@@ -72,8 +84,9 @@ class DemissaoPrevistaController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "erro ao salvar Solicitação de Demissão:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "erro ao salvar Solicitação de Demissão:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -81,21 +94,20 @@ class DemissaoPrevistaController extends Controller
     /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\DemissaoPrevista $demissaoPrevista
      * @return DemissaoPrevista
      */
     public function edit(DemissaoPrevista $demissaoPrevista)
     {
-        $mapper = new DemissaoPrevistaEditPayloadMapper();
+        $mapper = new DemissaoPrevistaEditPayloadMapper;
 
         $item = DemissaoPrevista::query()
             ->select(DemissaoPrevistaEditPayloadMapper::DEMISSAO_COLUMNS)
             ->with([
-                'Colaborador:' . implode(',', DemissaoPrevistaEditPayloadMapper::USER_COLUMNS),
-                'GestorAprovacao:' . implode(',', DemissaoPrevistaEditPayloadMapper::USER_COLUMNS),
-                'UserAprovacao:' . implode(',', DemissaoPrevistaEditPayloadMapper::USER_COLUMNS),
-                'RhAprovacao:' . implode(',', DemissaoPrevistaEditPayloadMapper::USER_COLUMNS),
-                'AprovacaoExtra:' . implode(',', DemissaoPrevistaEditPayloadMapper::USER_COLUMNS),
+                'Colaborador:'.implode(',', DemissaoPrevistaEditPayloadMapper::USER_COLUMNS),
+                'GestorAprovacao:'.implode(',', DemissaoPrevistaEditPayloadMapper::USER_COLUMNS),
+                'UserAprovacao:'.implode(',', DemissaoPrevistaEditPayloadMapper::USER_COLUMNS),
+                'RhAprovacao:'.implode(',', DemissaoPrevistaEditPayloadMapper::USER_COLUMNS),
+                'AprovacaoExtra:'.implode(',', DemissaoPrevistaEditPayloadMapper::USER_COLUMNS),
                 'Anexos' => function ($query) {
                     $query->select(DemissaoPrevistaEditPayloadMapper::ANEXO_COLUMNS);
                 },
@@ -109,14 +121,14 @@ class DemissaoPrevistaController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\DemissaoPrevista $demissaoPrevista
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @return JsonResponse
+     *
      * @throws \Throwable
      */
-    public function update(\App\Http\Requests\Movimentacao\UpdateDemissaoPrevistaRequest $request, DemissaoPrevista $demissaoPrevista)
+    public function update(UpdateDemissaoPrevistaRequest $request, DemissaoPrevista $demissaoPrevista)
     {
-        $dados = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
+        $dados = MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
         $dados['valor'] = $dados['valor_format'];
         $dados = app(DemissaoPrevistaLotacaoNormalizer::class)->aplicar($dados);
 
@@ -142,23 +154,25 @@ class DemissaoPrevistaController extends Controller
                 }
             }
             DB::commit();
+
             return response()->json('', 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "erro ao atualizar Solicitação de Demissão:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "erro ao atualizar Solicitação de Demissão:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
     public function atualizar(Request $request)
     {
-        $resultado = $this->filtro($request)->paginate($request->pages);
+        $resultado = $this->filtro($request)->paginate($request->pages ?: 20);
         $itens = collect($resultado->items());
 
         $demissoesIds = $itens->pluck('id')->filter()->values()->all();
         $docsByDemissaoId = [];
-        if (!empty($demissoesIds)) {
+        if (! empty($demissoesIds)) {
             $docs = DocumentoParaAssinatura::withoutGlobalScopes()
                 ->select(['id', 'token', 'status', 'arquivo_assinado_id', 'tipo_documento', 'documentable_id'])
                 ->where('empresa_id', auth()->user()->empresa_id)
@@ -168,7 +182,7 @@ class DemissaoPrevistaController extends Controller
                 ->get();
 
             foreach ($docs as $doc) {
-                if (!isset($docsByDemissaoId[$doc->documentable_id])) {
+                if (! isset($docsByDemissaoId[$doc->documentable_id])) {
                     $docsByDemissaoId[$doc->documentable_id] = [
                         'id' => $doc->id,
                         'token' => $doc->token,
@@ -229,8 +243,8 @@ class DemissaoPrevistaController extends Controller
                 'tem_aprovacao_extra' => $config ? true : false,
                 'nome_aprovacao_extra' => $nomeAprovacaoExtra,
                 'mimes' => Arquivo::MIMEAPENASIMAGENSPDF,
-                'cc' => (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id),
-            ]
+                'cc' => (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id),
+            ],
         ]);
     }
 
@@ -305,15 +319,15 @@ class DemissaoPrevistaController extends Controller
             $dataFim = $request->dataFim;
 
             if ($dataInicio && $dataFim) {
-                $inicio = new DataHora($dataInicio . ' 00:00:00');
-                $fim = new DataHora($dataFim . ' 23:59:59');
+                $inicio = new DataHora($dataInicio.' 00:00:00');
+                $fim = new DataHora($dataFim.' 23:59:59');
                 $resultado->where('dp.created_at', '>=', $inicio->dataHoraInsert())
                     ->where('dp.created_at', '<=', $fim->dataHoraInsert());
             } elseif ($request->filled('periodo')) {
                 $periodo = explode(' até ', $request->periodo);
                 if (count($periodo) === 2) {
-                    $inicio = new DataHora($periodo[0] . ' 00:00:00');
-                    $fim = new DataHora($periodo[1] . ' 23:59:59');
+                    $inicio = new DataHora($periodo[0].' 00:00:00');
+                    $fim = new DataHora($periodo[1].' 23:59:59');
                     $resultado->where('dp.created_at', '>=', $inicio->dataHoraInsert())
                         ->where('dp.created_at', '<=', $fim->dataHoraInsert());
                 }
@@ -323,8 +337,8 @@ class DemissaoPrevistaController extends Controller
         if ($request->filled('campoBusca')) {
             $busca = $request->campoBusca;
             $resultado->where(function ($r) use ($busca) {
-                $r->where('c.nome', 'like', '%' . $busca . '%')
-                    ->orWhere('u.nome', 'like', '%' . $busca . '%')
+                $r->where('c.nome', 'like', '%'.$busca.'%')
+                    ->orWhere('u.nome', 'like', '%'.$busca.'%')
                     ->orWhere('c.id', $busca)
                     ->orWhere('dp.id', $busca);
             });
@@ -334,8 +348,8 @@ class DemissaoPrevistaController extends Controller
             $cpfDigits = preg_replace('/\D/', '', (string) $request->campoCPF);
             if ($cpfDigits !== '') {
                 $resultado->where(function ($r) use ($cpfDigits) {
-                    $r->where('c.cpf', 'like', '%' . $cpfDigits . '%')
-                        ->orWhereRaw("REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(c.cpf,''), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ?", ['%' . $cpfDigits . '%']);
+                    $r->where('c.cpf', 'like', '%'.$cpfDigits.'%')
+                        ->orWhereRaw("REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(c.cpf,''), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ?", ['%'.$cpfDigits.'%']);
                 });
             }
         }
@@ -357,7 +371,7 @@ class DemissaoPrevistaController extends Controller
             auth()->user()->empresa_id
         );
 
-        if (!auth()->user()->temPrivilegioGestaoRh()) {
+        if (! auth()->user()->temPrivilegioGestaoRh()) {
             $resultado->where(function ($query) {
                 $query->where('dp.user_id', auth()->user()->id)
                     ->orWhere('dp.gestor_id', auth()->user()->id);
@@ -384,8 +398,11 @@ class DemissaoPrevistaController extends Controller
 
     public function aprovar(Request $request, DemissaoPrevista $demissaoPrevista)
     {
-        $this->authorize('privilegio_aprovar_por_gestor');
+        $this->exigirGestorOuRh();
+
         $dados = $request->input();
+        $this->garantirAprovacaoDoGestor([$demissaoPrevista]);
+
         try {
             DB::beginTransaction();
 
@@ -394,7 +411,7 @@ class DemissaoPrevistaController extends Controller
 
             $demissaoPrevista->update([
                 'user_aprovacao_id' => auth()->id(),
-                'data_aprovacao' => (new DataHora())->dataHoraInsert(),
+                'data_aprovacao' => (new DataHora)->dataHoraInsert(),
                 'obs_aprovacao' => $dados['obs_aprovacao'],
                 'status_aprovacao' => $dados['status_aprovacao'],
             ]);
@@ -406,56 +423,27 @@ class DemissaoPrevistaController extends Controller
             return response()->json(['tem_aprovacao_extra' => $config ? true : false], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error ao aprovar Solicitação:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar Solicitação:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
     public function aprovarExtra(Request $request, DemissaoPrevista $demissaoPrevista)
     {
-        $dados = $request->input();
-
-        // Busca configuração ativa de aprovação extra para demissão
-        $config = AprovacaoExtraConfig::getConfigAtiva(auth()->user()->empresa_id, 'demissao');
-
-        if (!$config) {
-            return response()->json(['msg' => 'Não existe configuração de aprovação extra ativa'], 400);
-        }
-
-        // Verifica se o usuário pode aprovar
-        if (!$config->podeAprovar(auth()->id())) {
-            return response()->json(['msg' => 'Você não tem permissão para aprovar esta solicitação'], 403);
-        }
-
-        try {
-            DB::beginTransaction();
-            $demissaoPrevista->update([
-                'aprovacao_extra_id' => auth()->id(),
-                'status_aprovacao_extra' => $dados['status_aprovacao_extra'],
-                'obs_aprovacao_extra' => $dados['obs_aprovacao_extra'],
-                'data_aprovacao_extra' => (new DataHora())->dataHoraInsert()
-            ]);
-            DB::commit();
-
-            // Dispara notificação recursiva
-            JobNotificacaoRecursiva::dispatch($demissaoPrevista->id, $demissaoPrevista->empresa_id);
-
-            return response()->json([], 201);
-        } catch (\Exception $e) {
-            DB::rollback();
-            $msg = "Erro ao aprovar solicitação (Aprovação Extra): {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
-            \Log::debug($msg);
-            return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
-        }
+        return $this->executarAprovacaoExtra(
+            $request,
+            TipoMovimentacao::DEMISSAO,
+            (int) $demissaoPrevista->id,
+            static fn () => JobNotificacaoRecursiva::dispatch($demissaoPrevista->id, $demissaoPrevista->empresa_id),
+        );
     }
 
     /**
      * Aprovação pelo RH
      *
-     * @param Request $request
-     * @param DemissaoPrevista $demissaoPrevista
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function aprovarRH(Request $request, DemissaoPrevista $demissaoPrevista)
     {
@@ -467,7 +455,7 @@ class DemissaoPrevistaController extends Controller
                 'rh_aprovacao_id' => auth()->id(),
                 'status_aprovacao_rh' => $dados['status_aprovacao_rh'],
                 'obs_rh' => $dados['obs_rh'],
-                'data_aprovacao_rh' => (new DataHora())->dataHoraInsert()
+                'data_aprovacao_rh' => (new DataHora)->dataHoraInsert(),
             ]);
 
             DB::commit();
@@ -478,8 +466,9 @@ class DemissaoPrevistaController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error ao aprovar solicitação RH:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar solicitação RH:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -487,7 +476,7 @@ class DemissaoPrevistaController extends Controller
     // Notificações agora são gerenciadas pelo JobNotificacaoRecursiva
     // Não há mais necessidade de métodos separados de notificação
 
-    //Excel
+    // Excel
     public function export(Request $request)
     {
         $filtros = $request->all();
@@ -495,8 +484,9 @@ class DemissaoPrevistaController extends Controller
             || auth()->user()->can('privilegio_aprovar_por_rh')
             || auth()->user()->can('privilegio_aprovar_rh');
 
-        $nomeArquivo = 'demissao_prevista_' . rand(1000, 9999) . '_' . date('YmdHis') . '.csv';
+        $nomeArquivo = 'demissao_prevista_'.rand(1000, 9999).'_'.date('YmdHis').'.csv';
         JobDemissaoPrevistaExportaExcel::dispatch(auth()->id(), 'Planejamento - Movimentação - Demissão', $nomeArquivo, $filtros);
+
         return response()->json(['msg' => 'Estamos gerando seu arquivo, assim que finalizado você será notificado.']);
     }
 
@@ -521,7 +511,7 @@ class DemissaoPrevistaController extends Controller
         $service = app(ComunicadoDispensaSemJustaCausaPdfService::class);
         $pdf = $service->makePdf($service->fromDemissaoPrevista($demissaoPrevista));
 
-        return $pdf->stream("pdf_" . Str::slug($demissaoPrevista->Colaborador->nome) . (new DataHora())->nomeUnico() . ".pdf");
+        return $pdf->stream('pdf_'.Str::slug($demissaoPrevista->Colaborador->nome).(new DataHora)->nomeUnico().'.pdf');
     }
 
     /**
@@ -543,12 +533,12 @@ class DemissaoPrevistaController extends Controller
                 ->where('empresa_id', auth()->user()->empresa_id)
                 ->with('Colaborador')
                 ->first();
-            if (!$demissaoPrevista || !$demissaoPrevista->Colaborador) {
+            if (! $demissaoPrevista || ! $demissaoPrevista->Colaborador) {
                 return response()->json(['success' => false, 'message' => 'Demissão não encontrada.'], 404);
             }
 
             $empresaId = auth()->user()->empresa_id;
-            app(\App\Services\AssinaturaDigital\AssinaturaCotaService::class)->validarDisponibilidadeOrFail($empresaId);
+            app(AssinaturaCotaService::class)->validarDisponibilidadeOrFail($empresaId);
 
             JobProcessarEnvioAssinatura::dispatch(
                 JobProcessarEnvioAssinatura::TIPO_DEMISSAO,
@@ -565,7 +555,7 @@ class DemissaoPrevistaController extends Controller
         } catch (\RuntimeException $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => MensagemErroSegura::paraUsuario($e),
             ], 422);
         }
     }
@@ -573,44 +563,10 @@ class DemissaoPrevistaController extends Controller
     /**
      * Atualização de status em massa
      *
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function atualizacaoStatus(Request $request)
     {
-        $this->authorize('privilegio_aprovar_por_gestor');
-
-        $status = \App\Support\MovimentacaoPayloadGuard::statusAprovacaoValido($request->input('status_aprovacao'));
-        if ($status === null) {
-            return response()->json(['msg' => 'Status de aprovação inválido.'], 422);
-        }
-
-        try {
-            DB::beginTransaction();
-
-            foreach (($request->selecionados[0] ?? []) as $selecionado) {
-
-                $dados = DemissaoPrevista::lockForUpdate()->find($selecionado);
-                if (!$dados) {
-                    continue;
-                }
-
-                $dados->update([
-                    'user_aprovacao_id' => auth()->id(),
-                    'data_aprovacao' => (new DataHora())->dataHoraInsert(),
-                    'obs_aprovacao' => $request->obs_aprovacao,
-                    'status_aprovacao' => $status,
-                ]);
-            }
-
-            DB::commit();
-            return response()->json([], 201);
-        } catch (\Exception $e) {
-            DB::rollback();
-            $msg = "error ao aprovar solicitação em massa:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
-            \Log::debug($msg);
-            return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
-        }
+        return $this->executarAprovacaoEmLote($request, TipoMovimentacao::DEMISSAO);
     }
-
 }

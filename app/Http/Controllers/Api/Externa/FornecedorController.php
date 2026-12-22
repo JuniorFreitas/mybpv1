@@ -16,9 +16,7 @@ class FornecedorController extends Controller
 {
     use ResolvesApiExternaContext;
 
-    public function __construct(private readonly FornecedorApiService $service)
-    {
-    }
+    public function __construct(private readonly FornecedorApiService $service) {}
 
     public function index(Request $request): JsonResponse
     {

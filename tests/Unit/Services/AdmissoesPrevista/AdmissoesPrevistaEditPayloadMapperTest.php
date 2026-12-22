@@ -70,7 +70,7 @@ class AdmissoesPrevistaEditPayloadMapperTest extends TestCase
         $item->setRelation('Cargo', $cargo);
         $item->setRelation('Anexos', collect([$anexo]));
 
-        $payload = (new AdmissoesPrevistaEditPayloadMapper())->map($item);
+        $payload = (new AdmissoesPrevistaEditPayloadMapper)->map($item);
 
         $this->assertSame(7, $payload['id']);
         $this->assertSame('João Silva', $payload['nome_pessoa']);

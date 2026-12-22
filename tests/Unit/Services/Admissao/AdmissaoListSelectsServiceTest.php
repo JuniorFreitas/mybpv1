@@ -16,7 +16,7 @@ class AdmissaoListSelectsServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new AdmissaoListSelectsService();
+        $this->service = new AdmissaoListSelectsService;
 
         Schema::dropIfExists('padroes_treinamento');
         Schema::create('padroes_treinamento', function (Blueprint $table) {

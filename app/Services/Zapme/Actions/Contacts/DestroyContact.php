@@ -13,9 +13,6 @@ class DestroyContact
 
     /**
      * Path related with the action.
-     *
-     * @param  int  $id
-     * @return string
      */
     public function path(int $id): string
     {

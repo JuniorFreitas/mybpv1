@@ -5,7 +5,7 @@
         <td class="text-center">{{ item.avaliacao.avaliacao_tipo.nome }}</td>
         <td class="text-center">{{ item.avaliacao.data_fim_prazo }}</td>
         <td class="text-center">
-            <i class="fa fa-user" v-if="item.avaliador_id === item.funcionario_id"></i>
+            <i class="fa fa-user" v-if="item.avaliador_id === item.funcionario_id"/>
             {{ item.funcionario.nome }}
         </td>
         <td class="text-center">{{ item.avaliador.nome }}</td>

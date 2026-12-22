@@ -4,15 +4,13 @@ namespace App\Http\Middleware;
 
 use App\Models\Cliente;
 use Closure;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ApiToken
 {
     /**
-     * @param  Request  $request
-     * @param  Closure  $next
-     * @param  string  ...$requiredScopes
-     * @return \Illuminate\Http\JsonResponse|mixed
+     * @return JsonResponse|mixed
      */
     public function handle(Request $request, Closure $next, string ...$requiredScopes)
     {
@@ -23,7 +21,7 @@ class ApiToken
         }
 
         foreach ($requiredScopes as $scope) {
-            if ($scope !== '' && !in_array($scope, $credencial['scopes'], true)) {
+            if ($scope !== '' && ! in_array($scope, $credencial['scopes'], true)) {
                 return response()->json(['msg' => 'Escopo insuficiente', 'success' => false], 403);
             }
         }
@@ -31,7 +29,7 @@ class ApiToken
         $request->attributes->set('api_integracao', $credencial);
 
         $empresaId = $this->empresaIdDoRequest($request);
-        if ($empresaId !== null && !$this->permiteEmpresa($credencial, $empresaId)) {
+        if ($empresaId !== null && ! $this->permiteEmpresa($credencial, $empresaId)) {
             return response()->json(['msg' => 'Empresa não autorizada para este token', 'success' => false], 403);
         }
 
@@ -48,15 +46,15 @@ class ApiToken
         }
 
         $tokens = config('api_integracao.tokens', []);
-        if (!is_array($tokens)) {
+        if (! is_array($tokens)) {
             return null;
         }
 
         foreach ($tokens as $tokenValue => $entry) {
-            if ($tokenValue === '' || !is_string($tokenValue)) {
+            if ($tokenValue === '' || ! is_string($tokenValue)) {
                 continue;
             }
-            if (!hash_equals((string) $tokenValue, $header)) {
+            if (! hash_equals((string) $tokenValue, $header)) {
                 continue;
             }
 

@@ -4,6 +4,10 @@
   "type": "module",
   "scripts": {
     "dev": "npm run development",
+    "test:acoes": "playwright test -c playwright.video.config.ts acoes",
+    "test:telas": "playwright test -c playwright.telas.config.ts",
+    "formatar": "eslint --no-eslintrc -c .eslintrc.format.json --fix --ext .js,.vue resources/js",
+    "formatar:conferir": "eslint --no-eslintrc -c .eslintrc.format.json --ext .js,.vue resources/js",
     "development": "NODE_OPTIONS=--max-old-space-size=8192 vite build",
     "watch": "NODE_OPTIONS=--max-old-space-size=8192 vite build --watch",
     "hot": "vite",
@@ -23,7 +27,8 @@
     "test:e2e:regressao:completa": "PLAYWRIGHT_COMPLETA=1 playwright test tests/e2e/regressao --project=regressao-chrome",
     "test:e2e:regressao:headed": "PLAYWRIGHT_HEADED=1 playwright test tests/e2e/regressao --project=regressao-chrome",
     "test:e2e:regressao:ui": "playwright test tests/e2e/regressao --ui",
-    "test:e2e:plataforma": "playwright test tests/e2e/regressao tests/e2e/whatsapp --project=regressao-chrome --project=whatsapp-chrome"
+    "test:e2e:plataforma": "playwright test tests/e2e/regressao tests/e2e/whatsapp --project=regressao-chrome --project=whatsapp-chrome",
+    "test:telas:mybp-test": "playwright test -c playwright.mybp-test.config.ts"
   },
   "engines": {
     "node": ">=24"

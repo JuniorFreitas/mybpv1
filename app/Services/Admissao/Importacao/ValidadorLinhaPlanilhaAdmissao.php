@@ -18,17 +18,22 @@ class ValidadorLinhaPlanilhaAdmissao
     ];
 
     private const LISTA_CNH = ['SIM', 'NAO'];
+
     private const LISTA_SEXO = ['MASCULINO', 'FEMININO', 'M', 'F'];
+
     private const LISTA_WHATSAPP = ['SIM', 'NAO'];
+
     private const LISTA_PIX = ['SIM', 'NAO'];
+
     private const LISTA_PCD = ['SIM', 'NAO'];
+
     private const LISTA_PIX_TIPO_CHAVE = ['CPF', 'CNPJ', 'EMAIL', 'ALEATORIA'];
 
     /**
      * Valida uma linha e retorna erros por campo.
      * Chave = nome do campo; valor = array com 'mensagem' e opcionalmente 'como_corrigir'.
      *
-     * @param array<string, mixed> $linha
+     * @param  array<string, mixed>  $linha
      * @return array<string, array{mensagem: string, como_corrigir?: string}>
      */
     public function validar(array $linha, int $numeroLinha, int $empresaId): array
@@ -38,10 +43,10 @@ class ValidadorLinhaPlanilhaAdmissao
         foreach (self::CAMPOS_OBRIGATORIOS as $campo) {
             $valor = $this->valorLinha($linha, $campo);
             if ($valor === null || trim((string) $valor) === '') {
-                $key = 'importacao_admissao.' . $campo . '_obrigatorio';
+                $key = 'importacao_admissao.'.$campo.'_obrigatorio';
                 $msg = Lang::get($key, [], 'pt_BR');
                 $erros[$campo] = [
-                    'mensagem' => ($msg && $msg !== $key) ? (string) $msg : ($campo . ' é obrigatório.'),
+                    'mensagem' => ($msg && $msg !== $key) ? (string) $msg : ($campo.' é obrigatório.'),
                     'como_corrigir' => ($msg && $msg !== $key) ? (string) $msg : 'Preencha o campo conforme o guia de importação.',
                 ];
             }
@@ -61,12 +66,14 @@ class ValidadorLinhaPlanilhaAdmissao
         if (array_key_exists($campo, $linha)) {
             return $linha[$campo];
         }
+
         return null;
     }
 
     private function valorString(array $linha, string $campo): string
     {
         $v = $this->valorLinha($linha, $campo);
+
         return $v !== null ? trim((string) $v) : '';
     }
 
@@ -85,9 +92,10 @@ class ValidadorLinhaPlanilhaAdmissao
                 'mensagem' => (string) Lang::get('importacao_admissao.cpf_invalido', [], 'pt_BR'),
                 'como_corrigir' => 'Use 11 dígitos ou formato 000.000.000-00.',
             ];
+
             return;
         }
-        if (!Sistema::validaRuleCPF($cpfNumeros)) {
+        if (! Sistema::validaRuleCPF($cpfNumeros)) {
             $erros['cpf'] = [
                 'mensagem' => (string) Lang::get('importacao_admissao.cpf_invalido', [], 'pt_BR'),
                 'como_corrigir' => 'Use 11 dígitos ou formato 000.000.000-00.',
@@ -104,7 +112,7 @@ class ValidadorLinhaPlanilhaAdmissao
             if ($v === '') {
                 continue;
             }
-            if (!preg_match($padraoData, $v)) {
+            if (! preg_match($padraoData, $v)) {
                 $erros[$campo] = [
                     'mensagem' => (string) Lang::get('importacao_admissao.data_formato', [], 'pt_BR'),
                     'como_corrigir' => 'Use dia/mês/ano com barras (dd/mm/aaaa).',
@@ -136,18 +144,18 @@ class ValidadorLinhaPlanilhaAdmissao
                     break;
                 }
             }
-            if (!$ok) {
-                $key = 'importacao_admissao.' . $campo . '_valores';
+            if (! $ok) {
+                $key = 'importacao_admissao.'.$campo.'_valores';
                 $msg = (string) Lang::get($key, [], 'pt_BR');
                 $erros[$campo] = [
                     'mensagem' => 'Valor não permitido.',
-                    'como_corrigir' => $msg ?: 'Use um dos valores: ' . implode(', ', $valoresPermitidos),
+                    'como_corrigir' => $msg ?: 'Use um dos valores: '.implode(', ', $valoresPermitidos),
                 ];
             }
         }
 
         $tipoAdmissao = $this->valorString($linha, 'tipo_admissao');
-        if ($tipoAdmissao !== '' && !in_array(mb_strtoupper($tipoAdmissao), Admissao::TODOS_TIPOS_ADMISSAO, true)) {
+        if ($tipoAdmissao !== '' && ! in_array(mb_strtoupper($tipoAdmissao), Admissao::TODOS_TIPOS_ADMISSAO, true)) {
             $erros['tipo_admissao'] = [
                 'mensagem' => (string) Lang::get('importacao_admissao.tipo_admissao_valores', [], 'pt_BR'),
                 'como_corrigir' => 'Use: FIXO, TEMPORARIO, INTERMITENTE, DETERMINADO, PJ, ESTÁGIO ou APRENDIZ.',
@@ -155,7 +163,7 @@ class ValidadorLinhaPlanilhaAdmissao
         }
 
         $prazo = $this->valorString($linha, 'prazo_experiencia');
-        if ($prazo !== '' && !in_array($prazo, Admissao::TODOS_PRAZOS, true)) {
+        if ($prazo !== '' && ! in_array($prazo, Admissao::TODOS_PRAZOS, true)) {
             $erros['prazo_experiencia'] = [
                 'mensagem' => (string) Lang::get('importacao_admissao.prazo_experiencia_valores', [], 'pt_BR'),
                 'como_corrigir' => 'Use: Nenhum, 30+15, 30+30, 45+45, 30+60 ou 60+30.',
@@ -169,7 +177,7 @@ class ValidadorLinhaPlanilhaAdmissao
 
         if ($tipoAdmissao === Admissao::TIPO_ADMISSAO_FIXO) {
             $prazo = $this->valorString($linha, 'prazo_experiencia');
-            if ($prazo === '' || !in_array($prazo, Admissao::TODOS_PRAZOS, true)) {
+            if ($prazo === '' || ! in_array($prazo, Admissao::TODOS_PRAZOS, true)) {
                 $erros['prazo_experiencia'] = [
                     'mensagem' => (string) Lang::get('importacao_admissao.prazo_experiencia_obrigatorio', [], 'pt_BR'),
                     'como_corrigir' => 'Para FIXO, preencha: Nenhum, 30+15, 30+30, 45+45, 30+60 ou 60+30.',
@@ -246,7 +254,7 @@ class ValidadorLinhaPlanilhaAdmissao
             return;
         }
 
-        $resolvedor = new ResolvedorVagaAreaCentroCusto();
+        $resolvedor = new ResolvedorVagaAreaCentroCusto;
         $resultado = $resolvedor->resolverCentroCusto($empresaId, $valor);
 
         if ($resultado['erro'] !== null) {

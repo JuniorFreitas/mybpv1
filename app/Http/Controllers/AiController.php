@@ -2,17 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use App\Application\UseCases\GenerateVagaAbertaDescription;
-use App\Models\Municipio;
-use App\Models\Sistema;
-use App\Models\Vaga;
+use App\Application\Recrutamento\DTOs\GerarDescricaoVagaInput;
+use App\Application\Recrutamento\UseCases\GerarDescricaoVagaAbertaUseCase;
+use App\Domain\Recrutamento\Exceptions\IaVagaDesabilitadaException;
+use App\Domain\Recrutamento\Exceptions\VagaNaoEncontradaException;
+use App\Domain\Shared\Exceptions\TenantNaoResolvidoException;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use RuntimeException;
 
 class AiController extends Controller
 {
-    public function gerarDescricaoVagaAberta(Request $request, GenerateVagaAbertaDescription $useCase): JsonResponse
+    public function gerarDescricaoVagaAberta(Request $request, GerarDescricaoVagaAbertaUseCase $useCase): JsonResponse
     {
         $this->authorize('cadastro_vagas_abertas');
 
@@ -22,21 +24,16 @@ class AiController extends Controller
             'titulo' => 'nullable|string|max:255',
         ]);
 
-        $vaga = Vaga::query()->find($dados['vaga_id']);
-        if (! $vaga) {
-            return response()->json(['msg' => 'Cargo não encontrado.'], 404);
-        }
-
-        if (! Sistema::descricaoVagaIaHabilitada($vaga->empresa_id)) {
-            return response()->json(['msg' => 'A geração de descrição por IA não está habilitada para esta empresa.'], 403);
-        }
-
-        $municipio = filled($dados['municipio_id'] ?? null)
-            ? Municipio::query()->find($dados['municipio_id'])
-            : null;
-
         try {
-            $resultado = $useCase->handle($vaga, $municipio, $dados['titulo'] ?? null);
+            $resultado = $useCase->executar(new GerarDescricaoVagaInput(
+                vagaId: (int) $dados['vaga_id'],
+                municipioId: filled($dados['municipio_id'] ?? null) ? (int) $dados['municipio_id'] : null,
+                titulo: $dados['titulo'] ?? null,
+            ));
+        } catch (TenantNaoResolvidoException|IaVagaDesabilitadaException $exception) {
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($exception)], 403);
+        } catch (VagaNaoEncontradaException $exception) {
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($exception)], 404);
         } catch (RuntimeException $exception) {
             [$status, $mensagem] = match (true) {
                 str_contains($exception->getMessage(), 'não configurada') => [503, 'O gerador de descrição por IA não está configurado.'],

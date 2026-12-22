@@ -8,6 +8,7 @@ use App\Models\Cliente;
 use App\Services\Treinamento\CarteiraMontagem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+
 class CarteiraTreinamentoController extends Controller
 {
     use AutorizaTemplateTreinamentoGlobal;
@@ -29,7 +30,7 @@ class CarteiraTreinamentoController extends Controller
         $comInativos = $request->boolean('com_inativos');
 
         $query = CarteiraTreinamento::query()->orderBy('nome');
-        if (!$comInativos) {
+        if (! $comInativos) {
             $query->ativos();
         }
 
@@ -153,7 +154,7 @@ class CarteiraTreinamentoController extends Controller
             'ativo' => 'boolean',
             'cabecalho_img' => 'nullable|string|max:500',
             'verso_img' => 'nullable|string|max:500',
-            'identificador' => 'nullable|string|in:' . implode(',', CarteiraMontagem::identificadores()),
+            'identificador' => 'nullable|string|in:'.implode(',', CarteiraMontagem::identificadores()),
             'blade' => 'nullable|string|max:80',
         ]);
         $validated['identificador'] = CarteiraMontagem::normalizarIdentificador($validated['identificador'] ?? null);

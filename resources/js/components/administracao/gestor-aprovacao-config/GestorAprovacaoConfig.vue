@@ -19,24 +19,24 @@
                     </div>
                     <div class="col-12 col-md-12">
                         <button type="button" class="btn btn-sm mr-1 btn-success" :disabled="loading" @click="carregarConfigs()">
-                            <i :class="loading ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i> Atualizar
+                            <i :class="loading ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/> Atualizar
                         </button>
-                        <button type="button" class="btn btn-sm mr-1 btn-secondary" @click="abrirModal()"><i class="fa fa-plus"></i> Cadastrar</button>
+                        <button type="button" class="btn btn-sm mr-1 btn-secondary" @click="abrirModal()"><i class="fa fa-plus"/> Cadastrar</button>
                     </div>
                 </form>
             </fieldset>
 
             <div class="alert alert-info border-0 py-2" role="alert">
-                <i class="fa fa-info-circle me-2"></i>
+                <i class="fa fa-info-circle me-2"/>
                 <strong>Importante:</strong> Quando ativo para um processo, o gestor definido aqui
                 <strong>substitui inteiramente</strong> o fluxo padrão de aprovação (ex.: gestor de origem/destino
                 na Transferência) — ele é o único aprovador dessa etapa e o único notificado.
             </div>
 
-            <preload class="text-center" v-if="loading"></preload>
+            <preload class="text-center" v-if="loading"/>
 
             <div class="alert alert-warning text-center" v-show="!loading && configsFiltrados.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="cards-lista" v-show="!loading && configsFiltrados.length > 0">
@@ -49,7 +49,7 @@
                                 <strong>{{ getNomeUsuario(config.gestor_aprovacao_id) }}</strong>
                             </div>
                             <div class="data-info ml-3">
-                                <i class="fas fa-calendar-plus text-muted" style="font-size: 0.75rem"></i>
+                                <i class="fas fa-calendar-plus text-muted" style="font-size: 0.75rem"/>
                                 <small class="text-muted">{{ config.created_at }}</small>
                             </div>
                         </div>
@@ -58,7 +58,7 @@
                                 :rota="`administracao/gestor-aprovacao-config/${config.id}/ativa-desativa`"
                                 :model="config"
                                 @atualizou="carregarConfigs()"
-                            ></bt-ativo>
+                            />
                             <div class="dropdown" :class="{ show: isDropdownOpen(config.id) }">
                                 <a
                                     class="btn-actions-compact"
@@ -68,7 +68,7 @@
                                     :aria-expanded="isDropdownOpen(config.id) ? 'true' : 'false'"
                                     @click.prevent.stop="toggleDropdown(config.id)"
                                 >
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div
                                     class="dropdown-menu dropdown-menu-custom dropdown-menu-right"
@@ -76,7 +76,7 @@
                                     @click="fecharDropdown"
                                 >
                                     <a class="dropdown-item" href="javascript://" title="Editar" @click.prevent="abrirModal(config)">
-                                        <i class="fa fa-edit mr-1"></i> Editar
+                                        <i class="fa fa-edit mr-1"/> Editar
                                     </a>
                                 </div>
                             </div>
@@ -84,11 +84,11 @@
                     </div>
                     <div class="card-details-row card-fluxo">
                         <div class="detail-item detail-fluxo">
-                            <i class="fas fa-project-diagram text-primary"></i>
+                            <i class="fas fa-project-diagram text-primary"/>
                             <span class="detail-label">Fluxo:</span>
                             <span class="detail-value">
                                 <span class="fluxo-texto fluxo-extra">{{ getNomeUsuario(config.gestor_aprovacao_id) }} (único aprovador)</span>
-                                <i class="fas fa-chevron-right text-muted mx-1" style="font-size: 0.65rem"></i>
+                                <i class="fas fa-chevron-right text-muted mx-1" style="font-size: 0.65rem"/>
                                 <span class="fluxo-texto">RH (final)</span>
                             </span>
                         </div>
@@ -131,7 +131,7 @@
                                 v-model="autocomplete_colaborador"
                                 placeholder="Selecione um(a) colaborador(a)"
                                 @onselect="selecionaColaborador"
-                            ></autocomplete>
+                            />
                         </div>
 
                         <div class="table-responsive" v-if="form.gestor_selecionado">
@@ -149,7 +149,7 @@
                                         <td class="text-center">{{ form.gestor_selecionado.login }}</td>
                                         <td class="text-center">
                                             <a href="javascript://" class="btn btn-sm mr-1 btn-danger" @click.prevent="removerGestor">
-                                                <i class="fa fa-times" aria-hidden="true"></i>
+                                                <i class="fa fa-times" aria-hidden="true"/>
                                             </a>
                                         </td>
                                     </tr>
@@ -167,7 +167,7 @@
                     </div>
 
                     <div class="alert alert-warning border-0" role="alert">
-                        <i class="fa fa-info-circle me-2"></i>
+                        <i class="fa fa-info-circle me-2"/>
                         <strong>Lembre-se:</strong> gestor de origem e destino <strong>não</strong> participam nem são notificados
                         quando esta configuração está ativa. O fluxo segue direto pra
                         <strong>{{ form.gestor_selecionado ? form.gestor_selecionado.nome : 'este gestor' }} → RH (final)</strong>.
@@ -175,13 +175,13 @@
                 </form>
             </template>
             <template #rodape>
-                <button type="button" class="btn btn-sm mr-1 btn-secondary" @click="fecharModal"><i class="fa fa-times"></i> Cancelar</button>
+                <button type="button" class="btn btn-sm mr-1 btn-secondary" @click="fecharModal"><i class="fa fa-times"/> Cancelar</button>
                 <button type="button" class="btn btn-sm mr-1 btn-primary" @click="salvar" :disabled="salvando">
                     <span v-if="salvando">
-                        <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                        <span class="spinner-border spinner-border-sm me-1" role="status"/>
                         Salvando...
                     </span>
-                    <span v-else> <i class="fa fa-save"></i> Salvar </span>
+                    <span v-else> <i class="fa fa-save"/> Salvar </span>
                 </button>
             </template>
         </modal>

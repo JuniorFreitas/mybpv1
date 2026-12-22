@@ -14,11 +14,11 @@ class AlterCampoPeriodoAquisitivoTables extends Migration
     public function up()
     {
         Schema::table('ferias_prevista_dados', function (Blueprint $table) {
-            $table->renameColumn('periodo_aquisitivo','periodo_aquisitivo_id');
+            $table->renameColumn('periodo_aquisitivo', 'periodo_aquisitivo_id');
         });
 
         Schema::table('ferias_prevista_movs', function (Blueprint $table) {
-            $table->renameColumn('ultimo_periodo_aquisitivo','ultimo_periodo_aquisitivo_id');
+            $table->renameColumn('ultimo_periodo_aquisitivo', 'ultimo_periodo_aquisitivo_id');
         });
         Schema::table('ferias_prevista_dados', function (Blueprint $table) {
             $table->unsignedBigInteger('periodo_aquisitivo_id')->nullable()->change();

@@ -12,6 +12,7 @@ class NotificacaoAprovacaoMail extends Mailable
     use Queueable, SerializesModels;
 
     public $admissao;
+
     public $tipo;
 
     /**

@@ -3,8 +3,8 @@
 namespace Tests\Unit\Domain\Whatsapp;
 
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
-use App\Domain\Whatsapp\Services\WhatsappConfigService;
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
+use App\Infrastructure\Whatsapp\WhatsappConfigService;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -20,7 +20,7 @@ class WhatsappNotificationGateServiceTest extends TestCase
     /** @return array<string, array{0: TipoMensagemWhatsapp, 1: string}> */
     public static function tiposWhatsappProvider(): array
     {
-        $tiposConfig = (require dirname(__DIR__, 4) . '/config/whatsapp_templates.php')['tipos'];
+        $tiposConfig = (require dirname(__DIR__, 4).'/config/whatsapp_templates.php')['tipos'];
         $casos = [];
 
         foreach (TipoMensagemWhatsapp::cases() as $tipo) {

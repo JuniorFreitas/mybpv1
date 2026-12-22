@@ -1,13 +1,15 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\EmpresaTreinamento
@@ -16,9 +18,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $nome
  * @property string $endereco
  * @property bool $ativo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $empresa_id
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|EmpresaTreinamento newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|EmpresaTreinamento newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|EmpresaTreinamento query()
@@ -29,15 +32,15 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|EmpresaTreinamento whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|EmpresaTreinamento whereNome($value)
  * @method static \Illuminate\Database\Eloquent\Builder|EmpresaTreinamento whereUpdatedAt($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class EmpresaTreinamento extends Model
 {
     use HasFactory, TenantTrait, LogsActivity, HasActivitylogOptions;
-
-
 
     public function getDescriptionForEvent(string $eventName): string
     {
@@ -49,14 +52,14 @@ class EmpresaTreinamento extends Model
         $activity->descricao = '';
     }
 
-
     protected $table = 'empresa_treinamentos';
+
     protected $fillable = [
         'id',
         'nome',
         'endereco',
         'ativo',
-        'empresa_id'
+        'empresa_id',
     ];
 
     protected $casts = [
@@ -64,7 +67,6 @@ class EmpresaTreinamento extends Model
         'nome' => 'string',
         'endereco' => 'string',
         'ativo' => 'boolean',
-        'empresa_id' => 'int'
+        'empresa_id' => 'int',
     ];
-
 }

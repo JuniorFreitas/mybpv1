@@ -11,7 +11,7 @@ class UpdateFilialRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        if (!$this->user()?->can('administracao_clientes_insert')) {
+        if (! $this->user()?->can('administracao_clientes_insert')) {
             return false;
         }
 
@@ -19,7 +19,7 @@ class UpdateFilialRequest extends FormRequest
         // bloqueia explicitamente edição de filial de outra empresa (IDOR).
         $filial = $this->route('filial');
 
-        if (!$filial instanceof ClienteFilial) {
+        if (! $filial instanceof ClienteFilial) {
             return true;
         }
 

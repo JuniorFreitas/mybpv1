@@ -1,12 +1,15 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\AuditoriaInterna
@@ -19,9 +22,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $tipo
  * @property string $descricao
  * @property array $dados
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \App\Models\Cliente $empresa
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Cliente $empresa
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|AuditoriaInterna newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AuditoriaInterna newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AuditoriaInterna query()
@@ -35,8 +39,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|AuditoriaInterna whereTipo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AuditoriaInterna whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AuditoriaInterna whereUsuarioId($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class AuditoriaInterna extends Model
@@ -56,6 +62,7 @@ class AuditoriaInterna extends Model
     }
 
     protected $table = 'auditoria_internas';
+
     protected $fillable = [
         'empresa_id',
         'usuario_id',
@@ -63,7 +70,7 @@ class AuditoriaInterna extends Model
         'colaborador_id',
         'tipo',
         'descricao',
-        'dados'
+        'dados',
     ];
 
     protected $casts = [
@@ -73,11 +80,12 @@ class AuditoriaInterna extends Model
         'colaborador_id' => 'int',
         'tipo' => 'string',
         'descricao' => 'string',
-        'dados' => 'json'
+        'dados' => 'json',
     ];
 
     const TIPOREMOCAODEMISSAO = 'remocao_demissao';
 
+    /** @return BelongsTo<Cliente, $this> */
     public function empresa()
     {
         return $this->belongsTo(Cliente::class);
@@ -95,17 +103,17 @@ class AuditoriaInterna extends Model
             'descricao' => '',
             'dados' => [
                 'nome' => '',
-                'cpf' => "",
-                'vaga' => "",
-                'cargo' => "",
-                'funcao' => "",
-                'data_admissao' => "",
-                'data_demissao' => "",
-                'autenticado_nome' => "",
-                'termo' => "",
-                'motivo' => "",
-                'token' => "",
-            ]
+                'cpf' => '',
+                'vaga' => '',
+                'cargo' => '',
+                'funcao' => '',
+                'data_admissao' => '',
+                'data_demissao' => '',
+                'autenticado_nome' => '',
+                'termo' => '',
+                'motivo' => '',
+                'token' => '',
+            ],
         ];
     }
 
@@ -119,5 +127,4 @@ class AuditoriaInterna extends Model
         $this->descricao = $data['descricao'];
         $this->dados = $data['dados'];
     }
-
 }

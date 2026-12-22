@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-
 
 /**
  * App\Models\CursoFormacaoRH
@@ -17,12 +19,13 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int|null $feedback_id
  * @property string $curso
  * @property string $instituicao
- * @property \Illuminate\Support\Carbon $emissao
- * @property \Illuminate\Support\Carbon|null $validade
+ * @property Carbon $emissao
+ * @property Carbon|null $validade
  * @property bool|null $certificado
- * @property-read \App\Models\Curriculo|null $Curriculo
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Curriculo|null $Curriculo
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|CursoFormacaoRH newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|CursoFormacaoRH newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|CursoFormacaoRH query()
@@ -33,6 +36,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|CursoFormacaoRH whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|CursoFormacaoRH whereInstituicao($value)
  * @method static \Illuminate\Database\Eloquent\Builder|CursoFormacaoRH whereValidade($value)
+ *
  * @mixin \Eloquent
  */
 class CursoFormacaoRH extends Model
@@ -40,20 +44,25 @@ class CursoFormacaoRH extends Model
     use HasFactory, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'curso_formacao_rh';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
-    public function getDescriptionForEvent(string $eventName): string {
+    public function getDescriptionForEvent(string $eventName): string
+    {
         return $eventName;
     }
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'curso_formacao_rh';
+
     public $timestamps = false;
 
     protected $fillable = [
@@ -79,20 +88,21 @@ class CursoFormacaoRH extends Model
 
     ];
 
-    //Modificador ->emissao
+    // Modificador ->emissao
     public function setEmissaoAttribute($value)
     {
         $data = new DataHora($value);
         $this->attributes['emissao'] = $data->dataInsert();
     }
 
-    //Modificador ->validade
+    // Modificador ->validade
     public function setValidadeAttribute($value)
     {
         $data = new DataHora($value);
         $this->attributes['validade'] = $data->dataInsert();
     }
 
+    /** @return HasOne<Curriculo, $this> */
     public function Curriculo()
     {
         return $this->hasOne(Curriculo::class, 'id', 'curriculo_id');

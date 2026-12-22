@@ -2,11 +2,12 @@
 
 namespace App\Jobs\Admissao\Apontamento\Cih;
 
+use App\Mail\Admissao\Apontamento\Cih\CriadaMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobCihStore implements ShouldQueue
 {
@@ -33,6 +34,6 @@ class JobCihStore implements ShouldQueue
      */
     public function handle()
     {
-        \Mail::send(new \App\Mail\Admissao\Apontamento\Cih\CriadaMail($this->mail));
+        \Mail::send(new CriadaMail($this->mail));
     }
 }

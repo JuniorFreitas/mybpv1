@@ -11,7 +11,9 @@ use App\Models\PontoEletronico;
 use App\Models\Sistema;
 use App\Models\User;
 use Carbon\CarbonInterval;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use MasterTag\DataHora;
 use PDF;
@@ -21,7 +23,7 @@ class FolhaDePontoController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -36,40 +38,7 @@ class FolhaDePontoController extends Controller
     }
 
     /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
-     */
-    public function store(Request $request)
-    {
-        //
-    }
-
-    /**
-     * Display the specified resource.
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show(User $user)
-    {
-
-    }
-
-    /**
-     * @param User $user
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function edit(User $user)
     {
@@ -78,7 +47,7 @@ class FolhaDePontoController extends Controller
             ->whereId($user->id)
             ->first();
 
-        if (!$funcionario) {
+        if (! $funcionario) {
             return response()->json(['msg' => 'Funcionário não encontrado'], 400);
         }
 
@@ -93,19 +62,19 @@ class FolhaDePontoController extends Controller
             'cargo' => 'NÃO INFORMADO',
             'centro_custo' => 'NÃO INFORMADO',
             'area' => 'NÃO INFORMADO',
-            'u_token' => ''
+            'u_token' => '',
         ];
 
         if ($feedbackCurriculo) {
             $admissao = $feedbackCurriculo->Admissao;
             $dadosDoFuncionario = [
                 'nome' => $funcionario->nome,
-                'matricula' => $admissao->matricula ?: "NÃO INFORMADO",
+                'matricula' => $admissao->matricula ?: 'NÃO INFORMADO',
                 'data_admissao' => $admissao->data_admissao,
                 'cargo' => $admissao->cargo,
-                'centro_custo' => $admissao->CentroCusto ? $admissao->CentroCusto->label : "NÃO INFORMADO",
-                'area' => $admissao->AreaEtiqueta ? $admissao->AreaEtiqueta->label : "NÃO INFORMADO",
-                'u_token' => \Crypt::encrypt($funcionario->id)
+                'centro_custo' => $admissao->CentroCusto ? $admissao->CentroCusto->label : 'NÃO INFORMADO',
+                'area' => $admissao->AreaEtiqueta ? $admissao->AreaEtiqueta->label : 'NÃO INFORMADO',
+                'u_token' => \Crypt::encrypt($funcionario->id),
             ];
         }
 
@@ -113,43 +82,21 @@ class FolhaDePontoController extends Controller
 
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param \Illuminate\Http\Request $request
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function update(Request $request, $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
-    {
-        //
-    }
-
     public function buscarFrequencia(Request $request, User $user)
     {
+        $request->validate(['intervalo' => ['required', 'string', 'regex:/ até /u']]);
         $funcionario = User::whereEmpresaId(auth()->user()->empresa_id)->whereId($user->id)->first();
 
-        if (!$funcionario) {
+        if (! $funcionario) {
             return response()->json(['msg' => 'Funcionário não encontrado'], 400);
         }
 
-        $intervalo = explode(" até ", $request->intervalo);
-        $inicio = new DataHora($intervalo[0] . " 00:00:00");
-        $fim = new DataHora($intervalo[1] . " 23:59:59");
+        $intervalo = explode(' até ', $request->intervalo);
+        $inicio = new DataHora($intervalo[0].' 00:00:00');
+        $fim = new DataHora($intervalo[1].' 23:59:59');
 
         $lista = PontoEletronico::whereBetween('created_at', [$inicio->dataHoraInsert(), $fim->dataHoraInsert()])
-            //$lista = PontoEletronico::whereBetween('created_at',[$inicio->dataHoraInsert(),$fim->dataHoraInsert()])
+            // $lista = PontoEletronico::whereBetween('created_at',[$inicio->dataHoraInsert(),$fim->dataHoraInsert()])
             ->whereFuncionarioId($funcionario->id)
             ->with([
                 'Ocorrencia:id,descricao,trabalhado,conta_horas',
@@ -197,7 +144,7 @@ class FolhaDePontoController extends Controller
                 'diaSem' => $dataD->diaSemanaExtM(),
                 'diaSemana' => substr($dataD->diaSemanaExtM(), 0, 3),
                 'feriado' => $feriado,
-                'ponto' => $ponto
+                'ponto' => $ponto,
             ];
         }
 
@@ -214,12 +161,12 @@ class FolhaDePontoController extends Controller
         return str_pad($value, 2, '0', STR_PAD_LEFT);
     }
 
-// Função para formatar uma quantidade de minutos em horas e minutos
-    function formataHoras($quantidade_minutos)
+    // Função para formatar uma quantidade de minutos em horas e minutos
+    public function formataHoras($quantidade_minutos)
     {
         // Retorna "00h:00m" se a quantidade de minutos for zero
         if ($quantidade_minutos === 0) {
-            return "00h:00m";
+            return '00h:00m';
         }
 
         // Cria o intervalo de tempo com base na quantidade de minutos
@@ -230,7 +177,7 @@ class FolhaDePontoController extends Controller
         $minutos = $intervalo->minutes % 60;    // Minutos restantes entre 0 e 59
 
         // Retorna o resultado no formato "Xh:Ym" com zero à esquerda quando necessário
-        return sprintf("%02dh:%02dm", $horas, $minutos);
+        return sprintf('%02dh:%02dm', $horas, $minutos);
     }
 
     public function imprimir(Request $request, $user)
@@ -238,14 +185,14 @@ class FolhaDePontoController extends Controller
         $u_token = \Crypt::decrypt($user);
         $funcionario = User::whereEmpresaId(auth()->user()->empresa_id)->whereId($u_token)->first();
 
-        if (!$funcionario) {
+        if (! $funcionario) {
             return response()->json(['msg' => 'Funcionário não encontrado'], 400);
         }
 
         $intervaloText = $request->intervalo;
-        $intervalo = explode(" até ", $request->intervalo);
-        $inicio = new DataHora($intervalo[0] . " 00:00:00");
-        $fim = new DataHora($intervalo[1] . " 23:59:59");
+        $intervalo = explode(' até ', $request->intervalo);
+        $inicio = new DataHora($intervalo[0].' 00:00:00');
+        $fim = new DataHora($intervalo[1].' 23:59:59');
 
         $lista = PontoEletronico::whereBetween('created_at', [$inicio->dataHoraInsert(), $fim->dataHoraInsert()])
             ->whereFuncionarioId($funcionario->id)
@@ -285,7 +232,7 @@ class FolhaDePontoController extends Controller
                 'diaSem' => $dataD->diaSemanaExtM(),
                 'diaSemana' => substr($dataD->diaSemanaExtM(), 0, 3),
                 'feriado' => $feriado,
-                'ponto' => $ponto
+                'ponto' => $ponto,
             ];
         }
 
@@ -322,7 +269,7 @@ class FolhaDePontoController extends Controller
             ->values();                            // Reorganiza os índices
 
         $curriculo = \DB::table('curriculos')->select(['id', 'cpf'])->where('id', $funcionario->id)->first();
-        $cpf = $curriculo && $curriculo->cpf ? $curriculo->cpf : "";
+        $cpf = $curriculo && $curriculo->cpf ? $curriculo->cpf : '';
 
         $arrayDados = [
             'dados' => $funcionario,
@@ -340,32 +287,33 @@ class FolhaDePontoController extends Controller
             'intervaloText' => $intervaloText,
             'escala' => $escalasUnicas,
             'multi_escalas' => $escalasUnicas->count() > 1,
-            'cpf' => $cpf
+            'cpf' => $cpf,
         ];
 
         $pdf = PDF::loadView('pdf.controle-ponto.folha-ponto.pdf2', $arrayDados);
         $pdf->setPaper('A4', 'portrait');
-        return $pdf->stream("Folha de ponto" . Str::slug($funcionario->nome) . ".pdf");
+
+        return $pdf->stream('Folha de ponto'.Str::slug($funcionario->nome).'.pdf');
 
     }
 
     public function atualizarLista(Request $request)
     {
-        $hoje = new DataHora();
+        $hoje = new DataHora;
         $porPagina = $request->get('porPagina');
 
-        //Lista de funcionarios da empresa
-//        $resultado = auth()->user()->Empresa->EmpresaFuncionarios()->whereAtivo(true)->whereTemp(false)->has('EscalasFuncionario');
+        // Lista de funcionarios da empresa
+        //        $resultado = auth()->user()->Empresa->EmpresaFuncionarios()->whereAtivo(true)->whereTemp(false)->has('EscalasFuncionario');
 
-//        $resultado = auth()->user()->Empresa->EmpresaFuncionarios()->whereAtivo(true)->whereTemp(false)
-//            ->has('EscalasFuncionario')
-//            ->whereHas('Feedback', function ($q) use ($request) {
-//                if ($request->status == 'admitidos'){
-//                    $q->admitidos();
-//                }else{
-//                    $q->demitidos();
-//                }
-//            });
+        //        $resultado = auth()->user()->Empresa->EmpresaFuncionarios()->whereAtivo(true)->whereTemp(false)
+        //            ->has('EscalasFuncionario')
+        //            ->whereHas('Feedback', function ($q) use ($request) {
+        //                if ($request->status == 'admitidos'){
+        //                    $q->admitidos();
+        //                }else{
+        //                    $q->demitidos();
+        //                }
+        //            });
 
         if (auth()->user()->can('controle_ponto_folha-ponto_adm')) {
             $user = auth()->user()->Empresa->EmpresaFuncionarios()->whereAtivo(true)->whereTemp(false);
@@ -393,11 +341,10 @@ class FolhaDePontoController extends Controller
         }
 
         if ($request->filled('funcionarioNome')) {
-            $resultado = $resultado->where('nome', 'like', '%' . $request->funcionarioNome . '%');
+            $resultado = $resultado->where('nome', 'like', '%'.$request->funcionarioNome.'%');
         }
 
         $resultado->orderBy('nome'); // senao busca tudo
-
 
         $resultado->with([
             'EscalasFuncionario',
@@ -412,7 +359,7 @@ class FolhaDePontoController extends Controller
             'dados' => [
                 'itens' => $resultado->items(),
                 'todas_escalas' => EmpresaEscala::select(['id', 'empresa_id', 'descricao'])->get(),
-                'controle_ponto_adm' => (auth()->user()->can('controle_ponto_folha-ponto_adm'))
+                'controle_ponto_adm' => (auth()->user()->can('controle_ponto_folha-ponto_adm')),
             ],
         ]);
     }
@@ -429,21 +376,23 @@ class FolhaDePontoController extends Controller
         $usuario_id = auth()->id();
         $request->status = 'admitidos';
 
+        $request->validate(['mes' => 'required|integer|between:1,12', 'ano' => 'required|integer|between:2000,2100']);
 
-        $dia_inicial_frequencia = EmpresaConfig::whereEmpresaId($empresa_id)->first(['dia_nova_frequencia'])->dia_nova_frequencia;
+        $dia_inicial_frequencia = EmpresaConfig::whereEmpresaId($empresa_id)->first(['dia_nova_frequencia'])?->dia_nova_frequencia;
+        abort_if(! $dia_inicial_frequencia, 422, 'Configure o dia inicial da frequência da empresa antes de exportar.');
 
-        $correlation_id = "{$empresa_id}_{$usuario_id}_{$dia_inicial_frequencia}_" . date('m_Y') . "_{$request->status}_{$request->centro_custo_filial_id}";
+        $correlation_id = "{$empresa_id}_{$usuario_id}_{$dia_inicial_frequencia}_".date('m_Y')."_{$request->status}_{$request->centro_custo_filial_id}";
 
-        $dataInicialMes = new DataHora("{$dia_inicial_frequencia}/" . $request->mes . "/" . $request->ano . " 00:00:00");
+        $dataInicialMes = new DataHora("{$dia_inicial_frequencia}/".$request->mes.'/'.$request->ano.' 00:00:00');
         $dataFimMes = clone $dataInicialMes;
         $dataFimMes->addDia(30);
 
         $request->intervalo = "{$dataInicialMes->dataCompleta()} até {$dataFimMes->dataCompleta()}";
-        $intervalo = explode(" até ", $request->intervalo);
-        $inicio = new DataHora($intervalo[0] . " 00:00:00");
-        $fim = new DataHora($intervalo[1] . " 23:59:59");
+        $intervalo = explode(' até ', $request->intervalo);
+        $inicio = new DataHora($intervalo[0].' 00:00:00');
+        $fim = new DataHora($intervalo[1].' 23:59:59');
 
-        $dadosDaEmpresa = !is_null($request->centro_custo_filial_id) ? Sistema::getFilial($empresa_id, $request->centro_custo_filial_id) : Sistema::getEmpresa($empresa_id);
+        $dadosDaEmpresa = ! is_null($request->centro_custo_filial_id) ? Sistema::getFilial($empresa_id, $request->centro_custo_filial_id) : Sistema::getEmpresa($empresa_id);
 
         $funcionarios = PontoEletronico::selectRaw('funcionario_id, COUNT(funcionario_id) as funcionario_count')
             ->whereBetween('created_at', [$inicio->dataHoraInsert(), $fim->dataHoraInsert()])
@@ -474,7 +423,7 @@ class FolhaDePontoController extends Controller
                 ->whereFuncionarioId($funcionario_id)
                 ->orderBy('created_at');
 
-            //Total horas normais
+            // Total horas normais
             $totalFaltas = clone $consulta;
             $totalDiasTrabalhados = clone $consulta;
             $totalHorasNormais = clone $consulta;
@@ -492,8 +441,8 @@ class FolhaDePontoController extends Controller
             $dadosDoFuncionario = Sistema::getColaboradorDados($funcionario_id, $empresa_id, $admitido);
 
             $ll[] = [
-                'funcionario_id' => (int)$funcionario_id,
-                'empresa_id' => (int)$empresa_id,
+                'funcionario_id' => (int) $funcionario_id,
+                'empresa_id' => (int) $empresa_id,
                 'funcionario' => $dadosDoFuncionario,
                 'total_faltas' => $totalFaltas->whereOcorrenciaId(OcorrenciaJornada::FALTA)->count(),
                 'total_dias_trabalhados' => $totalDiasTrabalhados->whereOcorrenciaId(OcorrenciaJornada::DIA_TRABALHADO)->count(),
@@ -506,16 +455,16 @@ class FolhaDePontoController extends Controller
         }
 
         $dados = [
-            'periodo' => $inicio->dataCompleta() . " até " . $fim->dataCompleta(),
+            'periodo' => $inicio->dataCompleta().' até '.$fim->dataCompleta(),
             'dados_empresa' => $dadosDaEmpresa,
             'dados_ponto' => collect($ll)->sortBy('funcionario.nome')->values()->all(),
             'total_funcionarios' => count($ll),
             'correlation_id' => $correlation_id,
-            'solicitante' => User::select('nome')->find(auth()->id())->nome
+            'solicitante' => User::select('nome')->findOrFail(auth()->id())->nome,
         ];
 
         return PDF::loadView('pdf.controle-ponto.folha-ponto.relatoriosintetico', compact('dados'))->setPaper('a4', 'landscape')->stream('relatorio_sintetico.pdf');
 
-//        return view('pdf.controle-ponto.folha-ponto.relatoriosintetico', compact('dados'));
+        //        return view('pdf.controle-ponto.folha-ponto.relatoriosintetico', compact('dados'));
     }
 }

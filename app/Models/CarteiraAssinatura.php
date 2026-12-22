@@ -1,13 +1,17 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\CarteiraAssinatura
@@ -18,12 +22,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $nome
  * @property string $tipo
  * @property bool $ativo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Anexos
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, Arquivo> $Anexos
  * @property-read int|null $anexos_count
- * @property-read \App\Models\Arquivo|null $Arquivo
- * @property-read \App\Models\Cliente $Empresa
+ * @property-read Arquivo|null $Arquivo
+ * @property-read Cliente $Empresa
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|CarteiraAssinatura newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|CarteiraAssinatura newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|CarteiraAssinatura query()
@@ -35,8 +40,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|CarteiraAssinatura whereNome($value)
  * @method static \Illuminate\Database\Eloquent\Builder|CarteiraAssinatura whereTipo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|CarteiraAssinatura whereUpdatedAt($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class CarteiraAssinatura extends Model
@@ -75,6 +82,7 @@ class CarteiraAssinatura extends Model
     ];
 
     const TIPO_GERENTE_OU_RH = 'Gerente/Rh';
+
     const TIPO_SESMT = 'Técnico de Segurança';
 
     const TIPOS = [
@@ -82,21 +90,25 @@ class CarteiraAssinatura extends Model
         self::TIPO_SESMT,
     ];
 
+    /** @return BelongsTo<Arquivo, $this> */
     public function Arquivo()
     {
         return $this->belongsTo(Arquivo::class);
     }
 
+    /** @return BelongsTo<Cliente, $this> */
     public function Empresa()
     {
         return $this->belongsTo(Cliente::class, 'empresa_id');
     }
 
+    /** @return BelongsTo<PadraoTreinamento, $this> */
     public function PadraoTreinamento()
     {
         return $this->belongsTo(PadraoTreinamento::class, 'padrao_treinamento_id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function Anexos()
     {
         return $this->belongsToMany(Arquivo::class, 'carteira_assinaturas_anexos', 'carteira_assinatura_id', 'arquivo_id');
@@ -105,7 +117,7 @@ class CarteiraAssinatura extends Model
     public function AssinaturaSesmt()
     {
         $assinatura = $this->whereTipo(self::TIPO_SESMT)->first();
-//        $assinatura->
+        //        $assinatura->
     }
 
     public function AssinaturaGerente()

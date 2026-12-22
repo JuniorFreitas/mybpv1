@@ -52,13 +52,13 @@ class ImportacaoTreinamentoController extends Controller
 
         $file = $request->file('planilha');
         $uuid = Str::uuid()->toString();
-        $dir = 'importacao_treinamentos/' . $empresaId;
-        $path = $file->storeAs($dir, $uuid . '.xlsx', 'local');
+        $dir = 'importacao_treinamentos/'.$empresaId;
+        $path = $file->storeAs($dir, $uuid.'.xlsx', 'local');
         if ($path === false) {
             return response()->json(['msg' => 'Erro ao salvar o arquivo.', 'status' => 'error'], 500);
         }
 
-        $caminhoS3 = $dir . '/' . $uuid . '.xlsx';
+        $caminhoS3 = $dir.'/'.$uuid.'.xlsx';
         try {
             $conteudo = Storage::disk('local')->get($path);
             Storage::disk(Arquivo::DISCO_EXPORTACAO)->put($caminhoS3, $conteudo);
@@ -126,8 +126,8 @@ class ImportacaoTreinamentoController extends Controller
                 'total' => $item->total,
                 'sucesso' => $item->sucesso,
                 'erros' => $item->erros,
-                'tem_csv_sucesso' => !empty($item->arquivo_sucesso),
-                'tem_csv_erro' => !empty($item->arquivo_erro),
+                'tem_csv_sucesso' => ! empty($item->arquivo_sucesso),
+                'tem_csv_erro' => ! empty($item->arquivo_erro),
                 'mensagem_erro' => $item->mensagem_erro,
                 'created_at_br' => $item->created_at_br,
             ];
@@ -143,7 +143,7 @@ class ImportacaoTreinamentoController extends Controller
             abort(403, 'Empresa não autorizada.');
         }
 
-        if (!in_array($tipo, ['sucesso', 'erro'], true)) {
+        if (! in_array($tipo, ['sucesso', 'erro'], true)) {
             abort(404);
         }
 
@@ -153,7 +153,7 @@ class ImportacaoTreinamentoController extends Controller
             ->firstOrFail();
 
         $caminho = $tipo === 'sucesso' ? $registro->arquivo_sucesso : $registro->arquivo_erro;
-        if (empty($caminho) || !Storage::disk(Arquivo::DISCO_EXPORTACAO)->exists($caminho)) {
+        if (empty($caminho) || ! Storage::disk(Arquivo::DISCO_EXPORTACAO)->exists($caminho)) {
             abort(404, 'Arquivo não encontrado.');
         }
 

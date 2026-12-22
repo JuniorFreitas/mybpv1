@@ -5,10 +5,10 @@ namespace App\Jobs\Ocorrencias;
 use App\Mail\Ocorrencias\FinalizouMail;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobOcorrenciaFinaliza implements ShouldQueue
 {
@@ -23,7 +23,7 @@ class JobOcorrenciaFinaliza implements ShouldQueue
 
     public $tries = 3;
 
-    public function __construct($ocorrencia,$userPara)
+    public function __construct($ocorrencia, $userPara)
     {
         $this->mail = [
             'nome_para' => $userPara->nome,
@@ -31,7 +31,7 @@ class JobOcorrenciaFinaliza implements ShouldQueue
             'assunto_ocorrencia' => $ocorrencia->assunto,
             'ocorrencia_id' => $ocorrencia->id,
             'finalizado_por' => User::find($ocorrencia->quem_finalizou)->nome,
-            'empresa_id' => auth()->user()->empresa_id
+            'empresa_id' => auth()->user()->empresa_id,
         ];
 
     }

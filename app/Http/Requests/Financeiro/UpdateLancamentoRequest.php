@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Financeiro;
 
 use App\Http\Requests\Concerns\ValidatesTenantOwned;
+use App\Models\Lancamento;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -35,8 +36,8 @@ class UpdateLancamentoRequest extends FormRequest
 
                     $lancamento = $this->route('lancamento');
                     if (
-                        !($lancamento instanceof \App\Models\Lancamento)
-                        || !$lancamento->Formas()->whereKey($value)->exists()
+                        ! ($lancamento instanceof Lancamento)
+                        || ! $lancamento->Formas()->whereKey($value)->exists()
                     ) {
                         $fail('A forma informada não pertence a este lançamento.');
                     }

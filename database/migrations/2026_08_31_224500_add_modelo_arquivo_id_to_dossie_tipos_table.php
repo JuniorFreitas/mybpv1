@@ -8,7 +8,7 @@ class AddModeloArquivoIdToDossieTiposTable extends Migration
 {
     public function up()
     {
-        if (!Schema::hasTable('dossie_tipos') || Schema::hasColumn('dossie_tipos', 'modelo_arquivo_id')) {
+        if (! Schema::hasTable('dossie_tipos') || Schema::hasColumn('dossie_tipos', 'modelo_arquivo_id')) {
             return;
         }
 
@@ -20,7 +20,7 @@ class AddModeloArquivoIdToDossieTiposTable extends Migration
 
     public function down()
     {
-        if (!Schema::hasTable('dossie_tipos') || !Schema::hasColumn('dossie_tipos', 'modelo_arquivo_id')) {
+        if (! Schema::hasTable('dossie_tipos') || ! Schema::hasColumn('dossie_tipos', 'modelo_arquivo_id')) {
             return;
         }
 

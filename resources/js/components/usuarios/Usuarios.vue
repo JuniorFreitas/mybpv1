@@ -10,10 +10,10 @@
             <template #conteudo>
                 <span v-show="preloadAjax"><preload /></span>
                 <div class="alert alert-success alert-dismissible" v-show="cadastrado">
-                    <h4><i class="icon fa fa-check"></i> Usuário cadastrado com sucesso!</h4>
+                    <h4><i class="icon fa fa-check"/> Usuário cadastrado com sucesso!</h4>
                 </div>
                 <div class="alert alert-success alert-dismissible" v-show="atualizado">
-                    <h4><i class="icon fa fa-check"></i> Usuário alterado com sucesso!</h4>
+                    <h4><i class="icon fa fa-check"/> Usuário alterado com sucesso!</h4>
                 </div>
                 <form
                     v-show="!preloadAjax && !cadastrado && !atualizado"
@@ -163,7 +163,7 @@
                                 placeholder="Digite o nome do gestor superior"
                                 id="gestor_superior_usuario"
                                 @onselect="selecionaGestorSuperior"
-                            ></autocomplete>
+                            />
                         </div>
                     </fieldset>
                 </form>
@@ -195,9 +195,9 @@
             titulo="Apagar Usuário"
         >
             <template #conteudo>
-                <span v-show="preloadAjax"><i class="fa fa-spinner fa-pulse"></i> Aguarde...</span>
+                <span v-show="preloadAjax"><i class="fa fa-spinner fa-pulse"/> Aguarde...</span>
                 <div class="alert alert-success alert-dismissible" v-show="apagado">
-                    <h4><i class="icon fa fa-check"></i> Usuário apagado com sucesso!</h4>
+                    <h4><i class="icon fa fa-check"/> Usuário apagado com sucesso!</h4>
                 </div>
                 <h4 v-show="!apagado">Tem certeza que deseja apagar este usuário?</h4>
             </template>
@@ -222,7 +222,7 @@
                             <label>Buscar:</label>
                             <div class="input-group input-group-sm">
                                 <span class="input-group-prepend">
-                                    <span class="input-group-text"><i class="fa fa-search"></i></span>
+                                    <span class="input-group-text"><i class="fa fa-search"/></span>
                                 </span>
                                 <input
                                     type="text"
@@ -239,7 +239,7 @@
                             <label>E-mail (login):</label>
                             <div class="input-group input-group-sm">
                                 <span class="input-group-prepend">
-                                    <span class="input-group-text"><i class="fa fa-user"></i></span>
+                                    <span class="input-group-text"><i class="fa fa-user"/></span>
                                 </span>
                                 <input
                                     type="text"
@@ -353,7 +353,7 @@
                 :disabled="controle.carregando"
                 @click="atualizar"
             >
-                <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i> Atualizar
+                <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/> Atualizar
             </button>
             <button
                 v-if="canInsert"
@@ -407,7 +407,7 @@
                                     class="btn btn-sm mr-1 btn-success"
                                     @click.prevent="abrirModalAlterar(usuario.id)"
                                 >
-                                    <i class="fa fa-edit" aria-hidden="true"></i>
+                                    <i class="fa fa-edit" aria-hidden="true"/>
                                 </button>
                                 <button
                                     v-if="podeSimular"
@@ -415,7 +415,7 @@
                                     class="btn btn-sm mr-1 btn-success"
                                     @click.prevent="simularUsuario(usuario.id)"
                                 >
-                                    <i class="fa fa-user"></i>
+                                    <i class="fa fa-user"/>
                                 </button>
                                 <button
                                     v-if="canDelete"
@@ -423,7 +423,7 @@
                                     class="btn btn-sm mr-1 btn-danger"
                                     @click.prevent="abrirModalConfirmarApagar(usuario.id)"
                                 >
-                                    <i class="fa fa-trash"></i>
+                                    <i class="fa fa-trash"/>
                                 </button>
                             </td>
                         </tr>

@@ -20,7 +20,7 @@ class CreateUsuarioContasTable extends Migration
             $table->string('agencia')->nullable();
             $table->string('conta')->nullable();
             $table->boolean('pix')->default(false);
-            $table->string('tipochavepix',255)->nullable();
+            $table->string('tipochavepix', 255)->nullable();
             $table->string('chavepix')->nullable();
 
             $table->foreign('user_id')->references('id')->on('users')->onDelete('CASCADE');

@@ -10,8 +10,6 @@ const fecharModal = (selector) => {
     $(selector).modal('hide')
 }
 
-
-
 const app = createApp({
     data() {
         return {

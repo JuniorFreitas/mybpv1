@@ -17,12 +17,17 @@ class JobNotificacaoAprovacao implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $timeout = 300;
 
     protected $mudanca_cargo_id;
+
     protected $user_id;
+
     protected $tipo;
+
     protected $etapa;
+
     protected $status;
 
     /**
@@ -52,8 +57,9 @@ class JobNotificacaoAprovacao implements ShouldQueue
                 ->with(['Colaborador:id,nome', 'VagaAbertaAnterior.Vaga:id,nome', 'VagaAbertaNova.Vaga:id,nome'])
                 ->find($this->mudanca_cargo_id);
 
-            if (!$mudanca_cargo) {
+            if (! $mudanca_cargo) {
                 \Log::warning("Mudança de cargo {$this->mudanca_cargo_id} não encontrada");
+
                 return;
             }
 
@@ -63,8 +69,9 @@ class JobNotificacaoAprovacao implements ShouldQueue
                 ->where('ativo', true)
                 ->first();
 
-            if (!$user) {
+            if (! $user) {
                 \Log::warning("Usuário {$this->user_id} não encontrado ou inativo para notificação de mudança de cargo {$this->mudanca_cargo_id}");
+
                 return;
             }
 
@@ -92,22 +99,22 @@ class JobNotificacaoAprovacao implements ShouldQueue
                 // Informações DE/PARA
                 'mudancas' => [
                     'centro_custo' => [
-                        'mudou' => !$mudanca_cargo->mantem_centro_custo,
+                        'mudou' => ! $mudanca_cargo->mantem_centro_custo,
                         'de' => $centro_custo_anterior ? $centro_custo_anterior->label : 'N/A',
                         'para' => $centro_custo_novo ? $centro_custo_novo->label : null,
                     ],
                     'cargo' => [
-                        'mudou' => !$mudanca_cargo->mantem_cargo,
+                        'mudou' => ! $mudanca_cargo->mantem_cargo,
                         'de' => ($mudanca_cargo->VagaAbertaAnterior && $mudanca_cargo->VagaAbertaAnterior->Vaga) ? $mudanca_cargo->VagaAbertaAnterior->Vaga->nome : 'N/A',
                         'para' => ($mudanca_cargo->VagaAbertaNova && $mudanca_cargo->VagaAbertaNova->Vaga) ? $mudanca_cargo->VagaAbertaNova->Vaga->nome : null,
                     ],
                     'funcao' => [
-                        'mudou' => !$mudanca_cargo->mantem_funcao,
+                        'mudou' => ! $mudanca_cargo->mantem_funcao,
                         'de' => $mudanca_cargo->anterior_funcao ?? 'N/A',
                         'para' => $mudanca_cargo->nova_funcao ?? null,
                     ],
                     'salario' => [
-                        'mudou' => !$mudanca_cargo->mantem_salario,
+                        'mudou' => ! $mudanca_cargo->mantem_salario,
                     ],
                 ],
             ];

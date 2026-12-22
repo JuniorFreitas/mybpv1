@@ -11,9 +11,13 @@ class CodigoMfaLoginMail extends Mailable
     use Queueable, SerializesModels;
 
     public $nome;
+
     public $codigo;
+
     public $minutosExpiracao;
+
     public $nomeEmpresa;
+
     public $dados;
 
     public function __construct(

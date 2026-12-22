@@ -3,6 +3,7 @@
 namespace App\Jobs\Movimentacao\DemissaoPrevista;
 
 use App\Helpers\RHHelper;
+use App\Jobs\Concerns\EnviaMailComBcc;
 use App\Jobs\Movimentacao\Concerns\EnviaWhatsappNotificacaoMovimentacao;
 use App\Mail\Movimentacao\DemissaoPrevista\NotificacaoAprovacaoMail;
 use App\Models\AprovacaoExtraConfig;
@@ -15,20 +16,25 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
-use App\Jobs\Concerns\EnviaMailComBcc;
 
 class JobNotificacaoRecursiva implements ShouldQueue
 {
     use EnviaMailComBcc, Dispatchable, InteractsWithQueue, Queueable, SerializesModels, EnviaWhatsappNotificacaoMovimentacao;
 
     public $tries = 3;
+
     public $timeout = 300;
 
     private $demissaoId;
+
     private $empresaId;
+
     private $demissao;
+
     private $cacheConfig;
+
     private $cacheEmailsRH;
+
     private static $usuariosCarregados = [];
 
     public function __construct(int $demissaoId, int $empresaId)
@@ -45,11 +51,12 @@ class JobNotificacaoRecursiva implements ShouldQueue
                 ->where('empresa_id', $this->empresaId)
                 ->first();
 
-            if (!$this->demissao) {
-                Log::warning("Demissão não encontrada ou não pertence à empresa", [
+            if (! $this->demissao) {
+                Log::warning('Demissão não encontrada ou não pertence à empresa', [
                     'demissao_id' => $this->demissaoId,
                     'empresa_id' => $this->empresaId,
                 ]);
+
                 return;
             }
 
@@ -64,14 +71,14 @@ class JobNotificacaoRecursiva implements ShouldQueue
 
             $usuarios = $userIds
                 ? User::withoutGlobalScopes()
-                ->select('id', 'nome', 'login', 'empresa_id')
-                ->whereIn('id', $userIds)
-                ->where('empresa_id', $this->empresaId)
-                ->where('ativo', true)
-                ->where('tipo', '!=', 'Empresa')
-                ->where('login', '!=', 'sistema@mybp.com.br')
-                ->get()
-                ->keyBy('id')
+                    ->select('id', 'nome', 'login', 'empresa_id')
+                    ->whereIn('id', $userIds)
+                    ->where('empresa_id', $this->empresaId)
+                    ->where('ativo', true)
+                    ->where('tipo', '!=', 'Empresa')
+                    ->where('login', '!=', 'sistema@mybp.com.br')
+                    ->get()
+                    ->keyBy('id')
                 : collect();
 
             $this->demissao->setRelation('UserCadastrou', $usuarios->get($this->demissao->user_id));
@@ -83,10 +90,10 @@ class JobNotificacaoRecursiva implements ShouldQueue
 
             $centro = $this->demissao->centro_custo_id
                 ? CentroCusto::withoutGlobalScopes()
-                ->select('id', 'label', 'empresa_id')
-                ->where('id', $this->demissao->centro_custo_id)
-                ->where('empresa_id', $this->empresaId)
-                ->first()
+                    ->select('id', 'label', 'empresa_id')
+                    ->where('id', $this->demissao->centro_custo_id)
+                    ->where('empresa_id', $this->empresaId)
+                    ->first()
                 : null;
 
             $this->cacheConfig = AprovacaoExtraConfig::getConfigAtiva(
@@ -97,8 +104,9 @@ class JobNotificacaoRecursiva implements ShouldQueue
 
             $tipo = $this->determinarTipoNotificacao();
 
-            if (!$tipo) {
+            if (! $tipo) {
                 Log::info("Nenhuma notificação necessária para demissao_prevista #{$this->demissao->id}");
+
                 return;
             }
 
@@ -106,6 +114,7 @@ class JobNotificacaoRecursiva implements ShouldQueue
 
             if (empty($destinatarios)) {
                 Log::warning("Nenhum destinatário encontrado para tipo: {$tipo}");
+
                 return;
             }
 
@@ -138,14 +147,14 @@ class JobNotificacaoRecursiva implements ShouldQueue
             return 'cancelado';
         }
 
-        if (!$this->demissao->status_aprovacao) {
+        if (! $this->demissao->status_aprovacao) {
             return 'criacao';
         }
 
         if (
             $this->demissao->status_aprovacao === 'aprovado'
-            && !$this->demissao->status_aprovacao_extra
-            && !$this->demissao->status_aprovacao_rh
+            && ! $this->demissao->status_aprovacao_extra
+            && ! $this->demissao->status_aprovacao_rh
         ) {
             return $this->cacheConfig ? 'pendente_aprovacao_extra' : 'pendente_aprovacao_rh';
         }
@@ -153,7 +162,7 @@ class JobNotificacaoRecursiva implements ShouldQueue
         if (
             $this->cacheConfig
             && $this->demissao->status_aprovacao_extra === 'aprovado'
-            && !$this->demissao->status_aprovacao_rh
+            && ! $this->demissao->status_aprovacao_rh
         ) {
             return 'pendente_aprovacao_rh';
         }
@@ -295,7 +304,7 @@ class JobNotificacaoRecursiva implements ShouldQueue
 
     private function adicionarEmailUsuario(array &$destinatarios, ?int $userId): void
     {
-        if (!$userId) {
+        if (! $userId) {
             return;
         }
 
@@ -321,9 +330,9 @@ class JobNotificacaoRecursiva implements ShouldQueue
             'aprovacao_extra' => $this->demissao->AprovacaoExtra ? $this->demissao->AprovacaoExtra->nome : '',
             'rh' => $this->demissao->RhAprovacao ? $this->demissao->RhAprovacao->nome : '',
             'nome_aprovacao_extra' => $this->cacheConfig ? $this->cacheConfig->nome_aprovacao : 'Aprovação Extra',
-            'url' => route('g.movimentacao.index') . '?' . http_build_query([
+            'url' => route('g.movimentacao.index').'?'.http_build_query([
                 'aba_ativa' => 'demissao',
-                'token' => sha1($this->demissaoId) . 'lpve' . $this->demissaoId,
+                'token' => sha1($this->demissaoId).'lpve'.$this->demissaoId,
             ]),
             'empresa_id' => $this->demissao->empresa_id,
             'has_aprovacao_extra' => (bool) $this->cacheConfig,
@@ -340,26 +349,30 @@ class JobNotificacaoRecursiva implements ShouldQueue
             'reprovado_aprovacao_extra',
             'reprovado_rh',
             'cancelado',
-            'aprovado_final'
+            'aprovado_final',
         ];
 
         if (in_array($tipoAtual, $tiposQueNaoDisparam)) {
             Log::info("⛔ Tipo '{$tipoAtual}' NÃO dispara próxima etapa - fluxo encerrado");
+
             return;
         }
 
         if ($tipoAtual === 'criacao') {
             Log::info("Tipo 'criacao' aguarda aprovação do gestor");
+
             return;
         }
 
         if ($tipoAtual === 'pendente_aprovacao_extra') {
             Log::info("Tipo 'pendente_aprovacao_extra' aguarda aprovação extra");
+
             return;
         }
 
         if ($tipoAtual === 'pendente_aprovacao_rh') {
             Log::info("Tipo 'pendente_aprovacao_rh' aguarda aprovação do RH");
+
             return;
         }
 

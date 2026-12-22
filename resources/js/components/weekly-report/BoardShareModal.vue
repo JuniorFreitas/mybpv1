@@ -3,11 +3,11 @@
         <div class="wr-share-modal" role="dialog" aria-modal="true" aria-labelledby="wr-share-title">
             <header class="wr-share-modal__header">
                 <h5 id="wr-share-title" class="mb-0">
-                    <i class="fas fa-user-plus mr-2 text-primary"></i>
+                    <i class="fas fa-user-plus mr-2 text-primary"/>
                     Compartilhar quadro
                 </h5>
                 <button type="button" class="btn btn-sm btn-link text-muted" @click="$emit('close')" aria-label="Fechar">
-                    <i class="fas fa-times"></i>
+                    <i class="fas fa-times"/>
                 </button>
             </header>
 
@@ -32,7 +32,7 @@
                 </div>
 
                 <div v-if="loading" class="text-center text-muted py-3">
-                    <i class="fa fa-spinner fa-pulse"></i> Carregando...
+                    <i class="fa fa-spinner fa-pulse"/> Carregando...
                 </div>
 
                 <div v-else class="wr-share-members">
@@ -62,8 +62,8 @@
                                 aria-label="Remover do quadro"
                                 @click="remover(m)"
                             >
-                                <i v-if="busyId === m.id" class="fa fa-spinner fa-pulse"></i>
-                                <i v-else class="fas fa-times"></i>
+                                <i v-if="busyId === m.id" class="fa fa-spinner fa-pulse"/>
+                                <i v-else class="fas fa-times"/>
                             </button>
                         </li>
                         <li v-if="!membros.length" class="wr-share-list__empty">

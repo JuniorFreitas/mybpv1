@@ -19,7 +19,7 @@ class DossieTipoIluminarAditivosJornadaSeederTest extends TestCase
 
     public function test_seeder_cria_dois_tipos_somente_para_iluminar(): void
     {
-        (new DossieTipoIluminarAditivosJornadaSeeder())->run();
+        (new DossieTipoIluminarAditivosJornadaSeeder)->run();
 
         $tipos = DossieTipo::query()
             ->where('empresa_id', DossieTipoIluminarAditivosJornadaSeeder::EMPRESA_ID)
@@ -48,7 +48,7 @@ class DossieTipoIluminarAditivosJornadaSeederTest extends TestCase
 
     public function test_seeder_e_idempotente(): void
     {
-        $seeder = new DossieTipoIluminarAditivosJornadaSeeder();
+        $seeder = new DossieTipoIluminarAditivosJornadaSeeder;
         $seeder->run();
         $seeder->run();
 
@@ -82,7 +82,7 @@ class DossieTipoIluminarAditivosJornadaSeederTest extends TestCase
     private function garantirTabela(): void
     {
         if (Schema::hasTable('dossie_tipos')) {
-            if (!Schema::hasColumn('dossie_tipos', 'modelo_arquivo_id')) {
+            if (! Schema::hasColumn('dossie_tipos', 'modelo_arquivo_id')) {
                 Schema::table('dossie_tipos', function (Blueprint $table) {
                     $table->unsignedBigInteger('modelo_arquivo_id')->nullable();
                 });

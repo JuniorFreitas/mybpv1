@@ -20,7 +20,7 @@ class AdmissaoDemissaoPrivilegioServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new AdmissaoDemissaoPrivilegioService();
+        $this->service = new AdmissaoDemissaoPrivilegioService;
 
         foreach (['activity_log', 'demissaos', 'admissoes', 'feedback_curriculos', 'users'] as $tabela) {
             Schema::dropIfExists($tabela);
@@ -79,7 +79,7 @@ class AdmissaoDemissaoPrivilegioServiceTest extends TestCase
         });
 
         // ScopeEmpresa / ScopeOrderFeedback em FeedbackCurriculo exige auth()->user().
-        $authUser = new User();
+        $authUser = new User;
         $authUser->forceFill(['id' => 999, 'empresa_id' => 10, 'ativo' => true]);
         Auth::setUser($authUser);
     }

@@ -5,38 +5,31 @@ namespace App\Http\Controllers;
 use App\Exports\ClientesExport;
 use App\Http\Requests\Documentos\StoreDocumentoSsmaRequest;
 use App\Http\Requests\Documentos\UpdateDocumentoSsmaRequest;
-use App\Mail\Movimentacao\FeriasPrevista\SaidaMail;
-use App\Mail\Movimentacao\FeriasPrevista\VencimentoMail;
-use App\Models\Area;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
+use App\Jobs\JobStoreMaatwebsiteExport;
 use App\Models\Arquivo;
 use App\Models\Cliente;
-use App\Models\ClienteConfig;
-use App\Models\DocumentoEmpresa;
 use App\Models\DocumentoContratos;
 use App\Models\DocumentoSsma;
-use App\Models\FeriasPrevista;
-use App\Models\Habilidade;
-use App\Models\Papel;
-use App\Models\Servico;
 use App\Models\Sistema;
 use App\Models\TipoDocumento;
 use App\Models\User;
-use App\Rules\CpfValidoEmpresaRules;
-use App\Rules\VerificaCpfEmpresaRules;
 use DB;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\Http\Response;
 use Mail;
 use MasterTag\DataHora;
 use PDF;
-
 
 class DocumentosLegaisSsmaController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -46,8 +39,8 @@ class DocumentosLegaisSsmaController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @return JsonResponse
      */
     public function store(StoreDocumentoSsmaRequest $request)
     {
@@ -63,17 +56,17 @@ class DocumentosLegaisSsmaController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            $msg = "error STORE DOCUMENTOS SSMA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error STORE DOCUMENTOS SSMA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json([
-                'msg' => $msg,
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
 
     }
 
     /**
-     * @param DocumentoSsma $ssma
      * @return DocumentoSsma
      */
     public function edit(DocumentoSsma $ssma)
@@ -81,6 +74,7 @@ class DocumentosLegaisSsmaController extends Controller
         $ssma = $ssma->load('Anexo');
         $ssma->Anexo->transform(function ($item) {
             $item->anexosDel = [];
+
             return $item;
         });
 
@@ -89,10 +83,10 @@ class DocumentosLegaisSsmaController extends Controller
     }
 
     /**
-     * @param Request $request
-     * @param DocumentoSsma $ssma
-     * @return \Illuminate\Http\JsonResponse
-     * @throws \Illuminate\Auth\Access\AuthorizationException
+     * @param  Request  $request
+     * @return JsonResponse
+     *
+     * @throws AuthorizationException
      * @throws \Throwable
      */
     public function update(UpdateDocumentoSsmaRequest $request, DocumentoSsma $ssma)
@@ -106,15 +100,17 @@ class DocumentosLegaisSsmaController extends Controller
             $ssma->update($dados);
 
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
 
             DB::rollBack();
-            $msg = "error UPDATE DOCUMENTOS SSMA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error UPDATE DOCUMENTOS SSMA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json([
-                'msg' => $msg,
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
@@ -126,14 +122,14 @@ class DocumentosLegaisSsmaController extends Controller
             'id',
             'dados_cadastrais->razao_social as razao_social',
             'dados_cadastrais->nome as nome',
-            'dados_cadastrais->tipo as tipo'
+            'dados_cadastrais->tipo as tipo',
         ])
-        ->whereAtivo(true)
-        ->get();
+            ->whereAtivo(true)
+            ->get();
 
         $tiposDocumentos = TipoDocumento::orderBy('nome')->get();
 
-        $permite_envio_whatsapp = app(\App\Domain\Whatsapp\Services\WhatsappNotificationGateService::class)
+        $permite_envio_whatsapp = app(WhatsappNotificationGateService::class)
             ->empresaPermiteWhatsapp((int) auth()->user()->empresa_id);
 
         $permissoes = [
@@ -141,8 +137,8 @@ class DocumentosLegaisSsmaController extends Controller
             'insert' => auth()->user()->can('administracao_documentos_legais_documentos_ssma_insert'),
             'update' => auth()->user()->can('administracao_documentos_legais_documentos_ssma_update'),
             'delete' => auth()->user()->can('administracao_documentos_legais_documentos_ssma_delete'),
-              'show' => auth()->user()->can('administracao_documentos_legais_documentos_ssma_show'),
-               'pdf' => auth()->user()->can('administracao_documentos_legais_documentos_ssma_pdf'),
+            'show' => auth()->user()->can('administracao_documentos_legais_documentos_ssma_show'),
+            'pdf' => auth()->user()->can('administracao_documentos_legais_documentos_ssma_pdf'),
         ];
 
         return response()->json([
@@ -154,26 +150,22 @@ class DocumentosLegaisSsmaController extends Controller
                 'lista_contratos' => $contratos,
                 'tipos_documentos' => $tiposDocumentos,
                 'tipo_pessoa_fisica' => DocumentoContratos::TIPO_PESSOA_FISICA,
-                'permissoes' => $permissoes
-            ]
+                'permissoes' => $permissoes,
+            ],
         ]);
     }
 
     public function filtro(Request $request)
     {
-        $resultado = DocumentoSsma::with('Empresa','Contrato')
+        $resultado = DocumentoSsma::with('Empresa', 'Contrato')
 //            ->whereAtivo(true)
             ->orderByDesc('id');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%');
-
-            $resultado->where('razao_social', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('nome_fantasia', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('cnpj', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('nome', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('id', $request->campoBusca);
+            // Razão social, nome, CNPJ e CPF ficam no JSON do contrato; não existem como colunas.
+            $termo = '%'.mb_strtolower((string) $request->campoBusca).'%';
+            $resultado->where(fn ($q) => $q->whereHas('Contrato', fn ($contrato) => $contrato->whereRaw('LOWER(CAST(dados_cadastrais AS CHAR)) LIKE ?', [$termo]))
+                ->orWhere('id', $request->campoBusca));
         }
 
         if ($request->filled('campoTipo')) {
@@ -189,16 +181,16 @@ class DocumentosLegaisSsmaController extends Controller
     }
 
     /**
-     * @param DocumentoSsma $ssma
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function ativaDesativa(DocumentoSsma $ssma)
     {
-        $dados = json_decode(json_encode($ssma->documentos_ssma),JSON_PRETTY_PRINT);
-        $dados['ativo'] = !$dados['ativo'];
+        $dados = json_decode(json_encode($ssma->documentos_ssma), JSON_PRETTY_PRINT);
+        $dados['ativo'] = ! $dados['ativo'];
         $ssma->documentos_ssma = $dados;
         $ssma->save();
         $ssma->refresh();
+
         return response()->json(['ativo' => $ssma->documentos_ssma->ativo], 201);
     }
 
@@ -227,34 +219,35 @@ class DocumentosLegaisSsmaController extends Controller
         return Arquivo::anexoDelete(Arquivo::DISCO_DOCUMENTO_SSMA, $arquivo);
     }
 
-    //anexo ou foto
+    // anexo ou foto
     public function download(Request $request, $arquivo)
     {
-        return Arquivo::download(Arquivo::DISCO_DOCUMENTO_SSMA, $arquivo);
+        return Arquivo::anexoDownload(Arquivo::DISCO_DOCUMENTO_SSMA, $arquivo);
     }
 
-    //foto
+    // foto
     public function logoDownload(Request $request, $arquivo)
     {
         return Arquivo::anexoDownload(Arquivo::DISCO_DOCUMENTO_SSMA, $arquivo);
     }
 
-    //PDF
+    // PDF
     public function getDocumentoSsmaPdf(DocumentoSsma $documento)
     {
         $dados = $documento;
 
-//        dd($dados);
+        //        dd($dados);
         $pdf = PDF::loadView('pdf/administracao/documentoslegais/documentosssma/documentosssmapdf', compact('dados'));
         $pdf->setPaper('A4', 'portrait');
-        return $pdf->stream("documentos_legais_ssma.pdf");
+
+        return $pdf->stream('documentos_legais_ssma.pdf');
     }
 
     public function export()
     {
         $dataUnica = new DataHora(null);
-        $nomeArquivo = 'cliente_' . $dataUnica->nomeUnico() . '.xlsx';
-        \App\Jobs\JobStoreMaatwebsiteExport::dispatch(
+        $nomeArquivo = 'cliente_'.$dataUnica->nomeUnico().'.xlsx';
+        JobStoreMaatwebsiteExport::dispatch(
             auth()->id(),
             'Administração - Documentos SSMA',
             $nomeArquivo,
@@ -267,10 +260,10 @@ class DocumentosLegaisSsmaController extends Controller
         ]);
     }
 
-    //Verifica Servicos Clientes Vencidos
+    // Verifica Servicos Clientes Vencidos
     public function clientesProximoVencimento()
     {
-        $hoje = new DataHora();
+        $hoje = new DataHora;
         $trintaDias = new DataHora($hoje->addDia(30));
 
         $clientes = Cliente::whereAtivo(true)->whereHas('ServicosCliente', function ($query) use ($trintaDias) {
@@ -283,15 +276,17 @@ class DocumentosLegaisSsmaController extends Controller
         if ($clientes->count() >= 1) {
             $dados = ['dados' => $clientes->get(['id', 'razao_social', 'nome_fantasia', 'nome'])];
             try {
-                Mail::send('email.clientes.vencendo', $dados, function ($m) use ($dados) {
+                Mail::send('email.clientes.vencendo', $dados, function ($m) {
                     $m->from('naoresponda@mybp.com.br', 'SGIBPSE - E-mail Automatico');
-                    $m->subject("Serviços de Clientes Vencidos ou próximo ao vencimento");
+                    $m->subject('Serviços de Clientes Vencidos ou próximo ao vencimento');
                     $m->to('adm.sede@bpse.com.br');
                 });
                 \Log::info("E-mail enviado com sucesso para clientes vencidos total de {$clientes->count()}");
+
                 return response()->json(['enviado' => true], 200);
             } catch (\Exception $e) {
                 \Log::debug("Error ao enviar e-maill de Vencimento de Servicos: {$e->getMessage()}, {$e->getFile()}, {$e->getLine()}, {$e->getCode()}, {$e->getTrace()} ");
+
                 return response()->json(['enviado' => false], 400);
             }
         }

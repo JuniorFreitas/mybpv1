@@ -48,13 +48,13 @@ final class WeeklyReportAnexoUrls
         int $quadroId,
         int $listaId
     ): void {
-        if (!$tarefa->relationLoaded('Anexos')) {
+        if (! $tarefa->relationLoaded('Anexos')) {
             return;
         }
 
         $mapped = $tarefa->Anexos
             ->map(function ($arquivo) use ($empresa, $quadroId, $listaId, $tarefa) {
-                if (!$arquivo instanceof Arquivo) {
+                if (! $arquivo instanceof Arquivo) {
                     return $arquivo;
                 }
 
@@ -84,7 +84,7 @@ final class WeeklyReportAnexoUrls
     ): Collection {
         return collect($anexos)
             ->map(function ($arquivo) use ($empresa, $quadroId, $listaId, $tarefaId) {
-                if (!$arquivo instanceof Arquivo) {
+                if (! $arquivo instanceof Arquivo) {
                     return $arquivo;
                 }
 

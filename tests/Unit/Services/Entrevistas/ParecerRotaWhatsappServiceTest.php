@@ -5,7 +5,7 @@ namespace Tests\Unit\Services\Entrevistas;
 use App\Classes\ZapNotificacao;
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
 use App\Domain\Whatsapp\Services\WhatsappMessageFactory;
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
 use App\Jobs\JobSendNotificacaoWhatsApp;
 use App\Models\Cliente;
 use App\Models\Curriculo;
@@ -26,7 +26,7 @@ class ParecerRotaWhatsappServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new ParecerRotaWhatsappService();
+        $this->service = new ParecerRotaWhatsappService;
     }
 
     protected function tearDown(): void
@@ -44,7 +44,7 @@ class ParecerRotaWhatsappServiceTest extends TestCase
             'observacao' => null,
         ]);
 
-        $feedback = new FeedbackCurriculo();
+        $feedback = new FeedbackCurriculo;
         $curriculo = new Curriculo(['nome' => 'Maria Silva']);
         $feedback->setRelation('Curriculo', $curriculo);
         $parecer->setRelation('FeedbackCurriculo', $feedback);
@@ -153,7 +153,7 @@ class ParecerRotaWhatsappServiceTest extends TestCase
         $gate->shouldReceive('podeEnviar')->once()->andReturn(true);
         $this->app->instance(WhatsappNotificationGateService::class, $gate);
 
-        (new ZapNotificacao())->enviar([
+        (new ZapNotificacao)->enviar([
             'enviado_id' => 1,
             'telefone' => '5511999999999',
             'mensagem' => 'teste parecer rota',

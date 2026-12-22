@@ -18,7 +18,7 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
     {
         Horizon::auth(function ($request) {
             $user = $request->user();
-            if (!$user) {
+            if (! $user) {
                 return false;
             }
 

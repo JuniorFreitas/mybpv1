@@ -10,6 +10,8 @@ class StorageS3Controller extends Controller
 {
     public function uploadAnexos(Request $request)
     {
+        $request->validate(['arquivo' => 'required|file']);
+
         if ($request->file('arquivo')->isValid()) {
             $mimeType = $request->file('arquivo')->getMimeType();
             $permitidos = [
@@ -21,18 +23,19 @@ class StorageS3Controller extends Controller
             ];
             if (in_array($mimeType, $permitidos)) {
                 $arquivo = Arquivo::gravaArquivo($request, 'arquivo', Arquivo::S3);
+
                 return response()->json($arquivo, 201);
             }
 
             return response()->json([
                 'msg' => "O upload do arquivo \"{$request->file('arquivo')->getClientOriginalName()}\" falhou. Permitidos apenas imagens JPG/JPEG ou PDF.",
-                'erros' => []
+                'erros' => [],
             ], 400);
         }
 
         return response()->json([
-            'msg' => "O upload do anexo falhou",
-            'erros' => []
+            'msg' => 'O upload do anexo falhou',
+            'erros' => [],
         ], 400);
     }
 
@@ -40,7 +43,7 @@ class StorageS3Controller extends Controller
     {
         [$path, $model] = $this->arquivoS3DoUsuario($arquivo);
 
-        if (!Storage::disk(Arquivo::S3)->exists($path)) {
+        if (! Storage::disk(Arquivo::S3)->exists($path)) {
             return response('', 404);
         }
 
@@ -53,6 +56,7 @@ class StorageS3Controller extends Controller
 
         if ($model->temporario) {
             Arquivo::apagar($path);
+
             return response('', 200);
         }
 
@@ -63,11 +67,11 @@ class StorageS3Controller extends Controller
     {
         [$path, $model] = $this->arquivoS3DoUsuario($arquivo);
 
-        if (!Storage::disk(Arquivo::S3)->exists($path)) {
+        if (! Storage::disk(Arquivo::S3)->exists($path)) {
             return response('', 404);
         }
 
-        $nome = ($model->nome ?: pathinfo($path, PATHINFO_FILENAME)) . ($model->extensao ?: '');
+        $nome = ($model->nome ?: pathinfo($path, PATHINFO_FILENAME)).($model->extensao ?: '');
 
         return Storage::disk(Arquivo::S3)->download($path, $nome);
     }

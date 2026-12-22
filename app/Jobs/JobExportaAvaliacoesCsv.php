@@ -3,31 +3,45 @@
 namespace App\Jobs;
 
 use App\Events\Notificacoes\NotificacaoEvent;
-use App\Models\Avaliacao;
+use App\Http\Controllers\AvaliacaoController;
+use App\Infrastructure\Shared\Queue\ComoQuemPediu;
+use App\Jobs\Concerns\NotificaFalhaExportacao;
+use App\Models\Cliente;
 use App\Models\Exportacao;
+use App\Models\FeedbackCurriculo;
+use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Http\Request;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Cache;
 use MasterTag\DataHora;
 
 class JobExportaAvaliacoesCsv implements ShouldQueue
 {
+    use NotificaFalhaExportacao;
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 3;
+
     public int $timeout = 600; // 10 minutos
+
     public $queue;
 
     protected $usuario;
+
     protected $local;
+
     protected $nomeArquivo;
+
     protected $filtros;
+
     protected $lockKey;
+
     protected $lockTimeout = 1200; // 20 minutos
 
     const CHUNK_SIZE = 200; // Chunk baixo para evitar sobrecarga de memória
@@ -41,9 +55,15 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
         $this->local = $local;
         $this->nomeArquivo = $nomeArquivo;
         $this->filtros = $filtros;
-        
+
         // Gerar chave de lock única baseada no arquivo e usuário
-        $this->lockKey = 'avaliacoes_export_lock_' . md5($nomeArquivo . '_' . $usuario . '_' . json_encode($filtros));
+        $this->lockKey = 'avaliacoes_export_lock_'.md5($nomeArquivo.'_'.$usuario.'_'.json_encode($filtros));
+    }
+
+    /** Roda como quem pediu, sem `login()` no worker. */
+    public function middleware(): array
+    {
+        return [new ComoQuemPediu($this->usuario)];
     }
 
     /**
@@ -52,18 +72,19 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
     public function handle()
     {
         // Tentar adquirir lock distribuído
-        if (!$this->acquireLock()) {
+        if (! $this->acquireLock()) {
             \Log::info("Job Avaliações já está sendo processado por outra instância. Lock key: {$this->lockKey}");
+
             return;
         }
 
         try {
             \Log::info('Iniciando exportação Avaliações CSV');
-            \Log::info('Lock adquirido com sucesso. Lock key: ' . $this->lockKey);
-            \Log::info('Filtros: ' . json_encode($this->filtros));
-            
+            \Log::info('Lock adquirido com sucesso. Lock key: '.$this->lockKey);
+            \Log::info('Filtros: '.json_encode($this->filtros));
+
             $headers = $this->getHeaders();
-            \Log::info('Cabeçalhos: ' . json_encode($headers));
+            \Log::info('Cabeçalhos: '.json_encode($headers));
 
             $localFilePath = $this->createLocalCsvFile($headers);
 
@@ -87,8 +108,8 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
             \Log::info('Exportação Avaliações CSV finalizada com sucesso');
 
         } catch (\Exception $e) {
-            \Log::error('Erro na exportação Avaliações CSV: ' . $e->getMessage());
-            \Log::error('Stack trace: ' . $e->getTraceAsString());
+            \Log::error('Erro na exportação Avaliações CSV: '.$e->getMessage());
+            \Log::error('Stack trace: '.$e->getTraceAsString());
             throw $e;
         } finally {
             // Sempre liberar o lock
@@ -113,7 +134,7 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
             Cache::lock($this->lockKey)->forceRelease();
             \Log::info("Lock liberado: {$this->lockKey}");
         } catch (\Exception $e) {
-            \Log::warning("Falha ao liberar lock: {$this->lockKey} - " . $e->getMessage());
+            \Log::warning("Falha ao liberar lock: {$this->lockKey} - ".$e->getMessage());
         }
     }
 
@@ -139,14 +160,14 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
             // 'Tipo PJ',
             'Ativo',
             'Data Criação Avaliação',
-            
+
             // Dados do Feedback
             // 'ID Feedback',
             'Status Feedback',
             'Origem Feedback',
             'Avaliador Principal',
             'Avaliar Como',
-            
+
             // Dados do Funcionário Avaliado
             // 'ID Funcionário',
             'Nome Funcionário',
@@ -160,18 +181,18 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
             'Razão Social',
             'CNPJ',
             'Data Admissão',
-            
+
             // Dados do Avaliador
             // 'ID Avaliador',
             'Nome Avaliador',
             'E-mail Avaliador',
-            
+
             // Dados do Feedback
             // 'Comentário Avaliador',
             // 'Nota Final',
             // 'Data Início Feedback',
             'Data Fim Feedback',
-            
+
             // Total de Questões/Respostas
             // 'Total Respostas',
             // 'Média Geral',
@@ -183,18 +204,18 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
      */
     private function createLocalCsvFile(array $headers): string
     {
-        $localFilePath = sys_get_temp_dir() . '/' . $this->nomeArquivo;
+        $localFilePath = sys_get_temp_dir().'/'.$this->nomeArquivo;
         $file = fopen($localFilePath, 'w');
-        
+
         // BOM para UTF-8
         fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
-        
+
         // Escrever cabeçalhos
         fputcsv($file, $headers, ';');
 
         // Processar dados em chunks
         $query = $this->buildQuery();
-        
+
         $chunkCount = 0;
         $query->chunk(self::CHUNK_SIZE, function ($avaliacoes) use ($file, &$chunkCount) {
             foreach ($avaliacoes as $avaliacao) {
@@ -222,7 +243,7 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
         });
 
         fclose($file);
-        
+
         return $localFilePath;
     }
 
@@ -233,19 +254,18 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
     {
         try {
             // Autenticar o usuário para respeitar as regras de tenant
-            $user = \App\Models\User::find($this->usuario);
-            if (!$user) {
-                \Log::error('Usuário não encontrado: ' . $this->usuario);
+            $user = User::find($this->usuario);
+            if (! $user) {
+                \Log::error('Usuário não encontrado: '.$this->usuario);
                 throw new \Exception("Usuário não encontrado: {$this->usuario}");
             }
 
-            auth()->login($user);
-            \Log::info('Usuário autenticado para exportação: ' . $user->id . ' - Empresa: ' . $user->empresa_id);
+            \Log::info('Usuário autenticado para exportação: '.$user->id.' - Empresa: '.$user->empresa_id);
 
             // Usar o método filtro do AvaliacaoController para garantir as regras de tenant
-            $avaliacaoController = new \App\Http\Controllers\AvaliacaoController();
-            $request = new \Illuminate\Http\Request($this->filtros);
-            
+            $avaliacaoController = new AvaliacaoController;
+            $request = new Request($this->filtros);
+
             // Aplicar filtros usando o método existente (que respeita TenantTrait)
             $query = $avaliacaoController->aplicarContagensListagem(
                 $avaliacaoController->filtro($request)
@@ -261,14 +281,14 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
                         'Funcionario',
                         'Avaliador:id,nome,login',
                         'Respostas',
-                        'TipoAvaliador'
+                        'TipoAvaliador',
                     ]);
-                }
+                },
             ]);
 
             return $query;
         } catch (\Exception $e) {
-            \Log::error("Erro ao construir query no JobExportaAvaliacoesCsv: " . $e->getMessage());
+            \Log::error('Erro ao construir query no JobExportaAvaliacoesCsv: '.$e->getMessage());
             throw $e;
         }
     }
@@ -282,7 +302,7 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
         $totalRespostas = $feedback && $feedback->Respostas ? $feedback->Respostas->count() : 0;
         $somaNotas = $feedback && $feedback->Respostas ? $feedback->Respostas->sum('nota') : 0;
         $mediaGeral = $totalRespostas > 0 ? round($somaNotas / $totalRespostas, 2) : 0;
-        
+
         return [
             // Dados da Avaliação
             $avaliacao->id,
@@ -302,14 +322,14 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
             // $this->formatTipoPj($avaliacao->tipo_pj),
             $avaliacao->ativo ? 'Sim' : 'Não',
             $avaliacao->created_at ? (new DataHora($avaliacao->created_at))->dataHoraCompleta() : 'N/A',
-            
+
             // Dados do Feedback
             // $feedback ? $feedback->id : 'N/A',
             $feedback ? $this->formatStatusFeedback($feedback->status) : 'N/A',
             $feedback ? $this->formatOrigemFeedback($feedback->origem_feedback) : 'N/A',
             $feedback ? ($feedback->principal ? 'Sim' : 'Não') : 'N/A',
             $feedback && $feedback->TipoAvaliador ? ($feedback->TipoAvaliador->label ?? 'N/A') : 'N/A',
-            
+
             // Dados do Funcionário Avaliado
             // $dadosFuncionario['id'],
             $dadosFuncionario['nome'],
@@ -323,18 +343,18 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
             $dadosFuncionario['razao_social'] ?? 'N/A',
             $dadosFuncionario['cnpj_empresa'] ?? 'N/A',
             $dadosFuncionario['data_admissao'] ? (new DataHora($dadosFuncionario['data_admissao']))->dataCompleta() : 'N/A',
-            
+
             // Dados do Avaliador
             // $feedback && $feedback->Avaliador ? $feedback->Avaliador->id : 'N/A',
             $feedback && $feedback->Avaliador ? $feedback->Avaliador->nome : 'N/A',
             $feedback && $feedback->Avaliador ? ($feedback->Avaliador->email ?? $feedback->Avaliador->login) : 'N/A',
-            
+
             // Dados do Feedback
             // $feedback ? $this->limparTexto($feedback->comentario ?? '') : 'N/A',
             // $feedback ? (($feedback->nota_final_total !== null && $feedback->nota_final_total !== '') ? $feedback->nota_final_total : ($mediaGeral ?: 'N/A')) : 'N/A',
             // $feedback && $feedback->inicio_feedback ? date('d/m/Y H:i:s', strtotime($feedback->inicio_feedback)) : 'N/A',
             $feedback && $feedback->fim_feedback ? date('d/m/Y H:i:s', strtotime($feedback->fim_feedback)) : 'N/A',
-            
+
             // Total de Questões/Respostas
             // $totalRespostas,
             // $mediaGeral,
@@ -403,12 +423,12 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
         if (empty($texto)) {
             return '';
         }
-        
+
         // Remove quebras de linha e caracteres especiais
         $texto = str_replace(["\r\n", "\n", "\r", "\t"], ' ', $texto);
         $texto = preg_replace('/\s+/', ' ', $texto);
         $texto = trim($texto);
-        
+
         return $texto;
     }
 
@@ -430,13 +450,13 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
         ];
 
         // Validar se feedback existe e tem empresa_id
-        if (!$feedback || !isset($feedback->empresa_id) || !$feedback->Funcionario) {
+        if (! $feedback || ! isset($feedback->empresa_id) || ! $feedback->Funcionario) {
             return $dadosPadrao;
         }
 
         try {
             $funcionario = $feedback->Funcionario;
-            
+
             $dados = [
                 'id' => $funcionario->id,
                 'nome' => $funcionario->nome ?? 'N/A',
@@ -450,13 +470,13 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
             ];
 
             // Buscar dados adicionais do colaborador se existir FeedbackCurriculo
-                $feedbackCurriculo = \App\Models\FeedbackCurriculo::with([
-                    'Curriculo',
-                    'Admissao.CentroCusto',
-                    'Admissao.AreaEtiqueta',
-                    'Admissao.CentroCustoFilial.Filial'
-                ])
-                    ->whereCurriculoId($funcionario->id)
+            $feedbackCurriculo = FeedbackCurriculo::with([
+                'Curriculo',
+                'Admissao.CentroCusto',
+                'Admissao.AreaEtiqueta',
+                'Admissao.CentroCustoFilial.Filial',
+            ])
+                ->whereCurriculoId($funcionario->id)
                 ->whereEmpresaId($feedback->empresa_id)
                 ->first();
 
@@ -465,22 +485,22 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
                 if ($feedbackCurriculo->Curriculo) {
                     $dados['cpf'] = $feedbackCurriculo->Curriculo->cpf ?? 'N/A';
                 }
-                
+
                 // Buscar dados da Admissão
                 if ($feedbackCurriculo->Admissao) {
                     $admissao = $feedbackCurriculo->Admissao;
-                    
+
                     $dados['matricula'] = $admissao->matricula ?? 'N/A';
-                        $dados['cargo'] = $admissao->cargo ?? 'N/A';
-                    $dados['data_admissao'] = $admissao->data_admissao 
+                    $dados['cargo'] = $admissao->cargo ?? 'N/A';
+                    $dados['data_admissao'] = $admissao->data_admissao
                         ? (new DataHora($admissao->data_admissao))->dataCompleta()
                         : 'N/A';
-                    
+
                     if ($admissao->CentroCusto) {
                         // Campo correto no modelo CentroCusto é 'label'
                         $dados['centro_custo'] = $admissao->CentroCusto->label ?? 'N/A';
                     }
-                    
+
                     if ($admissao->AreaEtiqueta) {
                         $dados['area'] = $admissao->AreaEtiqueta->area_etiqueta ?? 'N/A';
                     }
@@ -494,7 +514,7 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
                         $dados['cnpj_empresa'] = $filial->dados->cnpj ?? 'N/A';
                     } else {
                         // Quando não for filial, usar dados do cliente principal (empresa matriz)
-                        $clienteMatriz = \App\Models\Cliente::find(auth()->user()->empresa_id);
+                        $clienteMatriz = Cliente::find(auth()->user()->empresa_id);
                         $dados['razao_social'] = $clienteMatriz->razao_social ?? 'N/A';
                         $dados['cnpj_empresa'] = $clienteMatriz->cnpj ?? 'N/A';
                     }
@@ -503,7 +523,8 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
 
             return $dados;
         } catch (\Exception $e) {
-            \Log::warning("Erro ao buscar dados do funcionário: " . $e->getMessage());
+            \Log::warning('Erro ao buscar dados do funcionário: '.$e->getMessage());
+
             return $dadosPadrao;
         }
     }
@@ -523,7 +544,9 @@ class JobExportaAvaliacoesCsv implements ShouldQueue
      */
     public function failed(\Throwable $exception)
     {
-        \Log::error('Job JobExportaAvaliacoesCsv falhou: ' . $exception->getMessage());
+        \Log::error('Job JobExportaAvaliacoesCsv falhou: '.$exception->getMessage());
         $this->releaseLock();
+
+        $this->notificarFalhaExportacao($this->usuario, (string) $this->local);
     }
 }

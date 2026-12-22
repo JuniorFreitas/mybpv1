@@ -14,9 +14,7 @@ class MedidaAdministrativaController extends Controller
 {
     use ResolvesApiExternaContext;
 
-    public function __construct(private readonly MedidaAdministrativaApiService $service)
-    {
-    }
+    public function __construct(private readonly MedidaAdministrativaApiService $service) {}
 
     public function index(Request $request): JsonResponse
     {

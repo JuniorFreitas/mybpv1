@@ -2,13 +2,12 @@
 
 namespace App\Jobs;
 
+use App\Mail\AutoAvaliacaoMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use App\Mail\AutoAvaliacaoMail;
 
 class JobAutoAvaliacaoConcluida implements ShouldQueue
 {
@@ -20,6 +19,7 @@ class JobAutoAvaliacaoConcluida implements ShouldQueue
      * @return void
      */
     public $mail;
+
     public $tries = 3;
 
     public function __construct($dados)
@@ -29,7 +29,7 @@ class JobAutoAvaliacaoConcluida implements ShouldQueue
             'email' => $dados['email'],
             'funcionario' => $dados['funcionario'],
             'avaliacao' => $dados['avaliacao'],
-            'empresa_id' => $dados['empresa_id']
+            'empresa_id' => $dados['empresa_id'],
         ];
     }
 

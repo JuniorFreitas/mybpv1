@@ -22,7 +22,7 @@ class CreateAprovacaoExtraConfigsTable extends Migration
                 'mudanca_cargo',
                 'transferencia',
                 'intermitente_fixo',
-                'valor_extra'
+                'valor_extra',
             ])->comment('Tipo de processo que terá aprovação extra');
             $table->string('nome_aprovacao')->comment('Nome da aprovação (ex: SESMT, Supervisor, Gerente)');
             $table->boolean('ativo')->default(true);

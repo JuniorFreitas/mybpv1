@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Mail\DesclassificacaoMail;
 use App\Mail\EtapaProvaManualMail;
 use App\Mail\ProximaAptoAdmissaoMail;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 class EtapasController extends Controller
 {
-    public function desclassificar(Request $request,  FeedbackCurriculo $feedback)
+    public function desclassificar(Request $request, FeedbackCurriculo $feedback)
     {
         try {
             \DB::beginTransaction();
@@ -32,17 +33,18 @@ class EtapasController extends Controller
 
             \DB::commit();
 
-            if ($request->enviarEmail){
+            if ($request->enviarEmail) {
                 \Mail::send(new DesclassificacaoMail([
                     'nome' => $feedback->Curriculo->nome,
                     'email' => $feedback->Curriculo->email,
                 ]));
             }
 
-            return response()->json("ok", 201);
+            return response()->json('ok', 201);
         } catch (\Exception $e) {
-            \Log::debug("error ao modificar Etapa:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome);
+            \Log::debug("error ao modificar Etapa:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome);
             DB::rollback();
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -65,30 +67,32 @@ class EtapasController extends Controller
             ]);
 
             \DB::commit();
-            if ($request->enviarEmail){
-                if ($request->etapa == 'Apto para Admissao'){
+            if ($request->enviarEmail) {
+                if ($request->etapa == 'Apto para Admissao') {
                     \Mail::send(new ProximaAptoAdmissaoMail([
                         'nome' => $feedback->Curriculo->nome,
                         'email' => $feedback->Curriculo->email,
                         'mensagem' => $request->mensagem,
-                        'etapa' => $request->etapa
+                        'etapa' => $request->etapa,
                     ]));
-                }else{
+                } else {
                     \Mail::send(new EtapaProvaManualMail([
                         'nome' => $feedback->Curriculo->nome,
                         'email' => $feedback->Curriculo->email,
                         'mensagem' => $request->mensagem,
-                        'etapa' => $request->etapa
+                        'etapa' => $request->etapa,
                     ]));
                 }
             }
 
             return response()->json('ok', 201);
         } catch (\Exception $e) {
-            $msg = "error ao modificar Etapa:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error ao modificar Etapa:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
             DB::rollback();
-            return response()->json(['msg' => $msg], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }

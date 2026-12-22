@@ -3,6 +3,8 @@
 namespace App\Jobs;
 
 use App\Events\Notificacoes\NotificacaoEvent;
+use App\Infrastructure\Shared\Queue\ComoQuemPediu;
+use App\Jobs\Concerns\NotificaFalhaExportacao;
 use App\Models\AprovacaoExtraConfig;
 use App\Models\Exportacao;
 use App\Models\User;
@@ -19,20 +21,27 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Job de exportação Requisição de Vaga. Mesmo padrão do JobExportaCihCsvFinal:
- * lock, auth()->login($user) no worker, chunks, upload S3, notificação, Exportacao::create.
+ * lock, middleware ComoQuemPediu, chunks, upload S3, notificação, Exportacao::create.
  */
 class JobExportaRequisicaoVaga implements ShouldQueue
 {
+    use NotificaFalhaExportacao;
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 3;
+
     public int $timeout = 600;
 
     protected $usuario;
+
     protected $local;
+
     protected $nomeArquivo;
+
     protected $filtros;
+
     protected $lockKey;
+
     protected $lockTimeout = 1200;
 
     const CHUNK_SIZE = 1000;
@@ -43,29 +52,35 @@ class JobExportaRequisicaoVaga implements ShouldQueue
         $this->local = $local;
         $this->nomeArquivo = $nomeArquivo;
         $this->filtros = $filtros;
-        $this->lockKey = 'requisicao_vaga_export_lock_' . md5($nomeArquivo . '_' . $usuario . '_' . json_encode($filtros));
+        $this->lockKey = 'requisicao_vaga_export_lock_'.md5($nomeArquivo.'_'.$usuario.'_'.json_encode($filtros));
+    }
+
+    /** Roda como quem pediu, sem `login()` no worker. */
+    public function middleware(): array
+    {
+        return [new ComoQuemPediu($this->usuario)];
     }
 
     public function handle(): void
     {
-        if (!$this->acquireLock()) {
+        if (! $this->acquireLock()) {
             \Log::info("Job Requisição de Vaga já está sendo processado. Lock key: {$this->lockKey}");
+
             return;
         }
 
         try {
             \Log::info('Iniciando exportação Requisição de Vaga CSV');
-            \Log::info('Filtros: ' . json_encode($this->filtros));
+            \Log::info('Filtros: '.json_encode($this->filtros));
             $user = User::find($this->usuario);
-            if (!$user) {
+            if (! $user) {
                 throw new \Exception("Usuário não encontrado: {$this->usuario}");
             }
-            auth()->login($user);
             \Log::info('Autenticado para export (mesmo padrão CIH)');
 
             $nomeAprovacaoExtra = null;
             $config = AprovacaoExtraConfig::getConfigAtiva($user->empresa_id, AprovacaoExtraConfig::TIPO_REQUISICAO_VAGA);
-            if ($config && !empty($config->nome_aprovacao)) {
+            if ($config && ! empty($config->nome_aprovacao)) {
                 $nomeAprovacaoExtra = $config->nome_aprovacao;
             }
             $formatter = new RequisicaoVagaExportFormatter($nomeAprovacaoExtra, $user->empresa_id);
@@ -90,8 +105,8 @@ class JobExportaRequisicaoVaga implements ShouldQueue
 
             \Log::info('Exportação Requisição de Vaga CSV finalizada com sucesso');
         } catch (\Exception $e) {
-            \Log::error('Erro na exportação Requisição de Vaga CSV: ' . $e->getMessage());
-            \Log::error('Stack trace: ' . $e->getTraceAsString());
+            \Log::error('Erro na exportação Requisição de Vaga CSV: '.$e->getMessage());
+            \Log::error('Stack trace: '.$e->getTraceAsString());
             throw $e;
         } finally {
             $this->releaseLock();
@@ -100,9 +115,9 @@ class JobExportaRequisicaoVaga implements ShouldQueue
 
     private function createLocalCsvFile(User $user, array $headers, RequisicaoVagaExportFormatter $formatter): string
     {
-        $localFilePath = tempnam(sys_get_temp_dir(), 'requisicao_vaga_export_') . '.csv';
+        $localFilePath = tempnam(sys_get_temp_dir(), 'requisicao_vaga_export_').'.csv';
         $file = fopen($localFilePath, 'w');
-        if (!$file) {
+        if (! $file) {
             throw new \Exception("Não foi possível criar arquivo temporário: {$localFilePath}");
         }
         fwrite($file, "\xEF\xBB\xBF");
@@ -126,16 +141,18 @@ class JobExportaRequisicaoVaga implements ShouldQueue
 
         fclose($file);
         \Log::info("Total de linhas escritas no CSV: {$rowsWritten}");
+
         return $localFilePath;
     }
 
     private function acquireLock(): bool
     {
-        $lockValue = gethostname() . '_' . getmypid() . '_' . time();
+        $lockValue = gethostname().'_'.getmypid().'_'.time();
         try {
             return Cache::store('redis')->add($this->lockKey, $lockValue, $this->lockTimeout);
         } catch (\Exception $e) {
             \Log::error("Erro ao adquirir lock: {$e->getMessage()}");
+
             return true;
         }
     }
@@ -153,5 +170,7 @@ class JobExportaRequisicaoVaga implements ShouldQueue
     {
         \Log::error("Job Requisição de Vaga falhou: {$exception->getMessage()}");
         $this->releaseLock();
+
+        $this->notificarFalhaExportacao($this->usuario, (string) $this->local);
     }
 }

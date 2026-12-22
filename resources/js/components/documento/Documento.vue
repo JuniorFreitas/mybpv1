@@ -3,7 +3,7 @@
     <!--        <template slot="conteudo">-->
     <div>
         <!--        <p class=" mt-2 text-center" v-if="preload"><i class="fa fa-spinner fa-pulse"></i>Carregando...</p>-->
-        <preload :msg="salvando ? 'Salvando ... ' : 'Carregando ...'" v-if="preload"></preload>
+        <preload :msg="salvando ? 'Salvando ... ' : 'Carregando ...'" v-if="preload"/>
         <div v-if="!preload && !salvando" id="formDocumentos">
             <fieldset>
                 <legend>INFORMAÇÕES</legend>
@@ -19,7 +19,7 @@
                     <label>Nome do Pai</label>
                     <input v-model="formUser.filiacao_pai" onblur="valida_campo(this, 3)" class="form-control" />
                 </div>
-                <telefones :model="formUser.telefones" :model-delete="formUser.telefonesDelete" :ramal="false" :pais="false" :qnt_min="1"></telefones>
+                <telefones :model="formUser.telefones" :model-delete="formUser.telefonesDelete" :ramal="false" :pais="false" :qnt_min="1"/>
             </fieldset>
             <div class="alert alert-info alert-dismissible">
                 <h6 class="text-left"><strong> Obs.: Os arquivos para anexar deve ser no formato PDF, JPG, PNG ou JPEG.</strong><br /></h6>
@@ -29,7 +29,7 @@
                 <div class="col-md-12" v-for="doc in formUser.docs_curriculo_pre_adm" :key="doc.id || doc.tipo || doc.label">
                     <fieldset v-if="!(doc.configuracoes && doc.configuracoes.sogestao)">
                         <legend>{{ doc.label }}</legend>
-                        <p v-html="doc.descricao"></p>
+                        <p v-html="htmlSeguro(doc.descricao)"/>
                         <upload
                             label="Selecionar anexo(s)"
                             :dados-ajax="{ tipo: doc.tipo, curriculo_id: curriculo.id }"
@@ -43,7 +43,7 @@
                             @onfinalizado="anexoUploadAndamento = false"
                             :quantidade="(doc.configuracoes || {}).max || 1"
                             :multi="(doc.configuracoes || {}).multiple"
-                        ></upload>
+                        />
                     </fieldset>
                 </div>
             </div>
@@ -69,7 +69,7 @@
             <p class="doc-termo__versao">Versão do termo: {{ termo.versao }}</p>
         </section>
         <button @click="alterar" class="btn btn-primary" :disabled="salvando || (termo && !termoAceito)">
-            <i class="fa fa-save"></i> Salvar e enviar
+            <i class="fa fa-save"/> Salvar e enviar
         </button>
         <p v-if="termo && !termoAceito" class="doc-termo__dica">Marque o aceite do termo para enviar.</p>
     </div>
@@ -78,6 +78,7 @@
 </template>
 
 <script>
+import { htmlSeguro } from '../../utils/htmlSeguro'
 import modal from '../Modal'
 import upload from '../Upload'
 import telefones from '../Telefones'
@@ -160,6 +161,7 @@ export default {
         }
     },
     methods: {
+        htmlSeguro,
         redirecionar() {
             window.location.href = `${URL_SITE}/${this.apelido}/documentos`
         },

@@ -10,7 +10,7 @@ class UpdateRecrutamentoRequestTest extends TestCase
 {
     public function test_regras_aceitam_payload_minimo_valido(): void
     {
-        $request = new UpdateRecrutamentoRequest();
+        $request = new UpdateRecrutamentoRequest;
         $validator = Validator::make([
             'curriculos' => [
                 'id' => 10,
@@ -24,7 +24,7 @@ class UpdateRecrutamentoRequestTest extends TestCase
 
     public function test_regras_rejeitam_sem_curriculo(): void
     {
-        $request = new UpdateRecrutamentoRequest();
+        $request = new UpdateRecrutamentoRequest;
         $validator = Validator::make([], $request->rules());
 
         $this->assertTrue($validator->fails());
@@ -33,7 +33,7 @@ class UpdateRecrutamentoRequestTest extends TestCase
 
     public function test_regras_rejeitam_sem_nome(): void
     {
-        $request = new UpdateRecrutamentoRequest();
+        $request = new UpdateRecrutamentoRequest;
         $validator = Validator::make([
             'curriculos' => ['id' => 1],
         ], $request->rules());

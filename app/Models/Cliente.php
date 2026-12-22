@@ -2,14 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use App\Support\EnderecoCompleto;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use App\Support\EnderecoCompleto;
 
 /**
  * App\Models\Cliente
@@ -40,46 +44,47 @@ use App\Support\EnderecoCompleto;
  * @property string|null $como_conheceu_outro
  * @property string|null $politica_ehs
  * @property bool $ativo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property string|null $missao
  * @property string|null $visao
  * @property string|null $valores
  * @property string|null $politica_gq
- * @property-read \App\Models\Area|null $Area
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\AreaEtiqueta> $AreasEtiquetas
+ * @property-read Area|null $Area
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, AreaEtiqueta> $AreasEtiquetas
  * @property-read int|null $areas_etiquetas_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Vaga> $Cargos
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, Vaga> $Cargos
  * @property-read int|null $cargos_count
- * @property-read \App\Models\CarteiraAssinatura|null $CarteiraAssinatura
- * @property-read \App\Models\ClienteConfig|null $ClienteConfig
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\User> $EmpresaFuncionarios
+ * @property-read CarteiraAssinatura|null $CarteiraAssinatura
+ * @property-read ClienteConfig|null $ClienteConfig
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, User> $EmpresaFuncionarios
  * @property-read int|null $empresa_funcionarios_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ClienteFilial> $Filiais
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, ClienteFilial> $Filiais
  * @property-read int|null $filiais_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\User> $Funcionarios
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, User> $Funcionarios
  * @property-read int|null $funcionarios_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Logo
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, Arquivo> $Logo
  * @property-read int|null $logo_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Mascote
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, Arquivo> $Mascote
  * @property-read int|null $mascote_count
- * @property-read \App\Models\Papel|null $Papel
- * @property-read \App\Models\ParabensEnviado|null $Parabens
- * @property-read \App\Models\PesquisaClimaCliente|null $PesquisaClimaCliente
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ServicosCliente> $ServicosCliente
+ * @property-read Papel|null $Papel
+ * @property-read ParabensEnviado|null $Parabens
+ * @property-read PesquisaClimaCliente|null $PesquisaClimaCliente
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, ServicosCliente> $ServicosCliente
  * @property-read int|null $servicos_cliente_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ServicosProspects> $ServicosProspect
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, ServicosProspects> $ServicosProspect
  * @property-read int|null $servicos_prospect_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ClienteTelefone> $Telefones
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, ClienteTelefone> $Telefones
  * @property-read int|null $telefones_count
- * @property-read \App\Models\EmpresaTemporaria|null $Temporaria
- * @property-read \App\Models\User|null $Usuario
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\VagasAbertas> $VagasAbertas
+ * @property-read EmpresaTemporaria|null $Temporaria
+ * @property-read User|null $Usuario
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, VagasAbertas> $VagasAbertas
  * @property-read int|null $vagas_abertas_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $endereco_completo
  * @property mixed $inicio
+ *
  * @method static Builder|Cliente newModelQuery()
  * @method static Builder|Cliente newQuery()
  * @method static Builder|Cliente query()
@@ -115,6 +120,7 @@ use App\Support\EnderecoCompleto;
  * @method static Builder|Cliente whereUpdatedAt($value)
  * @method static Builder|Cliente whereValores($value)
  * @method static Builder|Cliente whereVisao($value)
+ *
  * @mixin \Eloquent
  */
 class Cliente extends Model
@@ -122,8 +128,11 @@ class Cliente extends Model
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'cliente';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -133,7 +142,7 @@ class Cliente extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'clientes';
@@ -213,26 +222,29 @@ class Cliente extends Model
     protected $appends = ['endereco_completo'];
 
     public const TIPO_PESSOA_FISICA = 'Pessoa Física';
+
     public const TIPO_PESSOA_JURIDICA = 'Pessoa Jurídica';
 
     public const TIPO_CONTRATO_FIXO = 'Fixo';
+
     public const TIPO_CONTRATO_SPOT = 'Spot';
+
     public const TIPO_CONTRATO_PROPOSTA = 'Proposta';
 
-//    public function getRazaoSocialAttribute()
-//    {
-//        return "BPSE";
-//    }
+    //    public function getRazaoSocialAttribute()
+    //    {
+    //        return "BPSE";
+    //    }
 
-//    public function getCnpjAttribute()
-//    {
-//        $cnpj = $this->attributes['cnpj'];
-//        $pt1 = substr($cpf, 4, 3);
-//        $pt2 = substr($cpf, 8, 3);
-//
-//        return "XXX.{$pt1}.{$pt2}-XX";
-////        return $pt1 . '.XXX.XXX-' . $pt2;
-//    }
+    //    public function getCnpjAttribute()
+    //    {
+    //        $cnpj = $this->attributes['cnpj'];
+    //        $pt1 = substr($cpf, 4, 3);
+    //        $pt2 = substr($cpf, 8, 3);
+    //
+    //        return "XXX.{$pt1}.{$pt2}-XX";
+    // //        return $pt1 . '.XXX.XXX-' . $pt2;
+    //    }
 
     public function getEnderecoCompletoAttribute()
     {
@@ -247,161 +259,180 @@ class Cliente extends Model
         );
     }
 
-
-    //Acessor ->inicio
+    // Acessor ->inicio
     public function getInicioAttribute($value)
     {
         $data = new DataHora($this->attributes['inicio']);
+
         return $data->dataCompleta();
     }
 
-    //Modificador ->inicio
+    // Modificador ->inicio
     public function setInicioAttribute($value)
     {
         $data = new DataHora($value);
         $this->attributes['inicio'] = $data->dataInsert();
     }
 
-    //Acessor ->aniversario
+    // Acessor ->aniversario
     public function getAniversarioAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['aniversario']);
-            return $data->dia() . '/' . $data->mes();
+
+            return $data->dia().'/'.$data->mes();
         } else {
             $this->attributes['aniversario'] = null;
         }
     }
 
-    //Modificador ->aniversario
+    // Modificador ->aniversario
     public function setAniversarioAttribute($value)
     {
-        if (!is_null($value)) {
-            $data = $value . '/' . date('Y H:i:s');
+        if (! is_null($value)) {
+            $data = $value.'/'.date('Y H:i:s');
             $this->attributes['aniversario'] = (new DataHora($data))->dataInsert();
         } else {
             $this->attributes['aniversario'] = null;
         }
     }
 
-    //Acessor ->aniversario
+    // Acessor ->aniversario
     public function getCreatedAtAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['created_at']);
+
             return $data->dataHoraInsert();
-//            return $data->dataCompleta() . ' às ' . $data->hora() . ':' . $data->minuto();
+            //            return $data->dataCompleta() . ' às ' . $data->hora() . ':' . $data->minuto();
         } else {
             $this->attributes['created_at'] = null;
         }
     }
 
-    //Modificador ->created_at
+    // Modificador ->created_at
     public function setCreatedAtAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $this->attributes['created_at'] = (new DataHora($value))->dataHoraInsert();
         } else {
             $this->attributes['created_at'] = null;
         }
-    } //Acessor ->aniversario
+    } // Acessor ->aniversario
 
     public function getUpdatedAtAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['updated_at']);
+
             return $data->dataHoraInsert();
-//            return $data->dataCompleta() . ' às ' . $data->hora() . ':' . $data->minuto();
+            //            return $data->dataCompleta() . ' às ' . $data->hora() . ':' . $data->minuto();
         } else {
             $this->attributes['updated_at'] = null;
         }
     }
 
-    //Modificador ->updated_at
+    // Modificador ->updated_at
     public function setUpdatedAtAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $this->attributes['updated_at'] = (new DataHora($value))->dataHoraInsert();
         } else {
             $this->attributes['updated_at'] = null;
         }
     }
 
+    /** @return HasOne<User, $this> */
     public function Usuario()
     {
         return $this->hasOne(User::class, 'id', 'id');
     }
 
+    /** @return HasOne<Area, $this> */
     public function Area()
     {
         return $this->hasOne(Area::class, 'id', 'area_id');
     }
 
+    /** @return HasMany<ClienteTelefone, $this> */
     public function Telefones()
     {
         return $this->hasMany(ClienteTelefone::class, 'cliente_id', 'id');
     }
 
+    /** @return HasMany<ServicosCliente, $this> */
     public function ServicosCliente()
     {
         return $this->hasMany(ServicosCliente::class, 'cliente_id', 'id')->orderByDesc('id');
     }
 
+    /** @return HasMany<ServicosProspects, $this> */
     public function ServicosProspect()
     {
         return $this->hasMany(ServicosProspects::class, 'cliente_id', 'id');
     }
 
+    /** @return HasOne<PesquisaClimaCliente, $this> */
     public function PesquisaClimaCliente()
     {
         return $this->hasOne(PesquisaClimaCliente::class, 'cliente_id', 'id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function Logo()
     {
         return $this->belongsToMany(Arquivo::class, 'cliente_logotipo', 'cliente_id', 'arquivo_id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function Mascote()
     {
         return $this->belongsToMany(Arquivo::class, 'cliente_mascote', 'cliente_id', 'arquivo_id');
     }
 
+    /** @return BelongsToMany<AreaEtiqueta, $this> */
     public function AreasEtiquetas()
     {
         return $this->belongsToMany(AreaEtiqueta::class, 'cliente_area_etiquetas', 'cliente_id', 'area_etiqueta_id')->withPivot(['numero_supervisor']);
     }
 
+    /** @return BelongsToMany<User, $this> */
     public function Funcionarios()
     {
         return $this->belongsToMany(User::class, 'cliente_funcionarios', 'cliente_id', 'funcionario_id');
     }
 
+    /** @return HasOne<ParabensEnviado, $this> */
     public function Parabens()
     {
         return $this->hasOne(ParabensEnviado::class, 'cliente_id', 'id');
     }
 
+    /** @return BelongsToMany<Vaga, $this> */
     public function Cargos()
     {
         return $this->belongsToMany(Vaga::class, 'cliente_cargo', 'cliente_id', 'cargo_id');
     }
 
+    /** @return HasMany<VagasAbertas, $this> */
     public function VagasAbertas()
     {
         return $this->hasMany(VagasAbertas::class, 'empresa_id', 'id');
     }
 
+    /** @return HasOne<ClienteConfig, $this> */
     public function ClienteConfig()
     {
         return $this->hasOne(ClienteConfig::class, 'cliente_id', 'id');
     }
 
+    /** @return BelongsToMany<User, $this> */
     public function EmpresaFuncionarios()
     {
         return $this->belongsToMany(User::class, 'empresa_funcionarios', 'empresa_id', 'funcionario_id');
     }
 
+    /** @return HasOne<EmpresaTemporaria, $this> */
     public function Temporaria()
     {
         return $this->hasOne(EmpresaTemporaria::class, 'empresa_id', 'id');
@@ -412,6 +443,7 @@ class Cliente extends Model
         return $this->Temporaria()->whereAtivo(true);
     }
 
+    /** @return HasOne<CarteiraAssinatura, $this> */
     public function CarteiraAssinatura()
     {
         return $this->hasOne(CarteiraAssinatura::class, 'empresa_id', 'id');
@@ -439,27 +471,27 @@ class Cliente extends Model
             ->first();
     }
 
+    /** @return HasOne<Papel, $this> */
     public function Papel()
     {
         return $this->hasOne(Papel::class, 'empresa_id', 'id')->where('master', true);
     }
 
+    /** @return HasMany<ClienteFilial, $this> */
     public function Filiais()
     {
         return $this->hasMany(ClienteFilial::class, 'empresa_id', 'id');
     }
 
-//    public function EmpresaHabilidades()
-//    {
-//        return $this->hasMany(EmpresaHabilidade::class, 'empresa_id', 'id');
-//    }
+    //    public function EmpresaHabilidades()
+    //    {
+    //        return $this->hasMany(EmpresaHabilidade::class, 'empresa_id', 'id');
+    //    }
 
     /**
-     * @param int $idDaEmpresa
-     * @return \Illuminate\Support\Collection
      * @throws \Exception
      */
-    public function Cnpjs(int $idDaEmpresa): \Illuminate\Support\Collection
+    public function Cnpjs(int $idDaEmpresa): Collection
     {
         $cache_key = "cnpjs_{$idDaEmpresa}";
 
@@ -479,7 +511,7 @@ class Cliente extends Model
                 ],
                 'filiais' => $empresa->Filiais->map(function ($filial) {
                     return $this->prepararDadosDaFilial($filial);
-                })
+                }),
             ];
 
             $result = collect($cnpjs);
@@ -492,10 +524,6 @@ class Cliente extends Model
         return cache()->get($cache_key);
     }
 
-    /**
-     * @param $filial
-     * @return array
-     */
     private function prepararDadosDaFilial($filial): array
     {
         $enderecoCompleto = $this->prepararEndereco($filial->dados);
@@ -510,10 +538,6 @@ class Cliente extends Model
         ];
     }
 
-    /**
-     * @param $dadosDaFilial
-     * @return string
-     */
     private function prepararEndereco($dadosDaFilial): string
     {
         $numero = $dadosDaFilial->end_numero ?? $dadosDaFilial->numero ?? null;
@@ -528,7 +552,6 @@ class Cliente extends Model
             $dadosDaFilial->uf ?? null
         );
     }
-
 
     public function temFilial($empresaId)
     {
@@ -547,7 +570,8 @@ class Cliente extends Model
         }
         $matriz = $this->Cnpjs($empresaId)['matriz'];
         $matriz['matriz'] = true;
-        $matriz['cnpjkey'] = preg_replace("/[^0-9]/", "", $matriz['cnpj']);;
+        $matriz['cnpjkey'] = preg_replace('/[^0-9]/', '', $matriz['cnpj']);
+
         return $matriz;
     }
 
@@ -558,13 +582,13 @@ class Cliente extends Model
                 $model->Usuario->find($model->id)->update([
                     'nome' => $model->razao_social,
                     'login' => $model->email,
-                    'ativo' => $model->ativo
+                    'ativo' => $model->ativo,
                 ]);
             } else {
                 $model->Usuario->find($model->id)->update([
                     'nome' => $model->nome,
                     'login' => $model->email,
-                    'ativo' => $model->ativo
+                    'ativo' => $model->ativo,
                 ]);
             }
         });
@@ -584,7 +608,7 @@ class Cliente extends Model
             ];
 
             if ($cliente->wasChanged($camposEmpresaPdf)) {
-                cache()->forget('getEmpresa_' . $cliente->id);
+                cache()->forget('getEmpresa_'.$cliente->id);
             }
         });
 
@@ -593,7 +617,7 @@ class Cliente extends Model
 
             // Fail-closed em HTTP sem auth (igual ScopeEmpresa). Console/fila
             // não filtra aqui — jobs devem usar withoutGlobalScopes + empresa_id.
-            if (!$user) {
+            if (! $user) {
                 if (app()->runningInConsole()) {
                     return;
                 }
@@ -614,5 +638,4 @@ class Cliente extends Model
             $builder->whereIn('id', $ids);
         });
     }
-
 }

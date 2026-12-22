@@ -5,6 +5,7 @@ namespace App\Services\Treinamento;
 /**
  * Medidas da etiqueta de bloqueio no PDF A4 com 2 pares (frente+verso) por folha.
  * Manter alinhado a {@see resources/views/pdf/treinamento/carteira/layout_carteira.blade.php}:
+ *
  * @page margin vertical, body.carteira--pdf .carteira-a4-wrap--bloqueio padding vertical.
  */
 final class CarteiraEtiquetaBloqueioLayout

@@ -15,9 +15,7 @@ class CloudController extends Controller
 {
     use ResolvesApiExternaContext;
 
-    public function __construct(private readonly CloudApiService $service)
-    {
-    }
+    public function __construct(private readonly CloudApiService $service) {}
 
     public function index(Request $request): JsonResponse
     {

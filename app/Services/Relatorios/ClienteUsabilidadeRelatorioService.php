@@ -86,7 +86,7 @@ class ClienteUsabilidadeRelatorioService
     private function resolverCliente(int $empresaId): object
     {
         $cliente = DB::table('clientes')->where('id', $empresaId)->first();
-        if (!$cliente) {
+        if (! $cliente) {
             throw new \InvalidArgumentException("Cliente/empresa_id {$empresaId} não encontrado em clientes.");
         }
 
@@ -299,7 +299,7 @@ class ClienteUsabilidadeRelatorioService
     private function resolverNomeFilial(object $row): string
     {
         $ehFilial = (int) ($row->filial ?? 0) === 1;
-        if (!$ehFilial) {
+        if (! $ehFilial) {
             return 'Matriz';
         }
 

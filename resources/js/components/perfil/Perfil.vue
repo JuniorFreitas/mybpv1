@@ -1,6 +1,6 @@
 <template>
     <div>
-        <span v-show="preload"><preload></preload></span>
+        <span v-show="preload"><preload/></span>
         <form id="form">
             <div class="form-group">
                 <label>Nome do usuário</label>

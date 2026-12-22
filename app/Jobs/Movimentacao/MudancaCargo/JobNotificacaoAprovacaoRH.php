@@ -4,6 +4,7 @@ namespace App\Jobs\Movimentacao\MudancaCargo;
 
 use App\Mail\Movimentacao\MudancaCargo\NotificacaoAprovacaoMail;
 use App\Models\MudancaCargo;
+use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -15,9 +16,11 @@ class JobNotificacaoAprovacaoRH implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $timeout = 300;
 
     protected $mudanca_cargo_id;
+
     protected $emails;
 
     /**
@@ -47,7 +50,7 @@ class JobNotificacaoAprovacaoRH implements ShouldQueue
             ->with(['Colaborador:id,nome', 'VagaAbertaAnterior.Vaga:id,nome', 'VagaAbertaNova.Vaga:id,nome'])
             ->find($this->mudanca_cargo_id);
 
-        if (!$mudanca_cargo) {
+        if (! $mudanca_cargo) {
             return;
         }
 
@@ -63,13 +66,13 @@ class JobNotificacaoAprovacaoRH implements ShouldQueue
             'status_aprovacao_gestor' => $mudanca_cargo->status_aprovacao_gestor,
             'status_aprovacao_extra' => $mudanca_cargo->status_aprovacao_extra,
             'data_solicitacao' => $mudanca_cargo->created_at ? $mudanca_cargo->created_at->format('d/m/Y H:i') : null,
-            'data_aprovacao_gestor' => $mudanca_cargo->data_aprovacao_gestor ? \Carbon\Carbon::parse($mudanca_cargo->data_aprovacao_gestor)->format('d/m/Y H:i') : null,
-            'data_aprovacao_extra' => $mudanca_cargo->data_aprovacao_extra ? \Carbon\Carbon::parse($mudanca_cargo->data_aprovacao_extra)->format('d/m/Y H:i') : null,
+            'data_aprovacao_gestor' => $mudanca_cargo->data_aprovacao_gestor ? Carbon::parse($mudanca_cargo->data_aprovacao_gestor)->format('d/m/Y H:i') : null,
+            'data_aprovacao_extra' => $mudanca_cargo->data_aprovacao_extra ? Carbon::parse($mudanca_cargo->data_aprovacao_extra)->format('d/m/Y H:i') : null,
         ];
 
         // Usa o primeiro email como destinatário principal e os demais como BCC
         $email_principal = array_shift($this->emails);
-        if (!empty($this->emails)) {
+        if (! empty($this->emails)) {
             $dados['emails_bcc'] = $this->emails;
         }
 

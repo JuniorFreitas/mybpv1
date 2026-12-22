@@ -33,8 +33,7 @@ final class BuscadorTrechosManual
     public function __construct(
         private readonly TokenizadorManual $tokenizador,
         private readonly GlossarioRh $glossario,
-    ) {
-    }
+    ) {}
 
     /**
      * @param  array<int, ManualTrecho>  $trechos

@@ -4,15 +4,17 @@ namespace App\Http\Controllers\Relatorios;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\Excel\Relatorios\JobExportaEfetivo;
-use App\Jobs\JobExportaExcel;
 use App\Jobs\JobExportaPdf;
 use App\Models\Admissao;
 use App\Models\CentroCusto;
-use App\Models\ClienteFilial;
 use App\Models\FeedbackCurriculo;
-use App\Models\ResultadoIntegrado;
-use App\Models\Sistema;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 class EfetivoController extends Controller
@@ -20,7 +22,7 @@ class EfetivoController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View|\Illuminate\Http\Response
+     * @return Application|Factory|View|Response
      */
     public function index()
     {
@@ -28,74 +30,7 @@ class EfetivoController extends Controller
     }
 
     /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
-     */
-    public function store(Request $request)
-    {
-
-    }
-
-    /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\Admissao $admissao
-     * @return Admissao|ResultadoIntegrado|\Illuminate\Http\Response
-     */
-    public function show(FeedbackCurriculo $admissao)
-    {
-
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param \App\Models\Admissao $admissao
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
-     */
-    public function edit(FeedbackCurriculo $admissao)
-    {
-
-    }
-
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\Admissao $admissao
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
-     */
-    public function update(Request $request, FeedbackCurriculo $admissao)
-    {
-
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\Admissao $admissao
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(Admissao $admissao)
-    {
-        //
-    }
-
-    /**
-     * @param Request $request
-     * @return FeedbackCurriculo|\Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder
+     * @return FeedbackCurriculo|Builder|\Illuminate\Database\Query\Builder
      */
     public static function filtro(Request $request)
     {
@@ -120,7 +55,7 @@ class EfetivoController extends Controller
                 'admissoes.centro_custo_filial_id',
                 'admissoes.filial',
                 'admissoes.status',
-                'admissoes.data_admissao'
+                'admissoes.data_admissao',
             ])
             ->orderBy('admissoes.centro_custo_id')
             ->orderBy('curriculo.nome');
@@ -132,7 +67,7 @@ class EfetivoController extends Controller
         if ($request->filled('campoBusca')) {
             $busca = trim((string) $request->campoBusca);
             $resultado->where(function ($q) use ($busca) {
-                $q->where('curriculo.nome', 'like', '%' . $busca . '%');
+                $q->where('curriculo.nome', 'like', '%'.$busca.'%');
                 if (ctype_digit($busca)) {
                     $q->orWhere('curriculo.id', (int) $busca);
                 }
@@ -145,7 +80,7 @@ class EfetivoController extends Controller
 
         if ($request->filled('campoCargo')) {
             $cargo = trim((string) $request->campoCargo);
-            $resultado->where('admissoes.cargo', 'like', '%' . $cargo . '%');
+            $resultado->where('admissoes.cargo', 'like', '%'.$cargo.'%');
         }
 
         $periodoAtivo = filter_var($request->input('campoPeriodo'), FILTER_VALIDATE_BOOLEAN)
@@ -173,20 +108,21 @@ class EfetivoController extends Controller
         $temCentroCusto = $request->filled('campoCentroCusto');
 
         if ($temCnpj) {
-            $centros_custos = (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
+            $centros_custos = (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
             $cnpjKey = preg_replace('/[^0-9]/', '', (string) $request->campoCnpj);
             $cc = $centros_custos['centros_custos'][$request->campoCnpj]
                 ?? $centros_custos['centros_custos'][$cnpjKey]
                 ?? null;
 
-            if (!$cc || !isset($cc[0])) {
+            if (! $cc || ! isset($cc[0])) {
                 $resultado->whereRaw('1 = 0');
+
                 return;
             }
 
             $cc = collect($cc);
 
-            if (!$temCentroCusto) {
+            if (! $temCentroCusto) {
                 if ($cc[0]['matriz']) {
                     $resultado->where(function ($query) use ($cc) {
                         $query->whereIn('admissoes.centro_custo_id', $cc->pluck('id')->toArray())
@@ -198,6 +134,7 @@ class EfetivoController extends Controller
                             ->orWhereNull('admissoes.centro_custo_filial_id');
                     })->where('admissoes.filial', true);
                 }
+
                 return;
             }
 
@@ -212,6 +149,7 @@ class EfetivoController extends Controller
                 $resultado->where('admissoes.centro_custo_filial_id', $campoCentroCusto)
                     ->where('admissoes.filial', true);
             }
+
             return;
         }
 
@@ -243,8 +181,9 @@ class EfetivoController extends Controller
             return $valor;
         }
         if (preg_match('/^(\d{2})\/(\d{2})\/(\d{4})$/', $valor, $m)) {
-            return $m[3] . '-' . $m[2] . '-' . $m[1];
+            return $m[3].'-'.$m[2].'-'.$m[1];
         }
+
         return null;
     }
 
@@ -308,8 +247,9 @@ class EfetivoController extends Controller
         $centros = $centrosRaw
             ->map(function ($row) use ($labelsCc) {
                 $id = $row->centro_custo_id;
+
                 return [
-                    'label' => $id ? (string) ($labelsCc[$id] ?? ('#' . $id)) : 'SEM CENTRO DE CUSTO',
+                    'label' => $id ? (string) ($labelsCc[$id] ?? ('#'.$id)) : 'SEM CENTRO DE CUSTO',
                     'total' => (int) $row->total,
                 ];
             })
@@ -324,14 +264,13 @@ class EfetivoController extends Controller
     }
 
     /**
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function atualizar(Request $request)
     {
         $porPagina = (int) ($request->input('porPagina') ?: $request->input('porPag') ?: $request->input('pages') ?: 100);
         $resultado = self::filtro($request)->paginate(max(1, $porPagina));
-        $cc = (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
+        $cc = (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
         $graficos = self::montarGraficos($request);
         $itens = collect($resultado->items())->transform(function ($item) {
             $item->data_admissao = $item->data_admissao ?: 'NÃO INFORMADA';
@@ -339,6 +278,7 @@ class EfetivoController extends Controller
             $item->cargo = $item->cargo ?: 'NÃO INFORMADO';
             $item->tipo_admissao = $item->tipo_admissao ?: 'NÃO INFORMADA';
             $item->centro_custo_label = $item->CentroCusto ? $item->CentroCusto->label : 'NÃO INFORMADO';
+
             return $item;
         });
 
@@ -351,21 +291,20 @@ class EfetivoController extends Controller
                 'cc' => $cc,
                 'total_geral' => $resultado->total(),
                 'graficos' => $graficos,
-            ]
+            ],
         ], 200);
     }
 
     /**
      * PDF
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function exportPdf(Request $request)
     {
         $dados = self::filtro($request)->get()->toArray();
         $view = 'pdf.relatorio.centrosdecusto.centrosdecusto';
-        $nameArquivo = "relatorio_centro_de_custo_" . rand(1000, 9999) . "_" . date('YmdHis') . ".pdf";
+        $nameArquivo = 'relatorio_centro_de_custo_'.rand(1000, 9999).'_'.date('YmdHis').'.pdf';
 
         $usuario['empresa_id'] = auth()->user()->empresa_id;
         $usuario['id'] = auth()->user()->id;
@@ -378,19 +317,19 @@ class EfetivoController extends Controller
             $usuario['logo'] = auth()->user()->ClientesLogo[0]->urlThumb;
         }
 
-        JobExportaPdf::dispatch($usuario, "Relatório - Centro de Custo (PDF)", $dados, $nameArquivo, $view);
+        JobExportaPdf::dispatch($usuario, 'Relatório - Centro de Custo (PDF)', $dados, $nameArquivo, $view);
+
         return response()->json(['msg' => 'Estamos gerando seu arquivo pdf, assim que finalizado você será notificado.']);
     }
 
     /**
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function exportExcel(Request $request)
     {
         JobExportaEfetivo::dispatch(auth()->id(), auth()->user()->empresa_id);
+
         return response()->json(['msg' => 'Estamos gerando seu arquivo excel, assim que finalizado você será notificado.']);
 
     }
-
 }

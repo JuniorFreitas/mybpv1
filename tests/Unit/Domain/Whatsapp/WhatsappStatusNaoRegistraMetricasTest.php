@@ -3,9 +3,9 @@
 namespace Tests\Unit\Domain\Whatsapp;
 
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
-use App\Domain\Whatsapp\Services\WhatsappBloqueioMetrics;
-use App\Domain\Whatsapp\Services\WhatsappConfigService;
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
+use App\Infrastructure\Whatsapp\WhatsappBloqueioMetrics;
+use App\Infrastructure\Whatsapp\WhatsappConfigService;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
 use Illuminate\Support\Facades\Cache;
 use Mockery;
 use Tests\TestCase;

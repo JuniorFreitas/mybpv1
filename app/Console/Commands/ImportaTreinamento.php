@@ -2,12 +2,13 @@
 
 namespace App\Console\Commands;
 
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
+use App\Models\Pivot\TreinamentoVencimento;
 use App\Models\Treinamento;
 use App\Models\TreinamentoVencimentoHistorico;
-use App\Models\Pivot\TreinamentoVencimento;
 use App\Services\Treinamento\Importacao\ImportadorLoteTreinamentoService;
 use Illuminate\Console\Command;
-use Illuminate\Support\Collection;
+use Illuminate\Support\LazyCollection;
 use MasterTag\DataHora;
 
 class ImportaTreinamento extends Command
@@ -143,13 +144,18 @@ class ImportaTreinamento extends Command
      * • --limpar-vencimentos-antigos: Limpa tudo → Resultado: [1, 2]
      * • --substituir-vencimentos: Remove outros → Resultado: [1, 2]
      */
-
     private bool $possuiCampoVencimento;
+
     private int $empresaId;
+
     private array $feedbackCache = [];
+
     private array $vencimentoCache = [];
+
     private array $treinamentosLimpos = []; // Rastreia quais treinamentos já tiveram vencimentos limpos
+
     private array $vencimentosProcessados = []; // Rastreia vencimentos adicionados por treinamento [treinamento_id => [vencimento_ids]]
+
     private array $resultadosImportacao = []; // Armazena resultados para o relatório CSV
 
     public function __construct()
@@ -194,44 +200,45 @@ class ImportaTreinamento extends Command
         // Verificar se deve gerar relatório
         $deveGerarRelatorio = $this->option('gerar-relatorio') || $this->option('enviar-email');
 
-        if (!$deveGerarRelatorio) {
+        if (! $deveGerarRelatorio) {
             return;
         }
 
         try {
-            $this->info("");
-            $this->info("========================================");
-            $this->info("📊 GERANDO RELATÓRIO DA IMPORTAÇÃO");
-            $this->info("========================================");
+            $this->info('');
+            $this->info('========================================');
+            $this->info('📊 GERANDO RELATÓRIO DA IMPORTAÇÃO');
+            $this->info('========================================');
 
             $caminhoCSV = $this->gerarRelatorioCSV();
 
             // Verificar se deve enviar por e-mail
             if ($this->option('enviar-email')) {
-                $this->info("");
+                $this->info('');
                 $this->enviarRelatorioEmail($caminhoCSV, $comErro);
             } else {
-                $this->info("");
-                $this->info("✅ Relatório CSV gerado com sucesso!");
-                $this->info("📁 Arquivo salvo em:");
+                $this->info('');
+                $this->info('✅ Relatório CSV gerado com sucesso!');
+                $this->info('📁 Arquivo salvo em:');
                 $this->info("   {$caminhoCSV}");
-                $this->info("");
-                $this->warn("💡 Para enviar por e-mail, use: --enviar-email=seu@email.com");
+                $this->info('');
+                $this->warn('💡 Para enviar por e-mail, use: --enviar-email=seu@email.com');
             }
 
-            $this->info("========================================");
+            $this->info('========================================');
 
         } catch (\Exception $csvException) {
-            $this->error("❌ Erro ao processar relatório: " . $csvException->getMessage());
+            $this->error('❌ Erro ao processar relatório: '.$csvException->getMessage());
         }
     }
 
-    private function processarComTransacoesPorChunk(\Illuminate\Support\LazyCollection $dadosJson): void
+    private function processarComTransacoesPorChunk(LazyCollection $dadosJson): void
     {
         // Caminho da tela/UI: lote (preload + multi-insert/update), paridade carteira.
         // Flags legadas CLI mantêm o processamento linha a linha.
-        if (!$this->option('limpar-vencimentos-antigos') && !$this->option('substituir-vencimentos')) {
+        if (! $this->option('limpar-vencimentos-antigos') && ! $this->option('substituir-vencimentos')) {
             $this->processarChunksViaServiceLote($dadosJson);
+
             return;
         }
 
@@ -241,7 +248,7 @@ class ImportaTreinamento extends Command
     /**
      * Processamento em lote (padrão UI / carteira): chunks com multi-insert/update.
      */
-    private function processarChunksViaServiceLote(\Illuminate\Support\LazyCollection $dadosJson): void
+    private function processarChunksViaServiceLote(LazyCollection $dadosJson): void
     {
         $chunkSize = (int) $this->option('chunk-size') ?: ImportadorLoteTreinamentoService::CHUNK_SIZE;
         $userId = (int) ($this->option('user_id') ?: 0);
@@ -254,7 +261,7 @@ class ImportaTreinamento extends Command
 
         $dadosJson->chunk($chunkSize)->each(function ($chunk) use ($service, $userId, &$totalProcessados, &$totalErros) {
             $linhas = $chunk->values()->all();
-            $this->info('=== Processando chunk de ' . count($linhas) . ' registros (lote) ===');
+            $this->info('=== Processando chunk de '.count($linhas).' registros (lote) ===');
 
             try {
                 $resultados = $service->processarChunk($linhas, $this->empresaId, $userId);
@@ -267,7 +274,7 @@ class ImportaTreinamento extends Command
                 $totalProcessados += count($linhas);
                 $this->info("Chunk em lote OK. Total acumulado: {$totalProcessados} registros");
             } catch (\Exception $e) {
-                $this->error('Erro no chunk em lote: ' . $e->getMessage());
+                $this->error('Erro no chunk em lote: '.$e->getMessage());
                 foreach ($linhas as $linha) {
                     $this->resultadosImportacao[] = [
                         'nome' => (string) ($linha['nome'] ?? 'Não informado'),
@@ -276,7 +283,7 @@ class ImportaTreinamento extends Command
                         'data_treinamento' => (string) ($linha['data_treinamento'] ?? 'N/A'),
                         'data_vencimento' => (string) ($linha['data_vencimento'] ?? 'N/A'),
                         'status' => 'FALHA',
-                        'mensagem' => $e->getMessage(),
+                        'mensagem' => MensagemErroSegura::paraGravar($e),
                         'treinamento_id' => null,
                     ];
                     $totalErros++;
@@ -300,9 +307,9 @@ class ImportaTreinamento extends Command
     /**
      * Modo legado CLI (--limpar-vencimentos-antigos / --substituir-vencimentos).
      */
-    private function processarChunksLinhaALinhaLegado(\Illuminate\Support\LazyCollection $dadosJson): void
+    private function processarChunksLinhaALinhaLegado(LazyCollection $dadosJson): void
     {
-        $chunkSize = (int)$this->option('chunk-size') ?: 1000;
+        $chunkSize = (int) $this->option('chunk-size') ?: 1000;
         $this->info("Processando em chunks de {$chunkSize} registros com transações isoladas (modo legado)");
 
         $totalProcessados = 0;
@@ -338,7 +345,7 @@ class ImportaTreinamento extends Command
                             throw new \Exception("Muitos erros detectados ({$totalErros}). Abortando chunk.");
                         }
 
-                        $this->warn("Continuando processamento do chunk...");
+                        $this->warn('Continuando processamento do chunk...');
                     }
                 }
 
@@ -353,16 +360,16 @@ class ImportaTreinamento extends Command
 
             } catch (\Exception $e) {
                 \DB::rollback();
-                $this->error("Erro no chunk. Fazendo rollback do chunk atual.");
-                $this->error("Erro: " . $e->getMessage());
-                $this->warn("Continuando com próximo chunk...");
+                $this->error('Erro no chunk. Fazendo rollback do chunk atual.');
+                $this->error('Erro: '.$e->getMessage());
+                $this->warn('Continuando com próximo chunk...');
             }
 
             $this->limparCache();
             gc_collect_cycles();
         });
 
-        $this->info("=== Resumo da Importação ===");
+        $this->info('=== Resumo da Importação ===');
         $this->info("Total de registros processados: {$totalProcessados}");
         $this->info("Total de erros: {$totalErros}");
 
@@ -380,7 +387,7 @@ class ImportaTreinamento extends Command
         $this->autenticarEmpresa();
         $this->info('Iniciando importação de treinamento...');
 
-        $this->empresaId = (int)$this->option('empresa_id');
+        $this->empresaId = (int) $this->option('empresa_id');
 
         if (empty($this->empresaId)) {
             throw new \Exception('Nenhum ID de empresa informado');
@@ -390,7 +397,7 @@ class ImportaTreinamento extends Command
         ini_set('memory_limit', '256M');
         ini_set('max_execution_time', '0');
 
-        $chunkSize = (int)$this->option('chunk-size') ?: 1000;
+        $chunkSize = (int) $this->option('chunk-size') ?: 1000;
         $this->info("Configurado para processar em chunks de {$chunkSize} registros");
 
         // Mostrar configurações de vencimento
@@ -399,21 +406,21 @@ class ImportaTreinamento extends Command
 
     private function exibirConfiguracoesVencimento(): void
     {
-        $this->info("=== Configurações de Vencimento ===");
+        $this->info('=== Configurações de Vencimento ===');
 
         if ($this->option('limpar-vencimentos-antigos')) {
-            $this->warn("⚠️  ATENÇÃO: Todos os vencimentos antigos serão REMOVIDOS antes de processar");
+            $this->warn('⚠️  ATENÇÃO: Todos os vencimentos antigos serão REMOVIDOS antes de processar');
         }
 
         if ($this->option('substituir-vencimentos')) {
-            $this->warn("⚠️  ATENÇÃO: Apenas o vencimento do arquivo será mantido (outros serão removidos)");
+            $this->warn('⚠️  ATENÇÃO: Apenas o vencimento do arquivo será mantido (outros serão removidos)');
         }
 
-        if (!$this->option('limpar-vencimentos-antigos') && !$this->option('substituir-vencimentos')) {
-            $this->info("✓ Modo padrão: Vencimentos serão adicionados/atualizados sem remover existentes");
+        if (! $this->option('limpar-vencimentos-antigos') && ! $this->option('substituir-vencimentos')) {
+            $this->info('✓ Modo padrão: Vencimentos serão adicionados/atualizados sem remover existentes');
         }
 
-        $this->info("===================================");
+        $this->info('===================================');
     }
 
     private function autenticarEmpresa(): void
@@ -432,7 +439,7 @@ class ImportaTreinamento extends Command
     // MÉTODOS DE CARREGAMENTO DE ARQUIVO
     // ========================================
 
-    private function carregarArquivoJson(): \Illuminate\Support\LazyCollection
+    private function carregarArquivoJson(): LazyCollection
     {
         $this->info('Lendo arquivo JSON...');
 
@@ -445,7 +452,7 @@ class ImportaTreinamento extends Command
     private function obterCaminhoArquivo(): string
     {
         $path = $this->option('path');
-        if (!empty($path)) {
+        if (! empty($path)) {
             return (string) $path;
         }
 
@@ -460,16 +467,16 @@ class ImportaTreinamento extends Command
 
     private function validarArquivo(string $path): void
     {
-        if (!file_exists($path)) {
+        if (! file_exists($path)) {
             throw new \Exception("Arquivo {$path} não encontrado");
         }
 
         $this->info("Arquivo {$path} encontrado");
     }
 
-    private function criarLazyCollectionDoArquivo(string $path): \Illuminate\Support\LazyCollection
+    private function criarLazyCollectionDoArquivo(string $path): LazyCollection
     {
-        return \Illuminate\Support\LazyCollection::make(function () use ($path) {
+        return LazyCollection::make(function () use ($path) {
             $handle = fopen($path, 'r');
 
             if ($handle === false) {
@@ -481,20 +488,20 @@ class ImportaTreinamento extends Command
                 $content = fread($handle, filesize($path));
 
                 if ($content === false) {
-                    throw new \Exception("Erro ao ler o arquivo");
+                    throw new \Exception('Erro ao ler o arquivo');
                 }
 
                 $data = json_decode($content, true);
 
                 if (json_last_error() !== JSON_ERROR_NONE) {
-                    throw new \Exception('Erro ao decodificar o JSON: ' . json_last_error_msg());
+                    throw new \Exception('Erro ao decodificar o JSON: '.json_last_error_msg());
                 }
 
                 if (empty($data)) {
                     throw new \Exception('Nenhum dado encontrado no arquivo JSON');
                 }
 
-                $this->info("Arquivo JSON carregado. Total de registros: " . count($data));
+                $this->info('Arquivo JSON carregado. Total de registros: '.count($data));
 
                 // Yield cada item individualmente para processamento lazy
                 foreach ($data as $item) {
@@ -511,9 +518,9 @@ class ImportaTreinamento extends Command
      * Método alternativo para arquivos JSON muito grandes (NDJSON - newline delimited JSON)
      * Usar este método se o arquivo for NDJSON (um JSON por linha)
      */
-    private function criarLazyCollectionNDJSON(string $path): \Illuminate\Support\LazyCollection
+    private function criarLazyCollectionNDJSON(string $path): LazyCollection
     {
-        return \Illuminate\Support\LazyCollection::make(function () use ($path) {
+        return LazyCollection::make(function () use ($path) {
             $handle = fopen($path, 'r');
 
             if ($handle === false) {
@@ -534,7 +541,8 @@ class ImportaTreinamento extends Command
                     $data = json_decode($line, true);
 
                     if (json_last_error() !== JSON_ERROR_NONE) {
-                        $this->warn("Erro ao decodificar linha {$lineNumber}: " . json_last_error_msg());
+                        $this->warn("Erro ao decodificar linha {$lineNumber}: ".json_last_error_msg());
+
                         continue;
                     }
 
@@ -553,9 +561,9 @@ class ImportaTreinamento extends Command
     // MÉTODOS DE PROCESSAMENTO
     // ========================================
 
-    private function processarRegistros(\Illuminate\Support\LazyCollection $dadosJson): void
+    private function processarRegistros(LazyCollection $dadosJson): void
     {
-        $chunkSize = (int)$this->option('chunk-size') ?: 1000;
+        $chunkSize = (int) $this->option('chunk-size') ?: 1000;
         $this->info("Processando em chunks de {$chunkSize} registros");
 
         $totalProcessados = 0;
@@ -590,7 +598,7 @@ class ImportaTreinamento extends Command
                         throw $e;
                     }
 
-                    $this->warn("Continuando processamento...");
+                    $this->warn('Continuando processamento...');
                 }
             }
 
@@ -604,7 +612,7 @@ class ImportaTreinamento extends Command
             gc_collect_cycles();
         });
 
-        $this->info("=== Resumo da Importação ===");
+        $this->info('=== Resumo da Importação ===');
         $this->info("Total de registros processados: {$totalProcessados}");
         $this->info("Total de erros: {$totalErros}");
 
@@ -623,11 +631,11 @@ class ImportaTreinamento extends Command
 
     private function finalizarSubstituicaoVencimentos(): void
     {
-        $this->info("=== Finalizando substituição de vencimentos ===");
+        $this->info('=== Finalizando substituição de vencimentos ===');
 
         foreach ($this->vencimentosProcessados as $treinamentoId => $vencimentosIds) {
             $this->info("Processando treinamento ID {$treinamentoId}");
-            $this->info("Vencimentos que devem ser mantidos: " . implode(', ', $vencimentosIds));
+            $this->info('Vencimentos que devem ser mantidos: '.implode(', ', $vencimentosIds));
 
             // Remover todos os vencimentos que NÃO foram processados neste chunk
             $this->removerVencimentosNaoPresentes($treinamentoId, $vencimentosIds);
@@ -636,13 +644,13 @@ class ImportaTreinamento extends Command
         // Limpar o array para o próximo chunk
         $this->vencimentosProcessados = [];
 
-        $this->info("=== Substituição de vencimentos finalizada ===");
+        $this->info('=== Substituição de vencimentos finalizada ===');
     }
 
     private function prepararDados(array $dados): array
     {
         $dados['cpf'] = $this->formatarCpf($dados['cpf']);
-        $dados['vencimento_id'] = (int)$dados['vencimento_id'];
+        $dados['vencimento_id'] = (int) $dados['vencimento_id'];
         $dados['empresa_id'] = $this->empresaId;
         $dados['cadastrou'] = $this->empresaId;
         $dados['arquivo_id'] = null;
@@ -655,9 +663,10 @@ class ImportaTreinamento extends Command
     {
         $feedback = $this->resolverFeedback($dados);
 
-        if (!$feedback) {
+        if (! $feedback) {
             $this->error("Nenhum feedback encontrado para o CPF: {$dados['cpf']}");
             $this->registrarResultado($dados, 'FALHA', 'Feedback não encontrado');
+
             return;
         }
 
@@ -682,7 +691,7 @@ class ImportaTreinamento extends Command
             $this->registrarResultado($dados, 'SUCESSO', $mensagem, $treinamentoModel);
 
         } catch (\Exception $e) {
-            $this->registrarResultado($dados, 'FALHA', $e->getMessage());
+            $this->registrarResultado($dados, 'FALHA', MensagemErroSegura::paraGravar($e));
             throw $e;
         }
     }
@@ -727,7 +736,7 @@ class ImportaTreinamento extends Command
             ->select([
                 'feedback_curriculos.id as feedback_id',
                 'curriculos.cpf as cpf',
-                'feedback_curriculos.empresa_id'
+                'feedback_curriculos.empresa_id',
             ])
             ->join('curriculos', 'curriculos.id', '=', 'feedback_curriculos.curriculo_id')
             ->where('curriculos.cpf', $cpf)
@@ -749,13 +758,13 @@ class ImportaTreinamento extends Command
      */
     private function preCarregarFeedbacks(array $cpfs): void
     {
-        $this->info("Pré-carregando feedbacks para " . count($cpfs) . " CPFs...");
+        $this->info('Pré-carregando feedbacks para '.count($cpfs).' CPFs...');
 
         $feedbacks = \DB::table('feedback_curriculos')
             ->select([
                 'feedback_curriculos.id as feedback_id',
                 'curriculos.cpf as cpf',
-                'feedback_curriculos.empresa_id'
+                'feedback_curriculos.empresa_id',
             ])
             ->join('curriculos', 'curriculos.id', '=', 'feedback_curriculos.curriculo_id')
             ->whereIn('curriculos.cpf', $cpfs)
@@ -766,12 +775,12 @@ class ImportaTreinamento extends Command
             $this->feedbackCache[$feedback->cpf] = $feedback;
         }
 
-        $this->info("Feedbacks pré-carregados: " . count($feedbacks));
+        $this->info('Feedbacks pré-carregados: '.count($feedbacks));
     }
 
     private function buscarTreinamentoExistente(array $dados): ?Treinamento
     {
-        $this->info("Buscando treinamento existente...");
+        $this->info('Buscando treinamento existente...');
         $this->info("Dados para busca - Tipo: {$dados['tipo']}, Feedback ID: {$dados['feedback_id']}");
 
         return Treinamento::where('tipo', $dados['tipo'])
@@ -804,7 +813,7 @@ class ImportaTreinamento extends Command
     {
         $treinamentoModel = $this->buscarTreinamentoExistente($dados);
 
-        if (!$treinamentoModel) {
+        if (! $treinamentoModel) {
             return [$this->criarNovoTreinamento($dados), 'criado'];
         }
 
@@ -817,7 +826,7 @@ class ImportaTreinamento extends Command
         $this->info("Treinamento não encontrado, criando novo treinamento para o CPF: {$dados['cpf']}");
 
         $dados = $this->calcularDataVencimento($dados);
-        $this->info("Dados para criação: " . json_encode($dados, JSON_PRETTY_PRINT));
+        $this->info('Dados para criação: '.json_encode($dados, JSON_PRETTY_PRINT));
 
         $treinamentoNovo = Treinamento::create($dados);
         $treinamentoModel = Treinamento::find($treinamentoNovo->id);
@@ -832,10 +841,10 @@ class ImportaTreinamento extends Command
     private function atualizarTreinamentoExistente(Treinamento $treinamentoModel, array $dados): Treinamento
     {
         $this->warn("Treinamento já existe para o CPF: {$dados['cpf']}, ID: {$treinamentoModel->id}");
-        $this->info("Dados do treinamento existente: " . json_encode($treinamentoModel->toArray(), JSON_PRETTY_PRINT));
+        $this->info('Dados do treinamento existente: '.json_encode($treinamentoModel->toArray(), JSON_PRETTY_PRINT));
 
         // Verificar se deve limpar vencimentos antigos (apenas uma vez por treinamento)
-        if ($this->option('limpar-vencimentos-antigos') && !isset($this->treinamentosLimpos[$treinamentoModel->id])) {
+        if ($this->option('limpar-vencimentos-antigos') && ! isset($this->treinamentosLimpos[$treinamentoModel->id])) {
             $this->info("Limpando TODOS os vencimentos do treinamento ID: {$treinamentoModel->id} (primeira vez)");
             $this->limparTodosVencimentos($treinamentoModel->id);
             $this->treinamentosLimpos[$treinamentoModel->id] = true;
@@ -860,7 +869,7 @@ class ImportaTreinamento extends Command
             $treinamentoModel->refresh();
         }
 
-        $this->info("Treinamento existente mantido para atualização de vencimento/histórico.");
+        $this->info('Treinamento existente mantido para atualização de vencimento/histórico.');
     }
 
     // ========================================
@@ -895,7 +904,6 @@ class ImportaTreinamento extends Command
      * IMPORTANTE: No modo --substituir-vencimentos, se o JSON tem múltiplos registros
      * do mesmo treinamento, TODOS os vencimentos desses registros serão mantidos.
      */
-
     private function calcularDataVencimento(array $dados): array
     {
         if ($this->possuiCampoVencimento) {
@@ -904,7 +912,7 @@ class ImportaTreinamento extends Command
 
         $vencimento = $this->buscarVencimento($dados['vencimento_id']);
 
-        if (!$vencimento) {
+        if (! $vencimento) {
             return $dados;
         }
 
@@ -923,15 +931,16 @@ class ImportaTreinamento extends Command
             ->where('id', $dados['vencimento_id'])
             ->exists();
 
-        if (!$vencimentoExiste) {
+        if (! $vencimentoExiste) {
             $this->warn("Vencimento ID {$dados['vencimento_id']} não existe na tabela vencimentos");
+
             return;
         }
 
-        $this->info("Criando TreinamentoVencimento...");
+        $this->info('Criando TreinamentoVencimento...');
 
         $pivotData = $this->prepararDadosPivot($treinamentoModel->id, $dados);
-        $this->info("Dados do pivot: " . json_encode($pivotData, JSON_PRETTY_PRINT));
+        $this->info('Dados do pivot: '.json_encode($pivotData, JSON_PRETTY_PRINT));
 
         $treinamentoVencimento = TreinamentoVencimento::create($pivotData);
         $this->info("TreinamentoVencimento criado com sucesso: ID {$treinamentoVencimento->id}");
@@ -940,17 +949,17 @@ class ImportaTreinamento extends Command
     private function processarVencimentosExistentes(Treinamento $treinamentoModel, array $dados): void
     {
         try {
-            $this->info("=== INÍCIO processarVencimentosExistentes ===");
+            $this->info('=== INÍCIO processarVencimentosExistentes ===');
             $this->info("Treinamento ID: {$treinamentoModel->id}");
             $this->info("Vencimento ID do arquivo: {$dados['vencimento_id']}");
 
             $this->validarVencimentoExiste($dados['vencimento_id']);
             $this->sincronizarVencimento($treinamentoModel, $dados);
 
-            $this->info("=== FIM processarVencimentosExistentes ===");
+            $this->info('=== FIM processarVencimentosExistentes ===');
 
         } catch (\Exception $e) {
-            $this->error("Erro em processarVencimentosExistentes: " . $e->getMessage());
+            $this->error('Erro em processarVencimentosExistentes: '.$e->getMessage());
             throw $e;
         }
     }
@@ -961,7 +970,7 @@ class ImportaTreinamento extends Command
             ->where('id', $vencimentoId)
             ->exists();
 
-        if (!$vencimentoExiste) {
+        if (! $vencimentoExiste) {
             throw new \Exception("Vencimento ID {$vencimentoId} não existe na tabela vencimentos");
         }
     }
@@ -971,7 +980,7 @@ class ImportaTreinamento extends Command
         $dados = $this->calcularDataVencimento($dados);
         $novoVencimentoData = $this->prepararDadosVencimento($dados);
 
-        $this->info("Dados do novo vencimento: " . json_encode($novoVencimentoData, JSON_PRETTY_PRINT));
+        $this->info('Dados do novo vencimento: '.json_encode($novoVencimentoData, JSON_PRETTY_PRINT));
 
         $vencimentoJaVinculado = $this->verificarVencimentoVinculado(
             $treinamentoModel->id,
@@ -986,10 +995,10 @@ class ImportaTreinamento extends Command
 
         // Registrar que este vencimento foi processado para este treinamento
         if ($this->option('substituir-vencimentos')) {
-            if (!isset($this->vencimentosProcessados[$treinamentoModel->id])) {
+            if (! isset($this->vencimentosProcessados[$treinamentoModel->id])) {
                 $this->vencimentosProcessados[$treinamentoModel->id] = [];
             }
-            if (!in_array($dados['vencimento_id'], $this->vencimentosProcessados[$treinamentoModel->id])) {
+            if (! in_array($dados['vencimento_id'], $this->vencimentosProcessados[$treinamentoModel->id])) {
                 $this->vencimentosProcessados[$treinamentoModel->id][] = $dados['vencimento_id'];
             }
         }
@@ -1012,7 +1021,7 @@ class ImportaTreinamento extends Command
             ->where('vencimento_id', $vencimentoId)
             ->update($dados);
 
-        $this->info("Dados do vencimento atualizados com sucesso");
+        $this->info('Dados do vencimento atualizados com sucesso');
     }
 
     private function criarNovoVencimento(int $treinamentoId, int $vencimentoId, array $dados): void
@@ -1022,10 +1031,10 @@ class ImportaTreinamento extends Command
         \DB::table('treinamento_vencimento')->insert([
             'treinamento_id' => $treinamentoId,
             'vencimento_id' => $vencimentoId,
-            ...$dados
+            ...$dados,
         ]);
 
-        $this->info("Vencimento vinculado com sucesso");
+        $this->info('Vencimento vinculado com sucesso');
     }
 
     private function removerVencimento(int $treinamentoId, int $vencimentoId): void
@@ -1038,16 +1047,16 @@ class ImportaTreinamento extends Command
             ->delete();
 
         if ($deleted) {
-            $this->info("Vencimento removido com sucesso");
+            $this->info('Vencimento removido com sucesso');
         } else {
-            $this->warn("Nenhum vencimento foi removido");
+            $this->warn('Nenhum vencimento foi removido');
         }
     }
 
     private function removerVencimentosNaoPresentes(int $treinamentoId, array $vencimentosManterIds): void
     {
         $this->info("Removendo vencimentos não presentes no arquivo para treinamento ID {$treinamentoId}");
-        $this->info("Vencimentos que serão mantidos: " . implode(', ', $vencimentosManterIds));
+        $this->info('Vencimentos que serão mantidos: '.implode(', ', $vencimentosManterIds));
 
         // Primeiro, listar quais vencimentos serão removidos
         $vencimentosARemover = \DB::table('treinamento_vencimento')
@@ -1056,8 +1065,8 @@ class ImportaTreinamento extends Command
             ->pluck('vencimento_id')
             ->toArray();
 
-        if (!empty($vencimentosARemover)) {
-            $this->warn("Vencimentos que serão removidos: " . implode(', ', $vencimentosARemover));
+        if (! empty($vencimentosARemover)) {
+            $this->warn('Vencimentos que serão removidos: '.implode(', ', $vencimentosARemover));
         }
 
         $deleted = \DB::table('treinamento_vencimento')
@@ -1068,7 +1077,7 @@ class ImportaTreinamento extends Command
         if ($deleted > 0) {
             $this->info("{$deleted} vencimento(s) removido(s) com sucesso");
         } else {
-            $this->info("Nenhum vencimento antigo para remover");
+            $this->info('Nenhum vencimento antigo para remover');
         }
     }
 
@@ -1091,7 +1100,7 @@ class ImportaTreinamento extends Command
             'data_vencimento' => $dados['data_vencimento'],
             'data_treinamento' => $dados['data_treinamento'],
             'numero_fat' => $dados['numero_fat'],
-            'arquivo_id' => $dados['arquivo_id']
+            'arquivo_id' => $dados['arquivo_id'],
         ];
     }
 
@@ -1101,7 +1110,7 @@ class ImportaTreinamento extends Command
             'data_vencimento' => (new DataHora($dados['data_vencimento']))->dataInsert(),
             'data_treinamento' => (new DataHora($dados['data_treinamento']))->dataInsert(),
             'numero_fat' => $dados['numero_fat'],
-            'arquivo_id' => $dados['arquivo_id']
+            'arquivo_id' => $dados['arquivo_id'],
         ];
     }
 
@@ -1119,14 +1128,14 @@ class ImportaTreinamento extends Command
         int $vencimentoId
     ): void {
         try {
-            $this->info("=== INÍCIO salvarHistoricoVencimento ===");
+            $this->info('=== INÍCIO salvarHistoricoVencimento ===');
             $this->info("Treinamento: {$treinamentoId}, Vencimento: {$vencimentoId}, Feedback: {$feedbackId}");
 
             $treinamento = Treinamento::with([
                 'Vencimentos' => fn ($q) => $q->where('vencimento_id', $vencimentoId),
             ])->find($treinamentoId);
 
-            if (!$treinamento) {
+            if (! $treinamento) {
                 throw new \Exception("Treinamento ID {$treinamentoId} não encontrado");
             }
 
@@ -1140,10 +1149,10 @@ class ImportaTreinamento extends Command
                 'treinamentos_vencimentos' => $treinamento->Vencimentos,
             ]);
 
-            $this->info("Histórico do vencimento salvo com sucesso");
-            $this->info("=== FIM salvarHistoricoVencimento ===");
+            $this->info('Histórico do vencimento salvo com sucesso');
+            $this->info('=== FIM salvarHistoricoVencimento ===');
         } catch (\Exception $e) {
-            $this->error("Erro em salvarHistoricoVencimento: " . $e->getMessage());
+            $this->error('Erro em salvarHistoricoVencimento: '.$e->getMessage());
             throw $e;
         }
     }
@@ -1170,16 +1179,16 @@ class ImportaTreinamento extends Command
 
     private function exibirErroRegistro(\Exception $e, int $index, array $dados): void
     {
-        $this->error("Erro no registro {$index} (CPF: {$dados['cpf']}): " . $e->getMessage());
-        $this->error("Stack trace: " . $e->getTraceAsString());
+        $this->error("Erro no registro {$index} (CPF: {$dados['cpf']}): ".$e->getMessage());
+        $this->error('Stack trace: '.$e->getTraceAsString());
 
         $this->exibirUltimasQueries(5);
     }
 
     private function exibirErroGeral(\Exception $e): void
     {
-        $this->error('Erro ao executar comando: ' . $e->getMessage());
-        $this->error('Stack trace: ' . $e->getTraceAsString());
+        $this->error('Erro ao executar comando: '.$e->getMessage());
+        $this->error('Stack trace: '.$e->getTraceAsString());
 
         $this->exibirTodasQueries();
     }
@@ -1191,18 +1200,18 @@ class ImportaTreinamento extends Command
 
         foreach (array_slice($queries, -$quantidade) as $query) {
             $this->error("SQL: {$query['query']}");
-            $this->error("Bindings: " . json_encode($query['bindings']));
+            $this->error('Bindings: '.json_encode($query['bindings']));
         }
     }
 
     private function exibirTodasQueries(): void
     {
         $queries = \DB::getQueryLog();
-        $this->error("Queries executadas:");
+        $this->error('Queries executadas:');
 
         foreach ($queries as $query) {
             $this->error("SQL: {$query['query']}");
-            $this->error("Bindings: " . json_encode($query['bindings']));
+            $this->error('Bindings: '.json_encode($query['bindings']));
         }
     }
 
@@ -1253,7 +1262,7 @@ class ImportaTreinamento extends Command
 
     private function gerarRelatorioCSV(): string
     {
-        $this->info("=== Gerando Relatório CSV ===");
+        $this->info('=== Gerando Relatório CSV ===');
 
         $caminhoCompleto = trim((string) ($this->option('relatorio-path') ?? ''));
         if ($caminhoCompleto === '') {
@@ -1264,18 +1273,18 @@ class ImportaTreinamento extends Command
 
         // Criar diretório se não existir
         $diretorio = dirname($caminhoCompleto);
-        if (!is_dir($diretorio)) {
+        if (! is_dir($diretorio)) {
             mkdir($diretorio, 0755, true);
         }
 
         $arquivo = fopen($caminhoCompleto, 'w');
 
         if ($arquivo === false) {
-            throw new \Exception("Não foi possível criar o arquivo CSV");
+            throw new \Exception('Não foi possível criar o arquivo CSV');
         }
 
         // Adicionar BOM para UTF-8 (Excel compatível)
-        fprintf($arquivo, chr(0xEF) . chr(0xBB) . chr(0xBF));
+        fprintf($arquivo, chr(0xEF).chr(0xBB).chr(0xBF));
 
         // Cabeçalhos
         fputcsv($arquivo, [
@@ -1286,7 +1295,7 @@ class ImportaTreinamento extends Command
             'Data Vencimento',
             'Status',
             'Mensagem',
-            'ID Treinamento'
+            'ID Treinamento',
         ], ';');
 
         // Dados
@@ -1299,7 +1308,7 @@ class ImportaTreinamento extends Command
                 $resultado['data_vencimento'],
                 $resultado['status'],
                 $resultado['mensagem'],
-                $resultado['treinamento_id'] ?? ''
+                $resultado['treinamento_id'] ?? '',
             ], ';');
         }
 
@@ -1307,10 +1316,10 @@ class ImportaTreinamento extends Command
 
         // Estatísticas
         $totalRegistros = count($this->resultadosImportacao);
-        $sucessos = count(array_filter($this->resultadosImportacao, fn($r) => $r['status'] === 'SUCESSO'));
+        $sucessos = count(array_filter($this->resultadosImportacao, fn ($r) => $r['status'] === 'SUCESSO'));
         $falhas = $totalRegistros - $sucessos;
 
-        $this->info("Relatório gerado com sucesso!");
+        $this->info('Relatório gerado com sucesso!');
         $this->info("Total de registros: {$totalRegistros}");
         $this->info("Sucessos: {$sucessos}");
         $this->info("Falhas: {$falhas}");
@@ -1321,25 +1330,27 @@ class ImportaTreinamento extends Command
 
     private function enviarRelatorioEmail(string $caminhoCSV, bool $comErro = false): void
     {
-        $this->info("=== Enviando Relatório por E-mail ===");
+        $this->info('=== Enviando Relatório por E-mail ===');
 
         $emailDestino = $this->option('enviar-email');
 
         if (empty($emailDestino)) {
-            $this->error("Nenhum e-mail de destino informado");
+            $this->error('Nenhum e-mail de destino informado');
+
             return;
         }
 
         // Validar e-mail
-        if (!filter_var($emailDestino, FILTER_VALIDATE_EMAIL)) {
+        if (! filter_var($emailDestino, FILTER_VALIDATE_EMAIL)) {
             $this->error("E-mail inválido: {$emailDestino}");
+
             return;
         }
 
         try {
             // Estatísticas para o e-mail
             $totalRegistros = count($this->resultadosImportacao);
-            $sucessos = count(array_filter($this->resultadosImportacao, fn($r) => $r['status'] === 'SUCESSO'));
+            $sucessos = count(array_filter($this->resultadosImportacao, fn ($r) => $r['status'] === 'SUCESSO'));
             $falhas = $totalRegistros - $sucessos;
 
             $dados = [
@@ -1350,7 +1361,7 @@ class ImportaTreinamento extends Command
                 'falhas' => $falhas,
                 'data_processamento' => date('d/m/Y H:i:s'),
                 'com_erro' => $comErro,
-                'caminho_csv' => $caminhoCSV
+                'caminho_csv' => $caminhoCSV,
             ];
 
             // Enviar e-mail usando Laravel Mail
@@ -1359,7 +1370,7 @@ class ImportaTreinamento extends Command
 
                 // Adicionar cópias se informado
                 $emailsCC = $this->option('email-cc');
-                if (!empty($emailsCC)) {
+                if (! empty($emailsCC)) {
                     $ccs = array_map('trim', explode(',', $emailsCC));
                     foreach ($ccs as $cc) {
                         if (filter_var($cc, FILTER_VALIDATE_EMAIL)) {
@@ -1375,14 +1386,14 @@ class ImportaTreinamento extends Command
                 $message->subject($assunto);
                 $message->attach($caminhoCSV, [
                     'as' => basename($caminhoCSV),
-                    'mime' => 'text/csv'
+                    'mime' => 'text/csv',
                 ]);
             });
 
             $this->info("E-mail enviado com sucesso para: {$emailDestino}");
 
         } catch (\Exception $e) {
-            $this->error("Erro ao enviar e-mail: " . $e->getMessage());
+            $this->error('Erro ao enviar e-mail: '.$e->getMessage());
             $this->error("O relatório CSV foi salvo em: {$caminhoCSV}");
         }
     }

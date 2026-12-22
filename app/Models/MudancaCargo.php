@@ -1,15 +1,19 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\MudancaCargo
@@ -47,26 +51,27 @@ use MasterTag\DataHora;
  * @property string|null $status_aprovacao_rh
  * @property string|null $data_aprovacao_rh
  * @property bool $aprovado_via_script
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $quem_deletou_id
- * @property \Illuminate\Support\Carbon|null $deleted_at
- * @property-read \App\Models\Admissao|null $Admissao
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Anexos
+ * @property Carbon|null $deleted_at
+ * @property-read Admissao|null $Admissao
+ * @property-read Collection<int, Arquivo> $Anexos
  * @property-read int|null $anexos_count
- * @property-read \App\Models\CentroCusto|null $CentroCustoAnterior
- * @property-read \App\Models\CentroCustoFilial|null $CentroCustoFilialAnterior
- * @property-read \App\Models\CentroCustoFilial|null $CentroCustoFilialNovo
- * @property-read \App\Models\CentroCusto|null $CentroCustoNovo
- * @property-read \App\Models\User|null $Colaborador
- * @property-read \App\Models\Cliente|null $Empresa
- * @property-read \App\Models\User|null $Gestor
- * @property-read \App\Models\User|null $GestorAprovacao
- * @property-read \App\Models\User|null $QuemDeletou
- * @property-read \App\Models\User|null $RhAprovacao
- * @property-read \App\Models\User|null $Solicitante
- * @property-read \App\Models\VagasAbertas|null $VagaAbertaAnterior
- * @property-read \App\Models\VagasAbertas|null $VagaAbertaNova
+ * @property-read CentroCusto|null $CentroCustoAnterior
+ * @property-read CentroCustoFilial|null $CentroCustoFilialAnterior
+ * @property-read CentroCustoFilial|null $CentroCustoFilialNovo
+ * @property-read CentroCusto|null $CentroCustoNovo
+ * @property-read User|null $Colaborador
+ * @property-read Cliente|null $Empresa
+ * @property-read User|null $Gestor
+ * @property-read User|null $GestorAprovacao
+ * @property-read User|null $QuemDeletou
+ * @property-read User|null $RhAprovacao
+ * @property-read User|null $Solicitante
+ * @property-read VagasAbertas|null $VagaAbertaAnterior
+ * @property-read VagasAbertas|null $VagaAbertaNova
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|MudancaCargo newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|MudancaCargo newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|MudancaCargo onlyTrashed()
@@ -110,16 +115,18 @@ use MasterTag\DataHora;
  * @method static \Illuminate\Database\Eloquent\Builder|MudancaCargo whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|MudancaCargo withTrashed()
  * @method static \Illuminate\Database\Eloquent\Builder|MudancaCargo withoutTrashed()
+ *
  * @property bool $treinamento_funcao
  * @property string|null $treinamento_data_inicio
  * @property string|null $treinamento_data_fim
  * @property int|null $aprovacao_extra_id
  * @property string|null $status_aprovacao_extra
  * @property string|null $obs_aprovacao_extra
- * @property \Illuminate\Support\Carbon|null $data_aprovacao_extra
- * @property-read \App\Models\User|null $AprovacaoExtra
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $data_aprovacao_extra
+ * @property-read User|null $AprovacaoExtra
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MudancaCargo whereAprovacaoExtraId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MudancaCargo whereDataAprovacaoExtra($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MudancaCargo whereObsAprovacaoExtra($value)
@@ -127,6 +134,7 @@ use MasterTag\DataHora;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MudancaCargo whereTreinamentoDataFim($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MudancaCargo whereTreinamentoDataInicio($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|MudancaCargo whereTreinamentoFuncao($value)
+ *
  * @mixin \Eloquent
  */
 class MudancaCargo extends Model
@@ -145,7 +153,7 @@ class MudancaCargo extends Model
         $activity->descricao = '';
     }
 
-    protected $table = "mudanca_cargo";
+    protected $table = 'mudanca_cargo';
 
     protected $fillable = [
         'empresa_id',
@@ -187,7 +195,7 @@ class MudancaCargo extends Model
         'quem_deletou_id',
         'treinamento_funcao',
         'treinamento_data_inicio',
-        'treinamento_data_fim'
+        'treinamento_data_fim',
     ];
 
     protected $casts = [
@@ -230,15 +238,16 @@ class MudancaCargo extends Model
         'quem_deletou_id' => 'int',
         'treinamento_funcao' => 'boolean',
         'created_at' => 'datetime:d/m/Y à\s H:i:s',
-        'updated_at' => 'datetime:d/m/Y à\s H:i:s'
+        'updated_at' => 'datetime:d/m/Y à\s H:i:s',
     ];
 
     const STATUS_APROVADO = 'aprovado';
+
     const STATUS_REPROVADO = 'reprovado';
 
     const LISTA_STATUS_APROVACAO = [
         self::STATUS_APROVADO,
-        self::STATUS_REPROVADO
+        self::STATUS_REPROVADO,
     ];
 
     public function getAnteriorSalarioAttribute()
@@ -271,7 +280,7 @@ class MudancaCargo extends Model
 
     public function setDataSolicitacaoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_solicitacao'] = $data->dataInsert();
         } else {
@@ -282,12 +291,13 @@ class MudancaCargo extends Model
     public function getDataSolicitacaoAttribute($value)
     {
         $data = new DataHora($this->attributes['data_solicitacao']);
+
         return $data->dataCompleta();
     }
 
     public function setDataAprovacaoGestorAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_aprovacao_gestor'] = $data->dataInsert();
         } else {
@@ -298,12 +308,13 @@ class MudancaCargo extends Model
     public function getDataAprovacaoGestorAttribute($value)
     {
         $data = new DataHora($this->attributes['data_aprovacao_gestor']);
+
         return $data->dataCompleta();
     }
 
     public function setDataAprovacaoRhAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_aprovacao_rh'] = $data->dataInsert();
         } else {
@@ -314,12 +325,13 @@ class MudancaCargo extends Model
     public function getDataAprovacaoRhAttribute($value)
     {
         $data = new DataHora($this->attributes['data_aprovacao_rh']);
+
         return $data->dataCompleta();
     }
 
     public function setTreinamentoDataInicioAttribute($value)
     {
-        if (!is_null($value) && !empty($value)) {
+        if (! is_null($value) && ! empty($value)) {
             $data = new DataHora($value);
             $this->attributes['treinamento_data_inicio'] = $data->dataInsert();
         } else {
@@ -329,16 +341,18 @@ class MudancaCargo extends Model
 
     public function getTreinamentoDataInicioAttribute($value)
     {
-        if (isset($this->attributes['treinamento_data_inicio']) && !is_null($this->attributes['treinamento_data_inicio'])) {
+        if (isset($this->attributes['treinamento_data_inicio']) && ! is_null($this->attributes['treinamento_data_inicio'])) {
             $data = new DataHora($this->attributes['treinamento_data_inicio']);
+
             return $data->dataCompleta();
         }
+
         return null;
     }
 
     public function setTreinamentoDataFimAttribute($value)
     {
-        if (!is_null($value) && !empty($value)) {
+        if (! is_null($value) && ! empty($value)) {
             $data = new DataHora($value);
             $this->attributes['treinamento_data_fim'] = $data->dataInsert();
         } else {
@@ -348,88 +362,106 @@ class MudancaCargo extends Model
 
     public function getTreinamentoDataFimAttribute($value)
     {
-        if (isset($this->attributes['treinamento_data_fim']) && !is_null($this->attributes['treinamento_data_fim'])) {
+        if (isset($this->attributes['treinamento_data_fim']) && ! is_null($this->attributes['treinamento_data_fim'])) {
             $data = new DataHora($this->attributes['treinamento_data_fim']);
+
             return $data->dataCompleta();
         }
+
         return null;
     }
 
+    /** @return HasOne<Admissao, $this> */
     public function Admissao()
     {
         return $this->hasOne(Admissao::class, 'id', 'admissao_id');
     }
 
+    /** @return HasOne<Cliente, $this> */
     public function Empresa()
     {
         return $this->hasOne(Cliente::class, 'id', 'cliente_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function Colaborador()
     {
         return $this->hasOne(User::class, 'id', 'colaborador_id');
     }
 
+    /** @return HasOne<CentroCusto, $this> */
     public function CentroCustoNovo()
     {
         return $this->hasOne(CentroCusto::class, 'id', 'novo_centro_custo_id');
     }
 
+    /** @return HasOne<CentroCusto, $this> */
     public function CentroCustoAnterior()
     {
         return $this->hasOne(CentroCusto::class, 'id', 'anterior_centro_custo_id');
     }
 
+    /** @return HasOne<CentroCustoFilial, $this> */
     public function CentroCustoFilialAnterior()
     {
         return $this->hasOne(CentroCustoFilial::class, 'id', 'anterior_centro_custo_filial_id');
     }
 
+    /** @return HasOne<CentroCustoFilial, $this> */
     public function CentroCustoFilialNovo()
     {
         return $this->hasOne(CentroCustoFilial::class, 'id', 'novo_centro_custo_filial_id');
     }
 
+    /** @return HasOne<VagasAbertas, $this> */
     public function VagaAbertaAnterior()
     {
         return $this->hasOne(VagasAbertas::class, 'id', 'anterior_vaga_aberta_id');
     }
 
+    /** @return HasOne<VagasAbertas, $this> */
     public function VagaAbertaNova()
     {
         return $this->hasOne(VagasAbertas::class, 'id', 'nova_vaga_aberta_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function Solicitante()
     {
         return $this->hasOne(User::class, 'id', 'solicitante_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function GestorAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'gestor_aprovacao_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function Gestor()
     {
         return $this->hasOne(User::class, 'id', 'gestor_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function RhAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'rh_aprovacao_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function AprovacaoExtra()
     {
         return $this->hasOne(User::class, 'id', 'aprovacao_extra_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function QuemDeletou()
     {
         return $this->hasOne(User::class, 'id', 'quem_deletou_id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function Anexos()
     {
         return $this->belongsToMany(Arquivo::class, 'mudanca_cargo_anexos', 'mudanca_cargo_id', 'arquivo_id')

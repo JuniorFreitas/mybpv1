@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Avaliacoes;
 
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Mail\Avaliacoes\AvaliacaoPendenciaMail;
 use App\Models\AvaliacaoNotificacao;
 use Illuminate\Bus\Queueable;
@@ -27,7 +28,7 @@ class SendAvaliacaoPendenciaMailJob implements ShouldQueue
     {
         $notificacao = AvaliacaoNotificacao::withoutGlobalScopes()->find($this->notificacaoId);
 
-        if (!$notificacao) {
+        if (! $notificacao) {
             return;
         }
 
@@ -42,7 +43,7 @@ class SendAvaliacaoPendenciaMailJob implements ShouldQueue
         } catch (\Throwable $e) {
             $notificacao->update([
                 'status' => 'erro',
-                'erro' => $e->getMessage(),
+                'erro' => MensagemErroSegura::paraGravar($e),
             ]);
 
             throw $e;

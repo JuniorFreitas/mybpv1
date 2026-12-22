@@ -24,13 +24,13 @@ class CihColaboradorPayloadMapperTest extends TestCase
         $admissao->id = 20;
         $admissao->setRelation('CentroCusto', $centro);
 
-        $feedback = new FeedbackCurriculo();
+        $feedback = new FeedbackCurriculo;
         $feedback->id = 100;
         $feedback->setRelation('Curriculo', $curriculo);
         $feedback->setRelation('Admissao', $admissao);
         $feedback->setRelation('Demissao', null);
 
-        $payload = (new CihColaboradorPayloadMapper())->mapForModal(collect([$feedback]));
+        $payload = (new CihColaboradorPayloadMapper)->mapForModal(collect([$feedback]));
 
         $this->assertSame([
             [
@@ -49,13 +49,13 @@ class CihColaboradorPayloadMapperTest extends TestCase
         $curriculo = new Curriculo(['nome' => 'Bruno']);
         $curriculo->id = 11;
 
-        $feedback = new FeedbackCurriculo();
+        $feedback = new FeedbackCurriculo;
         $feedback->id = 101;
         $feedback->setRelation('Curriculo', $curriculo);
         $feedback->setRelation('Admissao', null);
-        $feedback->setRelation('Demissao', new Demissao());
+        $feedback->setRelation('Demissao', new Demissao);
 
-        $payload = (new CihColaboradorPayloadMapper())->mapForModal(collect([$feedback]));
+        $payload = (new CihColaboradorPayloadMapper)->mapForModal(collect([$feedback]));
 
         $this->assertSame('BRUNO - Demitido(a)', $payload[0]['nome']);
         $this->assertTrue($payload[0]['demitido']);

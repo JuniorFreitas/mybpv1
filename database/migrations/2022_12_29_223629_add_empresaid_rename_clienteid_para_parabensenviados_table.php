@@ -14,7 +14,7 @@ class AddEmpresaidRenameClienteidParaParabensenviadosTable extends Migration
     public function up()
     {
         Schema::table('parabens_enviados', function (Blueprint $table) {
-            $table->renameColumn('cliente_id','empresa_id');
+            $table->renameColumn('cliente_id', 'empresa_id');
             $table->string('status')->nullable();
         });
     }
@@ -27,7 +27,7 @@ class AddEmpresaidRenameClienteidParaParabensenviadosTable extends Migration
     public function down()
     {
         Schema::table('parabens_enviados', function (Blueprint $table) {
-            $table->renameColumn('empresa_id','cliente_id');
+            $table->renameColumn('empresa_id', 'cliente_id');
             $table->dropColumn('status');
         });
     }

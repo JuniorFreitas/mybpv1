@@ -14,9 +14,9 @@ class ModifyTablesFieldsBooleanString extends Migration
     public function up()
     {
         Schema::table('parecer_entrevista_tecnica', function (Blueprint $table) {
-            $table->string('opera_plat_movel',100)->nullable()->change();
-            $table->string('opera_plat_ponte',100)->nullable()->change();
-            $table->string('experiencia_cargas_rigger',100)->nullable()->change();
+            $table->string('opera_plat_movel', 100)->nullable()->change();
+            $table->string('opera_plat_ponte', 100)->nullable()->change();
+            $table->string('experiencia_cargas_rigger', 100)->nullable()->change();
         });
     }
 

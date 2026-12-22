@@ -22,23 +22,23 @@ const configselect2 = {
     data() {
         return {
             settings2: {
-                width: "100%",
-                placeholder: "Todos",
+                width: '100%',
+                placeholder: 'Todos',
                 multiple: false,
                 allowClear: true,
                 closeOnSelect: true,
                 dropdownAutoWidth: true,
                 dropdownCss: {
-                    "z-index": "99999999999999",
+                    'z-index': '99999999999999'
                 },
                 language: {
                     noResults: function () {
-                        return 'Nenhum resultado encontrado';
+                        return 'Nenhum resultado encontrado'
                     }
                 }
-            },
-        };
+            }
+        }
     }
-};
+}
 
-export default configselect2;
+export default configselect2

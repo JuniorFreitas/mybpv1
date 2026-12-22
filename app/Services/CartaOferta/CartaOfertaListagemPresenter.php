@@ -79,7 +79,7 @@ class CartaOfertaListagemPresenter
             'Recusado pelo candidato',
         ]);
 
-        if ($statusCarta === CartaOferta::STATUS_EXPIRADO && !$log) {
+        if ($statusCarta === CartaOferta::STATUS_EXPIRADO && ! $log) {
             return $this->passoFluxo('cancelado', 'Expirado');
         }
 
@@ -154,7 +154,7 @@ class CartaOfertaListagemPresenter
         $logs = is_array($item->logs) ? $item->logs : [];
         for ($i = count($logs) - 1; $i >= 0; $i--) {
             $log = $logs[$i];
-            if (!is_array($log)) {
+            if (! is_array($log)) {
                 continue;
             }
             $status = (string) ($log['status'] ?? '');
@@ -191,7 +191,7 @@ class CartaOfertaListagemPresenter
     private function formatarDataLog(?array $log): ?string
     {
         $raw = $log['data'] ?? null;
-        if (!$raw) {
+        if (! $raw) {
             return null;
         }
 
@@ -210,7 +210,7 @@ class CartaOfertaListagemPresenter
         }
 
         $projetos = $item->vagaAberta?->Projetos;
-        if (!$projetos || $projetos->isEmpty()) {
+        if (! $projetos || $projetos->isEmpty()) {
             return null;
         }
 
@@ -230,7 +230,7 @@ class CartaOfertaListagemPresenter
             return null;
         }
 
-        return substr($digitos, 0, 3) . '.***.***-' . substr($digitos, -2);
+        return substr($digitos, 0, 3).'.***.***-'.substr($digitos, -2);
     }
 
     private function resolverCriadorNome(CartaOferta $item): ?string
@@ -241,16 +241,16 @@ class CartaOfertaListagemPresenter
         }
 
         $logs = $item->logs;
-        if (!is_array($logs) || $logs === []) {
+        if (! is_array($logs) || $logs === []) {
             return null;
         }
 
         foreach ($logs as $log) {
-            if (!is_array($log)) {
+            if (! is_array($log)) {
                 continue;
             }
             $usuario = trim((string) ($log['usuario'] ?? ''));
-            if ($usuario !== '' && !str_starts_with($usuario, 'user:')) {
+            if ($usuario !== '' && ! str_starts_with($usuario, 'user:')) {
                 return $usuario;
             }
         }

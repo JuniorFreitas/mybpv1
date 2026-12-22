@@ -13,7 +13,7 @@ class CreateTreinamentoVencimentoAnexosTable extends Migration
 {
     public function up()
     {
-        if (!Schema::hasTable('treinamento_vencimento_anexos')) {
+        if (! Schema::hasTable('treinamento_vencimento_anexos')) {
             Schema::create('treinamento_vencimento_anexos', function (Blueprint $table) {
                 $table->unsignedInteger('treinamento_id');
                 $table->unsignedInteger('vencimento_id');

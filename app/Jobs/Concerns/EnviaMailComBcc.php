@@ -28,10 +28,10 @@ trait EnviaMailComBcc
         $bcc = array_slice($lista, 1);
 
         if ($tipoLog !== null) {
-            Log::info("Preparando email - Tipo: {$tipoLog}, Destinatários: " . implode(', ', $lista));
+            Log::info("Preparando email - Tipo: {$tipoLog}, Destinatários: ".implode(', ', $lista));
             Log::info(
                 "Enviando email para: {$to} - Tipo: {$tipoLog}"
-                . ($bcc !== [] ? '; BCC: ' . implode(', ', $bcc) : '')
+                .($bcc !== [] ? '; BCC: '.implode(', ', $bcc) : '')
             );
         }
 

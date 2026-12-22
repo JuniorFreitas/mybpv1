@@ -412,7 +412,7 @@ class NotificacaoConfigHttpTest extends TestCase
     {
         return (int) DB::table('users')->insertGetId(array_merge([
             'nome' => 'User',
-            'login' => 'user' . uniqid('', true) . '@example.com',
+            'login' => 'user'.uniqid('', true).'@example.com',
             'tipo' => 'User',
             'ativo' => 1,
             'empresa_id' => 10,
@@ -426,12 +426,12 @@ class NotificacaoConfigHttpTest extends TestCase
     private function criarUsuarioRh(int $empresaId, string $login): int
     {
         $papelId = 1;
-        if (!DB::table('papeis')->where('id', $papelId)->exists()) {
+        if (! DB::table('papeis')->where('id', $papelId)->exists()) {
             DB::table('papeis')->insert(['id' => $papelId, 'nome' => 'RH']);
         }
 
         $habId = DB::table('habilidades')->where('nome', 'privilegio_gestao_rh')->value('id');
-        if (!$habId) {
+        if (! $habId) {
             $habId = DB::table('habilidades')->insertGetId([
                 'nome' => 'privilegio_gestao_rh',
                 'descricao' => 'RH',
@@ -442,7 +442,7 @@ class NotificacaoConfigHttpTest extends TestCase
             ->where('papel_id', $papelId)
             ->where('habilidade_id', $habId)
             ->exists();
-        if (!$linked) {
+        if (! $linked) {
             DB::table('papeis_habilidades')->insert([
                 'papel_id' => $papelId,
                 'habilidade_id' => $habId,

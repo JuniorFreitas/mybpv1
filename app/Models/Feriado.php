@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
-use App\Scopes\ScopeEmpresa;
+use App\Models\Concerns\HasActivitylogOptions;
+use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\Feriado
@@ -15,10 +17,11 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int $id
  * @property int $empresa_id
  * @property string $descricao
- * @property \Illuminate\Support\Carbon $data
+ * @property Carbon $data
  * @property bool $ativo
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Feriado newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Feriado newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Feriado query()
@@ -27,27 +30,35 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|Feriado whereDescricao($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Feriado whereEmpresaId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Feriado whereId($value)
+ *
  * @mixin \Eloquent
  */
-class Feriado extends Model {
-    use LogsActivity, HasActivitylogOptions;
+class Feriado extends Model
+{
+    use LogsActivity, HasActivitylogOptions, TenantTrait;
+
     protected static $logFillable = true;
+
     protected static $logName = 'controle_ponto.feriado';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
-    public function getDescriptionForEvent(string $eventName): string {
+    public function getDescriptionForEvent(string $eventName): string
+    {
         return $eventName;
     }
 
-    public function tapActivity(Activity $activity, string $eventName) {
-        $activity->descricao = "";
+    public function tapActivity(Activity $activity, string $eventName)
+    {
+        $activity->descricao = '';
     }
 
     protected $fillable = [
         'descricao',
         'data',
-        'ativo'
+        'ativo',
     ];
 
     protected $casts = [
@@ -55,25 +66,17 @@ class Feriado extends Model {
         'empresa_id' => 'int',
         'descricao' => 'string',
         'data' => 'date:d/m/Y',
-        //'ano' => 'date:Y',
+        // 'ano' => 'date:Y',
         'ativo' => 'boolean',
     ];
 
     public $timestamps = false;
 
-    protected static function booted() {
-        static::creating(function ($model) {
-            if(auth()->user()){ // esta assim pro conta do CRON
-                $model->empresa_id = auth()->user()->empresa_id;
-            }
-        });
-
-        static::addGlobalScope(new ScopeEmpresa());
-    }
-
-    public static function consultaFeriado($dataCompleta){
+    public static function consultaFeriado($dataCompleta)
+    {
         $data = new DataHora($dataCompleta);
-        return Feriado::whereData($data->dataInsert())->count() > 0 ? true:false;
+
+        return Feriado::whereData($data->dataInsert())->count() > 0 ? true : false;
 
     }
 }

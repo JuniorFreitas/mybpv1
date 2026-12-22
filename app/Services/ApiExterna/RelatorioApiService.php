@@ -36,8 +36,7 @@ class RelatorioApiService
 
     public function __construct(
         private readonly AvaliacaoNoventaService $avaliacaoNoventaService
-    ) {
-    }
+    ) {}
 
     /**
      * @return list<array{slug: string, nome: string, descricao: string, filtros: list<string>}>
@@ -159,12 +158,12 @@ class RelatorioApiService
         if (! empty($filtros['q'])) {
             $q = $filtros['q'];
             $query->where(function ($w) use ($q) {
-                $w->where('c.nome', 'like', '%' . $q . '%')
-                    ->orWhere('c.cpf', 'like', '%' . preg_replace('/\D+/', '', $q) . '%');
+                $w->where('c.nome', 'like', '%'.$q.'%')
+                    ->orWhere('c.cpf', 'like', '%'.preg_replace('/\D+/', '', $q).'%');
             });
         }
         if (! empty($filtros['cargo'])) {
-            $query->where('a.cargo', 'like', '%' . $filtros['cargo'] . '%');
+            $query->where('a.cargo', 'like', '%'.$filtros['cargo'].'%');
         }
         if (! empty($filtros['tipo_admissao'])) {
             $query->where('a.tipo_admissao', $filtros['tipo_admissao']);
@@ -194,8 +193,8 @@ class RelatorioApiService
                     'centro_custo_public_id' => ApiExternaId::encode($row->centro_custo_id),
                     'centro_custo' => $row->centro_custo_label ?: 'Não informado',
                     'links' => [
-                        'processo' => url('/api/v3/processos/' . $pid),
-                        'historico' => url('/api/v3/historico/' . $pid),
+                        'processo' => url('/api/v3/processos/'.$pid),
+                        'historico' => url('/api/v3/historico/'.$pid),
                     ],
                 ];
             });
@@ -223,7 +222,7 @@ class RelatorioApiService
             $query->where('a.centro_custo_id', (int) $filtros['centro_custo_id']);
         }
         if (! empty($filtros['q'])) {
-            $query->where('cc.label', 'like', '%' . $filtros['q'] . '%');
+            $query->where('cc.label', 'like', '%'.$filtros['q'].'%');
         }
 
         $paginator = $query->paginate($perPage, ['*'], 'page', $page)
@@ -232,7 +231,7 @@ class RelatorioApiService
                 'label' => $row->label,
                 'total' => (int) $row->total,
                 'links' => [
-                    'efetivo' => url('/api/v3/relatorios/efetivo?centro_custo_public_id=' . (ApiExternaId::encode($row->centro_custo_id) ?? '')),
+                    'efetivo' => url('/api/v3/relatorios/efetivo?centro_custo_public_id='.(ApiExternaId::encode($row->centro_custo_id) ?? '')),
                 ],
             ]);
 
@@ -278,7 +277,7 @@ class RelatorioApiService
             ->orderBy('e.data_vencimento');
 
         if (! empty($filtros['q'])) {
-            $query->where('c.nome', 'like', '%' . $filtros['q'] . '%');
+            $query->where('c.nome', 'like', '%'.$filtros['q'].'%');
         }
         if (! empty($filtros['centro_custo_id'])) {
             $query->where('a.centro_custo_id', (int) $filtros['centro_custo_id']);
@@ -303,7 +302,7 @@ class RelatorioApiService
                 'dias_vencer' => $dias,
                 'status' => $dias < 0 ? 'VENCIDO' : 'A VENCER',
                 'alerta' => $dias <= $diasAlerta,
-                'links' => ['processo' => url('/api/v3/processos/' . $pid)],
+                'links' => ['processo' => url('/api/v3/processos/'.$pid)],
             ];
         });
 
@@ -335,7 +334,7 @@ class RelatorioApiService
             ->join('treinamentos as t', function ($join) {
                 $join->on('t.feedback_id', '=', 'fc.id')->whereNull('t.deleted_at');
             })
-            ->join($tvTable . ' as tv', 'tv.treinamento_id', '=', 't.id')
+            ->join($tvTable.' as tv', 'tv.treinamento_id', '=', 't.id')
             ->leftJoin('centro_custos as cc', 'cc.id', '=', 'a.centro_custo_id')
             ->whereBetween('tv.data_vencimento', [$de, $ate])
             ->select([
@@ -355,7 +354,7 @@ class RelatorioApiService
             $query->whereNull('tv.deleted_at');
         }
         if (! empty($filtros['q'])) {
-            $query->where('c.nome', 'like', '%' . $filtros['q'] . '%');
+            $query->where('c.nome', 'like', '%'.$filtros['q'].'%');
         }
         if (! empty($filtros['centro_custo_id'])) {
             $query->where('a.centro_custo_id', (int) $filtros['centro_custo_id']);
@@ -380,7 +379,7 @@ class RelatorioApiService
                     'data_vencimento' => $row->data_vencimento,
                     'dias_vencer' => $dias,
                     'status' => $dias < 0 ? 'VENCIDO' : ($dias <= 30 ? 'PROXIMO' : 'REGULAR'),
-                    'links' => ['processo' => url('/api/v3/processos/' . $pid)],
+                    'links' => ['processo' => url('/api/v3/processos/'.$pid)],
                 ];
             });
 
@@ -437,10 +436,10 @@ class RelatorioApiService
             $query->whereNull('fca.deleted_at');
         }
         if (! empty($filtros['q'])) {
-            $query->where('c.nome', 'like', '%' . $filtros['q'] . '%');
+            $query->where('c.nome', 'like', '%'.$filtros['q'].'%');
         }
         if (! empty($filtros['cargo'])) {
-            $query->where('a.cargo', 'like', '%' . $filtros['cargo'] . '%');
+            $query->where('a.cargo', 'like', '%'.$filtros['cargo'].'%');
         }
         if (! empty($filtros['centro_custo_id'])) {
             $query->where('a.centro_custo_id', (int) $filtros['centro_custo_id']);
@@ -459,9 +458,9 @@ class RelatorioApiService
                     'centro_custo_public_id' => ApiExternaId::encode($row->centro_custo_id),
                     'centro_custo' => $row->centro_custo_label,
                     'total_avos' => $row->total_avos,
-                    'periodo_aquisitivo' => trim(($row->ano_inicial ?? '') . '/' . ($row->ano_final ?? ''), '/'),
+                    'periodo_aquisitivo' => trim(($row->ano_inicial ?? '').'/'.($row->ano_final ?? ''), '/'),
                     'ultima_atualizacao' => $row->ultima_atualizacao,
-                    'links' => ['processo' => url('/api/v3/processos/' . $pid)],
+                    'links' => ['processo' => url('/api/v3/processos/'.$pid)],
                 ];
             });
 
@@ -519,7 +518,7 @@ class RelatorioApiService
             $query->whereIn('f.status_ferias', $statusPadrao);
         }
         if (! empty($filtros['q'])) {
-            $query->where('c.nome', 'like', '%' . $filtros['q'] . '%');
+            $query->where('c.nome', 'like', '%'.$filtros['q'].'%');
         }
         if (! empty($filtros['centro_custo_id'])) {
             $query->where('a.centro_custo_id', (int) $filtros['centro_custo_id']);
@@ -547,8 +546,8 @@ class RelatorioApiService
                     'data_saida' => $row->data_saida,
                     'data_retorno' => $row->data_retorno,
                     'links' => [
-                        'processo' => url('/api/v3/processos/' . $pid),
-                        'ferias_processo' => url('/api/v3/processos/' . $pid . '/ferias'),
+                        'processo' => url('/api/v3/processos/'.$pid),
+                        'ferias_processo' => url('/api/v3/processos/'.$pid.'/ferias'),
                     ],
                 ];
             });
@@ -597,7 +596,7 @@ class RelatorioApiService
             ->orderByDesc('m.data_solicitacao');
 
         if (! empty($filtros['q'])) {
-            $query->where('c.nome', 'like', '%' . $filtros['q'] . '%');
+            $query->where('c.nome', 'like', '%'.$filtros['q'].'%');
         }
         if (! empty($filtros['tipo'])) {
             $query->where('m.tipo', $filtros['tipo']);
@@ -648,8 +647,8 @@ class RelatorioApiService
                     'data_retorno' => $row->data_retorno,
                     'solicitante' => $row->solicitante,
                     'links' => [
-                        'medida' => url('/api/v3/medidas-administrativas/' . $mid),
-                        'processo' => url('/api/v3/processos/' . $pid),
+                        'medida' => url('/api/v3/medidas-administrativas/'.$mid),
+                        'processo' => url('/api/v3/processos/'.$pid),
                     ],
                 ];
             });
@@ -672,7 +671,7 @@ class RelatorioApiService
             AvaliacaoNoventaService::DIAS_ANTECEDENCIA,
             true
         );
-        $dataAtual = (new DataHora())->dataCompleta();
+        $dataAtual = (new DataHora)->dataCompleta();
         $vencimentos = $this->avaliacaoNoventaService->montarVencimentos($avaliacoes, $dataAtual, false);
 
         if (! empty($filtros['q'])) {
@@ -718,7 +717,7 @@ class RelatorioApiService
                 'dias_para_vencer' => $v['dias_para_vencer'] ?? null,
                 'dias_atraso' => $v['dias_atraso'] ?? null,
                 'data_admissao' => $v['data_admissao'] ?? null,
-                'links' => $pid ? ['processo' => url('/api/v3/processos/' . $pid)] : [],
+                'links' => $pid ? ['processo' => url('/api/v3/processos/'.$pid)] : [],
             ];
         });
 
@@ -770,8 +769,8 @@ class RelatorioApiService
                     'aniversario' => $diaMes,
                     'hoje' => $nasc ? Carbon::parse($nasc)->isBirthday() : false,
                     'links' => [
-                        'processo' => url('/api/v3/processos/' . $pid),
-                        'curriculo' => url('/api/v3/curriculos/' . ApiExternaId::encode($row->curriculo_id)),
+                        'processo' => url('/api/v3/processos/'.$pid),
+                        'curriculo' => url('/api/v3/curriculos/'.ApiExternaId::encode($row->curriculo_id)),
                     ],
                 ];
             });
@@ -883,7 +882,7 @@ class RelatorioApiService
             return substr($valor, 0, 10);
         }
         if (preg_match('/^(\d{2})\/(\d{2})\/(\d{4})$/', $valor, $m)) {
-            return $m[3] . '-' . $m[2] . '-' . $m[1];
+            return $m[3].'-'.$m[2].'-'.$m[1];
         }
 
         try {
@@ -899,8 +898,8 @@ class RelatorioApiService
         if (! $ate) {
             return 0;
         }
-        $ini = strtotime($de . ' 00:00:00');
-        $fim = strtotime($ate . ' 00:00:00');
+        $ini = strtotime($de.' 00:00:00');
+        $fim = strtotime($ate.' 00:00:00');
         if ($ini === false || $fim === false) {
             return 0;
         }

@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
-use App\Models\User;
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\AfastamentoFeedback
@@ -15,14 +17,15 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int $id
  * @property int $feedback_id
  * @property int $quem_cadastrou
- * @property \Illuminate\Support\Carbon|null $data_inicio
- * @property \Illuminate\Support\Carbon|null $data_fim
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \App\Models\FeedbackCurriculo|null $Feedback
+ * @property Carbon|null $data_inicio
+ * @property Carbon|null $data_fim
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read FeedbackCurriculo|null $Feedback
  * @property-read User|null $Usuario
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|AfastamentoFeedback newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AfastamentoFeedback newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AfastamentoFeedback query()
@@ -33,6 +36,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|AfastamentoFeedback whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AfastamentoFeedback whereQuemCadastrou($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AfastamentoFeedback whereUpdatedAt($value)
+ *
  * @mixin \Eloquent
  */
 class AfastamentoFeedback extends Model
@@ -40,8 +44,11 @@ class AfastamentoFeedback extends Model
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'AfastamentoFeedback';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -51,7 +58,7 @@ class AfastamentoFeedback extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $fillable = [
@@ -72,43 +79,45 @@ class AfastamentoFeedback extends Model
 
     protected $table = 'afastamento_feedbacks';
 
-
-    //Acessor ->dataInicio
+    // Acessor ->dataInicio
     public function getDataInicioAttribute($value)
     {
         $data = new DataHora($this->attributes['data_inicio']);
+
         return $data->dataCompleta();
     }
 
-    //Modificador ->dataInicio
+    // Modificador ->dataInicio
     public function setDataInicioAttribute($value)
     {
         $data = new DataHora($value);
         $this->attributes['data_inicio'] = $data->dataInsert();
     }
 
-    //Acessor ->DataFim
+    // Acessor ->DataFim
     public function getDataFimAttribute($value)
     {
         $data = new DataHora($this->attributes['data_fim']);
+
         return $data->dataCompleta();
     }
 
-    //Modificador ->DataFim
+    // Modificador ->DataFim
     public function setDataFimAttribute($value)
     {
         $data = new DataHora($value);
         $this->attributes['data_fim'] = $data->dataInsert();
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function Feedback()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function Usuario()
     {
         return $this->hasOne(User::class, 'id', 'quem_cadastrou');
     }
-
 }

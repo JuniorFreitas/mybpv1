@@ -31,4 +31,3 @@ class AddAlertasAssinaturaToClienteConfigsTable extends Migration
         });
     }
 }
-

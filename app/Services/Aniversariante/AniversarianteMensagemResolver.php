@@ -43,6 +43,6 @@ class AniversarianteMensagemResolver
 
     private function cacheKey(int $empresaId): string
     {
-        return 'aniversariante_mensagem:v1:' . $empresaId;
+        return 'aniversariante_mensagem:v1:'.$empresaId;
     }
 }

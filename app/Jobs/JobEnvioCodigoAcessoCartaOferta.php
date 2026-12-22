@@ -15,6 +15,7 @@ class JobEnvioCodigoAcessoCartaOferta implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public array $mail;
+
     public int $tries = 3;
 
     public function __construct(array $dados)

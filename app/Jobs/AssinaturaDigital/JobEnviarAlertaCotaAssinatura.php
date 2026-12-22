@@ -19,8 +19,11 @@ class JobEnviarAlertaCotaAssinatura implements ShouldQueue
     public $tries = 3;
 
     protected int $empresaId;
+
     protected int $percentual;
+
     protected array $resumo;
+
     protected array $emails;
 
     public function __construct(int $empresaId, int $percentual, array $resumo, array $emails)
@@ -62,4 +65,3 @@ class JobEnviarAlertaCotaAssinatura implements ShouldQueue
         }
     }
 }
-

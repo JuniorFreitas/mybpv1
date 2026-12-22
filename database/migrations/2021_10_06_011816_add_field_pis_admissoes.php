@@ -14,7 +14,7 @@ class AddFieldPisAdmissoes extends Migration
     public function up()
     {
         Schema::table('admissoes', function (Blueprint $table) {
-            $table->string('pis',255)->nullable();
+            $table->string('pis', 255)->nullable();
         });
     }
 

@@ -2,17 +2,20 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
 use Illuminate\Contracts\Cache\Repository;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use MasterTag\DataHora;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\Avaliacao
@@ -25,9 +28,10 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string|null $data_fim_prazo
  * @property string $status
  * @property bool $ativo
- * @property-read \App\Models\AvaliacaoTipo $AvaliacaoTipo
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read AvaliacaoTipo $AvaliacaoTipo
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Avaliacao newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Avaliacao newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Avaliacao query()
@@ -39,16 +43,23 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|Avaliacao whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Avaliacao whereStatus($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Avaliacao whereTitulo($value)
+ *
  * @property bool $auto_avaliacao
  * @property mixed|null $fluxo
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Avaliacao whereAutoAvaliacao($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Avaliacao whereFluxo($value)
+ *
  * @property int $ano_avaliacao Ano da avaliação
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Avaliacao whereAnoAvaliacao($value)
+ *
  * @property bool $tipo_pj
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\AvaliacaoFeedback> $AvaliacaoFeedbacks
+ * @property-read Collection<int, AvaliacaoFeedback> $AvaliacaoFeedbacks
  * @property-read int|null $avaliacao_feedbacks_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Avaliacao whereTipoPj($value)
+ *
  * @mixin \Eloquent
  */
 class Avaliacao extends Model
@@ -56,8 +67,11 @@ class Avaliacao extends Model
     use TenantTrait, LogsActivity, HasActivitylogOptions;
 
     protected static bool $logFillable = true;
+
     protected static string $logName = 'avaliacoes';
+
     protected static bool $logOnlyDirty = true;
+
     protected static bool $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -67,11 +81,10 @@ class Avaliacao extends Model
 
     public function tapActivity(Activity $activity, string $eventName): void
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
-
-    protected $table = "avaliacoes";
+    protected $table = 'avaliacoes';
 
     protected $fillable = [
         'titulo',
@@ -85,7 +98,7 @@ class Avaliacao extends Model
         'auto_avaliacao',
         'fluxo',
         'tipo_pj',
-        'mostrar_notas_avaliador_final'
+        'mostrar_notas_avaliador_final',
     ];
 
     protected $casts = [
@@ -101,13 +114,15 @@ class Avaliacao extends Model
         'auto_avaliacao' => 'boolean',
         'fluxo' => 'json',
         'tipo_pj' => 'boolean',
-        'mostrar_notas_avaliador_final' => 'boolean'
+        'mostrar_notas_avaliador_final' => 'boolean',
     ];
 
     public $timestamps = false;
 
     const STATUS_AGUARDANDO_INICIO = 'Aguardando Inicio';
+
     const STATUS_ABERTA = 'Aberta';
+
     const STATUS_ENCERRADA = 'Encerrada';
 
     /** Filtro de listagem (não é status persistido). */
@@ -115,12 +130,13 @@ class Avaliacao extends Model
 
     /** Filtros de andamento dos feedbacks (origem Avaliador). */
     const FILTRO_JA_TEVE_AVALIACAO = 'ja_teve_avaliacao';
+
     const FILTRO_FALTA_AVALIAR = 'falta_avaliar';
 
     const LISTA_STATUS = [
         self::STATUS_AGUARDANDO_INICIO,
         self::STATUS_ABERTA,
-        self::STATUS_ENCERRADA
+        self::STATUS_ENCERRADA,
     ];
 
     const LISTA_STATUS_FILTRO = [
@@ -135,22 +151,25 @@ class Avaliacao extends Model
         self::FILTRO_FALTA_AVALIAR => 'Falta avaliar',
     ];
 
-
+    /** @return BelongsTo<AvaliacaoTipo, $this> */
     public function AvaliacaoTipo()
     {
         return $this->belongsTo(AvaliacaoTipo::class, 'avaliacao_tipo_id', 'id');
     }
 
+    /** @return HasMany<AvaliacaoFeedback, $this> */
     public function AvaliacaoFeedbacks()
     {
         return $this->hasMany(AvaliacaoFeedback::class, 'avaliacao_id', 'id');
     }
 
+    /** @return HasMany<AvaliacaoProrrogacao, $this> */
     public function Prorrogacoes()
     {
         return $this->hasMany(AvaliacaoProrrogacao::class, 'avaliacao_id', 'id')->orderByDesc('id');
     }
 
+    /** @return HasOne<AvaliacaoProrrogacao, $this> */
     public function UltimaProrrogacao()
     {
         return $this->hasOne(AvaliacaoProrrogacao::class, 'avaliacao_id', 'id')->latestOfMany();
@@ -172,7 +191,7 @@ class Avaliacao extends Model
         return $this->data_fim_prazo ?: null;
     }
 
-    //Acessor ->data_inicio
+    // Acessor ->data_inicio
     public function getDataInicioPrazoAttribute($value)
     {
         if ($value) {
@@ -180,15 +199,15 @@ class Avaliacao extends Model
         }
     }
 
-    //Modificador ->data_inicio
+    // Modificador ->data_inicio
     public function setDataInicioPrazoAttribute($value)
     {
         if ($value) {
-            $this->attributes['data_inicio_prazo'] = (new DataHora($value . ' 00:00:00'))->dataHoraInsert();
+            $this->attributes['data_inicio_prazo'] = (new DataHora($value.' 00:00:00'))->dataHoraInsert();
         }
     }
 
-    //Acessor ->data_fim
+    // Acessor ->data_fim
     public function getDataFimPrazoAttribute($value)
     {
         if ($value) {
@@ -196,17 +215,17 @@ class Avaliacao extends Model
         }
     }
 
-    //Modificador ->data_fim
+    // Modificador ->data_fim
     public function setDataFimPrazoAttribute($value)
     {
         if ($value) {
-            $this->attributes['data_fim_prazo'] = (new DataHora($value . ' 23:59:59'))->dataHoraInsert();
+            $this->attributes['data_fim_prazo'] = (new DataHora($value.' 23:59:59'))->dataHoraInsert();
         }
     }
 
     /**
-     * @param $empresaId
      * @return Repository|JsonResponse|mixed|string
+     *
      * @throws ContainerExceptionInterface
      * @throws NotFoundExceptionInterface
      */
@@ -215,9 +234,9 @@ class Avaliacao extends Model
         $empresaId = $this->getEmpresaId($empresaId);
         $cache_key = "lista_av_grp_ano_{$empresaId}";
 
-//        cache()->forget($cache_key);
+        //        cache()->forget($cache_key);
 
-        if (!$empresaId) {
+        if (! $empresaId) {
             return response()->json(['msg' => 'Empresa não informada'], 400);
         }
 
@@ -233,7 +252,7 @@ class Avaliacao extends Model
                 'status',
                 'ativo',
                 'auto_avaliacao',
-                'tipo_pj'
+                'tipo_pj',
             ])->with('AvaliacaoTipo')
                 ->get()
                 ->groupBy('ano_avaliacao');
@@ -247,25 +266,21 @@ class Avaliacao extends Model
 
     }
 
-
-    /**
-     * @param $empresaId
-     * @return int|null
-     */
     private function getEmpresaId($empresaId): ?int
     {
-        return !auth()->check() ? $empresaId : auth()->user()->empresa_id;
+        return ! auth()->check() ? $empresaId : auth()->user()->empresa_id;
     }
 
     public static function fluxoAvaliacao($avaliacao_id)
     {
-        $avaliacao = (new self())::select(['id', 'auto_avaliacao', 'fluxo'])->where('id', $avaliacao_id)->first();
+        $avaliacao = (new self)::select(['id', 'auto_avaliacao', 'fluxo'])->where('id', $avaliacao_id)->firstOrFail();
 
         return collect($avaliacao->fluxo)->map(function ($item) {
             $avaliador_tipo = $item['principal'] ? ' (Avaliador Final)' : '';
+
             return [
                 'id' => $item['id'],
-                'label' => $item['label'] . $avaliador_tipo,
+                'label' => $item['label'].$avaliador_tipo,
                 'principal' => $item['principal'],
             ];
         })->when($avaliacao->auto_avaliacao, function ($collection) {
@@ -275,8 +290,6 @@ class Avaliacao extends Model
     }
 
     /**
-     * @param $empresaId
-     * @return void
      * @throws \Exception
      */
     public function forgetsCache($empresaId): void
@@ -286,17 +299,14 @@ class Avaliacao extends Model
         $this->listaTodasAvaliacoesAgrupadaAno($empresaId);
     }
 
-    /**
-     * @return void
-     */
     protected static function booted(): void
     {
         static::created(function ($model) {
-            (new self())->forgetsCache($model->empresa_id);
+            (new self)->forgetsCache($model->empresa_id);
         });
 
         static::updated(function ($model) {
-            (new self())->forgetsCache($model->empresa_id);
+            (new self)->forgetsCache($model->empresa_id);
         });
     }
 }

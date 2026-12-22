@@ -16,7 +16,7 @@ class AjudaController extends Controller
      */
     public function secao(string $ancora, ManualSecaoHtml $manual): Response
     {
-        $html = $manual->render($ancora, rtrim(url('/g/ajuda/manual'), '/') . '/');
+        $html = $manual->render($ancora, rtrim(url('/g/ajuda/manual'), '/').'/');
 
         if ($html === null) {
             abort(404, 'Conteúdo não encontrado.');
@@ -46,13 +46,13 @@ class AjudaController extends Controller
             $path = substr($path, 4);
         }
 
-        $baseDir = realpath(base_path(self::MANUAL_DIR . '/img'));
+        $baseDir = realpath(base_path(self::MANUAL_DIR.'/img'));
         if ($baseDir === false) {
             abort(404);
         }
 
-        $full = realpath($baseDir . DIRECTORY_SEPARATOR . $path);
-        if ($full === false || !str_starts_with($full, $baseDir . DIRECTORY_SEPARATOR) || !is_file($full)) {
+        $full = realpath($baseDir.DIRECTORY_SEPARATOR.$path);
+        if ($full === false || ! str_starts_with($full, $baseDir.DIRECTORY_SEPARATOR) || ! is_file($full)) {
             abort(404);
         }
 

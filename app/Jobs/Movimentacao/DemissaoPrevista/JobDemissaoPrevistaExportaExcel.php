@@ -3,6 +3,7 @@
 namespace App\Jobs\Movimentacao\DemissaoPrevista;
 
 use App\Events\Notificacoes\NotificacaoEvent;
+use App\Infrastructure\Shared\Queue\ComoQuemPediu;
 use App\Models\AprovacaoExtraConfig;
 use App\Models\Exportacao;
 use App\Models\User;
@@ -21,14 +22,18 @@ class JobDemissaoPrevistaExportaExcel implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 3;
+
     public int $timeout = 600;
 
     /** @var int */
     protected $userId;
+
     /** @var string */
     protected $local;
+
     /** @var string */
     protected $nomeArquivo;
+
     /** @var array */
     protected $filtros;
 
@@ -40,6 +45,12 @@ class JobDemissaoPrevistaExportaExcel implements ShouldQueue
         $this->filtros = $filtros;
     }
 
+    /** Roda como quem pediu, sem `login()` no worker. */
+    public function middleware(): array
+    {
+        return [new ComoQuemPediu($this->userId)];
+    }
+
     public function handle(): void
     {
         try {
@@ -49,7 +60,7 @@ class JobDemissaoPrevistaExportaExcel implements ShouldQueue
             $configExtra = AprovacaoExtraConfig::getConfigAtiva($user->empresa_id, 'demissao');
             $nomeAprovacaoExtra = $configExtra ? $configExtra->nome_aprovacao : null;
             $formatter = new DemissaoPrevistaExportFormatter($nomeAprovacaoExtra);
-            $fileManager = new DemissaoPrevistaCsvFileManager();
+            $fileManager = new DemissaoPrevistaCsvFileManager;
 
             $headers = $formatter->getHeaders();
             $fileManager->createTempFile($headers);
@@ -66,7 +77,7 @@ class JobDemissaoPrevistaExportaExcel implements ShouldQueue
 
             \Log::info('Exportação Demissão Prevista concluída.');
         } catch (\Exception $e) {
-            \Log::error('Erro na exportação Demissão Prevista CSV: ' . $e->getMessage());
+            \Log::error('Erro na exportação Demissão Prevista CSV: '.$e->getMessage());
             throw $e;
         }
     }
@@ -74,10 +85,10 @@ class JobDemissaoPrevistaExportaExcel implements ShouldQueue
     private function authenticateUser(): User
     {
         $user = User::find($this->userId);
-        if (!$user) {
+        if (! $user) {
             throw new \Exception("Usuário não encontrado: {$this->userId}");
         }
-        auth()->login($user);
+
         return $user;
     }
 

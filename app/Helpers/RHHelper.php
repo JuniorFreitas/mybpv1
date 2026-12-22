@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Services\Notificacao\NotificacaoEngine;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
 
 class RHHelper
 {
@@ -39,7 +38,7 @@ class RHHelper
                 ->get();
         };
 
-        if (!method_exists(Cache::getStore(), 'tags')) {
+        if (! method_exists(Cache::getStore(), 'tags')) {
             return $loader();
         }
 
@@ -96,6 +95,6 @@ class RHHelper
 
     private static function getCacheKeyCandidatos(int $empresaId): string
     {
-        return 'rh_candidatos_empresa_' . $empresaId . '_' . NotificacaoTipo::APROVACAO_RH;
+        return 'rh_candidatos_empresa_'.$empresaId.'_'.NotificacaoTipo::APROVACAO_RH;
     }
 }

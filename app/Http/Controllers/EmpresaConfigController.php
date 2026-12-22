@@ -3,17 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Cadastros\UpdateEmpresaConfigRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\Cliente;
 use App\Models\EmpresaConfig;
-use App\Models\FormaPagamento;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class EmpresaConfigController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -21,54 +22,10 @@ class EmpresaConfigController extends Controller
     }
 
     /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
-    {
-
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
-     */
-    public function store(Request $request)
-    {
-
-    }
-
-    /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\EmpresaConfig $empresaConfig
-     * @return \Illuminate\Http\Response
-     */
-    public function show(EmpresaConfig $config)
-    {
-
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param \App\Models\EmpresaConfig $config
-     * @return \Illuminate\Http\Response
-     */
-    public function edit(EmpresaConfig $config)
-    {
-        //
-    }
-
-    /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\EmpresaConfig $config
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
     public function update(UpdateEmpresaConfigRequest $request, EmpresaConfig $config)
     {
@@ -78,25 +35,17 @@ class EmpresaConfigController extends Controller
             \DB::beginTransaction();
             $config->update($dados);
             \DB::commit();
+
             return response()->json([], 200);
         } catch (\Exception $e) {
             \DB::rollBack();
             \Log::error($e->getMessage());
+
             return response()->json([
                 'msg' => 'Erro ao salvar as configuraçôes da empresa',
-                'erros' => $e->getMessage()
+                'erros' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\EmpresaConfig $config
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(EmpresaConfig $config)
-    {
     }
 
     public function getPermissoes(Request $request)
@@ -113,21 +62,22 @@ class EmpresaConfigController extends Controller
 
     public function atualizarFuncionarios(Request $request)
     {
-        $resultado = Cliente::whereId(auth()->user()->empresa_id)->first()->Funcionarios();
+        $resultado = Cliente::whereId(auth()->user()->empresa_id)->firstOrFail()->Funcionarios();
         $porPagina = $request->get('porPagina');
         $busca = false;
         if ($request->filled('campoBusca')) {
             $busca = $request->get('campoBusca');
-            $resultado = $resultado->where('nome', 'like', '%' . $busca . '%');
+            $resultado = $resultado->where('nome', 'like', '%'.$busca.'%');
         } else {
             $resultado = $resultado->orderBy('nome'); // senao busca tudo
         }
         $resultado->with([
             'Empresa:id,nome',
-            'PerimetrosFuncionario:id,descricao'
+            'PerimetrosFuncionario:id,descricao',
         ]);
 
         $resultado = $resultado->paginate($porPagina);
+
         return response()->json([
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),

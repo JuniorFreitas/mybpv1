@@ -4,7 +4,10 @@ namespace Tests\Unit;
 
 use App\Models\CartaOferta;
 use App\Models\Curriculo;
+use App\Models\Projeto;
 use App\Models\User;
+use App\Models\VagaProjeto;
+use App\Models\VagasAbertas;
 use App\Services\CartaOferta\CartaOfertaListagemPresenter;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -151,13 +154,13 @@ class CartaOfertaListagemPresenterTest extends TestCase
         $curriculo = Curriculo::withoutGlobalScopes()->findOrFail(22);
         $curriculo->setRelation('TelPrincipal', null);
 
-        $projeto = new \App\Models\Projeto(['nome' => 'Obra Norte']);
+        $projeto = new Projeto(['nome' => 'Obra Norte']);
         $projeto->id = 5;
-        $vagaProjeto = new \App\Models\VagaProjeto(['projeto_id' => 5, 'vaga_aberta_id' => 88]);
+        $vagaProjeto = new VagaProjeto(['projeto_id' => 5, 'vaga_aberta_id' => 88]);
         $vagaProjeto->id = 9;
         $vagaProjeto->setRelation('Projeto', $projeto);
 
-        $vagaAberta = new \App\Models\VagasAbertas(['titulo' => 'Operador']);
+        $vagaAberta = new VagasAbertas(['titulo' => 'Operador']);
         $vagaAberta->id = 88;
         $vagaAberta->setRelation('Projetos', collect([$vagaProjeto]));
         $vagaAberta->setRelation('Vaga', null);

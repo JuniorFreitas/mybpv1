@@ -13,9 +13,7 @@ class CentroCustoController extends Controller
 {
     use ResolvesApiExternaContext;
 
-    public function __construct(private readonly CentroCustoApiService $service)
-    {
-    }
+    public function __construct(private readonly CentroCustoApiService $service) {}
 
     public function index(Request $request): JsonResponse
     {

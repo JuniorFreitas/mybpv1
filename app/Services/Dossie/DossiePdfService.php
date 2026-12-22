@@ -119,7 +119,7 @@ class DossiePdfService
                 return [$viewCustomizada, $viewData];
             }
 
-            return ['pdf.historico.dossie.' . $tipoModelo, $viewData];
+            return ['pdf.historico.dossie.'.$tipoModelo, $viewData];
         }
 
         $tipoAdmissao = $colaborador->Admissao->tipo_admissao;
@@ -128,7 +128,7 @@ class DossiePdfService
             $viewData['temporaria'] = EmpresaTemporaria::whereEmpresaId($colaborador->empresa_id)->first();
 
             return [
-                'pdf.historico.dossie.contratos.' . Str::slug($tipoAdmissao),
+                'pdf.historico.dossie.contratos.'.Str::slug($tipoAdmissao),
                 $viewData,
             ];
         }
@@ -138,7 +138,7 @@ class DossiePdfService
             return [$viewCustomizada, $viewData];
         }
 
-        return ['pdf.historico.dossie.default.contratos.' . $tipoModelo, $viewData];
+        return ['pdf.historico.dossie.default.contratos.'.$tipoModelo, $viewData];
     }
 
     public function assertModeloPermitidoParaCliente(string $tipoModelo, Cliente $cliente): void
@@ -158,7 +158,7 @@ class DossiePdfService
 
     public function assertTipoModeloSeguro(string $tipoModelo): void
     {
-        if ($tipoModelo === '' || !preg_match('/^[a-zA-Z0-9_]+$/', $tipoModelo)) {
+        if ($tipoModelo === '' || ! preg_match('/^[a-zA-Z0-9_]+$/', $tipoModelo)) {
             abort(404, 'Modelo de dossiê não disponível para esta empresa.');
         }
     }

@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Models\Pivot\TreinamentoVencimento;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\Treinamento
@@ -22,17 +26,18 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int|null $enviou_id
  * @property string|null $email_envio
  * @property bool|null $email_aberto
- * @property \Illuminate\Support\Carbon|null $data_email_aberto
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \App\Models\Curriculo|null $Curriculo
- * @property-read \App\Models\FeedbackCurriculo|null $FeedbackCurriculo
- * @property-read \App\Models\User|null $QuemCadastrou
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Vencimento> $Vencimentos
+ * @property Carbon|null $data_email_aberto
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Curriculo|null $Curriculo
+ * @property-read FeedbackCurriculo|null $FeedbackCurriculo
+ * @property-read User|null $QuemCadastrou
+ * @property-read Collection<int, Vencimento> $Vencimentos
  * @property-read int|null $vencimentos_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $token
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Treinamento newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Treinamento newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Treinamento query()
@@ -49,9 +54,11 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|Treinamento whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Treinamento whereTipo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Treinamento whereUpdatedAt($value)
+ *
  * @property-read TreinamentoVencimento|null $pivot
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $arquivosVencimentos
+ * @property-read Collection<int, Arquivo> $arquivosVencimentos
  * @property-read int|null $arquivos_vencimentos_count
+ *
  * @mixin \Eloquent
  */
 class Treinamento extends Model
@@ -59,8 +66,11 @@ class Treinamento extends Model
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'treinamento';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -70,7 +80,7 @@ class Treinamento extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $fillable = [
@@ -123,11 +133,13 @@ class Treinamento extends Model
     //        }
     //    }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function FeedbackCurriculo()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
+    /** @return HasManyThrough<Arquivo, TreinamentoVencimento, $this> */
     public function arquivosVencimentos()
     {
         return $this->hasManyThrough(
@@ -157,11 +169,13 @@ class Treinamento extends Model
         //            ]);
     }
 
+    /** @return HasOne<Curriculo, $this> */
     public function Curriculo()
     {
         return $this->hasOne(Curriculo::class, 'id', 'curriculo_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function QuemCadastrou()
     {
         return $this->hasOne(User::class, 'id', 'cadastrou');

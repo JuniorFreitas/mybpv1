@@ -45,7 +45,7 @@ class StoreMudancaCargoRequest extends FormRequest
             'treinamento_termo_ciencia' => [
                 function (string $attribute, mixed $value, \Closure $fail): void {
                     if (filter_var($this->input('treinamento_funcao'), FILTER_VALIDATE_BOOLEAN)) {
-                        if (empty($value) || !is_array($value) || count($value) === 0) {
+                        if (empty($value) || ! is_array($value) || count($value) === 0) {
                             $fail('O Termo de Ciência de Treinamento é obrigatório quando há treinamento na função');
                         }
                     }
@@ -54,7 +54,7 @@ class StoreMudancaCargoRequest extends FormRequest
             'treinamento_certificado' => [
                 function (string $attribute, mixed $value, \Closure $fail): void {
                     if (filter_var($this->input('treinamento_funcao'), FILTER_VALIDATE_BOOLEAN)) {
-                        if (empty($value) || !is_array($value) || count($value) === 0) {
+                        if (empty($value) || ! is_array($value) || count($value) === 0) {
                             $fail('O Certificado de Treinamento é obrigatório quando há treinamento na função');
                         }
                     }
@@ -66,7 +66,7 @@ class StoreMudancaCargoRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
-            if (!filter_var($this->input('treinamento_funcao'), FILTER_VALIDATE_BOOLEAN)) {
+            if (! filter_var($this->input('treinamento_funcao'), FILTER_VALIDATE_BOOLEAN)) {
                 return;
             }
 

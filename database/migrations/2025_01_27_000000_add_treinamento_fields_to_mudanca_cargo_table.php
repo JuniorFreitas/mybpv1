@@ -2,8 +2,8 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class AddTreinamentoFieldsToMudancaCargoTable extends Migration
 {
@@ -38,7 +38,7 @@ class AddTreinamentoFieldsToMudancaCargoTable extends Migration
         Schema::table('mudanca_cargo_anexos', function (Blueprint $table) {
             $table->dropColumn('tipo_anexo');
         });
-        
+
         Schema::table('mudanca_cargo', function (Blueprint $table) {
             $table->dropColumn('treinamento_data_fim');
             $table->dropColumn('treinamento_data_inicio');
@@ -46,4 +46,3 @@ class AddTreinamentoFieldsToMudancaCargoTable extends Migration
         });
     }
 }
-

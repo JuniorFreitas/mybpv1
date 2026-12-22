@@ -2,7 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Events\Notificacoes\NotificacaoEvent;
+use App\Events\WeeklyReport\AnexoEvent;
+use App\Events\WeeklyReport\CheckListTarefaEvent;
+use App\Events\WeeklyReport\ComentarioTarefaEvent;
+use App\Events\WeeklyReport\ItemChecklistEvent;
+use App\Events\WeeklyReport\ListaEvent;
+use App\Events\WeeklyReport\LogWeeklyEvent;
+use App\Events\WeeklyReport\QuadroEvent;
+use App\Events\WeeklyReport\TarefaEvent;
+use App\Http\Middleware\CarregaHabilidades;
+use App\Http\Middleware\CheckPasswordReset;
 use App\Models\Arquivo;
+use App\Models\ChecklistsTarefa;
+use App\Models\ChecklistsTarefaItem;
 use App\Models\Habilidade;
 use App\Models\ListaTarefa;
 use App\Models\Papel;
@@ -11,6 +24,7 @@ use App\Models\QuadroMembro;
 use App\Models\Tarefa;
 use App\Models\User;
 use App\Services\WeeklyReport\GrantWeeklyReportAccess;
+use App\Support\WeeklyReportHtml;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -27,8 +41,8 @@ class WeeklyReportMultitenantTest extends TestCase
 
         config(['activitylog.enabled' => false]);
         $this->withoutMiddleware([
-            \App\Http\Middleware\CarregaHabilidades::class,
-            \App\Http\Middleware\CheckPasswordReset::class,
+            CarregaHabilidades::class,
+            CheckPasswordReset::class,
         ]);
 
         Gate::define('weekly_report', fn () => true);
@@ -207,15 +221,15 @@ class WeeklyReportMultitenantTest extends TestCase
 
         // Não usar Event::fake() global: desliga Eloquent model events (ex.: pivot dono no Quadro::created)
         Event::fake([
-            \App\Events\WeeklyReport\QuadroEvent::class,
-            \App\Events\WeeklyReport\ListaEvent::class,
-            \App\Events\WeeklyReport\TarefaEvent::class,
-            \App\Events\WeeklyReport\CheckListTarefaEvent::class,
-            \App\Events\WeeklyReport\ItemChecklistEvent::class,
-            \App\Events\WeeklyReport\ComentarioTarefaEvent::class,
-            \App\Events\WeeklyReport\LogWeeklyEvent::class,
-            \App\Events\WeeklyReport\AnexoEvent::class,
-            \App\Events\Notificacoes\NotificacaoEvent::class,
+            QuadroEvent::class,
+            ListaEvent::class,
+            TarefaEvent::class,
+            CheckListTarefaEvent::class,
+            ItemChecklistEvent::class,
+            ComentarioTarefaEvent::class,
+            LogWeeklyEvent::class,
+            AnexoEvent::class,
+            NotificacaoEvent::class,
         ]);
     }
 
@@ -225,14 +239,14 @@ class WeeklyReportMultitenantTest extends TestCase
         $seq++;
 
         $papel = Papel::withoutGlobalScopes()->create([
-            'nome' => 'Grupo ' . $empresaId . ' #' . $seq,
+            'nome' => 'Grupo '.$empresaId.' #'.$seq,
             'descricao' => 'Teste',
             'empresa_id' => $empresaId,
             'ativo' => true,
         ]);
 
         return User::query()->create([
-            'nome' => $nome ?? ('User ' . $empresaId . ' #' . $seq),
+            'nome' => $nome ?? ('User '.$empresaId.' #'.$seq),
             'login' => "user{$empresaId}_{$seq}@test.com",
             'tipo' => User::ADMINISTRADOR,
             'empresa_id' => $empresaId,
@@ -371,12 +385,12 @@ class WeeklyReportMultitenantTest extends TestCase
             'user_id' => $user->id,
             'ordem' => 1,
         ]);
-        $checklist = \App\Models\ChecklistsTarefa::query()->create([
+        $checklist = ChecklistsTarefa::query()->create([
             'tarefa_id' => $tarefa->id,
             'titulo' => 'CK',
             'ordem' => 1,
         ]);
-        $item = \App\Models\ChecklistsTarefaItem::query()->create([
+        $item = ChecklistsTarefaItem::query()->create([
             'checklist_id' => $checklist->id,
             'titulo' => 'Item 1',
             'concluido' => false,
@@ -409,14 +423,14 @@ class WeeklyReportMultitenantTest extends TestCase
     public function test_sanitiza_mencao_em_html_do_weekly_report(): void
     {
         $html = '<p>Olá <span class="wr-mention" contenteditable="false" data-user-id="12" data-nome="Ana Silva" onclick="alert(1)">@Ana Silva</span> <script>x</script></p>';
-        $clean = \App\Support\WeeklyReportHtml::sanitize($html);
+        $clean = WeeklyReportHtml::sanitize($html);
 
         $this->assertStringContainsString('class="wr-mention"', $clean);
         $this->assertStringContainsString('data-user-id="12"', $clean);
         $this->assertStringContainsString('@Ana Silva', $clean);
         $this->assertStringNotContainsString('onclick', $clean);
         $this->assertStringNotContainsString('<script>', $clean);
-        $this->assertSame([12], \App\Support\WeeklyReportHtml::extractMentionUserIds($clean));
+        $this->assertSame([12], WeeklyReportHtml::extractMentionUserIds($clean));
     }
 
     public function test_mencao_na_descricao_adiciona_membro_na_tarefa(): void
@@ -441,7 +455,7 @@ class WeeklyReportMultitenantTest extends TestCase
             'descricao' => '',
         ]);
 
-        $html = '<p>Oi <span class="wr-mention" contenteditable="false" data-user-id="' . $mencionado->id . '" data-nome="Ana Mencionada">@Ana Mencionada</span></p>';
+        $html = '<p>Oi <span class="wr-mention" contenteditable="false" data-user-id="'.$mencionado->id.'" data-nome="Ana Mencionada">@Ana Mencionada</span></p>';
 
         $response = $this->putJson("/g/weekly-report/10/quadros/{$quadro->id}/listas/{$lista->id}/tarefas/{$tarefa->id}", [
             'descricao' => $html,
@@ -752,7 +766,7 @@ class WeeklyReportMultitenantTest extends TestCase
 
     public function test_exclui_tarefa_com_soft_delete_e_quem_deletou(): void
     {
-        Event::fake([\App\Events\WeeklyReport\TarefaEvent::class]);
+        Event::fake([TarefaEvent::class]);
 
         $dono = $this->user(10, 'Dono Card Soft');
         $this->actingAs($dono);

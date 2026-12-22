@@ -5,11 +5,11 @@
             <div class="d-flex align-items-center justify-content-between flex-wrap mb-3">
                 <h4 class="text-default mb-0">{{ upper(tituloJanela) }}</h4>
                 <button type="button" class="btn btn-sm btn-secondary" @click.prevent="voltar">
-                    <i class="fa fa-arrow-left"></i> Voltar
+                    <i class="fa fa-arrow-left"/> Voltar
                 </button>
             </div>
 
-            <preload class="my-2" v-show="preloadAjax"></preload>
+            <preload class="my-2" v-show="preloadAjax"/>
 
             <div v-show="!preloadAjax">
                 <fieldset>
@@ -40,10 +40,10 @@
                             </div>
                         </div>
                         <button type="button" class="btn btn-sm btn-primary" v-if="editando" @click="alterar">
-                            <i class="fa fa-save"></i> Salvar alterações
+                            <i class="fa fa-save"/> Salvar alterações
                         </button>
                         <button type="button" class="btn btn-sm btn-primary" v-else @click="cadastrar">
-                            <i class="fa fa-save"></i> Cadastrar
+                            <i class="fa fa-save"/> Cadastrar
                         </button>
                     </form>
                 </fieldset>
@@ -63,7 +63,7 @@
                             :class="modoAdicao === 'grupo' ? 'btn-primary' : 'btn-outline-primary'"
                             @click="modoAdicao = 'grupo'"
                         >
-                            <i class="fa fa-users"></i> Grupo
+                            <i class="fa fa-users"/> Grupo
                         </button>
                         <button
                             type="button"
@@ -71,7 +71,7 @@
                             :class="modoAdicao === 'colaborador' ? 'btn-primary' : 'btn-outline-primary'"
                             @click="modoAdicao = 'colaborador'"
                         >
-                            <i class="fa fa-user"></i> Colaborador
+                            <i class="fa fa-user"/> Colaborador
                         </button>
                     </div>
 
@@ -96,7 +96,7 @@
                                     :disabled="!grupoSelecionadoId || preloadGrupo"
                                     @click="adicionarPorGrupo"
                                 >
-                                    <i :class="preloadGrupo ? 'fa fa-spinner fa-spin' : 'fa fa-plus'"></i>
+                                    <i :class="preloadGrupo ? 'fa fa-spinner fa-spin' : 'fa fa-plus'"/>
                                     Incluir membros do grupo
                                 </button>
                             </div>
@@ -114,7 +114,7 @@
                                     placeholder="Digite o nome do colaborador"
                                     :id="`colaborador_${hash}`"
                                     @onselect="selecionaColaborador"
-                                ></autocomplete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -158,7 +158,7 @@
                                             title="Remover"
                                             @click.prevent="removerLIColaboradorPorId(colaborador.id)"
                                         >
-                                            <i class="fa fa-times"></i>
+                                            <i class="fa fa-times"/>
                                         </button>
                                         <span v-else class="text-muted">—</span>
                                     </td>
@@ -191,19 +191,19 @@
                 </div>
                 <div class="col-md-7 mb-2">
                     <button type="button" class="btn btn-sm btn-success mr-1" @click.prevent="atualizar">
-                        <i class="fa fa-sync"></i> Atualizar
+                        <i class="fa fa-sync"/> Atualizar
                     </button>
                     <button type="button" class="btn btn-sm btn-primary" @click="formNovo">
-                        <i class="fa fa-plus"></i> Novo Cloud
+                        <i class="fa fa-plus"/> Novo Cloud
                     </button>
                 </div>
             </div>
 
-            <preload class="mt-2" v-if="controle.carregando"></preload>
+            <preload class="mt-2" v-if="controle.carregando"/>
 
             <div id="conteudo">
                 <p class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                    <i class="fa fa-exclamation-triangle"></i> Nenhum registro encontrado!
+                    <i class="fa fa-exclamation-triangle"/> Nenhum registro encontrado!
                 </p>
                 <div class="table-responsive">
                     <table class="tabela" v-if="!controle.carregando && lista.length > 0">
@@ -213,7 +213,7 @@
                                 <th>Nome</th>
                                 <th class="text-center" style="width: 120px">Membros</th>
                                 <th class="text-center" style="width: 90px">Ativo</th>
-                                <th class="text-center" style="width: 100px"></th>
+                                <th class="text-center" style="width: 100px"/>
                             </tr>
                         </thead>
                         <tbody>
@@ -224,7 +224,7 @@
                                     <span class="badge badge-secondary">{{ item.usuarios_count || 0 }}</span>
                                 </td>
                                 <td class="text-center">
-                                    <bt-ativo :rota="`clouds/cadastro/${item.id}/ativa-desativa`" :model="item"></bt-ativo>
+                                    <bt-ativo :rota="`clouds/cadastro/${item.id}/ativa-desativa`" :model="item"/>
                                 </td>
                                 <td class="text-center">
                                     <button
@@ -233,7 +233,7 @@
                                         title="Editar"
                                         @click.prevent="formAlterar(item.id)"
                                     >
-                                        <i class="fa fa-edit"></i> Editar
+                                        <i class="fa fa-edit"/> Editar
                                     </button>
                                 </td>
                             </tr>
@@ -249,9 +249,9 @@
                 :url="url_paginacao"
                 :por-pagina="controle.dados.pages"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

@@ -9,7 +9,7 @@ class AniversarianteMensagemRendererTest extends TestCase
 {
     public function testRenderSubstituiNomeEEmpresa(): void
     {
-        $renderer = new AniversarianteMensagemRenderer();
+        $renderer = new AniversarianteMensagemRenderer;
         $html = '<p>Parabéns {{nome}} — {{empresa}}</p>';
 
         $resultado = $renderer->render($html, [
@@ -22,7 +22,7 @@ class AniversarianteMensagemRendererTest extends TestCase
 
     public function testRenderRemoveTagsNaoPermitidas(): void
     {
-        $renderer = new AniversarianteMensagemRenderer();
+        $renderer = new AniversarianteMensagemRenderer;
         $html = '<p>Olá {{nome}}</p><script>alert(1)</script>';
 
         $resultado = $renderer->render($html, ['nome' => 'João']);
@@ -32,7 +32,7 @@ class AniversarianteMensagemRendererTest extends TestCase
 
     public function testRenderSubstituiPlaceholderInexistentePorVazio(): void
     {
-        $renderer = new AniversarianteMensagemRenderer();
+        $renderer = new AniversarianteMensagemRenderer;
         $html = '<p>{{nome}} {{inexistente}}</p>';
 
         $resultado = $renderer->render($html, ['nome' => 'Ana']);

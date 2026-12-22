@@ -9,9 +9,8 @@ class AreaEmpresaRules implements Rule
     /**
      * Create a new rule instance.
      *
-     * @param $empresa_id
+     * @param  $empresa_id
      */
-
     public $error_message;
 
     public function __construct($empresa_id)
@@ -22,8 +21,8 @@ class AreaEmpresaRules implements Rule
     /**
      * Determine if the validation rule passes.
      *
-     * @param string $attribute
-     * @param mixed $value
+     * @param  string  $attribute
+     * @param  mixed  $value
      * @return bool
      */
     public function passes($attribute, $value)
@@ -34,9 +33,11 @@ class AreaEmpresaRules implements Rule
             ->where('ativo', true);
 
         if ($area->count() == 0) {
-            $this->error_message = "Área não encontrada";
+            $this->error_message = 'Área não encontrada';
+
             return false;
         }
+
         return true;
     }
 

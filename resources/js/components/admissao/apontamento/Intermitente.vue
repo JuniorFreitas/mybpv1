@@ -2,7 +2,7 @@
     <div>
         <modal :titulo="tituloJanelaTreinamentos" size="g" :fechar="!preloadAjax" id="janelaTreinamentos" modal-pai="janelaCadastrar" ref="modal_janelaTreinamentos">
             <template #conteudo>
-                <p class="mt-2 text-center" v-if="preloadAjax"><i class="fa fa-spinner fa-pulse"></i>Carregando...</p>
+                <p class="mt-2 text-center" v-if="preloadAjax"><i class="fa fa-spinner fa-pulse"/>Carregando...</p>
                 <div v-if="!preloadAjax">
                     <fieldset>
                         <legend>Treinamentos</legend>
@@ -29,7 +29,7 @@
                     </fieldset>
                 </div>
             </template>
-            <template #rodape> </template>
+            <template #rodape/>
         </modal>
 
         <modal :titulo="titulo_janela_form_prorrogacao" :fechar="!preloadProrrogacao" :size="90" id="janelaFormProrrogacao" ref="modal_janelaFormProrrogacao">
@@ -57,20 +57,20 @@
                     </div>
                 </fieldset>
 
-                <button class="btn btn-sm mr-1 btn-primary mb-3" @click="addLIProrrogacao"><i class="fa fa-plus"></i> Adicionar Prorrogação</button>
+                <button class="btn btn-sm mr-1 btn-primary mb-3" @click="addLIProrrogacao"><i class="fa fa-plus"/> Adicionar Prorrogação</button>
 
-                <p class="mt-2 text-center" v-if="preloadProrrogacao"><i class="fa fa-spinner fa-pulse"></i>Carregando...</p>
+                <p class="mt-2 text-center" v-if="preloadProrrogacao"><i class="fa fa-spinner fa-pulse"/>Carregando...</p>
                 <div v-if="!preloadProrrogacao && !cadastrado">
                     <template  v-if="formProrrogacao.prorrogacao.length > 0">
                         <fieldset class="mb-2" v-for="(obj, index) in formProrrogacao.prorrogacao" :key="index + 100">
                             <legend>Nova Prorrogação</legend>
                             <div class="row">
                                 <div class="col-12">
-                                    <date-picker formsm label="Data Início" v-model="obj.data_inicio" :disabled="!obj.novo"></date-picker>
+                                    <date-picker formsm label="Data Início" v-model="obj.data_inicio" :disabled="!obj.novo"/>
                                 </div>
 
                                 <div class="col-12">
-                                    <date-picker formsm label="Data Fim" v-model="obj.data_fim" :disabled="!obj.novo"></date-picker>
+                                    <date-picker formsm label="Data Fim" v-model="obj.data_fim" :disabled="!obj.novo"/>
                                 </div>
 
                                 <div class="col-12">
@@ -79,10 +79,10 @@
                                 </div>
 
                                 <div class="col-12 mt-3" v-show="obj.novo">
-                                    <button class="btn btn-sm mr-1 btn-danger" @click="removerLIProrrogacao(index)"><i class="fa fa-times"></i> Remover</button>
+                                    <button class="btn btn-sm mr-1 btn-danger" @click="removerLIProrrogacao(index)"><i class="fa fa-times"/> Remover</button>
 
                                     <button class="btn btn-sm mr-1 btn-primary mt" @click="addLIProrrogacao" v-show="index >= 1">
-                                        <i class="fa fa-plus"></i> Adicionar
+                                        <i class="fa fa-plus"/> Adicionar
                                     </button>
                                 </div>
                             </div>
@@ -92,14 +92,14 @@
             </template>
             <template #rodape>
                 <button type="button" class="btn btn-sm mr-1 btn-primary" v-show="!cadastrado && !preloadTipo" @click="cadastrarProrrogacao">
-                    <i class="fa fa-save"></i> Cadastrar
+                    <i class="fa fa-save"/> Cadastrar
                 </button>
             </template>
         </modal>
 
         <modal :titulo="titulo_janela_form_editar_tipo" size="g" :fechar="!preloadTipo" modal-pai="janelaFormTipo" id="janelaFormEditarTipo" ref="modal_janelaFormEditarTipo">
             <template #conteudo>
-                <p class="mt-2 text-center" v-if="preloadTipo"><i class="fa fa-spinner fa-pulse"></i>Carregando...</p>
+                <p class="mt-2 text-center" v-if="preloadTipo"><i class="fa fa-spinner fa-pulse"/>Carregando...</p>
                 <div v-if="!preloadTipo && !cadastrado">
                     <fieldset>
                         <legend>Editar Tipo de Intermitente</legend>
@@ -121,14 +121,14 @@
             <template #rodape>
                 <button type="button" class="btn btn-sm mr-1 btn-primary" v-show="!cadastrado && !preloadTipo && !preloadTipoLista">
                     <!--                        @click="editaTipo">-->
-                    <i class="fa fa-save"></i> Editar
+                    <i class="fa fa-save"/> Editar
                 </button>
             </template>
         </modal>
 
         <modal :titulo="titulo_janela_form_tipo" size="g" :fechar="!preloadTipo" id="janelaFormTipo" ref="modal_janelaFormTipo">
             <template #conteudo>
-                <p class="mt-2 text-center" v-if="preloadTipo"><i class="fa fa-spinner fa-pulse"></i>Carregando...</p>
+                <p class="mt-2 text-center" v-if="preloadTipo"><i class="fa fa-spinner fa-pulse"/>Carregando...</p>
                 <div v-if="!preloadTipo && !cadastrado">
                     <fieldset>
                         <legend>Cadastro de Tipo de Intermitente</legend>
@@ -162,7 +162,7 @@
                                             :rota="`apontamento/intermitente/tipo/ativa-desativa/${tipo.id}`"
                                             :model="tipo"
                                             @atualizou="$refs.componente && $refs.componente.buscar ? $refs.componente.buscar() : null"
-                                        ></bt-ativo>
+                                        />
                                     </td>
                                     <!--                                    <td class="text-center">-->
                                     <!--                                        <button type="button" class="btn btn-sm mr-1 btn-primary"-->
@@ -180,26 +180,26 @@
             </template>
             <template #rodape>
                 <button type="button" class="btn btn-sm mr-1 btn-primary" v-show="!cadastrado && !preloadTipo && !preloadTipoLista" @click="cadastraTipo">
-                    <i class="fa fa-save"></i> Cadastrar
+                    <i class="fa fa-save"/> Cadastrar
                 </button>
             </template>
         </modal>
 
         <modal id="janelaCadastrar" :titulo="tituloJanela" :fechar="!preloadAjax" :size="90" ref="modal_janelaCadastrar">
             <template #conteudo>
-                <div v-show="preloadAjax"><i class="fa fa-spinner fa-pulse"></i> Aguarde...</div>
+                <div v-show="preloadAjax"><i class="fa fa-spinner fa-pulse"/> Aguarde...</div>
                 <div class="alert alert-success alert-dismissible" v-show="cadastrado">
-                    <h4><i class="icon fa fa-check"></i>Intermitente cadastrado com sucesso!</h4>
+                    <h4><i class="icon fa fa-check"/>Intermitente cadastrado com sucesso!</h4>
                 </div>
                 <div class="alert alert-success alert-dismissible" v-show="atualizado">
-                    <h4><i class="icon fa fa-check"></i>Intermitente alterado com sucesso!</h4>
+                    <h4><i class="icon fa fa-check"/>Intermitente alterado com sucesso!</h4>
                 </div>
                 <fieldset>
                     <legend>Lançamento</legend>
                     <div class="row">
                         <div class="col-12 col-md-4">
                             <div class="form-group">
-                                <date-picker :disabled="encerrado" :range="true" label="Data da Convocação" v-model="form.data_lancamento"></date-picker>
+                                <date-picker :disabled="encerrado" :range="true" label="Data da Convocação" v-model="form.data_lancamento"/>
                             </div>
                         </div>
 
@@ -235,7 +235,7 @@
                             </div>
                         </div>
 
-                        <div class="col-12"></div>
+                        <div class="col-12"/>
 
                         <div class="col-12 col-md-6">
                             <div class="form-group">
@@ -274,7 +274,7 @@
                                     :disabled="encerrado"
                                     @onblur="resetaCampoColaborador"
                                     @onselect="selecionaColaboradorUnico"
-                                ></autocomplete>
+                                />
                             </div>
                         </div>
 
@@ -290,7 +290,7 @@
                                     :id="`colaborador_${hash}`"
                                     @onselect="selecionaColaborador"
                                     v-if="!editando"
-                                ></autocomplete>
+                                />
                             </div>
 
                             <div class="table-responsive">
@@ -313,12 +313,12 @@
                                                     class="btn btn-sm mr-1 btn-info"
                                                     @click.prevent="visualizarTreinamentos(colaborador); $refs.modal_janelaTreinamentos && $refs.modal_janelaTreinamentos.abrirModal()"
                                                 >
-                                                    <i class="fa fa-search" aria-hidden="true"></i>
+                                                    <i class="fa fa-search" aria-hidden="true"/>
                                                 </a>
                                             </td>
                                             <td class="text-center" v-if="!editando">
                                                 <a href="javascript://" class="btn btn-sm mr-1 btn-danger" @click.prevent="removerLIColaborador(index)">
-                                                    <i class="fa fa-times" aria-hidden="true"></i>
+                                                    <i class="fa fa-times" aria-hidden="true"/>
                                                 </a>
                                             </td>
                                         </tr>
@@ -345,14 +345,14 @@
                                     label="Selecionar"
                                     @onProgresso="anexoUploadAndamento = true"
                                     @onFinalizado="anexoUploadAndamento = false"
-                                ></upload>
+                                />
                             </fieldset>
                         </div>
 
                         <div class="col-12">
                             <div class="form-group">
                                 <label>Observação</label>
-                                <textarea class="form-control" :disabled="encerrado" v-model="form.obs_lancamento" cols="3" rows="3"></textarea>
+                                <textarea class="form-control" :disabled="encerrado" v-model="form.obs_lancamento" cols="3" rows="3"/>
                             </div>
                         </div>
 
@@ -476,10 +476,10 @@
             <template #rodape>
                 <div>
                     <button type="button" class="btn btn-sm mr-1 btn-primary" v-if="form.status === 'Aberto'" v-show="editando" @click="confirmaEncerraConvocacao()">
-                        <i class="fa fa-save"></i> Encerrar
+                        <i class="fa fa-save"/> Encerrar
                     </button>
                     <button type="button" class="btn btn-sm mr-1 btn-primary" v-show="!aprovando && !cadastrado && !preloadAjax && !encerrado" @click="cadastrar()">
-                        <i class="fa fa-save"></i> Lançar
+                        <i class="fa fa-save"/> Lançar
                     </button>
                 </div>
             </template>
@@ -508,7 +508,7 @@
                             @onselect="atualizar()"
                             :disabled="controle.carregando || !controle.dados.filtroPeriodo"
                             v-model="controle.dados.periodo"
-                        ></datepicker>
+                        />
                     </div>
                 </div>
 
@@ -573,7 +573,7 @@
 
                 <div class="col-12 col-md-9">
                     <button type="button" class="btn btn-sm mr-1 btn-success mb-1 mr-1" :disabled="controle.carregando" @click="atualizar">
-                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>Atualizar
+                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>Atualizar
                     </button>
                     <button
                         type="button"
@@ -581,7 +581,7 @@
                         :disabled="controle.carregando"
                         @click="formNovo(); $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"
                     >
-                        <i class="fa fa-plus"></i> Convocar
+                        <i class="fa fa-plus"/> Convocar
                     </button>
 
                     <button
@@ -590,7 +590,7 @@
                         :disabled="controle.carregando"
                         @click="formNovoTipo; $refs.modal_janelaFormTipo && $refs.modal_janelaFormTipo.abrirModal()"
                     >
-                        <i class="fa fa-plus"></i> Cadastrar Tipo
+                        <i class="fa fa-plus"/> Cadastrar Tipo
                     </button>
                     <!--                    <button type="button" class="btn btn-sm mr-1 btn-primary mb-1 mr-1"-->
                     <!--                            @click.prevent="exportaExcel()"-->
@@ -604,15 +604,15 @@
         <div class="col-12 mb-2 mt-2 pt-1 pb-1 border-bottom">
             <span class="small">
                 Legenda:
-                <i class="fas fa-circle text-warning"></i> Aberto <i class="fas fa-circle text-success ml-2"></i> Convocação Encerrada
+                <i class="fas fa-circle text-warning"/> Aberto <i class="fas fa-circle text-success ml-2"/> Convocação Encerrada
             </span>
         </div>
 
-        <p class="text-center" v-if="controle.carregando"><i class="fa fa-spinner fa-pulse"></i> Carregando...</p>
+        <p class="text-center" v-if="controle.carregando"><i class="fa fa-spinner fa-pulse"/> Carregando...</p>
 
         <div id="conteudo">
             <div class="alert alert-warning" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="table-responsive" v-show="!controle.carregando && lista.length > 0">
@@ -680,7 +680,7 @@
                                         aria-haspopup="true"
                                         aria-expanded="false"
                                     >
-                                        <i class="fas fa-ellipsis-v"></i>
+                                        <i class="fas fa-ellipsis-v"/>
                                     </a>
                                     <div class="dropdown-menu dropdown-menu-custom dropdown-menu-right" aria-labelledby="dropdownMenuLink">
                                         <a
@@ -689,7 +689,7 @@
                                             href="javascript://"
                                             @click="formNovoProrrogacao(item.id); $refs.modal_janelaFormProrrogacao && $refs.modal_janelaFormProrrogacao.abrirModal()"
                                         >
-                                            <i class="fa fa-plus"></i> Prorrogação
+                                            <i class="fa fa-plus"/> Prorrogação
                                         </a>
                                         <a
                                             v-show="item.status === 'Aberto'"
@@ -697,7 +697,7 @@
                                             href="javascript://"
                                             @click="encerrarConvocacao(item.id); $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"
                                         >
-                                            <i class="fa fa-times"></i> Encerrar Convocação
+                                            <i class="fa fa-times"/> Encerrar Convocação
                                         </a>
                                         <a
                                             v-show="item.status === 'Encerrado' || item.status === 'Expirado'"
@@ -705,7 +705,7 @@
                                             href="javascript://"
                                             @click="visualizar(item.id); $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"
                                         >
-                                            <i class="fa fa-search"></i> Visualizar
+                                            <i class="fa fa-search"/> Visualizar
                                         </a>
                                     </div>
                                 </div>
@@ -722,9 +722,9 @@
                 :url="urlPaginacao"
                 :por-pagina="qntPag"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

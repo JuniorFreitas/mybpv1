@@ -3,8 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\MotivoRescisao;
-use Illuminate\Database\Seeder;
 use DB;
+use Illuminate\Database\Seeder;
 
 class MotivoRescisaoNomePdfSeeder extends Seeder
 {

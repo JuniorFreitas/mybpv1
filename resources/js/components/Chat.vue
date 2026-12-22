@@ -20,8 +20,8 @@
                     </div>-->
                     <div class="media-body">
                         <h5 class="font-size-15 mt-0 mb-1" v-if="EU">{{ EU.nome }}</h5>
-                        <p class="text-muted mb-0" v-if="EU && estaOnLine(EU.id)"><i class="mdi mdi-circle text-success align-middle mr-1"></i> On-line</p>
-                        <p class="text-muted mb-0" v-else><i class="mdi mdi-circle text-danger align-middle mr-1"></i> Off-line</p>
+                        <p class="text-muted mb-0" v-if="EU && estaOnLine(EU.id)"><i class="mdi mdi-circle text-success align-middle mr-1"/> On-line</p>
+                        <p class="text-muted mb-0" v-else><i class="mdi mdi-circle text-danger align-middle mr-1"/> Off-line</p>
                     </div>
 
                     <!-- <div>
@@ -44,7 +44,7 @@
                 <ul class="nav nav-pills nav-justified">
                     <li class="nav-item">
                         <a href="#abaChat" data-toggle="tab" aria-expanded="true" class="nav-link active">
-                            <i class="bx bx-chat font-size-20 d-sm-none"></i>
+                            <i class="bx bx-chat font-size-20 d-sm-none"/>
                             <span class="d-none d-sm-block">Conversas</span>
                         </a>
                     </li>
@@ -56,7 +56,7 @@
                     </li>-->
                     <li class="nav-item">
                         <a href="#abaContatosChat" data-toggle="tab" aria-expanded="false" class="nav-link">
-                            <i class="bx bx-book-content font-size-20 d-sm-none"></i>
+                            <i class="bx bx-book-content font-size-20 d-sm-none"/>
                             <span class="d-none d-sm-block">Contatos</span>
                         </a>
                     </li>
@@ -68,7 +68,7 @@
                                 <a href="#" @click.prevent="selecionarContato(usuario)">
                                     <div class="media">
                                         <div class="align-self-center mr-3">
-                                            <i class="mdi mdi-circle font-size-10" :class="[estaOnLine(usuario.id) ? 'text-success' : 'text-danger']"></i>
+                                            <i class="mdi mdi-circle font-size-10" :class="[estaOnLine(usuario.id) ? 'text-success' : 'text-danger']"/>
                                         </div>
                                         <!--<div class="align-self-center mr-3">
                                             <img
@@ -188,7 +188,7 @@
                     <div class="tab-pane" id="abaContatosChat">
                         <div class="input-group mb-2">
                             <div class="input-group-prepend">
-                                <div class="input-group-text"><i class="fas fa-search"></i></div>
+                                <div class="input-group-text"><i class="fas fa-search"/></div>
                             </div>
 
                             <input
@@ -203,7 +203,7 @@
                             />
                         </div>
 
-                        <span v-show="preloadContato"> <i class="fa fa-spinner fa-pulse"></i> Buscando... </span>
+                        <span v-show="preloadContato"> <i class="fa fa-spinner fa-pulse"/> Buscando... </span>
                         <div class="alert alert-warning" role="alert" v-if="!preloadContato && listaContatos.length === 0">
                             Nenhum contato com o nome <strong>{{ termoBuscaContato }}</strong> foi encontrado
                         </div>
@@ -222,7 +222,7 @@
                                                 <i
                                                     class="mdi mdi-circle align-middle mr-1"
                                                     :class="{ 'text-danger': !estaOnLine(usuario.id), 'text-success': estaOnLine(usuario.id) }"
-                                                ></i>
+                                                />
                                                 {{ usuario.nome }}
                                             </h5>
                                         </a>
@@ -238,7 +238,7 @@
         <div class="col-8">
             <div class="card" style="height: 600px">
                 <div class="alert alert-info text-center" role="alert" v-if="!CONTATO">
-                    <i class="far fa-comments fa-8x"></i>
+                    <i class="far fa-comments fa-8x"/>
                     <h4>Localize um contato ou uma conversa recente</h4>
                 </div>
 
@@ -247,8 +247,8 @@
                     <div class="row">
                         <div class="col-md-4 col-9">
                             <h5 class="font-size-15 mb-1">{{ CONTATO.nome }}</h5>
-                            <p class="text-muted mb-0" v-if="estaOnLine(CONTATO.id)"><i class="mdi mdi-circle text-success align-middle mr-1"></i> On-line</p>
-                            <p class="text-muted mb-0" v-else><i class="mdi mdi-circle text-danger align-middle mr-1"></i> Off-line</p>
+                            <p class="text-muted mb-0" v-if="estaOnLine(CONTATO.id)"><i class="mdi mdi-circle text-success align-middle mr-1"/> On-line</p>
+                            <p class="text-muted mb-0" v-else><i class="mdi mdi-circle text-danger align-middle mr-1"/> Off-line</p>
                         </div>
                         <!--                                    <div class="col-md-8 col-3">
                                                                 <ul class="list-inline user-chat-nav text-right mb-0">
@@ -316,7 +316,7 @@
                 <div style="height: 600px; overflow-y: scroll">
                     <div class="chat-conversation p-3" v-if="CONTATO">
                         <div class="chat-day-title" v-if="preloadMensagensAntigas">
-                            <span class="title"><i class="fas fa-spinner fa-spin"></i></span>
+                            <span class="title"><i class="fas fa-spinner fa-spin"/></span>
                         </div>
                         <ul class="list-unstyled mb-0">
                             <template v-for="(gurpoDeMensagens, dataDasMensagens) in grupoMensagensChat">
@@ -356,17 +356,17 @@
                                                 {{ mensagem.mensagem }}
                                             </p>
                                             <p class="chat-time mb-0">
-                                                <i class="fa fa-spinner fa-pulse" v-if="!mensagem.updated_at"></i>
+                                                <i class="fa fa-spinner fa-pulse" v-if="!mensagem.updated_at"/>
                                                 <template v-else>
-                                                    <i class="bx bx-time-five align-middle mr-1"></i>
+                                                    <i class="bx bx-time-five align-middle mr-1"/>
                                                     {{ formatHorasMensagem(mensagem.created_at) }}
                                                 </template>
                                                 <br />
                                                 <span>
                                                     <template v-if="mensagem.visto">
-                                                        <i class="fas fa-check-double text-info"></i> {{ mensagem.datahora_visto }}
+                                                        <i class="fas fa-check-double text-info"/> {{ mensagem.datahora_visto }}
                                                     </template>
-                                                    <template v-else> <i class="fas fa-check-double"></i> Não visualizada </template>
+                                                    <template v-else> <i class="fas fa-check-double"/> Não visualizada </template>
                                                 </span>
                                             </p>
                                         </div>
@@ -414,7 +414,7 @@
                                 type="button"
                                 class="btn btn-primary btn-rounded chat-send w-md waves-effect waves-light"
                             >
-                                <span class="d-none d-sm-inline-block mr-2">Enviar</span> <i class="mdi mdi-send"></i>
+                                <span class="d-none d-sm-inline-block mr-2">Enviar</span> <i class="mdi mdi-send"/>
                             </button>
                         </div>
                     </div>

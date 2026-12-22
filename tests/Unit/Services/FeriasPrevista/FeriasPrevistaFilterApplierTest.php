@@ -12,7 +12,7 @@ class FeriasPrevistaFilterApplierTest extends TestCase
     public function test_aprovado_gestor_nao_e_status_atual_do_fluxo(): void
     {
         $query = Ferias::query();
-        $user = new User();
+        $user = new User;
         $user->id = 1;
         $user->empresa_id = 1;
 

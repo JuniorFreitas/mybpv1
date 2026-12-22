@@ -17,7 +17,7 @@
                             :disabled="desabilitado"
                             @click="emitLimpar"
                         >
-                            <i class="fa fa-times"></i> Limpar filtros
+                            <i class="fa fa-times"/> Limpar filtros
                         </button>
                     </div>
                 </div>

@@ -1,12 +1,16 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\Beneficio
@@ -20,16 +24,17 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $periodicidade
  * @property float $valor_descontado
  * @property string $opcao_desconto
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $empresa_id
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Beneficio> $BeneficioFeedback
+ * @property-read Collection<int, Beneficio> $BeneficioFeedback
  * @property-read int|null $beneficio_feedback_count
- * @property-read \App\Models\User|null $Empresa
- * @property-read \App\Models\TipoBeneficio|null $TipoBeneficio
+ * @property-read User|null $Empresa
+ * @property-read TipoBeneficio|null $TipoBeneficio
  * @property-read mixed $valor_format
  * @property-read mixed $valordescontado_format
  * @property-write mixed $valordescontado
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Beneficio newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Beneficio newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Beneficio query()
@@ -45,8 +50,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|Beneficio whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Beneficio whereValor($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Beneficio whereValorDescontado($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class Beneficio extends Model
@@ -89,10 +96,9 @@ class Beneficio extends Model
 
     protected $table = 'beneficios';
 
-
     protected $appends = ['valor_format', 'valordescontado_format'];
 
-    //Modificador ->valor
+    // Modificador ->valor
     public function setValorAttribute($value)
     {
         if ($value) {
@@ -105,7 +111,7 @@ class Beneficio extends Model
         return number_format($this->attributes['valor'], 2, ',', '.');
     }
 
-    //Modificador ->valor
+    // Modificador ->valor
     public function setValordescontadoAttribute($value)
     {
         if ($value) {
@@ -118,24 +124,27 @@ class Beneficio extends Model
         return number_format($this->attributes['valor_descontado'], 2, ',', '.');
     }
 
+    /** @return HasOne<TipoBeneficio, $this> */
     public function TipoBeneficio()
     {
         return $this->hasOne(TipoBeneficio::class, 'id', 'tipobeneficio_id');
     }
 
+    /** @return BelongsToMany<Beneficio, $this> */
     public function BeneficioFeedback()
     {
         return $this->belongsToMany(Beneficio::class, 'beneficio_feedbacks', 'beneficio_id', 'feedback_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function Empresa()
     {
         return $this->hasOne(User::class, 'id', 'empresa_id');
     }
 
-//    //Scopo de ClienteID (Empresa)
-//    protected static function booted()
-//    {
-//        static::addGlobalScope(new ScopeClientesEmpresa);
-//    }
+    //    //Scopo de ClienteID (Empresa)
+    //    protected static function booted()
+    //    {
+    //        static::addGlobalScope(new ScopeClientesEmpresa);
+    //    }
 }

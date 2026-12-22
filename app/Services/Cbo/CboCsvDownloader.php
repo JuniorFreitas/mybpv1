@@ -92,7 +92,7 @@ class CboCsvDownloader
 
     public function storagePath(string $filename): string
     {
-        return storage_path('app/cbo/' . ltrim($filename, '/'));
+        return storage_path('app/cbo/'.ltrim($filename, '/'));
     }
 
     public function shouldUseCache(string $path, bool $force): bool

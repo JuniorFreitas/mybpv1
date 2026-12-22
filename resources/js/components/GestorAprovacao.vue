@@ -2,7 +2,8 @@
     <div class="col-12">
         <div class="form-group mybp-filtro-campo">
             <label class="mybp-label">{{ label }} <span v-if="obrigatorio" class="text-danger">*</span></label>
-            <autocomplete :caminho="`autocomplete/todos-gestores-ativos/`"
+            <autocomplete
+:caminho="`autocomplete/todos-gestores-ativos/`"
                           :formsm="formsm"
                           :valido="model.gestor_id !== ''"
                           v-model="model.autocomplete_label_gestor_modal"
@@ -11,7 +12,7 @@
                           :id="`gestor_${hash}`"
                           @onblur="resetaCampoGestor"
                           @change="resetaCampoGestor"
-                          @onselect="selecionaGestor"></autocomplete>
+                          @onselect="selecionaGestor"/>
         </div>
     </div>
 </template>

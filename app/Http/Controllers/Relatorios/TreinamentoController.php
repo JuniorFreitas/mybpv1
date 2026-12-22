@@ -41,15 +41,15 @@ class TreinamentoController extends Controller
             $requestData['campoVencimento'] = 'true';
             $requestData['campoDemitido'] = false;
 
-            if (!isset($requestData['periodo'])) {
-                $requestData['periodo'] = date('Y-m-d') . ' até ' . date(
+            if (! isset($requestData['periodo'])) {
+                $requestData['periodo'] = date('Y-m-d').' até '.date(
                     'Y-m-d',
-                    strtotime('+' . TreinamentoVencimentoRelatorioService::DIAS_PERIODO_PADRAO . ' days')
+                    strtotime('+'.TreinamentoVencimentoRelatorioService::DIAS_PERIODO_PADRAO.' days')
                 );
                 $requestData['vencimento'] = $requestData['periodo'];
             }
 
-            $cacheKey = 'export_vencimento_treinamentos_' . $userId . '_' . md5(json_encode($requestData));
+            $cacheKey = 'export_vencimento_treinamentos_'.$userId.'_'.md5(json_encode($requestData));
 
             if (Cache::get($cacheKey)) {
                 $cacheData = Cache::get($cacheKey);
@@ -65,13 +65,13 @@ class TreinamentoController extends Controller
                         $message = "Exportação tentando novamente (tentativa {$attempts}/{$maxTries}). Aguarde.";
                         break;
                     case 'completed':
-                        $message = "Exportação já foi concluída. Verifique suas notificações.";
+                        $message = 'Exportação já foi concluída. Verifique suas notificações.';
                         break;
                     case 'failed':
                         $message = "Última exportação falhou após {$maxTries} tentativas. Você pode tentar novamente.";
                         break;
                     default:
-                        $message = "Já existe uma exportação em andamento. Aguarde a conclusão.";
+                        $message = 'Já existe uma exportação em andamento. Aguarde a conclusão.';
                         break;
                 }
 
@@ -85,7 +85,7 @@ class TreinamentoController extends Controller
                 ], 200);
             }
 
-            $nameArquivo = "vencimento_treinamentos_" . date('YmdHis') . "_" . rand(1000, 9999) . ".xlsx";
+            $nameArquivo = 'vencimento_treinamentos_'.date('YmdHis').'_'.rand(1000, 9999).'.xlsx';
             $expiresAt = now()->addMinutes(15);
 
             Cache::put($cacheKey, [
@@ -117,7 +117,7 @@ class TreinamentoController extends Controller
                 'otimizado_chunks' => true,
             ]);
         } catch (\Exception $e) {
-            \Log::error("Erro no controller de export vencimento treinamentos: " . $e->getMessage() . " " . $e->getFile() . " on line " . $e->getLine());
+            \Log::error('Erro no controller de export vencimento treinamentos: '.$e->getMessage().' '.$e->getFile().' on line '.$e->getLine());
 
             if (isset($cacheKey)) {
                 Cache::forget($cacheKey);

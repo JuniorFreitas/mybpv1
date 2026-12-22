@@ -4,10 +4,10 @@ namespace App\Jobs\Ocorrencias;
 
 use App\Mail\Ocorrencias\AndamentoMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobOcorrenciaNovaMensagem implements ShouldQueue
 {
@@ -22,7 +22,7 @@ class JobOcorrenciaNovaMensagem implements ShouldQueue
 
     public $tries = 3;
 
-    public function __construct($ocorrencia,$userPara)
+    public function __construct($ocorrencia, $userPara)
     {
         $this->mail = [
             'nome_para' => $userPara->nome,
@@ -30,7 +30,7 @@ class JobOcorrenciaNovaMensagem implements ShouldQueue
             'assunto_ocorrencia' => $ocorrencia->assunto,
             'ocorrencia_id' => $ocorrencia->id,
             'atualizado_por' => $ocorrencia->resposta_user,
-            'empresa_id' => auth()->user()->empresa_id
+            'empresa_id' => auth()->user()->empresa_id,
         ];
 
     }

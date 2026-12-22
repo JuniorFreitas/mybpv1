@@ -9,7 +9,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('notificacao_tipos')) {
+        if (! Schema::hasTable('notificacao_tipos')) {
             Schema::create('notificacao_tipos', function (Blueprint $table) {
                 $table->string('codigo', 64)->primary();
                 $table->string('nome', 120);
@@ -31,12 +31,12 @@ return new class extends Migration
 
         foreach ($tipos as $tipo) {
             $exists = DB::table('notificacao_tipos')->where('codigo', $tipo['codigo'])->exists();
-            if (!$exists) {
+            if (! $exists) {
                 DB::table('notificacao_tipos')->insert($tipo);
             }
         }
 
-        if (!Schema::hasTable('notificacao_grupos')) {
+        if (! Schema::hasTable('notificacao_grupos')) {
             Schema::create('notificacao_grupos', function (Blueprint $table) {
                 $table->increments('id');
                 $table->unsignedInteger('empresa_id');
@@ -53,7 +53,7 @@ return new class extends Migration
             });
         }
 
-        if (!Schema::hasTable('notificacao_grupo_destinatarios')) {
+        if (! Schema::hasTable('notificacao_grupo_destinatarios')) {
             Schema::create('notificacao_grupo_destinatarios', function (Blueprint $table) {
                 $table->unsignedInteger('grupo_id');
                 $table->unsignedInteger('user_id');
@@ -62,7 +62,7 @@ return new class extends Migration
             });
         }
 
-        if (!Schema::hasTable('notificacao_grupo_centros_custo')) {
+        if (! Schema::hasTable('notificacao_grupo_centros_custo')) {
             Schema::create('notificacao_grupo_centros_custo', function (Blueprint $table) {
                 $table->unsignedInteger('grupo_id');
                 $table->unsignedInteger('centro_custo_id');
@@ -72,7 +72,7 @@ return new class extends Migration
         }
 
         $habExists = DB::table('habilidades')->where('nome', 'configuracao_notificacoes')->exists();
-        if (!$habExists) {
+        if (! $habExists) {
             DB::table('habilidades')->insert([
                 'nome' => 'configuracao_notificacoes',
                 'descricao' => 'Configurar grupos de destinatários de notificações (menu Configurações)',

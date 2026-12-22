@@ -69,7 +69,7 @@ class ValorExtraPrevistaEditPayloadMapperTest extends TestCase
         $item->setRelation('AprovacaoExtra', $extra);
         $item->setRelation('Anexos', collect([$anexo]));
 
-        $payload = (new ValorExtraPrevistaEditPayloadMapper())->map($item);
+        $payload = (new ValorExtraPrevistaEditPayloadMapper)->map($item);
 
         $this->assertSame(7, $payload['id']);
         $this->assertSame(10, $payload['colaborador_id']);

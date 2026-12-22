@@ -1,13 +1,19 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * @property int $id
@@ -20,24 +26,25 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $arquivo_assinado_id
  * @property string|null $hash_sha256
  * @property string $status
- * @property \Illuminate\Support\Carbon|null $data_expiracao
+ * @property Carbon|null $data_expiracao
  * @property int|null $solicitante_id
  * @property string $ordem_assinatura
- * @property \Illuminate\Support\Carbon|null $consentimento_ultimo_em
+ * @property Carbon|null $consentimento_ultimo_em
  * @property int|null $consentimento_ultimo_signatario_id
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
- * @property-read \App\Models\Arquivo|null $arquivo
- * @property-read \App\Models\Arquivo|null $arquivoAssinado
+ * @property-read Arquivo|null $arquivo
+ * @property-read Arquivo|null $arquivoAssinado
  * @property-read Model|\Eloquent $documentable
- * @property-read \App\Models\Cliente $empresa
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\DocumentoAssinaturaEvento> $eventos
+ * @property-read Cliente $empresa
+ * @property-read Collection<int, DocumentoAssinaturaEvento> $eventos
  * @property-read int|null $eventos_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\DocumentoAssinaturaSignatario> $signatarios
+ * @property-read Collection<int, DocumentoAssinaturaSignatario> $signatarios
  * @property-read int|null $signatarios_count
- * @property-read \App\Models\User|null $solicitante
+ * @property-read User|null $solicitante
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentoParaAssinatura newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentoParaAssinatura newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentoParaAssinatura porIdOuToken($idOrToken)
@@ -59,6 +66,7 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentoParaAssinatura whereTipoDocumento($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentoParaAssinatura whereToken($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentoParaAssinatura whereUpdatedAt($value)
+ *
  * @mixin \Eloquent
  */
 class DocumentoParaAssinatura extends Model
@@ -109,13 +117,19 @@ class DocumentoParaAssinatura extends Model
     ];
 
     const STATUS_RASCUNHO = 'rascunho';
+
     const STATUS_ENVIADO = 'enviado';
+
     const STATUS_EM_ASSINATURA = 'em_assinatura';
+
     const STATUS_CONCLUIDO = 'concluido';
+
     const STATUS_EXPIRADO = 'expirado';
+
     const STATUS_CANCELADO = 'cancelado';
 
     const ORDEM_SEQUENCIAL = 'sequencial';
+
     const ORDEM_PARALELO = 'paralelo';
 
     const TIPOS_DOCUMENTO = [
@@ -150,40 +164,51 @@ class DocumentoParaAssinatura extends Model
             'medida_administrativa' => 'Medida Administrativa',
             'documento_demissao' => 'Documento de Demissão (Aviso Prévio)',
         ];
+
         return $labels[$tipo] ?? $tipo;
     }
 
+    /** @return BelongsTo<Cliente, $this> */
     public function empresa()
     {
         return $this->belongsTo(Cliente::class, 'empresa_id');
     }
 
+    /** @return MorphTo<Model, $this> */
     public function documentable()
     {
         return $this->morphTo();
     }
 
+    /** @return BelongsTo<Arquivo, $this> */
     public function arquivo()
     {
         return $this->belongsTo(Arquivo::class);
     }
 
-    /** PDF com marca d'água "ASSINADO DIGITALMENTE" (gerado ao concluir). */
+    /**
+     * PDF com marca d'água "ASSINADO DIGITALMENTE" (gerado ao concluir).
+     *
+     * @return BelongsTo<Arquivo, $this>
+     */
     public function arquivoAssinado()
     {
         return $this->belongsTo(Arquivo::class, 'arquivo_assinado_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function solicitante()
     {
         return $this->belongsTo(User::class, 'solicitante_id');
     }
 
+    /** @return HasMany<DocumentoAssinaturaSignatario, $this> */
     public function signatarios()
     {
         return $this->hasMany(DocumentoAssinaturaSignatario::class, 'documento_para_assinatura_id')->orderBy('ordem');
     }
 
+    /** @return HasMany<DocumentoAssinaturaEvento, $this> */
     public function eventos()
     {
         return $this->hasMany(DocumentoAssinaturaEvento::class, 'documento_para_assinatura_id')->orderBy('created_at');
@@ -197,6 +222,7 @@ class DocumentoParaAssinatura extends Model
         if (is_numeric($idOrToken)) {
             return $query->where('id', (int) $idOrToken);
         }
+
         return $query->where('token', $idOrToken);
     }
 
@@ -205,7 +231,7 @@ class DocumentoParaAssinatura extends Model
         parent::boot();
         static::creating(function (self $model) {
             if (empty($model->token)) {
-                $model->token = \Illuminate\Support\Str::random(32);
+                $model->token = Str::random(32);
             }
         });
     }

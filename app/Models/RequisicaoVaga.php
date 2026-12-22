@@ -1,14 +1,17 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\RequisicaoVaga
@@ -22,33 +25,34 @@ use MasterTag\DataHora;
  * @property string $tipo_contratacao
  * @property string $prioridade
  * @property bool $imediata
- * @property \Illuminate\Support\Carbon|null $previsao_inicio
+ * @property Carbon|null $previsao_inicio
  * @property string|null $solicitante
  * @property int $user_id
  * @property string|null $observacao
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $empresa_id
  * @property int|null $user_aprovacao_id
- * @property \Illuminate\Support\Carbon|null $data_aprovacao
+ * @property Carbon|null $data_aprovacao
  * @property string|null $obs_aprovacao
  * @property string|null $status_aprovacao
  * @property int|null $rh_aprovacao_id
- * @property \Illuminate\Support\Carbon|null $data_aprovacao_rh
+ * @property Carbon|null $data_aprovacao_rh
  * @property string|null $obs_rh
  * @property string|null $status_aprovacao_rh
- * @property-read \App\Models\AreaEtiqueta|null $Area
- * @property-read \App\Models\Vaga|null $Cargo
- * @property-read \App\Models\CentroCusto|null $CentroCusto
- * @property-read \App\Models\Cliente|null $Cliente
- * @property-read \App\Models\User|null $GestorAprovacao
- * @property-read \App\Models\TipoContratacao|null $OutrasInformacoes
- * @property-read \App\Models\User|null $User
- * @property-read \App\Models\User|null $UserAprovacao
- * @property-read \App\Models\User|null $UserCadastrou
- * @property-read \App\Models\User|null $AprovacaoRh
- * @property-read \App\Models\RequisicaoVagaMovimentacao|null $Movimentacao
+ * @property-read AreaEtiqueta|null $Area
+ * @property-read Vaga|null $Cargo
+ * @property-read CentroCusto|null $CentroCusto
+ * @property-read Cliente|null $Cliente
+ * @property-read User|null $GestorAprovacao
+ * @property-read TipoContratacao|null $OutrasInformacoes
+ * @property-read User|null $User
+ * @property-read User|null $UserAprovacao
+ * @property-read User|null $UserCadastrou
+ * @property-read User|null $AprovacaoRh
+ * @property-read RequisicaoVagaMovimentacao|null $Movimentacao
  * @property-read mixed $data_solicitacao
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|RequisicaoVaga newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|RequisicaoVaga newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|RequisicaoVaga query()
@@ -72,15 +76,17 @@ use MasterTag\DataHora;
  * @method static \Illuminate\Database\Eloquent\Builder|RequisicaoVaga whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|RequisicaoVaga whereUserAprovacaoId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|RequisicaoVaga whereUserId($value)
+ *
  * @property int|null $aprovacao_extra_id
  * @property string|null $status_aprovacao_extra
  * @property string|null $obs_aprovacao_extra
- * @property \Illuminate\Support\Carbon|null $data_aprovacao_extra
- * @property-read \App\Models\User|null $AprovacaoExtra
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $data_aprovacao_extra
+ * @property-read User|null $AprovacaoExtra
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $created_at_formatado
  * @property-read mixed $updated_at_formatado
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RequisicaoVaga whereAprovacaoExtraId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RequisicaoVaga whereDataAprovacaoExtra($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RequisicaoVaga whereDataAprovacaoRh($value)
@@ -89,13 +95,12 @@ use MasterTag\DataHora;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RequisicaoVaga whereRhAprovacaoId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RequisicaoVaga whereStatusAprovacaoExtra($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RequisicaoVaga whereStatusAprovacaoRh($value)
+ *
  * @mixin \Eloquent
  */
 class RequisicaoVaga extends Model
 {
     use HasFactory, TenantTrait, LogsActivity, HasActivitylogOptions;
-
-
 
     public function getDescriptionForEvent(string $eventName): string
     {
@@ -106,7 +111,6 @@ class RequisicaoVaga extends Model
     {
         $activity->descricao = '';
     }
-
 
     protected $fillable = [
         'cliente_id',
@@ -184,7 +188,7 @@ class RequisicaoVaga extends Model
 
     public function setPrevisaoInicioAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['previsao_inicio'] = $data->dataInsert();
         } else {
@@ -194,7 +198,7 @@ class RequisicaoVaga extends Model
 
     public function setDataAprovacaoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_aprovacao'] = $data->dataHoraInsert();
         } else {
@@ -202,61 +206,73 @@ class RequisicaoVaga extends Model
         }
     }
 
+    /** @return HasOne<Cliente, $this> */
     public function Cliente()
     {
         return $this->hasOne(Cliente::class, 'id', 'cliente_id');
     }
 
+    /** @return HasOne<CentroCusto, $this> */
     public function CentroCusto()
     {
         return $this->hasOne(CentroCusto::class, 'id', 'centro_custo_id');
     }
 
+    /** @return HasOne<Vaga, $this> */
     public function Cargo()
     {
         return $this->hasOne(Vaga::class, 'id', 'cargo_id');
     }
 
+    /** @return HasOne<AreaEtiqueta, $this> */
     public function Area()
     {
         return $this->hasOne(AreaEtiqueta::class, 'id', 'area_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function User()
     {
         return $this->hasOne(User::class, 'id', 'user_id');
     }
 
+    /** @return HasOne<TipoContratacao, $this> */
     public function OutrasInformacoes()
     {
         return $this->hasOne(TipoContratacao::class, 'requisicao_vaga_id', 'id');
     }
+
+    /** @return HasOne<User, $this> */
     public function UserCadastrou()
     {
         return $this->hasOne(User::class, 'id', 'user_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function GestorAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'gestor_id');
     }
 
-
+    /** @return HasOne<User, $this> */
     public function UserAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'user_aprovacao_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function AprovacaoExtra()
     {
         return $this->hasOne(User::class, 'id', 'aprovacao_extra_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function AprovacaoRh()
     {
         return $this->hasOne(User::class, 'id', 'rh_aprovacao_id');
     }
 
+    /** @return HasOne<RequisicaoVagaMovimentacao, $this> */
     public function Movimentacao()
     {
         return $this->hasOne(RequisicaoVagaMovimentacao::class, 'id', 'id');
@@ -286,7 +302,7 @@ class RequisicaoVaga extends Model
             $this->status_aprovacao_rh === 'aprovado';
     }
 
-    //Scopo de ClienteID (Empresa)
+    // Scopo de ClienteID (Empresa)
     //    protected static function booted()
     //    {
     //        static::creating(function ($model) {

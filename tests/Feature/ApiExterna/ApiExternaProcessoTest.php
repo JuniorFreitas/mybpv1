@@ -27,7 +27,7 @@ class ApiExternaProcessoTest extends TestCase
 
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v3/processos/ativos')
             ->assertOk()
             ->assertJsonPath('success', true);
@@ -72,8 +72,8 @@ class ApiExternaProcessoTest extends TestCase
         $publicId = ApiExternaId::encode($seed['feedback_id']);
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
 
-        $detalhe = $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->getJson('/api/v3/processos/' . $publicId)
+        $detalhe = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/v3/processos/'.$publicId)
             ->assertOk()
             ->assertJsonPath('success', true)
             ->json('data');
@@ -86,8 +86,8 @@ class ApiExternaProcessoTest extends TestCase
         $this->assertArrayHasKey('exames', $detalhe['links']);
         $this->assertArrayHasKey('fluxo', $detalhe['links']);
 
-        $fluxo = $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->getJson('/api/v3/fluxo/' . $publicId)
+        $fluxo = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/v3/fluxo/'.$publicId)
             ->assertOk()
             ->json('data');
 
@@ -104,7 +104,7 @@ class ApiExternaProcessoTest extends TestCase
         $demitidoId = $this->seedProcessoDemitido($empresaId);
         $publicId = ApiExternaId::encode($seed['feedback_id']);
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
-        $auth = ['Authorization' => 'Bearer ' . $token];
+        $auth = ['Authorization' => 'Bearer '.$token];
 
         $filtrado = $this->withHeaders($auth)
             ->getJson('/api/v3/processos/ativos?q=Maria&uf=MA')
@@ -114,7 +114,7 @@ class ApiExternaProcessoTest extends TestCase
         $this->assertSame($publicId, $filtrado[0]['public_id']);
 
         $porEmpresa = $this->withHeaders($auth)
-            ->getJson('/api/v3/processos/ativos?empresa_public_id=' . ApiExternaId::encode($seed['cliente_id']))
+            ->getJson('/api/v3/processos/ativos?empresa_public_id='.ApiExternaId::encode($seed['cliente_id']))
             ->assertOk()
             ->json('data');
         $this->assertCount(1, $porEmpresa);
@@ -137,7 +137,7 @@ class ApiExternaProcessoTest extends TestCase
         $this->assertSame(ApiExternaId::encode($demitidoId), $demitidos[0]['public_id']);
 
         $etapas = $this->withHeaders($auth)
-            ->getJson('/api/v3/processos/' . $publicId . '/etapas')
+            ->getJson('/api/v3/processos/'.$publicId.'/etapas')
             ->assertOk()
             ->json('data');
         $this->assertTrue($etapas['etapas']['admissao']);
@@ -145,14 +145,14 @@ class ApiExternaProcessoTest extends TestCase
         $this->assertFalse($etapas['etapas']['demitido']);
 
         $exames = $this->withHeaders($auth)
-            ->getJson('/api/v3/processos/' . $publicId . '/exames')
+            ->getJson('/api/v3/processos/'.$publicId.'/exames')
             ->assertOk()
             ->json('data');
         $this->assertCount(1, $exames['exames']);
         $this->assertTrue($exames['exames'][0]['exame_realizado']);
 
         $docs = $this->withHeaders($auth)
-            ->getJson('/api/v3/processos/' . $publicId . '/documentos')
+            ->getJson('/api/v3/processos/'.$publicId.'/documentos')
             ->assertOk()
             ->json('data');
         $this->assertCount(1, $docs['documentos']);
@@ -160,14 +160,14 @@ class ApiExternaProcessoTest extends TestCase
         $this->assertArrayNotHasKey('file', $docs['documentos'][0]['arquivos'][0]);
 
         $ferias = $this->withHeaders($auth)
-            ->getJson('/api/v3/processos/' . $publicId . '/ferias')
+            ->getJson('/api/v3/processos/'.$publicId.'/ferias')
             ->assertOk()
             ->json('data');
         $this->assertCount(1, $ferias['ferias_adquiridas']);
         $this->assertSame(15, $ferias['ferias_adquiridas'][0]['qnt_dias']);
 
         $pre = $this->withHeaders($auth)
-            ->getJson('/api/v3/processos/' . $publicId . '/pre-admissao')
+            ->getJson('/api/v3/processos/'.$publicId.'/pre-admissao')
             ->assertOk()
             ->json('data');
         $this->assertNotNull($pre['pre_admissao']);
@@ -302,7 +302,7 @@ class ApiExternaProcessoTest extends TestCase
             'nome' => 'rg-cpf.pdf',
             'extensao' => 'pdf',
             'bytes' => 1024,
-            'file' => 'rg-' . $empresaId . '.pdf',
+            'file' => 'rg-'.$empresaId.'.pdf',
             'disco' => 'local',
             'created_at' => now(),
             'updated_at' => now(),

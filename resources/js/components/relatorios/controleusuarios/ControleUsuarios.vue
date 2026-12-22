@@ -53,7 +53,7 @@
                 </template>
                 <template #acoes>
                     <button class="btn btn-sm btn-success" type="submit" :disabled="preload">
-                        <i class="fa fa-search"></i> Buscar
+                        <i class="fa fa-search"/> Buscar
                     </button>
                     <button
                         class="btn btn-sm btn-success"
@@ -61,18 +61,19 @@
                         @click.prevent="divPdf(usuario_nome, tipo)"
                         type="button"
                     >
-                        <i class="fa fa-print"></i> Imprimir
+                        <i class="fa fa-print"/> Imprimir
                     </button>
                 </template>
             </FiltroListagem>
         </div>
 
         <p class=" mt-2 text-center" v-if="preload">
-            <i class="fa fa-spinner fa-pulse"></i> Carregando...
+            <i class="fa fa-spinner fa-pulse"/> Carregando...
         </p>
         <fieldset v-if="!preload && dados != null">
             <legend>Dados</legend>
-            <table class="table" id="tabelaCabecalio" v-show="tabela"
+            <table
+class="table" id="tabelaCabecalio" v-show="tabela"
                    style="width: 100%; border-bottom: 2px #0f4c60 double">
                 <thead>
                 <tr>

@@ -41,7 +41,7 @@ class UpdateDocumentoContratoRequest extends FormRequest
                 }
             }],
             'dados_cadastrais.cpf' => [function ($attribute, $value, $fail) use ($dados) {
-                if ($dados['dados_cadastrais']['tipo'] == 'Pessoa Física' && !Sistema::validaRuleCPF($value)) {
+                if ($dados['dados_cadastrais']['tipo'] == 'Pessoa Física' && ! Sistema::validaRuleCPF($value)) {
                     $fail('Informe um CPF válido.');
                 }
             }],

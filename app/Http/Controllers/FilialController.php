@@ -2,17 +2,19 @@
 
 namespace App\Http\Controllers;
 
-
 use App\Http\Requests\Cadastros\StoreFilialRequest;
 use App\Http\Requests\Cadastros\UpdateFilialRequest;
 use App\Models\Area;
+use App\Models\Cliente;
 use App\Models\ClienteFilial;
 use App\Models\Servico;
 use App\Models\Sistema;
 use App\Models\User;
 use DB;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-
+use Illuminate\Http\Response;
 
 class FilialController extends Controller
 {
@@ -28,8 +30,8 @@ class FilialController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @return JsonResponse
      */
     public function store(StoreFilialRequest $request)
     {
@@ -38,7 +40,7 @@ class FilialController extends Controller
 
         $dto = ClienteFilial::DTO();
 
-        $dados = array_fill_keys((array)$dto, $dados)[""];
+        $dados = array_fill_keys((array) $dto, $dados)[''];
         unset($dados['id']);
 
         $empresaAlvo = isset($dados['empresa_id']) ? (int) $dados['empresa_id'] : (int) auth()->user()->empresa_id;
@@ -49,12 +51,14 @@ class FilialController extends Controller
             DB::beginTransaction();
             ClienteFilial::withoutGlobalScopes()->create($dados);
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
-            $msg = "error STORE Filial:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error STORE Filial:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json([
                 'msg' => 'Erro ao cadastrar filial.',
             ], 400);
@@ -70,10 +74,10 @@ class FilialController extends Controller
     }
 
     /**
-     * @param Request $request
-     * @param ClienteFilial $filial
-     * @return \Illuminate\Http\JsonResponse
-     * @throws \Illuminate\Auth\Access\AuthorizationException
+     * @param  Request  $request
+     * @return JsonResponse
+     *
+     * @throws AuthorizationException
      * @throws \Throwable
      */
     public function update(UpdateFilialRequest $request, ClienteFilial $filial)
@@ -85,19 +89,21 @@ class FilialController extends Controller
 
         $dto = ClienteFilial::DTO();
 
-        $dados = array_fill_keys((array)$dto, $dados)[""];
+        $dados = array_fill_keys((array) $dto, $dados)[''];
         $dados['empresa_id'] = (int) $filial->empresa_id;
 
         try {
             DB::beginTransaction();
             $filial->update($dados);
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
-            $msg = "error Update Filial:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error Update Filial:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json([
                 'msg' => 'Erro ao atualizar filial.',
             ], 400);
@@ -107,10 +113,9 @@ class FilialController extends Controller
     /**
      * Remove the specified resource from storage.
      *
-     * @param \App\Models\Cliente $clientes
-     * @return \Illuminate\Http\Response
+     * @param  Cliente  $clientes
+     * @return Response
      */
-
     public function destroy(ClienteFilial $filial)
     {
         $this->authorize('administracao_clientes_delete');
@@ -137,7 +142,7 @@ class FilialController extends Controller
                 'dto' => ClienteFilial::DTO(),
                 'servicos' => $servicos,
                 'areas' => $areas,
-            ]
+            ],
         ]);
     }
 
@@ -146,7 +151,7 @@ class FilialController extends Controller
         $this->authorize('administracao_clientes_update');
         $this->garantirAcessoEmpresa((int) $filial->empresa_id);
 
-        $filial->ativo = !$filial->ativo;
+        $filial->ativo = ! $filial->ativo;
         $filial->save();
         $filial->refresh();
 
@@ -157,5 +162,4 @@ class FilialController extends Controller
     {
         return Sistema::verificaCnpjCadastrado(ClienteFilial::class, $request->dados->cnpj);
     }
-
 }

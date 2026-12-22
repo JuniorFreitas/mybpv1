@@ -22,10 +22,9 @@ class AprovaReprovaMail extends Mailable
         $this->dados = $dados;
         $this->to($this->dados['email_para'], $this->dados['nome_para']);
         $this->from('naoresponda@mybp.com.br', $dados['empresa']->razao_social);
-        $this->subject = "Apontamento de CIH " . $this->dados['status'] . " - ID: " . $this->dados['cih_id'];
+        $this->subject = 'Apontamento de CIH '.$this->dados['status'].' - ID: '.$this->dados['cih_id'];
         $this->assunto = $this->subject;
     }
-
 
     /**
      * Build the message.

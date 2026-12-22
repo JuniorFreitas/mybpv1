@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 class LoginController extends Controller
 {
     private const MAX_ATTEMPTS = 5;
+
     private const DECAY_SECONDS = 60;
 
     public function login(Request $request, MfaLoginService $mfaService)
@@ -20,7 +21,7 @@ class LoginController extends Controller
         $empresaId = $request->input('empresa_id');
         $senha = (string) $request->input('senha', '');
 
-        $throttleKey = 'api-login:' . sha1($login . '|' . (string) $empresaId . '|' . $request->ip());
+        $throttleKey = 'api-login:'.sha1($login.'|'.(string) $empresaId.'|'.$request->ip());
         if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS)) {
             return response()->json([
                 'msg' => 'Muitas tentativas de autenticação. Tente novamente em instantes.',
@@ -30,6 +31,7 @@ class LoginController extends Controller
 
         if ($login === '' || $senha === '' || empty($empresaId)) {
             RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
+
             return response()->json([
                 'msg' => 'Usuário ou senha inválidos',
                 'success' => false,
@@ -38,17 +40,19 @@ class LoginController extends Controller
 
         $usuario = User::whereLogin($login)->whereEmpresaId($empresaId)->first();
 
-        if (!$usuario || !password_verify($senha, (string) $usuario->password)) {
+        if (! $usuario || ! password_verify($senha, (string) $usuario->password)) {
             RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
+
             return response()->json([
                 'msg' => 'Usuário ou senha inválidos',
                 'success' => false,
             ], 401);
         }
 
-        if (!$usuario->ativo) {
+        if (! $usuario->ativo) {
             $usuario->tokens()->delete();
             RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
+
             return response()->json([
                 'msg' => 'Usuário ou senha inválidos',
                 'success' => false,
@@ -63,7 +67,7 @@ class LoginController extends Controller
         }
 
         $papel = $usuario->Papel;
-        if (!$papel || !$papel->ativo) {
+        if (! $papel || ! $papel->ativo) {
             return response()->json([
                 'msg' => 'Perfil de acesso inativo.',
                 'success' => false,
@@ -108,6 +112,7 @@ class LoginController extends Controller
     public function logout(Request $request)
     {
         auth()->user()->tokens()->delete();
+
         return response()->json([]);
     }
 }

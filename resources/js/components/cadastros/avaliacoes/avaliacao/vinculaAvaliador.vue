@@ -1,9 +1,10 @@
 <template>
     <div>
-        <modal id="janelaAssociarAvaliador" titulo="Associar avaliadores" :fechar="!preload"
+        <modal
+id="janelaAssociarAvaliador" titulo="Associar avaliadores" :fechar="!preload"
                size="g" ref="modal_janelaAssociarAvaliador" modal-pai="janelaAssociar">
             <template v-slot:conteudo>
-                <preload v-if="preload" :label="update ? 'Associando aguarde' : 'Carregando'"></preload>
+                <preload v-if="preload" :label="update ? 'Associando aguarde' : 'Carregando'"/>
                 <div v-if="!preload">
                     <fieldset style="margin-top: -7px">
                         <legend>Fluxo de avaliação</legend>
@@ -17,7 +18,8 @@
                         <legend>Avaliadores</legend>
                         <div class="form-group">
                             <label>Avaliador</label>
-                            <autocomplete :caminho="`autocomplete/buscaAvaliadoresAtivos`"
+                            <autocomplete
+:caminho="`autocomplete/buscaAvaliadoresAtivos`"
                                           :formsm="true"
                                           v-model="form.autocomplete_label_avaliador"
                                           placeholder="Selecione um(a) avaliador(a)"
@@ -27,14 +29,15 @@
                                           :dados="{ funcionariosSelecionados: funcionariosSelecionados }"
                                           @onselect="selecionaAvaliador"
                                           @onblur="resetaCampo"
-                            ></autocomplete>
+                            />
                             <div class="alert alert-warning mt-3" v-show="form.avaliadores.length >=4">
-                                <i class="fa fa-exclamation-triangle"></i> O número máximo de avaliadores foi atingido.
+                                <i class="fa fa-exclamation-triangle"/> O número máximo de avaliadores foi atingido.
                             </div>
                         </div>
 
                         <div class="table-responsive">
-                            <table class="table table-bordered table-hover table-condensed bg-white"
+                            <table
+class="table table-bordered table-hover table-condensed bg-white"
                                    v-if="form.avaliadores.length > 0">
                                 <thead>
                                 <tr class="bg-default">
@@ -47,7 +50,7 @@
                                 <tr class="table-warning" v-if="fluxo.length && fluxo[0].label === 'Auto Avaliação'">
                                     <td class="text-center bold">Auto Avaliação</td>
                                     <td class="text-center bold">Auto Avaliação</td>
-                                    <td class="text-center bold"></td>
+                                    <td class="text-center bold"/>
                                 </tr>
 
                                 <tr v-for="(user, index) in form.avaliadores" :key="user.avaliador.id">
@@ -56,7 +59,8 @@
                                         <!--                                        <span class="badge badge-success ml-1 p-1" v-if="index === 0">Principal</span>-->
                                     </td>
                                     <td class="text-center">
-                                        <select class="form-control form-control-sm"
+                                        <select
+class="form-control form-control-sm"
                                                 v-model="user.avaliador.tipo_avaliador_id"
                                                 onchange="valida_campo_vazio(this,1)"
                                                 onblur="valida_campo_vazio(this,1)"
@@ -71,9 +75,10 @@
                                         <!--                                        <span class="badge badge-success ml-1 p-1" v-if="index === 0">Principal</span>-->
                                     </td>
                                     <td class="text-center">
-                                        <a href="javascript://" class="btn btn-sm mr-1 btn-danger"
+                                        <a
+href="javascript://" class="btn btn-sm mr-1 btn-danger"
                                            @click.prevent="removerLIAvaliador(index)">
-                                            <i class="fa fa-times" aria-hidden="true"></i>
+                                            <i class="fa fa-times" aria-hidden="true"/>
                                         </a>
                                     </td>
                                 </tr>
@@ -84,16 +89,17 @@
                 </div>
             </template>
             <template v-slot:rodape>
-                <button :disabled="preload" v-if="!preload && !update"
+                <button
+:disabled="preload" v-if="!preload && !update"
                         class="btn btn-sm mr-1 btn-primary"
                         type="button" @click="associarAvaliadores">
-                    <i class="fa fa-save"></i> Salvar
+                    <i class="fa fa-save"/> Salvar
                 </button>
             </template>
         </modal>
 
         <div class="alert alert-warning text-center" v-if="!podeAssociar">
-            <i class="fa fa-exclamation-triangle"></i>
+            <i class="fa fa-exclamation-triangle"/>
             Só é permitido associar avaliadores para avaliações com status de <strong>Aguardando Inicio</strong>
         </div>
 
@@ -113,12 +119,13 @@
                         <div class="col-sm-3 my-1">
                             <label class="sr-only">Buscar</label>
                             <div class="input-group mb-2">
-                                <input type="text" class="form-control form-control-sm" placeholder="Nome colaborador"
+                                <input
+type="text" class="form-control form-control-sm" placeholder="Nome colaborador"
                                        v-model="controle.dados.campoBusca"
                                        @keyup="controle.dados.campoBusca === '' ? atualizar() : false">
                                 <div class="input-group-append" style="height: 26.5px">
                                     <div class="input-group-text" style="cursor: pointer" @click.prevent="atualizar"><i
-                                        class="fas fa-search"></i></div>
+                                        class="fas fa-search"/></div>
                                 </div>
                             </div>
                         </div>
@@ -126,7 +133,8 @@
                         <div class="col-sm-3 my-1">
                             <label class="sr-only">Vinculados</label>
                             <div class="input-group mb-2">
-                                <select class="form-control form-control-sm" v-model="controle.dados.campoVinculados"
+                                <select
+class="form-control form-control-sm" v-model="controle.dados.campoVinculados"
                                         @change="atualizar">
                                     <option value="">Todos</option>
                                     <option :value="true">Vinculados</option>
@@ -136,30 +144,34 @@
                         </div>
 
                         <div class="col-auto mb-2">
-                            <button type="button" class="btn btn-primary btn-sm"
+                            <button
+type="button" class="btn btn-primary btn-sm"
                                     :disabled="funcionariosSelecionados.length===0"
                                     @click="abrirModalAssociarAvaliador">
-                                <i class="fas fa-link"></i> Associar Avaliadores
+                                <i class="fas fa-link"/> Associar Avaliadores
                             </button>
                         </div>
                     </div>
                 </form>
-                <preload v-if="controle.carregando"></preload>
+                <preload v-if="controle.carregando"/>
 
-                <div v-show="!controle.carregando && listaFuncionarios.length===0"
+                <div
+v-show="!controle.carregando && listaFuncionarios.length===0"
                      class="alert alert-warning text-center mt-3">
-                    <i class="fa fa-exclamation-triangle"></i> Registro não encontrado
+                    <i class="fa fa-exclamation-triangle"/> Registro não encontrado
                 </div>
 
-                <table class="tabela"
+                <table
+class="tabela"
                        v-if="!controle.carregando && listaFuncionarios.length > 0">
                     <thead>
                     <tr class="bg-default">
                         <th class="text-center" style="width: 7%">
                             <div class="form-check" v-if="podeAssociar">
-                                <input type="checkbox" class="form-check-input" v-model="todosFuncionariosSelecionados"
+                                <input
+type="checkbox" class="form-check-input" v-model="todosFuncionariosSelecionados"
                                        @change="selecionarTodosFuncionarios">
-                                <label class="form-check-label" style="visibility: hidden"></label>
+                                <label class="form-check-label" style="visibility: hidden"/>
                             </div>
                         </th>
                         <th class="text-left">Nome</th>
@@ -167,20 +179,23 @@
                     </tr>
                     </thead>
                     <tbody>
-                    <tr class="pointer" v-for="(funcionario, index) in listaFuncionarios"
+                    <tr
+class="pointer" v-for="(funcionario, index) in listaFuncionarios"
                     :key="funcionario.id || index"
                         @click="selecionarFuncionario(funcionario)">
                         <td data-label="id" class="text-center">
                             <div class="form-check" v-if="podeAssociar">
-                                <input type="checkbox" :value="funcionario.id" class="form-check-input"
+                                <input
+type="checkbox" :value="funcionario.id" class="form-check-input"
                                        v-model="funcionariosSelecionados">
-                                <label class="form-check-label" style="visibility: hidden"></label>
+                                <label class="form-check-label" style="visibility: hidden"/>
                             </div>
                         </td>
                         <td data-label="nome" class="text-left">{{ funcionario.nome }}</td>
                         <td data-label="avaliadores" class="text-left">
                             <span v-if="funcionario.avaliadores.length">
-                                <span class="badge  ml-1 p-1"
+                                <span
+class="badge  ml-1 p-1"
                                       :class="avaliadores.tipo_avaliador_principal ? 'badge-success' : 'badge-secondary'"
                                       v-for="(avaliadores, index) in funcionario.avaliadores" :key="avaliadores.id || index">
                                          {{ avaliadores.avaliador.nome }} - {{ avaliadores.tipo_avaliador_label }}
@@ -198,9 +213,8 @@
                     :url="urlPaginacao"
                     por-pagina="100"
                     :dados="controle.dados"
-                    v-on:carregou="carregou"
-                    v-on:carregando="carregando">
-                </controle-paginacao>
+                    @carregou="carregou"
+                    @carregando="carregando"/>
 
             </div>
 

@@ -17,38 +17,38 @@ class HabilidadesTableSeeder extends Seeder
      */
     public function run()
     {
-        //Habilidades------------------------------
+        // Habilidades------------------------------
         $lista[] = ['nome' => 'configuracao_habilidades', 'descricao' => 'Acessar rota/menu habilidades'];
         $lista[] = ['nome' => 'configuracao_habilidades_insert', 'descricao' => 'Pode inserir uma nova habilidade'];
         $lista[] = ['nome' => 'configuracao_habilidades_update', 'descricao' => 'Pode alterar uma habilidade'];
         $lista[] = ['nome' => 'configuracao_habilidades_delete', 'descricao' => 'Pode apagar uma habilidade'];
 
-        //Papeis------------------------------
+        // Papeis------------------------------
         $lista[] = ['nome' => 'configuracao_papel', 'descricao' => 'Acessar rota/menu papeis'];
         $lista[] = ['nome' => 'configuracao_papel_insert', 'descricao' => 'Pode cadastrar um papel'];
         $lista[] = ['nome' => 'configuracao_papel_update', 'descricao' => 'Pode alterar um papel'];
         $lista[] = ['nome' => 'configuracao_papel_delete', 'descricao' => 'Pode apagar um papel'];
 
-        //Usuários------------------------------
+        // Usuários------------------------------
         $lista[] = ['nome' => 'usuario_usuarios', 'descricao' => 'Acessar rota/menu usuários'];
         $lista[] = ['nome' => 'usuario_usuarios_insert', 'descricao' => 'Pode cadastrar um usuário'];
         $lista[] = ['nome' => 'usuario_usuarios_update', 'descricao' => 'Pode alterar um usuário'];
         $lista[] = ['nome' => 'usuario_usuarios_delete', 'descricao' => 'Pode apagar um usuário'];
         $lista[] = ['nome' => 'usuario_alterar-senha', 'descricao' => 'Pode alterar sua propria senha de acesso ao sistema'];
 
-        //Clientes------------------------------
+        // Clientes------------------------------
         $lista[] = ['nome' => 'administracao_clientes', 'descricao' => 'Acessar rota/menu clientes'];
         $lista[] = ['nome' => 'administracao_clientes_insert', 'descricao' => 'Pode cadastrar um cliente'];
         $lista[] = ['nome' => 'administracao_clientes_update', 'descricao' => 'Pode alterar um cliente'];
         $lista[] = ['nome' => 'administracao_clientes_delete', 'descricao' => 'Pode apagar um cliente'];
 
-        //Documentos Legais------------------------------
+        // Documentos Legais------------------------------
         $lista[] = ['nome' => 'administracao_documentos_legais', 'descricao' => 'Acessar rota/menu documentos legais'];
         $lista[] = ['nome' => 'administracao_documentos_legais_insert', 'descricao' => 'Pode cadastrar um documento legal'];
         $lista[] = ['nome' => 'administracao_documentos_legais_update', 'descricao' => 'Pode alterar um documento legal'];
         $lista[] = ['nome' => 'administracao_documentos_legais_delete', 'descricao' => 'Pode apagar um documento legal'];
 
-        //Documentos Legais Contrato ------------------------------
+        // Documentos Legais Contrato ------------------------------
         $lista[] = ['nome' => 'administracao_documentos_legais_contrato', 'descricao' => 'Acessar rota/menu contrato de documentos legais'];
         $lista[] = ['nome' => 'administracao_documentos_legais_contrato_insert', 'descricao' => 'Pode cadastrar contratos em documentos legais'];
         $lista[] = ['nome' => 'administracao_documentos_legais_contrato_update', 'descricao' => 'Pode alterar contratos em documentos legais'];
@@ -56,7 +56,7 @@ class HabilidadesTableSeeder extends Seeder
         $lista[] = ['nome' => 'administracao_documentos_legais_contrato_show', 'descricao' => 'Pode visualizar contratos em documentos legais'];
         $lista[] = ['nome' => 'administracao_documentos_legais_contrato_pdf', 'descricao' => 'Exportar contrato em pdf em documentos legais'];
 
-        //Documentos Legais Documentos Empresa ------------------------------
+        // Documentos Legais Documentos Empresa ------------------------------
         $lista[] = ['nome' => 'administracao_documentos_legais_documentos_empresa', 'descricao' => 'Acessar rota/menu documentos empresa de documentos legais'];
         $lista[] = ['nome' => 'administracao_documentos_legais_documentos_empresa_insert', 'descricao' => 'Pode cadastrar documentos empresa em documentos legais'];
         $lista[] = ['nome' => 'administracao_documentos_legais_documentos_empresa_update', 'descricao' => 'Pode alterar documentos empresa em documentos legais'];
@@ -64,7 +64,7 @@ class HabilidadesTableSeeder extends Seeder
         $lista[] = ['nome' => 'administracao_documentos_legais_documentos_empresa_show', 'descricao' => 'Pode visualizar documentos empresa em documentos legais'];
         $lista[] = ['nome' => 'administracao_documentos_legais_documentos_empresa_pdf', 'descricao' => 'Exportar documentos empresa em pdf em documentos legais'];
 
-        //Documentos Legais Documentos SSMA ------------------------------
+        // Documentos Legais Documentos SSMA ------------------------------
         $lista[] = ['nome' => 'administracao_documentos_legais_documentos_ssma', 'descricao' => 'Acessar rota/menu documentos ssma de documentos legais'];
         $lista[] = ['nome' => 'administracao_documentos_legais_documentos_ssma_insert', 'descricao' => 'Pode cadastrar documentos ssma em documentos legais'];
         $lista[] = ['nome' => 'administracao_documentos_legais_documentos_ssma_update', 'descricao' => 'Pode alterar documentos ssma em documentos legais'];
@@ -72,25 +72,25 @@ class HabilidadesTableSeeder extends Seeder
         $lista[] = ['nome' => 'administracao_documentos_legais_documentos_ssma_show', 'descricao' => 'Pode visualizar documentos ssma em documentos legais'];
         $lista[] = ['nome' => 'administracao_documentos_legais_documentos_ssma_pdf', 'descricao' => 'Exportar documentos ssma em pdf em documentos legais'];
 
-        //Documentos Legais Tipos Documentos ------------------------------
+        // Documentos Legais Tipos Documentos ------------------------------
         $lista[] = ['nome' => 'administracao_documentos_legais_tipos_documentos', 'descricao' => 'Acessar rota/menu tipos documentos de documentos legais'];
         $lista[] = ['nome' => 'administracao_documentos_legais_tipos_documentos_insert', 'descricao' => 'Pode cadastrar tipos documentos em documentos legais'];
         $lista[] = ['nome' => 'administracao_documentos_legais_tipos_documentos_update', 'descricao' => 'Pode alterar tipos documentos em documentos legais'];
         $lista[] = ['nome' => 'administracao_documentos_legais_tipos_documentos_delete', 'descricao' => 'Pode apagar tipos documentos em documentos legais'];
 
-        //Documentos Legais Tipos Serviços ------------------------------
+        // Documentos Legais Tipos Serviços ------------------------------
         $lista[] = ['nome' => 'administracao_documentos_legais_tipos_servicos', 'descricao' => 'Acessar rota/menu tipos serviços de documentos legais'];
         $lista[] = ['nome' => 'administracao_documentos_legais_tipos_servicos_insert', 'descricao' => 'Pode cadastrar tipos serviços em documentos legais'];
         $lista[] = ['nome' => 'administracao_documentos_legais_tipos_servicos_update', 'descricao' => 'Pode alterar tipos serviços em documentos legais'];
         $lista[] = ['nome' => 'administracao_documentos_legais_tipos_servicos_delete', 'descricao' => 'Pode apagar tipos serviços em documentos legais'];
 
-        //Documentos Legais Formas Contratos ------------------------------
+        // Documentos Legais Formas Contratos ------------------------------
         $lista[] = ['nome' => 'administracao_documentos_legais_formas_contratos', 'descricao' => 'Acessar rota/menu formas contratos de documentos legais'];
         $lista[] = ['nome' => 'administracao_documentos_legais_formas_contratos_insert', 'descricao' => 'Pode cadastrar formas contratos em documentos legais'];
         $lista[] = ['nome' => 'administracao_documentos_legais_formas_contratos_update', 'descricao' => 'Pode alterar formas contratos em documentos legais'];
         $lista[] = ['nome' => 'administracao_documentos_legais_formas_contratos_delete', 'descricao' => 'Pode apagar formas contratos em documentos legais'];
 
-        //Curriculos Recrutamento------------------------------
+        // Curriculos Recrutamento------------------------------
         $lista[] = ['nome' => 'curriculos_recrutamento', 'descricao' => 'Acessar rota/menu curriculos recrutamento'];
         $lista[] = ['nome' => 'curriculos_recrutamento_insert', 'descricao' => 'Pode cadastrar um curriculo recrutamento'];
         $lista[] = ['nome' => 'curriculos_recrutamento_update', 'descricao' => 'Pode alterar um curriculo recrutamento'];
@@ -98,100 +98,96 @@ class HabilidadesTableSeeder extends Seeder
 
         $lista[] = ['nome' => 'curriculos_selecionados', 'descricao' => 'Pode acessar menu curriculo'];
 
-        //FeedBack Curriculos------------------------------
+        // FeedBack Curriculos------------------------------
         $lista[] = ['nome' => 'feedback_curriculos', 'descricao' => 'Acessar rota/menu Feedback Curriculos'];
         $lista[] = ['nome' => 'feedback_curriculos_insert', 'descricao' => 'Pode cadastrar um Feedback Curriculo'];
         $lista[] = ['nome' => 'feedback_curriculos_update', 'descricao' => 'Pode alterar um Feedback Curriculo'];
         $lista[] = ['nome' => 'feedback_curriculos_delete', 'descricao' => 'Pode apagar um Feedback Curriculo'];
 
-        //ParecerRH------------------------------
+        // ParecerRH------------------------------
         $lista[] = ['nome' => 'entrevista_parecer_rh', 'descricao' => 'Acessar rota/menu Parecer Rh'];
         $lista[] = ['nome' => 'entrevista_parecer_rh_insert', 'descricao' => 'Pode cadastrar um Parecer Rh'];
         $lista[] = ['nome' => 'entrevista_parecer_rh_update', 'descricao' => 'Pode alterar um Parecer Rh'];
         $lista[] = ['nome' => 'entrevista_parecer_rh_delete', 'descricao' => 'Pode apagar um Parecer Rh'];
-        //@can
-        //ParecerRota------------------------------
+        // @can
+        // ParecerRota------------------------------
         $lista[] = ['nome' => 'entrevista_parecer_rota', 'descricao' => 'Acessar rota/menu Parecer Rota Transporte'];
         $lista[] = ['nome' => 'entrevista_parecer_rota_insert', 'descricao' => 'Pode cadastrar um Parecer Rota Transporte'];
         $lista[] = ['nome' => 'entrevista_parecer_rota_update', 'descricao' => 'Pode alterar um Parecer Rota Transporte'];
         $lista[] = ['nome' => 'entrevista_parecer_rota_delete', 'descricao' => 'Pode apagar um Parecer Rota Transporte'];
 
-        //ParecerTestePratico------------------------------
+        // ParecerTestePratico------------------------------
         $lista[] = ['nome' => 'entrevista_parecer_teste_pratico', 'descricao' => 'Acessar rota/menu Parecer Teste Prático'];
         $lista[] = ['nome' => 'entrevista_parecer_teste_pratico_insert', 'descricao' => 'Pode cadastrar um Parecer Teste Prático'];
         $lista[] = ['nome' => 'entrevista_parecer_teste_pratico_update', 'descricao' => 'Pode alterar um Parecer Teste Prático'];
         $lista[] = ['nome' => 'entrevista_parecer_teste_pratico_delete', 'descricao' => 'Pode apagar um Parecer Teste Prático'];
 
-        //Pa`recerEntrevista------------------------------
+        // Pa`recerEntrevista------------------------------
         $lista[] = ['nome' => 'entrevista_parecer_entrevista', 'descricao' => 'Acessar rota/menu Parecer Entrevistas Técnicas'];
         $lista[] = ['nome' => 'entrevista_parecer_entrevista_insert', 'descricao' => 'Pode cadastrar um Parecer Entrevista Técnica'];
         $lista[] = ['nome' => 'entrevista_parecer_entrevista_update', 'descricao' => 'Pode alterar um Parecer Entrevista Técnica'];
         $lista[] = ['nome' => 'entrevista_parecer_entrevista_delete', 'descricao' => 'Pode apagar um Parecer Entrevista Técnica'];
 
-        //Resultado Integrado------------------------------
+        // Resultado Integrado------------------------------
         $lista[] = ['nome' => 'entrevista_resultado_integrado', 'descricao' => 'Acessar rota/menu Resultados Integrados'];
         $lista[] = ['nome' => 'entrevista_resultado_integrado_insert', 'descricao' => 'Pode cadastrar um Resultado'];
         $lista[] = ['nome' => 'entrevista_resultado_integrado_update', 'descricao' => 'Pode alterar um Resultado'];
         $lista[] = ['nome' => 'entrevista_resultado_integrado_delete', 'descricao' => 'Pode apagar um Resultado'];
 
-        //Admissão------------------------------
+        // Admissão------------------------------
         $lista[] = ['nome' => 'admissao_processo', 'descricao' => 'Acessar rota/menu Admissões'];
         $lista[] = ['nome' => 'admissao_processo_insert', 'descricao' => 'Pode cadastrar um Admissão'];
         $lista[] = ['nome' => 'admissao_processo_update', 'descricao' => 'Pode alterar um Admissão'];
         $lista[] = ['nome' => 'admissao_processo_delete', 'descricao' => 'Pode apagar um Admissão'];
         $lista[] = ['nome' => 'admissao_importacao', 'descricao' => 'Acessar rota/menu Importação de Admissões'];
 
-
-        //Cloud------------------------------
+        // Cloud------------------------------
         $lista[] = ['nome' => 'cloud', 'descricao' => 'Acessar rota/menu Cloud'];
         $lista[] = ['nome' => 'cloud_insert', 'descricao' => 'Pode cadastrar um Cloud'];
         $lista[] = ['nome' => 'cloud_update', 'descricao' => 'Pode alterar um Cloud'];
         $lista[] = ['nome' => 'cloud_delete', 'descricao' => 'Pode apagar um Cloud'];
 
-        //Cloud Cadastro------------------------------
+        // Cloud Cadastro------------------------------
         $lista[] = ['nome' => 'cloud_cadastro', 'descricao' => 'Acessar rota/menu Cloud Cadastro'];
         $lista[] = ['nome' => 'cloud_cadastro_insert', 'descricao' => 'Pode cadastrar um Cloud'];
         $lista[] = ['nome' => 'cloud_cadastro_update', 'descricao' => 'Pode alterar ativar e desativar um Cloud'];
         $lista[] = ['nome' => 'cloud_cadastro_delete', 'descricao' => 'Pode apagar um Cloud '];
 
-        //Cloud------------------------------
+        // Cloud------------------------------
         $lista[] = ['nome' => 'cloud_configuracoes', 'descricao' => 'Acessar rota/menu Cloud Configurações'];
         $lista[] = ['nome' => 'cloud_configuracoes_insert', 'descricao' => 'Pode cadastrar um Cloud Configurações'];
         $lista[] = ['nome' => 'cloud_configuracoes_update', 'descricao' => 'Pode alterar um Cloud Configurações'];
         $lista[] = ['nome' => 'cloud_configuracoes_delete', 'descricao' => 'Pode apagar um Cloud Configurações'];
 
-        //Galeria------------------------------
+        // Galeria------------------------------
         $lista[] = ['nome' => 'site_galeria_site', 'descricao' => 'Acessar rota/menu Site - Galeria'];
         $lista[] = ['nome' => 'site_galeria_site_insert', 'descricao' => 'Pode cadastrar uma Galeria'];
         $lista[] = ['nome' => 'site_galeria_site_update', 'descricao' => 'Pode alterar uma Galeria'];
         $lista[] = ['nome' => 'site_galeria_site_delete', 'descricao' => 'Pode apagar uma Galeria'];
 
-        //Cartela Cliente------------------------------
+        // Cartela Cliente------------------------------
         $lista[] = ['nome' => 'site_cartela_cliente_site', 'descricao' => 'Acessar rota/menu Site - Cartela Cliente'];
         $lista[] = ['nome' => 'site_cartela_cliente_site_insert', 'descricao' => 'Pode cadastrar uma Cartela Cliente'];
         $lista[] = ['nome' => 'site_cartela_cliente_site_update', 'descricao' => 'Pode alterar uma Cartela Cliente'];
         $lista[] = ['nome' => 'site_cartela_cliente_site_delete', 'descricao' => 'Pode apagar uma Cartela Cliente'];
 
-        //DEPOIMENTOS------------------------------
+        // DEPOIMENTOS------------------------------
         $lista[] = ['nome' => 'site_depoimento_site', 'descricao' => 'Acessar rota/menu Site - Depoimento'];
         $lista[] = ['nome' => 'site_depoimento_site_insert', 'descricao' => 'Pode cadastrar um Depoimento'];
         $lista[] = ['nome' => 'site_depoimento_site_update', 'descricao' => 'Pode alterar um Depoimento'];
         $lista[] = ['nome' => 'site_depoimento_site_delete', 'descricao' => 'Pode apagar um Depoimento'];
 
-
-        //Vagas------------------------------
+        // Vagas------------------------------
         $lista[] = ['nome' => 'cadastro_vagas', 'descricao' => 'Acessar rota/menu Vagas'];
         $lista[] = ['nome' => 'cadastro_vagas_insert', 'descricao' => 'Pode cadastrar uma vaga'];
         $lista[] = ['nome' => 'cadastro_vagas_update', 'descricao' => 'Pode alterar uma vaga'];
 
-
-        //Vagas Abertas------------------------------
+        // Vagas Abertas------------------------------
         $lista[] = ['nome' => 'cadastro_vagas_abertas', 'descricao' => 'Acessar rota/menu Vagas Abertas'];
         $lista[] = ['nome' => 'cadastro_vagas_abertas_insert', 'descricao' => 'Pode cadastrar uma vaga aberta'];
         $lista[] = ['nome' => 'cadastro_vagas_abertas_update', 'descricao' => 'Pode alterar uma vaga aberta'];
 
-
-        //TREINAMENTOS------------------------------
+        // TREINAMENTOS------------------------------
         $lista[] = ['nome' => 'treinamento_carteira-etiquetas', 'descricao' => 'Acessar rota/menu Treinamentos'];
         $lista[] = ['nome' => 'treinamento_carteira-etiquetas_insert', 'descricao' => 'Pode cadastrar um treinamento'];
         $lista[] = ['nome' => 'treinamento_carteira-etiquetas_update', 'descricao' => 'Pode alterar um treinamento'];
@@ -199,38 +195,33 @@ class HabilidadesTableSeeder extends Seeder
         $lista[] = ['nome' => 'treinamento_carteira-etiquetas_retirar_treinamento_realizado', 'descricao' => 'Pode retirar treinamento marcado como realizado'];
         $lista[] = ['nome' => 'treinamento_importacao', 'descricao' => 'Acessar rota/menu Importação de Treinamentos'];
 
-
-        //Fornecedores------------------------------
+        // Fornecedores------------------------------
         $lista[] = ['nome' => 'administracao_fornecedores', 'descricao' => 'Acessar rota/menu Fornecedores'];
         $lista[] = ['nome' => 'administracao_fornecedores_insert', 'descricao' => 'Pode cadastrar um Fornecedor'];
         $lista[] = ['nome' => 'administracao_fornecedores_update', 'descricao' => 'Pode alterar um Fornecedor'];
         $lista[] = ['nome' => 'administracao_fornecedores_delete', 'descricao' => 'Pode apagar um Fornecedor'];
 
-
-        //Portaria------------------------------
+        // Portaria------------------------------
         $lista[] = ['nome' => 'treinamento_portaria', 'descricao' => 'Acessar rota/menu Portaria'];
         $lista[] = ['nome' => 'treinamento_portaria_insert', 'descricao' => 'Pode cadastrar um Portaria'];
         $lista[] = ['nome' => 'treinamento_portaria_update', 'descricao' => 'Pode alterar um Portaria'];
 
-        //PÓSADMISSAO------------------------------
+        // PÓSADMISSAO------------------------------
         $lista[] = ['nome' => 'admissao_pos_admissao', 'descricao' => 'Acessar rota/menu Pós-Admissão'];
         $lista[] = ['nome' => 'admissao_pos_admissao_insert', 'descricao' => 'Pode cadastrar um Pós-Admissão'];
         $lista[] = ['nome' => 'admissao_pos_admissao_update', 'descricao' => 'Pode alterar um Pós-Admissão'];
 
-
-        //Certificado------------------------------
+        // Certificado------------------------------
         $lista[] = ['nome' => 'treinamento_certificado', 'descricao' => 'Acessar rota/menu Certificado'];
         $lista[] = ['nome' => 'treinamento_certificado_insert', 'descricao' => 'Pode cadastrar um Certificado'];
         $lista[] = ['nome' => 'treinamento_certificado_update', 'descricao' => 'Pode alterar um Certificado'];
 
-
-        //PosAdmissoes_form_rh------------------------------
+        // PosAdmissoes_form_rh------------------------------
         $lista[] = ['nome' => 'posadmissao_form_rh', 'descricao' => 'Acessar formulario pos-admissao rh'];
-        //PosAdmissoes_form_adm------------------------------
+        // PosAdmissoes_form_adm------------------------------
         $lista[] = ['nome' => 'posadmissao_form_adm', 'descricao' => 'Acessar formulario pos-admissao adm'];
-        //PosAdmissoes_form_ssma------------------------------
+        // PosAdmissoes_form_ssma------------------------------
         $lista[] = ['nome' => 'posadmissao_form_ssma', 'descricao' => 'Acessar formulario pos-admissao ssma'];
-
 
         $lista[] = ['nome' => 'posadmissao_avaliar', 'descricao' => 'Acessar formulario avaliar'];
         $lista[] = ['nome' => 'posadmissao_avaliar_insert', 'descricao' => 'Pode cadastrar avaliação'];
@@ -242,7 +233,6 @@ class HabilidadesTableSeeder extends Seeder
         $lista[] = ['nome' => 'posadmissao_entrevista_desligamento', 'descricao' => 'Acessar formulario de entrevista desligamento'];
         $lista[] = ['nome' => 'posadmissao_entrevista_desligamento_insert', 'descricao' => 'Pode cadastrar entrevista desligamento'];
         $lista[] = ['nome' => 'posadmissao_entrevista_desligamento_update', 'descricao' => 'Pode alterar entrevista desligamento'];
-
 
         $lista[] = ['nome' => 'entrevista_rh_cliente', 'descricao' => 'Acessar menu EntrevistaRH cliente'];
         $lista[] = ['nome' => 'entrevista_rh_cliente_insert', 'descricao' => 'Pode cadastrar EntrevistaRH cliente'];
@@ -257,7 +247,6 @@ class HabilidadesTableSeeder extends Seeder
         $lista[] = ['nome' => 'admissao_cih_aprovar', 'descricao' => 'Pode aprovar uma ocorrencia CIH'];
         $lista[] = ['nome' => 'admissao_cih_privilegio_adm', 'descricao' => 'Pode visualizar todas as CIH'];
         $lista[] = ['nome' => 'admissao_cih_ver_todas', 'descricao' => 'Pode visualizar todas as CIH (sem ampliar aprovação)'];
-
 
         $lista[] = ['nome' => 'admissao_historico', 'descricao' => 'Acessar menu Historico'];
         $lista[] = ['nome' => 'admissao_historico_aba_medidas_administrativas', 'descricao' => 'Pode ver o Componente Medidas Administrativa'];
@@ -315,18 +304,18 @@ class HabilidadesTableSeeder extends Seeder
         $lista[] = ['nome' => 'financeiro_plano-conta_insert', 'descricao' => 'Pode cadastrar um novo plano de conta'];
         $lista[] = ['nome' => 'financeiro_plano-conta_update', 'descricao' => 'Pode alterar um plano de conta'];
         $lista[] = ['nome' => 'financeiro_plano-conta_delete', 'descricao' => 'Pode excluir um plano de conta'];
-        //Formas de pagamento
+        // Formas de pagamento
         $lista[] = ['nome' => 'financeiro_formas-pagamento', 'descricao' => 'Acessar rota/menu formas de pagamento'];
         $lista[] = ['nome' => 'financeiro_formas-pagamento_insert', 'descricao' => 'Pode cadastrar uma nova forma de pagamento'];
         $lista[] = ['nome' => 'financeiro_formas-pagamento_update', 'descricao' => 'Pode alterar uma nova forma de pagamento'];
         $lista[] = ['nome' => 'financeiro_formas-pagamento_delete', 'descricao' => 'Pode excluir uma nova forma de pagamento'];
-        //Fluxo de caixa
+        // Fluxo de caixa
         $lista[] = ['nome' => 'financeiro_fluxo-caixa', 'descricao' => 'Acessar rota/menu fluxo de caixa'];
         $lista[] = ['nome' => 'financeiro_fluxo-caixa_insert', 'descricao' => 'Pode cadastrar um novo lançamento'];
         $lista[] = ['nome' => 'financeiro_fluxo-caixa_update', 'descricao' => 'Pode alterar um lançamento'];
         $lista[] = ['nome' => 'financeiro_fluxo-caixa_delete', 'descricao' => 'Pode excluir um lançamento'];
 
-        //Migração
+        // Migração
         $lista[] = ['nome' => 'cadastro_instrutor', 'descricao' => 'Acessar Cadastro Instrutor'];
         $lista[] = ['nome' => 'cadastro_instrutor_insert', 'descricao' => 'Inseri Cadastro Instrutor Insert'];
         $lista[] = ['nome' => 'cadastro_instrutor_update', 'descricao' => 'Atualiza Cadastro Instrutor Update'];
@@ -357,7 +346,7 @@ class HabilidadesTableSeeder extends Seeder
         $lista[] = ['nome' => 'administracao_aniversariantes', 'descricao' => 'Acessar Aniversariantes'];
         $lista[] = ['nome' => 'administracao_aniversariantes_enviar', 'descricao' => 'Enviar Email Para os Aniversariantes'];
 
-        //Aprovações Extras------------------------------
+        // Aprovações Extras------------------------------
         $lista[] = ['nome' => 'administracao_aprovacao_extra_config', 'descricao' => 'Acessar Configuração de Aprovações Extras'];
         $lista[] = ['nome' => 'administracao_aprovacao_extra_config_insert', 'descricao' => 'Pode cadastrar uma Configuração de Aprovação Extra'];
         $lista[] = ['nome' => 'administracao_aprovacao_extra_config_update', 'descricao' => 'Pode alterar uma Configuração de Aprovação Extra'];
@@ -368,7 +357,7 @@ class HabilidadesTableSeeder extends Seeder
         $lista[] = ['nome' => 'preferencias_notificacao_whatsapp', 'descricao' => 'Escolher quais notificações WhatsApp deseja receber da empresa'];
         $lista[] = ['nome' => 'configuracao_notificacoes', 'descricao' => 'Configurar grupos de destinatários de notificações (menu Configurações)'];
 
-        //Relatorios
+        // Relatorios
         $lista[] = ['nome' => 'relatorio_relatorios', 'descricao' => 'Acessar Relatórios'];
         $lista[] = ['nome' => 'relatorio_controleusuarios', 'descricao' => 'Acessar Controle de Usuarios'];
         $lista[] = ['nome' => 'relatorio_asos', 'descricao' => 'Acessar Relatorio Aso'];
@@ -383,7 +372,7 @@ class HabilidadesTableSeeder extends Seeder
         $lista[] = ['nome' => 'planejamento_requisicao_vaga_insert', 'descricao' => 'Inseri'];
         $lista[] = ['nome' => 'cadastro_customizacoes_requisicao_vaga', 'descricao' => 'Configurar campos personalizados da Requisição de Vaga (menu Customizações)'];
 
-        //weekly-report
+        // weekly-report
         $lista[] = ['nome' => 'weekly_report', 'descricao' => 'Acessar rota Weekley report'];
         $lista[] = ['nome' => 'weekly_report_quadro_insert', 'descricao' => 'Pode criar um novo quadro no Weekly report'];
         $lista[] = ['nome' => 'weekly_report_quadro_update', 'descricao' => 'Pode alterar um quadro no Weekly report'];
@@ -411,76 +400,75 @@ class HabilidadesTableSeeder extends Seeder
         $lista[] = ['nome' => 'cadastro_centrocusto_insert', 'descricao' => 'Pode criar uma nova centrocusto'];
         $lista[] = ['nome' => 'cadastro_centrocusto_update', 'descricao' => 'Pode editar um centrocusto'];
 
-        //Configurações da empresa
+        // Configurações da empresa
         $lista[] = ['nome' => 'controle_ponto_config_empresa', 'descricao' => 'Acesso a tela de configurações da empresa'];
 
-        //PONTO MANUAL
+        // PONTO MANUAL
         $lista[] = ['nome' => 'controle_ponto_folha_ponto_manual', 'descricao' => 'Acesso a tela de folha de ponto manual'];
         $lista[] = ['nome' => 'controle_ponto_relatorio_sintetico', 'descricao' => 'Acesso a tela de relatorio sintetico'];
 
-
-        //Perimetros
+        // Perimetros
         $lista[] = ['nome' => 'controle_ponto_perimetros', 'descricao' => 'Acessar a rota de perímetros'];
         $lista[] = ['nome' => 'controle_ponto_perimetros_insert', 'descricao' => 'Pode cadastrar perímetros da empresa'];
         $lista[] = ['nome' => 'controle_ponto_perimetros_update', 'descricao' => 'Pode editar perímetros da empresa'];
         $lista[] = ['nome' => 'controle_ponto_perimetros_delete', 'descricao' => 'Pode excluir perímetros da empresa'];
         $lista[] = ['nome' => 'controle_ponto_perimetros_funcionarios', 'descricao' => 'Pode associar perímetros aos funcionários'];
 
-        //Ocorrencias jornadas
+        // Ocorrencias jornadas
         $lista[] = ['nome' => 'controle_ponto_ocorrencias_jornadas', 'descricao' => 'Acesso a tela de ocorrências de jornadas'];
         $lista[] = ['nome' => 'controle_ponto_ocorrencias_jornadas_insert', 'descricao' => 'Pode cadastrar uma ocorrência de jornadas'];
         $lista[] = ['nome' => 'controle_ponto_ocorrencias_jornadas_update', 'descricao' => 'Pode editar uma ocorrência de jornadas'];
         $lista[] = ['nome' => 'controle_ponto_ocorrencias_jornadas_delete', 'descricao' => 'Pode excluir ocorrência de jornadas'];
 
-        //Escalas
+        // Escalas
         $lista[] = ['nome' => 'controle_ponto_escalas', 'descricao' => 'Acesso a tela de escalas'];
         $lista[] = ['nome' => 'controle_ponto_escalas_insert', 'descricao' => 'Pode cadastrar uma escala'];
         $lista[] = ['nome' => 'controle_ponto_escalas_update', 'descricao' => 'Pode editar uma escala'];
         $lista[] = ['nome' => 'controle_ponto_escalas_delete', 'descricao' => 'Pode excluir escala'];
         $lista[] = ['nome' => 'controle_ponto_escalas_funcionarios', 'descricao' => 'Pode associar escala aos funcionários'];
 
-        //Ponto
+        // Ponto
         $lista[] = ['nome' => 'controle_ponto_ponto-eletronico', 'descricao' => 'O usuáro terá que bater ponto nas escalas definidas'];
         $lista[] = ['nome' => 'controle_ponto_ajustar-jornadas', 'descricao' => 'Pode fazer correções/ajuste nas jornadas de trabalho já registradas'];
         $lista[] = ['nome' => 'controle_ponto_folha-ponto', 'descricao' => 'Pode verificar e imprimir a folha de ponto do funcionário'];
         $lista[] = ['nome' => 'controle_ponto_folha-ponto_adm', 'descricao' => 'Administrar e ver todas as folhas de ponto'];
 
-        //Feriados------------------------------
+        // Feriados------------------------------
         $lista[] = ['nome' => 'controle_ponto_feriados', 'descricao' => 'Acessar rota/menu feriados'];
         $lista[] = ['nome' => 'controle_ponto_feriados_insert', 'descricao' => 'Pode cadastrar feriados'];
         $lista[] = ['nome' => 'controle_ponto_feriados_update', 'descricao' => 'Pode alterar feriados'];
         $lista[] = ['nome' => 'controle_ponto_feriados_delete', 'descricao' => 'Pode apagar feriados'];
 
-        //EMPRESA EXAMES------------------------------
+        // EMPRESA EXAMES------------------------------
         $lista[] = ['nome' => 'cadastro_empresa_exame', 'descricao' => 'Acessar rota/menu empresa_exame'];
         $lista[] = ['nome' => 'cadastro_empresa_exame_insert', 'descricao' => 'Pode cadastrar empresa_exame'];
         $lista[] = ['nome' => 'cadastro_empresa_exame_update', 'descricao' => 'Pode alterar empresa_exame'];
         $lista[] = ['nome' => 'cadastro_empresa_exame_delete', 'descricao' => 'Pode apagar feriados'];
 
-        //EXAMES PCMSO------------------------------
+        // EXAMES PCMSO------------------------------
         $lista[] = ['nome' => 'cadastro_empresa_pcmso', 'descricao' => 'Acessar PCMSO'];
         $lista[] = ['nome' => 'cadastro_empresa_pcmso_insert', 'descricao' => 'Pode cadastrar um PCMSO'];
         $lista[] = ['nome' => 'cadastro_empresa_pcmso_update', 'descricao' => 'Pode alterar um PCMSO'];
 
-        //EMPRESA TEMPORARIA------------------------------
+        // EMPRESA TEMPORARIA------------------------------
         $lista[] = ['nome' => 'cadastro_empresa_temporaria', 'descricao' => 'Acessar rota/menu empresa_temporaria'];
         $lista[] = ['nome' => 'cadastro_empresa_temporaria_insert', 'descricao' => 'Pode cadastrar empresa_temporaria'];
         $lista[] = ['nome' => 'cadastro_empresa_temporaria_update', 'descricao' => 'Pode alterar empresa_temporaria'];
         $lista[] = ['nome' => 'cadastro_empresa_temporaria_delete', 'descricao' => 'Pode apagar empresa_temporaria'];
 
-        //HABILIDADES CLINICA------------------------------
+        // HABILIDADES CLINICA------------------------------
         $lista[] = ['nome' => 'acesso_clinica', 'descricao' => 'Acesso clinica'];
         $lista[] = ['nome' => 'acesso_clinica_insert', 'descricao' => 'Pode cadastrar exame'];
         $lista[] = ['nome' => 'acesso_clinica_update', 'descricao' => 'Pode alterar exame'];
         //        $lista[] = ['nome' => 'cadastro_empresa_temporaria_delete', 'descricao' => 'Pode apagar empresa_temporaria'];
 
-        //HABILIDADES PROJETO------------------------------
+        // HABILIDADES PROJETO------------------------------
         $lista[] = ['nome' => 'cadastro_projetos', 'descricao' => 'Acesso ao menu Projeto'];
         $lista[] = ['nome' => 'cadastro_projetos_insert', 'descricao' => 'Pode cadastrar Projeto'];
         $lista[] = ['nome' => 'cadastro_projetos_update', 'descricao' => 'Pode alterar Projeto'];
         //        $lista[] = ['nome' => 'cadastro_empresa_temporaria_delete', 'descricao' => 'Pode apagar empresa_temporaria'];
 
-        //HABILIDADES PLANEJAMENTO MOBILIZAÇÃO------------------------------
+        // HABILIDADES PLANEJAMENTO MOBILIZAÇÃO------------------------------
         $lista[] = ['nome' => 'planejamento_mobilizacao', 'descricao' => 'Acesso ao menu Mobilização dentro de Planejamento'];
 
         // HABILIDADES AVALIAÇÃO
@@ -519,7 +507,6 @@ class HabilidadesTableSeeder extends Seeder
         $lista[] = ['nome' => 'admissao_documentos_carta_oferta_aprova_reprova', 'descricao' => 'Pode Aprovar ou Reprovar uma Carta Oferta'];
         $lista[] = ['nome' => 'administracao_carta_oferta_template', 'descricao' => 'Gerenciar template de Carta Oferta'];
 
-
         // PLANEJAMENTO MOVIMENTAÇÃO
         $lista[] = ['nome' => 'planejamento_movimentacao_exibir_aba_demissao', 'descricao' => 'Exibir aba demissão'];
         $lista[] = ['nome' => 'planejamento_movimentacao_exibir_aba_ferias', 'descricao' => 'Exibir aba férias'];
@@ -530,7 +517,6 @@ class HabilidadesTableSeeder extends Seeder
         $lista[] = ['nome' => 'planejamento_movimentacao_exibir_aba_mudanca_cargo', 'descricao' => 'Exibir aba mudança de cargo'];
         $lista[] = ['nome' => 'planejamento_movimentacao_exibir_aba_mudanca_de_intermitente_para_fixo', 'descricao' => 'Exibir aba mudança de intermitente'];
         $lista[] = ['nome' => 'planejamento_movimentacao_exibir_aba_transferencia', 'descricao' => 'Exibir aba transferencia'];
-
 
         // PRIVILEGIOS
         $lista[] = ['nome' => 'privilegio_aprovar_por_gestor', 'descricao' => 'Aprovação de Gestor'];
@@ -543,10 +529,10 @@ class HabilidadesTableSeeder extends Seeder
 
             foreach ($lista as $habilidade) {
                 if (Habilidade::whereNome($habilidade['nome'])->count() == 0) {
-                    echo "\e[032mCriando habilidade: " . $habilidade['nome'] . " - " . $habilidade['descricao'] . "\n";
+                    echo "\e[032mCriando habilidade: ".$habilidade['nome'].' - '.$habilidade['descricao']."\n";
                     Habilidade::create($habilidade);
                 } else {
-                    echo "\e[34mHabilidade já existe: " . $habilidade['nome'] . " - " . $habilidade['descricao'] . "\n";
+                    echo "\e[34mHabilidade já existe: ".$habilidade['nome'].' - '.$habilidade['descricao']."\n";
                 }
             }
             \Cache::forget('habilidades_sistema');
@@ -557,7 +543,8 @@ class HabilidadesTableSeeder extends Seeder
             DB::commit();
         } catch (Exception $e) {
             DB::rollBack();
-            return $e->getTrace() . ' - ' . $e->getCode() . ' - ' . $e->getCode() . ' - ' . $e->getLine();
+
+            return $e->getTrace().' - '.$e->getCode().' - '.$e->getCode().' - '.$e->getLine();
         }
     }
 }

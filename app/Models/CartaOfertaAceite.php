@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
 /**
@@ -12,6 +14,7 @@ use LogicException;
 class CartaOfertaAceite extends Model
 {
     public const DECISAO_ACEITO = 'aceito';
+
     public const DECISAO_RECUSADO = 'recusado';
 
     protected $table = 'curriculo_carta_oferta_aceites';
@@ -71,7 +74,7 @@ class CartaOfertaAceite extends Model
         $raw = $this->getRawOriginal('data_decisao_utc');
 
         return $raw
-            ? \Carbon\Carbon::parse($raw, 'UTC')->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i:s')
+            ? Carbon::parse($raw, 'UTC')->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i:s')
             : null;
     }
 
@@ -80,11 +83,13 @@ class CartaOfertaAceite extends Model
         return $this->decisao === self::DECISAO_ACEITO;
     }
 
+    /** @return BelongsTo<CartaOferta, $this> */
     public function cartaOferta()
     {
         return $this->belongsTo(CartaOferta::class, 'carta_oferta_id');
     }
 
+    /** @return BelongsTo<Arquivo, $this> */
     public function comprovante()
     {
         return $this->belongsTo(Arquivo::class, 'comprovante_arquivo_id');

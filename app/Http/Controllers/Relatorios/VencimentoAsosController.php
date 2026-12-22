@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Relatorios;
 use App\Http\Controllers\Controller;
 use App\Jobs\JobExportaExcel;
 use App\Models\ExameTipo;
+use App\Models\User;
 use App\Services\Relatorios\AsoVencimentoRelatorioService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -23,8 +24,8 @@ class VencimentoAsosController extends Controller
     public static function filtro($empresa_id, $dados, $request = null)
     {
         $user = auth()->user();
-        if (!$user || (int) $user->empresa_id !== (int) $empresa_id) {
-            $user = \App\Models\User::withoutGlobalScopes()
+        if (! $user || (int) $user->empresa_id !== (int) $empresa_id) {
+            $user = User::withoutGlobalScopes()
                 ->where('empresa_id', $empresa_id)
                 ->where('ativo', true)
                 ->whereNotNull('login')
@@ -34,7 +35,7 @@ class VencimentoAsosController extends Controller
             }
         }
 
-        if (!$user) {
+        if (! $user) {
             return [];
         }
 
@@ -94,7 +95,7 @@ class VencimentoAsosController extends Controller
             ];
         }
 
-        $nameArquivo = 'vencimento_asos_' . Str::slug('ASO') . rand(1000, 9999) . '_' . date('YmdHis') . '.xlsx';
+        $nameArquivo = 'vencimento_asos_'.Str::slug('ASO').rand(1000, 9999).'_'.date('YmdHis').'.xlsx';
         JobExportaExcel::dispatch(auth()->id(), 'Vencimento ASO', $head, $rows, $nameArquivo);
 
         return response()->json([
@@ -110,7 +111,7 @@ class VencimentoAsosController extends Controller
 
     private function formatarDataExport($data): string
     {
-        if (!$data) {
+        if (! $data) {
             return '';
         }
         if (is_string($data) && str_contains($data, '/')) {

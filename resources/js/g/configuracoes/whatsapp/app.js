@@ -4,8 +4,8 @@ import WhatsappConfig from '../../../components/configuracoes/whatsapp/WhatsappC
 
 const app = createApp({
     components: {
-        WhatsappConfig,
-    },
+        WhatsappConfig
+    }
 })
 
 registerGlobals(app)

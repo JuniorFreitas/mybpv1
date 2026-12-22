@@ -1,11 +1,16 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\NpsPergunta
@@ -15,13 +20,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $texto
  * @property int $ordem
  * @property bool $ativo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \App\Models\User|null $Empresa
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\NpsRespostaItem> $respostaItens
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read User|null $Empresa
+ * @property-read Collection<int, NpsRespostaItem> $respostaItens
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read int|null $resposta_itens_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|NpsPergunta newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|NpsPergunta newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|NpsPergunta query()
@@ -32,14 +38,15 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|NpsPergunta whereOrdem($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|NpsPergunta whereTexto($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|NpsPergunta whereUpdatedAt($value)
+ *
  * @mixin \Eloquent
  */
 class NpsPergunta extends Model
 {
-
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logName = 'NpsPergunta';
+
     protected $table = 'nps_perguntas';
 
     public function getDescriptionForEvent(string $eventName): string
@@ -65,11 +72,13 @@ class NpsPergunta extends Model
         'ativo' => 'boolean',
     ];
 
+    /** @return BelongsTo<User, $this> */
     public function Empresa()
     {
         return $this->belongsTo(User::class, 'empresa_id');
     }
 
+    /** @return HasMany<NpsRespostaItem, $this> */
     public function respostaItens()
     {
         return $this->hasMany(NpsRespostaItem::class, 'nps_pergunta_id');
@@ -78,8 +87,7 @@ class NpsPergunta extends Model
     /**
      * Perguntas ativas para a empresa do usuário (globais + da empresa), ordenadas.
      *
-     * @param int|null $empresaId
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @return Builder
      */
     public static function ativasParaEmpresa(?int $empresaId)
     {

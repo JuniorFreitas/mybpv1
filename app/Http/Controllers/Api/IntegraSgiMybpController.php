@@ -3,18 +3,20 @@
 namespace App\Http\Controllers\Api;
 
 use App\Classes\ZapNotificacao;
+use App\Domain\Recrutamento\Exceptions\VinculoAtivoException;
+use App\Domain\Recrutamento\Services\ProtecaoVinculoAtivo;
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
-use App\Domain\Whatsapp\Services\WhatsappCurriculoTelefoneResolver;
 use App\Domain\Whatsapp\Services\WhatsappMessageFactory;
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
 use App\Http\Controllers\Controller;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
+use App\Infrastructure\Whatsapp\WhatsappCurriculoTelefoneResolver;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
 use App\Jobs\JobEnvioCartaOferta;
 use App\Models\Admissao;
 use App\Models\CartaOferta;
 use App\Models\Cliente;
 use App\Models\Curriculo;
 use App\Models\Sistema;
-use App\Models\TelefoneCurriculo;
 use App\Models\User;
 use App\Models\VagaProjeto;
 use App\Models\VagasAbertas;
@@ -26,7 +28,7 @@ class IntegraSgiMybpController extends Controller
     public static function integra($dados)
     {
 
-        //loga como empresa para usar withGlobalScope
+        // loga como empresa para usar withGlobalScope
         $empresa_id = $dados['empresa_id'];
         $curriculoDados = $dados['curriculo'];
         $feedbackDados = $dados['feedback'];
@@ -36,7 +38,7 @@ class IntegraSgiMybpController extends Controller
 
         try {
             DB::beginTransaction();
-            //Cria Usuario
+            // Cria Usuario
 
             $usuario = User::where('empresa_id', $empresa_id)
                 ->whereHas('Curriculo', function ($q) use ($curriculoDados) {
@@ -51,7 +53,7 @@ class IntegraSgiMybpController extends Controller
                 'ativo' => true,
                 'temp' => false,
                 'termos' => false,
-                'empresa_id' => $empresa_id
+                'empresa_id' => $empresa_id,
             ];
 
             if ($usuario->count() == 0) {
@@ -65,10 +67,10 @@ class IntegraSgiMybpController extends Controller
                 unset($dadosAtualizacao['password']);
                 $usuario->update($dadosAtualizacao);
             }
-            //loga como o usuario para nao precisar de withGlobalScope
+            // loga como o usuario para nao precisar de withGlobalScope
             $vagaAbertaSelecionada = VagasAbertas::find($curriculoDados['vaga_pretendida']);
 
-            //Cria ou atualiza o Curriculo
+            // Cria ou atualiza o Curriculo
             $dadosCurriculo = [
                 'id' => $usuario->id,
                 'cpf' => Sistema::mascaraCpf($curriculoDados['cpf']),
@@ -86,12 +88,12 @@ class IntegraSgiMybpController extends Controller
                 'municipio' => $curriculoDados['municipio'],
                 'uf' => $curriculoDados['uf'],
                 'cep' => $curriculoDados['cep'],
-                "formacao" => $curriculoDados['formacao'],
-                "formacao_instituicao" => $curriculoDados['formacao_instituicao'],
-                "formacao_curso" => $curriculoDados['formacao_curso'],
-                "formacao_status" => $curriculoDados['formacao_status'],
-                "disponibilidade_sabado" => $curriculoDados['disponibilidade_sabado'],
-                "disponibilidade_domingo" => $curriculoDados['disponibilidade_domingo'],
+                'formacao' => $curriculoDados['formacao'],
+                'formacao_instituicao' => $curriculoDados['formacao_instituicao'],
+                'formacao_curso' => $curriculoDados['formacao_curso'],
+                'formacao_status' => $curriculoDados['formacao_status'],
+                'disponibilidade_sabado' => $curriculoDados['disponibilidade_sabado'],
+                'disponibilidade_domingo' => $curriculoDados['disponibilidade_domingo'],
                 'uf_vaga' => $vagaAbertaSelecionada->Municipio->uf,
                 'municipio_id' => $vagaAbertaSelecionada->municipio_id,
                 'rg' => $curriculoDados['rg'],
@@ -101,7 +103,7 @@ class IntegraSgiMybpController extends Controller
                 'sexo' => $curriculoDados['sexo'] ?? null,
                 'pcd' => $curriculoDados['pcd'],
                 'cid' => $curriculoDados['cid'],
-                'vaga_pretendida' => $curriculoDados['vaga_pretendida']
+                'vaga_pretendida' => $curriculoDados['vaga_pretendida'],
             ];
 
             $curriculo = Curriculo::find($usuario->id);
@@ -119,14 +121,16 @@ class IntegraSgiMybpController extends Controller
                     'numero' => $curriculoDados['telefone']['numero'],
                     'ramal' => $curriculoDados['telefone']['ramal'],
                     'detalhe' => $curriculoDados['telefone']['detalhe'],
-                    'principal' => true
+                    'principal' => true,
                 ]);
             } else {
                 $telefone = $curriculo->Telefones()->first();
             }
 
+            // Não abrir um segundo processo para quem já está em admissão/admitido nesta empresa
+            app(ProtecaoVinculoAtivo::class)->garantirSemVinculoAtivoNaEmpresa((int) $curriculo->id, (int) $empresa_id);
 
-            //Criar Feedback
+            // Criar Feedback
             $curriculo->Feedback()->updateOrCreate([
                 'curriculo_id' => $feedbackDados['curriculo_id'],
                 'selecionado' => $feedbackDados['selecionado'],
@@ -152,13 +156,13 @@ class IntegraSgiMybpController extends Controller
                 $vagaProjeto->save();
                 $vagaProjeto->Projeto->increment('preenchidas');
             } else {
-                \Log::critical('Vaga não disponível para o projeto selecionado' . $vagaProjeto->id . ' Curriculo: ' . $curriculo->id);
+                \Log::critical('Vaga não disponível para o projeto selecionado'.$vagaProjeto->id.' Curriculo: '.$curriculo->id);
             }
 
             unset($parecerRhDados['curriculo_id']);
             $parecerRhDados['feedback_id'] = $curriculo->Feedback->id;
 
-            //Criações de entrevistas
+            // Criações de entrevistas
             $curriculo->Feedback->parecerRh()->updateOrCreate([
                 'destro' => $parecerRhDados['destro'] ?? null,
                 'ex_funcionario' => $parecerRhDados['ex_funcionario'] ?? null,
@@ -241,18 +245,16 @@ class IntegraSgiMybpController extends Controller
             $curriculo->Feedback->gestorRh()->updateOrCreate([]);
             $curriculo->Feedback->entrevistaRh()->updateOrCreate([]);
 
-
             $curriculo->Feedback->ResultadoIntegrado()->updateOrCreate([
                 'responsavel_envio' => 'Interegracao SGI',
                 'documentos_entregue' => true,
                 'encaminhado_exame' => true,
                 'encaminhado_exame_data' => null,
                 'encaminhado_treinamento' => true,
-                'encaminhado_treinamento_data' => null
+                'encaminhado_treinamento_data' => null,
             ]);
 
-
-            //Criações de admissao
+            // Criações de admissao
             $curriculo->Feedback->Admissao()->updateOrCreate([
                 'centro_custo_id' => null,
                 'area_etiqueta_id' => null,
@@ -261,7 +263,7 @@ class IntegraSgiMybpController extends Controller
                 'cargo' => $vagaAbertaSelecionada->Vaga->nome,
                 'funcao' => $vagaAbertaSelecionada->Vaga->nome,
                 'status' => Admissao::STATUS_ADMISSAO_PENDENTEDOCUMENTO,
-                'salario' => $dados['admissao'] ['salario'],
+                'salario' => $dados['admissao']['salario'],
                 'pis' => null,
                 'tipo_admissao' => Admissao::TIPO_ADMISSAO_FIXO,
                 'prazo_experiencia' => Admissao::QUARENTAECINCO_MAIS_QUARENTAECINCO,
@@ -269,9 +271,9 @@ class IntegraSgiMybpController extends Controller
                 'usuario_id' => auth()->user()->id,
             ]);
 
-//            Admissao::tipoAdmissaoAvalNoventaCriarAtualizar($curriculo->Feedback->id, Admissao::TIPO_ADMISSAO_FIXO, Admissao::QUARENTAECINCO_MAIS_QUARENTAECINCO, $record['admissao']['data_admissao'], $record['admissao']['admissao_encerramento']);
+            //            Admissao::tipoAdmissaoAvalNoventaCriarAtualizar($curriculo->Feedback->id, Admissao::TIPO_ADMISSAO_FIXO, Admissao::QUARENTAECINCO_MAIS_QUARENTAECINCO, $record['admissao']['data_admissao'], $record['admissao']['admissao_encerramento']);
 
-            //DadosAdmissoes
+            // DadosAdmissoes
             $curriculo->Feedback->Admissao->DadosAdmissoes()->updateOrCreate([
                 'ctps_numero' => null,
                 'ctps_serie' => null,
@@ -283,8 +285,12 @@ class IntegraSgiMybpController extends Controller
 
             DB::commit();
 
-            return response()->json(['msg' => "sucesso"], 200);
+            return response()->json(['msg' => 'sucesso'], 200);
 
+        } catch (VinculoAtivoException $e) {
+            DB::rollBack();
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         } catch (\Exception $e) {
             DB::rollBack();
 
@@ -298,17 +304,15 @@ class IntegraSgiMybpController extends Controller
             return response()->json(['msg' => 'Erro ao processar integração.'], 400);
         }
 
+        //        return $request->input();
 
-//        return $request->input();
-
-
-//       return response()->json($request->input(), 200);
+        //       return response()->json($request->input(), 200);
     }
 
     public function aceiteCartaOferta(Request $request)
     {
 
-        $cache = 'integra_' . $request->curriculo['cpf'];
+        $cache = 'integra_'.$request->curriculo['cpf'];
 
         if (is_null(\Cache::get($cache))) {
             \Cache::put($cache, $request->input(), now()->addHours(72));
@@ -321,7 +325,7 @@ class IntegraSgiMybpController extends Controller
 
         try {
             DB::beginTransaction();
-            //Cria Usuario
+            // Cria Usuario
             $usuario = User::where('empresa_id', $empresa_id)
                 ->whereHas('Curriculo', function ($q) use ($curriculoDados) {
                     $q->withoutGlobalScopes()->where('cpf', $curriculoDados['cpf']);
@@ -335,7 +339,7 @@ class IntegraSgiMybpController extends Controller
                 'ativo' => false,
                 'temp' => false,
                 'termos' => false,
-                'empresa_id' => $empresa_id
+                'empresa_id' => $empresa_id,
             ];
 
             if ($usuario->count() == 0) {
@@ -348,7 +352,7 @@ class IntegraSgiMybpController extends Controller
 
             $vagaAbertaSelecionada = VagasAbertas::withoutGlobalScopes()->find($curriculoDados['vaga_pretendida']);
 
-            //Cria ou atualiza o Curriculo
+            // Cria ou atualiza o Curriculo
             $dadosCurriculo = [
                 'id' => $usuario->id,
                 'cpf' => Sistema::mascaraCpf($curriculoDados['cpf']),
@@ -366,12 +370,12 @@ class IntegraSgiMybpController extends Controller
                 'municipio' => $curriculoDados['municipio'],
                 'uf' => $curriculoDados['uf'],
                 'cep' => $curriculoDados['cep'],
-                "formacao" => $curriculoDados['formacao'],
-                "formacao_instituicao" => $curriculoDados['formacao_instituicao'],
-                "formacao_curso" => $curriculoDados['formacao_curso'],
-                "formacao_status" => $curriculoDados['formacao_status'],
-                "disponibilidade_sabado" => $curriculoDados['disponibilidade_sabado'],
-                "disponibilidade_domingo" => $curriculoDados['disponibilidade_domingo'],
+                'formacao' => $curriculoDados['formacao'],
+                'formacao_instituicao' => $curriculoDados['formacao_instituicao'],
+                'formacao_curso' => $curriculoDados['formacao_curso'],
+                'formacao_status' => $curriculoDados['formacao_status'],
+                'disponibilidade_sabado' => $curriculoDados['disponibilidade_sabado'],
+                'disponibilidade_domingo' => $curriculoDados['disponibilidade_domingo'],
                 'uf_vaga' => $vagaAbertaSelecionada->Municipio->uf,
                 'municipio_id' => $vagaAbertaSelecionada->municipio_id,
                 'rg' => $curriculoDados['rg'],
@@ -381,7 +385,7 @@ class IntegraSgiMybpController extends Controller
                 'sexo' => $curriculoDados['sexo'] ?? null,
                 'pcd' => $curriculoDados['pcd'],
                 'cid' => $curriculoDados['cid'],
-                'vaga_pretendida' => $curriculoDados['vaga_pretendida']
+                'vaga_pretendida' => $curriculoDados['vaga_pretendida'],
             ];
 
             $curriculo = Curriculo::withoutGlobalScopes()->find($usuario->id);
@@ -416,13 +420,12 @@ class IntegraSgiMybpController extends Controller
                     'curriculo_id' => $curriculo->id,
                     'vagas_abertas_id' => $vagaAbertaSelecionada->id,
                     'vaga_projeto_id' => $dados['admissao']['vaga_projeto_mybp_id'],
-                    'local' => CartaOferta::LOCAL_SGI
+                    'local' => CartaOferta::LOCAL_SGI,
                 ]
             );
 
             $Empresa = Cliente::withoutGlobalScopes()->select(['id', 'apelido'])->find($empresa_id);
             DB::commit();
-
 
             $link_carta_oferta = config('app.url')."/{$Empresa->apelido}/carta-oferta/{$dados['token']}";
 
@@ -444,7 +447,7 @@ class IntegraSgiMybpController extends Controller
 
                 $ambiente = config('app.ambiente', 'local') == 'prod' ?: 'local';
                 if ($ambiente != 'prod') {
-                    $zapTelAtivo = \DB::table("zap_numeros")->where("ativo", true)->first();
+                    $zapTelAtivo = \DB::table('zap_numeros')->where('ativo', true)->first();
                     $dados['telefone'] = $zapTelAtivo ? $zapTelAtivo->telefone : '559899023762';
                 }
 
@@ -458,7 +461,7 @@ class IntegraSgiMybpController extends Controller
                     ]
                 );
 
-                (new ZapNotificacao())->enviar([
+                (new ZapNotificacao)->enviar([
                     'enviado_id' => 1,
                     'telefone' => preg_replace('/[^0-9]/', '', $dados['telefone']),
                     'mensagem' => $mensagemWhats,
@@ -469,12 +472,12 @@ class IntegraSgiMybpController extends Controller
                 ]);
             }
 
-            return "sucesso";
+            return 'sucesso';
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['msg' => $e->getMessage() . ' - ' . $e->getLine()], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
-
 }

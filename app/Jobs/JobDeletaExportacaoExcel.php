@@ -23,9 +23,7 @@ class JobDeletaExportacaoExcel implements ShouldQueue
      *
      * @return void
      */
-    public function __construct()
-    {
-    }
+    public function __construct() {}
 
     // Usado pelo schedule:call e pelo comando artisan
     public function __invoke()
@@ -41,9 +39,9 @@ class JobDeletaExportacaoExcel implements ShouldQueue
     public function handle()
     {
         try {
-            $limite = new DataHora();
+            $limite = new DataHora;
             $limite->subtrairDia(1);
-            $createdAte = $limite->dataInsert() . ' 23:59:59';
+            $createdAte = $limite->dataInsert().' 23:59:59';
 
             $query = Exportacao::query()
                 ->where('removido', false)
@@ -71,7 +69,7 @@ class JobDeletaExportacaoExcel implements ShouldQueue
                 ->orderBy('id')
                 ->chunkById(200, function ($exportacoes) use ($discoStorage) {
                     foreach ($exportacoes as $exportacao) {
-                        if (!$exportacao->arquivo) {
+                        if (! $exportacao->arquivo) {
                             continue;
                         }
                         try {
@@ -88,7 +86,7 @@ class JobDeletaExportacaoExcel implements ShouldQueue
 
             Log::info("JobDeletaExportacaoExcel: removidas {$atualizados} exportações (elegíveis={$total})");
         } catch (\Exception $e) {
-            Log::error($e->getFile() . ' - ' . $e->getMessage() . ' - ' . $e->getCode() . ' Deleta Exportacao');
+            Log::error($e->getFile().' - '.$e->getMessage().' - '.$e->getCode().' Deleta Exportacao');
         }
     }
 }

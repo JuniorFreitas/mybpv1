@@ -4,17 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Treinamentos\StorePcmsoRequest;
 use App\Http\Requests\Treinamentos\UpdatePcmsoRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\Pcmso;
 use DB;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class PcmsoController extends Controller
 {
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
     public function store(StorePcmsoRequest $request)
     {
@@ -25,11 +30,13 @@ class PcmsoController extends Controller
             DB::beginTransaction();
             Pcmso::create($dados);
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
@@ -37,21 +44,22 @@ class PcmsoController extends Controller
     /**
      * Show the form for editing the specified resource.
      *
-     * @param int $id
-     * @return Pcmso|Pcmso[]|\Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Model|\Illuminate\Http\Response
+     * @param  int  $id
+     * @return Pcmso|Pcmso[]|Collection|Model|Response
      */
     public function edit($id)
     {
         $pcmso = Pcmso::find($id);
+
         return $pcmso;
     }
 
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param int $id
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @param  int  $id
+     * @return JsonResponse
      */
     public function update(UpdatePcmsoRequest $request, $id)
     {
@@ -63,12 +71,14 @@ class PcmsoController extends Controller
             DB::beginTransaction();
             $pcmso->update($dados);
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
@@ -80,7 +90,7 @@ class PcmsoController extends Controller
         $resultado = Pcmso::orderBy('id');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('label', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('label', 'like', '%'.$request->campoBusca.'%');
         }
 
         if ($request->filled('campoStatus')) {
@@ -89,13 +99,14 @@ class PcmsoController extends Controller
         }
 
         $resultado = $resultado->paginate($porPagina);
+
         return response()->json([
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
             'dados' => [
                 'items' => $resultado->items(),
-            ]
+            ],
         ], 200);
     }
 
@@ -103,10 +114,11 @@ class PcmsoController extends Controller
     {
         $this->authorize('cadastro_empresa_pcmso_update');
 
-        $pcmso = Pcmso::find($request->id);
-        $pcmso->ativo = !$pcmso->ativo;
+        $pcmso = Pcmso::findOrFail($request->id);
+        $pcmso->ativo = ! $pcmso->ativo;
         $pcmso->save();
         $pcmso->refresh();
+
         return response()->json(['ativo' => $pcmso->ativo], 201);
     }
 }

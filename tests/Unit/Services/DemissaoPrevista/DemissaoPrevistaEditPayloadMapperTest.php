@@ -67,7 +67,7 @@ class DemissaoPrevistaEditPayloadMapperTest extends TestCase
         $item->setRelation('AprovacaoExtra', null);
         $item->setRelation('Anexos', collect([$anexo]));
 
-        $payload = (new DemissaoPrevistaEditPayloadMapper())->map($item);
+        $payload = (new DemissaoPrevistaEditPayloadMapper)->map($item);
 
         $this->assertSame(7, $payload['id']);
         $this->assertSame(10, $payload['colaborador_id']);
@@ -107,7 +107,7 @@ class DemissaoPrevistaEditPayloadMapperTest extends TestCase
         $item->setRelation('AprovacaoExtra', null);
         $item->setRelation('Anexos', collect());
 
-        $payload = (new DemissaoPrevistaEditPayloadMapper())->map($item);
+        $payload = (new DemissaoPrevistaEditPayloadMapper)->map($item);
 
         $this->assertSame('15/03/2026', $payload['data_demissao']);
         $this->assertIsString($payload['data_demissao']);

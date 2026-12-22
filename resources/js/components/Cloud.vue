@@ -9,21 +9,21 @@
     >
         <div v-if="cloudArrastando && podeUploadArrastar" class="cloud-drop-overlay">
             <div class="cloud-drop-overlay-box">
-                <i class="fas fa-cloud-upload-alt"></i>
+                <i class="fas fa-cloud-upload-alt"/>
                 <strong>Solte os arquivos para enviar</strong>
             </div>
         </div>
         <modal id="janelaCadastrarPasta" :titulo="tituloNovaPasta" size="g" :fechar="!preload_pasta" ref="modal_janelaCadastrarPasta" @fechou="resetEstadoPasta">
             <template #conteudo>
                 <div class="alert alert-success text-center" v-show="cadastrado">
-                    <h5><i class="icon fa fa-check"></i> Pasta criada com sucesso!</h5>
+                    <h5><i class="icon fa fa-check"/> Pasta criada com sucesso!</h5>
                 </div>
 
                 <div class="alert alert-success text-center" v-show="atualizado">
-                    <h5><i class="icon fa fa-check"></i> Alteração realizada com sucesso!</h5>
+                    <h5><i class="icon fa fa-check"/> Alteração realizada com sucesso!</h5>
                 </div>
                 <p class="mt-2 text-center" v-show="preload_pasta">
-                    <preload></preload>
+                    <preload/>
                 </p>
                 <div v-if="!preload_pasta && !cadastrado && !atualizado">
                     <div v-if="!preload_pasta">
@@ -62,7 +62,7 @@
                                                             @click.prevent="selecionarTodos"
                                                             v-if="!form.todosGrupos"
                                                         >
-                                                            <span class="fa fa-ok" aria-hidden="true"></span> Todos
+                                                            <span class="fa fa-ok" aria-hidden="true"/> Todos
                                                         </a>
                                                         <a
                                                             class="btn btn-sm mr-1 btn-danger"
@@ -70,7 +70,7 @@
                                                             @click.prevent="selecionarTodos"
                                                             v-if="form.todosGrupos"
                                                         >
-                                                            <span class="fa fa-remove" aria-hidden="true"></span> Nenhum
+                                                            <span class="fa fa-remove" aria-hidden="true"/> Nenhum
                                                         </a>
                                                     </th>
                                                 </tr>
@@ -86,7 +86,7 @@
                                                             class="btn btn-sm mr-1 btn-success disabled"
                                                             title="O grupo Administradores não pode ter a permissão removida"
                                                         >
-                                                            <span class="fa fa-ok" aria-hidden="true"></span> Permitido
+                                                            <span class="fa fa-ok" aria-hidden="true"/> Permitido
                                                         </span>
                                                         <a
                                                             v-else-if="grupo.permitido"
@@ -94,7 +94,7 @@
                                                             href="#"
                                                             @click.prevent="negarGrupo(grupo)"
                                                         >
-                                                            <span class="fa fa-ok" aria-hidden="true"></span> Permitido
+                                                            <span class="fa fa-ok" aria-hidden="true"/> Permitido
                                                         </a>
                                                         <a
                                                             v-else
@@ -102,7 +102,7 @@
                                                             href="#"
                                                             @click.prevent="permitirGrupo(grupo)"
                                                         >
-                                                            <span class="fa fa-remove" aria-hidden="true"></span> Negado
+                                                            <span class="fa fa-remove" aria-hidden="true"/> Negado
                                                         </a>
                                                     </td>
                                                 </tr>
@@ -118,7 +118,7 @@
             <template #rodape>
                 <button type="button" class="btn btn-sm mr-1 btn-primary" v-show="editando && !atualizado && !preload_pasta" @click="alterarPasta()">Alterar</button>
                 <button type="button" class="btn btn-sm mr-1 btn-primary" v-show="!editando && !cadastrado && !preload_pasta" @click="criaPasta">
-                    <i class="far fa-save"></i> Salvar
+                    <i class="far fa-save"/> Salvar
                 </button>
             </template>
         </modal>
@@ -129,14 +129,14 @@
                 </div>
                 <div class="row" v-if="exibindo && !exibindo.imagem">
                     <div id="quadrado" class="preview-eyer">
-                        <i class="fa fa-eye"></i>
+                        <i class="fa fa-eye"/>
                     </div>
                     <iframe
                         :src="exibindo.url"
                         v-show="!exibindo.imagem"
                         frameborder="0"
                         style="height: 70vh; width: 100%"
-                    ></iframe>
+                    />
                 </div>
             </template>
             <template #rodape>
@@ -165,11 +165,11 @@
         <modal id="janelaEnviarRevisao" :fechar="!formEnviarRevisao.preload" titulo="Enviar para Revisão" ref="modal_janelaEnviarRevisao" @fechou="resetEstadoEnviarRevisao">
             <template #conteudo>
                 <span v-show="formEnviarRevisao.preload">
-                    <preload label="Enviando ..."></preload>
+                    <preload label="Enviando ..."/>
                 </span>
                 <div class="alert alert-success alert-dismissible" v-show="formEnviarRevisao.enviado">
                     <h5>
-                        <i class="icon fa fa-check"></i>
+                        <i class="icon fa fa-check"/>
                         Item enviado com sucesso!
                     </h5>
                 </div>
@@ -197,7 +197,7 @@
                         <div class="col-12">
                             <div class="form-group">
                                 <label>Mensagem</label>
-                                <textarea class="form-control" v-model="formEnviarRevisao.texto_livre" rows="3" cols="3"></textarea>
+                                <textarea class="form-control" v-model="formEnviarRevisao.texto_livre" rows="3" cols="3"/>
                             </div>
                         </div>
                     </div>
@@ -206,7 +206,7 @@
             <template #rodape>
                 <div v-show="!formEnviarRevisao.preload">
                     <button type="button" class="btn btn-sm mr-1 btn-primary" @click="enviarRevisao" v-show="!formEnviarRevisao.enviado">
-                        <i class="fa fa-envelope"></i> Enviar
+                        <i class="fa fa-envelope"/> Enviar
                     </button>
                 </div>
             </template>
@@ -215,11 +215,11 @@
         <modal id="janelaEnviarAprovacao" :fechar="!formEnviarAprovacao.preload" titulo="Enviar para Aprovação" ref="modal_janelaEnviarAprovacao" @fechou="resetEstadoEnviarAprovacao">
             <template #conteudo>
                 <span v-show="formEnviarAprovacao.preload">
-                    <preload label="Enviando ..."></preload>
+                    <preload label="Enviando ..."/>
                 </span>
                 <div class="alert alert-success alert-dismissible" v-show="formEnviarAprovacao.enviado">
                     <h5>
-                        <i class="icon fa fa-check"></i>
+                        <i class="icon fa fa-check"/>
                         Item enviado com sucesso!
                     </h5>
                 </div>
@@ -247,7 +247,7 @@
                         <div class="col-12">
                             <div class="form-group">
                                 <label>Mensagem</label>
-                                <textarea class="form-control" v-model="formEnviarAprovacao.texto_livre" rows="3" cols="3"></textarea>
+                                <textarea class="form-control" v-model="formEnviarAprovacao.texto_livre" rows="3" cols="3"/>
                             </div>
                         </div>
                     </div>
@@ -256,7 +256,7 @@
             <template #rodape>
                 <div v-show="!formEnviarAprovacao.preload">
                     <button type="button" class="btn btn-sm mr-1 btn-primary" @click="enviarAprovacao" v-show="!formEnviarAprovacao.enviado">
-                        <i class="fa fa-envelope"></i> Enviar
+                        <i class="fa fa-envelope"/> Enviar
                     </button>
                 </div>
             </template>
@@ -266,11 +266,11 @@
         <modal id="janelaConfirmarApagar" :titulo="tituloApagar" ref="modal_janelaConfirmarApagar" @fechou="resetEstadoApagar">
             <template #conteudo>
                 <span v-show="preloadDel">
-                    <preload></preload>
+                    <preload/>
                 </span>
                 <div class="alert alert-success alert-dismissible" v-show="apagado">
                     <h5>
-                        <i class="icon fa fa-check"></i>
+                        <i class="icon fa fa-check"/>
                         Registro apagado com sucesso!
                     </h5>
                 </div>
@@ -290,11 +290,11 @@
         <modal id="janelaConfirmarAprovar" :titulo="tituloAprovar" ref="modal_janelaConfirmarAprovar" @fechou="resetEstadoAprovar">
             <template #conteudo>
                 <span v-show="preloadAprovado">
-                    <preload></preload>
+                    <preload/>
                 </span>
                 <div class="alert alert-success alert-dismissible" v-show="aprovado">
                     <h5>
-                        <i class="icon fa fa-check"></i>
+                        <i class="icon fa fa-check"/>
                         Item aprovado com sucesso!
                     </h5>
                 </div>
@@ -313,11 +313,11 @@
         <modal id="janelaConfirmarRevisar" :titulo="tituloRevisar" ref="modal_janelaConfirmarRevisar" @fechou="resetEstadoRevisar">
             <template #conteudo>
                 <span v-show="preloadRevisado">
-                    <preload></preload>
+                    <preload/>
                 </span>
                 <div class="alert alert-success alert-dismissible" v-show="revisado">
                     <h5>
-                        <i class="icon fa fa-check"></i>
+                        <i class="icon fa fa-check"/>
                         Item revisado com sucesso!
                     </h5>
                 </div>
@@ -343,8 +343,7 @@
                     @carregou="preloadMover = false"
                     @pastaAtual="pastaAtual"
                     @moveu="movidoItem"
-                >
-                </pasta>
+                />
             </template>
             <template #rodape>
                 <div v-if="!movido">
@@ -357,10 +356,10 @@
         <!-- Modal atualizar arquivo-->
         <modal id="janelaAtualizar" titulo="Atualizando arquivo" :fechar="!emprogressoAtualizar" ref="modal_janelaAtualizar" @fechou="resetEstadoAtualizarArquivo">
             <template #conteudo>
-                <div v-show="atualizadoSucesso" class="col-12 alert alert-success"><i class="fa fa-check"></i> Arquivo atualizado com sucesso!</div>
+                <div v-show="atualizadoSucesso" class="col-12 alert alert-success"><i class="fa fa-check"/> Arquivo atualizado com sucesso!</div>
                 <div v-show="!atualizadoSucesso">
                     <div class="col-12 text-center alert alert-warning">
-                        <i class="fa fa-exclamation-triangle"></i> ATENÇÃO! <br />
+                        <i class="fa fa-exclamation-triangle"/> ATENÇÃO! <br />
                         Ao atualizar o arquivo a versão anterior será substituida.
                     </div>
                     <div class="col-12 py-3">
@@ -405,7 +404,7 @@
                                 :aria-valuenow="arquivoAtualizarUploadAtual.pctProgresso"
                                 aria-valuemin="0"
                                 aria-valuemax="100"
-                            ></div>
+                            />
                         </div>
                     </div>
                 </div>
@@ -419,7 +418,7 @@
                 :disabled="preload"
                 @click.prevent="abrirNovaPasta"
             >
-                <i class="fas fa-folder-plus"></i> Nova Pasta
+                <i class="fas fa-folder-plus"/> Nova Pasta
             </button>
 
             <button
@@ -427,7 +426,7 @@
                 :disabled="preload"
                 @click="atualizar"
             >
-                <i class="fas fa-sync"></i> Atualizar
+                <i class="fas fa-sync"/> Atualizar
             </button>
 
             <button
@@ -440,7 +439,7 @@
                 title="Pesquisar arquivos e pastas"
                 @click="alternarBusca"
             >
-                <i class="fas fa-search"></i> Pesquisar
+                <i class="fas fa-search"/> Pesquisar
             </button>
 
             <form
@@ -466,7 +465,7 @@
                             :disabled="preload || campoBusca.trim().length < 2"
                             title="Buscar (Enter)"
                         >
-                            <i class="fas fa-search"></i>
+                            <i class="fas fa-search"/>
                         </button>
                         <button
                             type="button"
@@ -475,7 +474,7 @@
                             title="Fechar busca"
                             @click="fecharBusca"
                         >
-                            <i class="fas fa-times"></i>
+                            <i class="fas fa-times"/>
                         </button>
                     </div>
                 </div>
@@ -514,7 +513,7 @@
             v-if="uploadsPendentes.length && !arquivosUpload.length"
         >
             <div class="mb-1 mb-sm-0 mr-2">
-                <i class="fas fa-pause-circle"></i>
+                <i class="fas fa-pause-circle"/>
                 Upload pendente:
                 <strong>{{ uploadsPendentes[0].nome }}</strong>
                 <span v-if="uploadsPendentes.length > 1"> (+{{ uploadsPendentes.length - 1 }})</span>
@@ -558,7 +557,7 @@
                     :aria-valuenow="arquivoUploadAtual.pctProgresso"
                     aria-valuemin="0"
                     aria-valuemax="100"
-                ></div>
+                />
             </div>
         </div>
 
@@ -568,13 +567,13 @@
                 {{ selecionados.length === 1 ? 'item selecionado' : 'itens selecionados' }}
             </span>
             <button type="button" class="btn btn-sm btn-primary" :disabled="preload || movendoLote" @click="abrirMoverSelecionados">
-                <i class="fas fa-arrows-alt-v"></i> Mover
+                <i class="fas fa-arrows-alt-v"/> Mover
             </button>
             <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="preload || movendoLote" @click="limparSelecao">
                 Limpar
             </button>
             <span class="text-muted small" v-if="movendoLote">
-                <i class="fas fa-circle-notch fa-spin"></i> Movendo...
+                <i class="fas fa-circle-notch fa-spin"/> Movendo...
             </span>
         </div>
 
@@ -600,7 +599,7 @@
             <div class="col-12">
                 <div class="alert alert-light border py-2 px-3 mt-2 mb-0 d-flex align-items-center justify-content-between">
                     <span>
-                        <i class="fas fa-search mr-1"></i>
+                        <i class="fas fa-search mr-1"/>
                         Resultados para <strong>“{{ termoBuscaAtivo }}”</strong>
                         <span class="text-muted" v-if="!preload">({{ totalBusca }})</span>
                     </span>
@@ -633,13 +632,13 @@
                                 <th class="text-center">Criado por</th>
                                 <th class="text-center">Última Atualização</th>
                                 <th class="text-center">Atualizado por</th>
-                                <th></th>
+                                <th/>
                             </tr>
                         </thead>
                         <tbody>
                             <tr v-if="preload">
                                 <td :colspan="colunasTabela">
-                                    <preload></preload>
+                                    <preload/>
                                 </td>
                             </tr>
                             <tr v-if="!preload && itemBusca && !modoBusca">
@@ -649,7 +648,7 @@
                                         :disabled="preload"
                                         @click="abriPasta(anterior); caminho.pop()"
                                     >
-                                        <i class="fa fa-long-arrow-alt-left"></i> Voltar
+                                        <i class="fa fa-long-arrow-alt-left"/> Voltar
                                     </button>
                                 </td>
                             </tr>
@@ -688,7 +687,7 @@
                                             class="btn btn-outline-default text-left border-0"
                                             @click="clicarPastaLista(item)"
                                         >
-                                            <i class="fas fa-folder mr-1" style="color: #eecd6d"></i> {{ item.label }}
+                                            <i class="fas fa-folder mr-1" style="color: #eecd6d"/> {{ item.label }}
                                         </button>
                                         <div class="small text-muted pl-1" v-if="modoBusca">
                                             {{ formatarCaminhoResultado(item) }}
@@ -704,7 +703,7 @@
                                                 class="cloud-file-thumb"
                                             />
                                             <template v-else>
-                                                <i class="fas fa-file-alt cloud-file-icon-fa"></i>
+                                                <i class="fas fa-file-alt cloud-file-icon-fa"/>
                                                 <span class="cloud-file-ext">{{ rotuloExtensaoArquivo(item.arquivo) }}</span>
                                             </template>
                                         </div>
@@ -752,7 +751,7 @@
                                         :aria-expanded="isDropdownAberto(item, 'pasta')"
                                         @click.prevent.stop="toggleDropdown(item, 'pasta', $event)"
                                     >
-                                        <i class="fa fa-ellipsis-v"></i>
+                                        <i class="fa fa-ellipsis-v"/>
                                     </button>
                                 </td>
                             </tr>
@@ -803,25 +802,25 @@
                     download
                     @click="fecharDropdown"
                 >
-                    <i class="fas fa-download"></i> Download
+                    <i class="fas fa-download"/> Download
                 </a>
                 <button v-if="temHabilidade('Visualizar')" type="button" class="cloud-acoes-item" @click="execAcaoArquivo('visualizar')">
-                    <i class="fas fa-search"></i> Visualizar
+                    <i class="fas fa-search"/> Visualizar
                 </button>
                 <button v-if="temHabilidade('Detalhes')" type="button" class="cloud-acoes-item" @click="execAcaoArquivo('detalhes')">
-                    <i class="fas fa-list"></i> Detalhes
+                    <i class="fas fa-list"/> Detalhes
                 </button>
                 <button v-if="temHabilidade('Editar')" type="button" class="cloud-acoes-item" @click="execAcaoArquivo('editar')">
-                    <i class="fas fa-edit"></i> Editar
+                    <i class="fas fa-edit"/> Editar
                 </button>
                 <button v-if="temHabilidade('Mover')" type="button" class="cloud-acoes-item" @click="execAcaoArquivo('mover')">
-                    <i class="fas fa-arrows-alt-v"></i> Mover
+                    <i class="fas fa-arrows-alt-v"/> Mover
                 </button>
                 <button v-if="temHabilidade('Deletar')" type="button" class="cloud-acoes-item" @click="execAcaoArquivo('deletar')">
-                    <i class="far fa-trash-alt"></i> Deletar
+                    <i class="far fa-trash-alt"/> Deletar
                 </button>
                 <button v-if="temHabilidade('Atualizar')" type="button" class="cloud-acoes-item" @click="execAcaoArquivo('atualizar')">
-                    <i class="fas fa-sync"></i> Atualizar
+                    <i class="fas fa-sync"/> Atualizar
                 </button>
                 <button
                     v-if="temHabilidade('Revisar') && ((!dropdownItem.revisado && !dropdownItem.aprovado) || !dropdownItem.revisado)"
@@ -829,7 +828,7 @@
                     class="cloud-acoes-item"
                     @click="execAcaoArquivo('revisar')"
                 >
-                    <i class="fas fa-recycle"></i> Revisar
+                    <i class="fas fa-recycle"/> Revisar
                 </button>
                 <button
                     v-if="(!dropdownItem.revisado && !dropdownItem.aprovado) || !dropdownItem.revisado"
@@ -837,7 +836,7 @@
                     class="cloud-acoes-item"
                     @click="execAcaoArquivo('enviarRevisao')"
                 >
-                    <i class="fas fa-share-square"></i> Enviar para Revisão
+                    <i class="fas fa-share-square"/> Enviar para Revisão
                 </button>
                 <button
                     v-if="temHabilidade('Aprovar') && (!dropdownItem.aprovado || (dropdownItem.revisado && !dropdownItem.aprovado))"
@@ -845,7 +844,7 @@
                     class="cloud-acoes-item"
                     @click="execAcaoArquivo('aprovar')"
                 >
-                    <i class="fas fa-tasks"></i> Aprovar
+                    <i class="fas fa-tasks"/> Aprovar
                 </button>
                 <button
                     v-if="!dropdownItem.aprovado || (dropdownItem.revisado && !dropdownItem.aprovado)"
@@ -853,7 +852,7 @@
                     class="cloud-acoes-item"
                     @click="execAcaoArquivo('enviarAprovacao')"
                 >
-                    <i class="fas fa-share-square"></i> Enviar para Aprovação
+                    <i class="fas fa-share-square"/> Enviar para Aprovação
                 </button>
             </template>
             <template v-else-if="dropdownTipo === 'pasta'">
@@ -863,13 +862,13 @@
                     class="cloud-acoes-item"
                     @click="execAcaoPasta('mover')"
                 >
-                    <i class="fas fa-arrows-alt-v"></i> Mover
+                    <i class="fas fa-arrows-alt-v"/> Mover
                 </button>
                 <button v-if="temHabilidade('Editar')" type="button" class="cloud-acoes-item" @click="execAcaoPasta('editar')">
-                    <i class="fa fa-edit" aria-hidden="true"></i> Editar
+                    <i class="fa fa-edit" aria-hidden="true"/> Editar
                 </button>
                 <button v-if="temHabilidade('Deletar')" type="button" class="cloud-acoes-item" @click="execAcaoPasta('deletar')">
-                    <i class="fa fa-trash" aria-hidden="true"></i> Deletar
+                    <i class="fa fa-trash" aria-hidden="true"/> Deletar
                 </button>
             </template>
         </div>

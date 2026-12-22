@@ -2,7 +2,7 @@
     <div id="componenteDepartamento">
         <modal ref="modalDepartamento" id="janelaCadastrar" :titulo="titulo_janela" :fechar="!preload">
             <template #conteudo>
-                <preload v-show="preload"></preload>
+                <preload v-show="preload"/>
                 <div v-if="!preload && !cadastrado">
                     <fieldset>
                         <legend>Informações</legend>
@@ -66,32 +66,32 @@
                                 empty-message="Nenhuma opção encontrada."
                                 :max-results="10"
                                 @select="atualizar"
-                            ></combobox-auto-complete>
+                            />
                         </div>
                     </div>
                 </div>
             </template>
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="controle.carregando">
-                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                     Atualizar
                 </button>
                 <button type="button" class="btn btn-sm btn-secondary" :disabled="controle.carregando" @click="formNovo">
-                    <i class="fa fa-plus"></i> Departamento
+                    <i class="fa fa-plus"/> Departamento
                 </button>
             </template>
         </FiltroListagem>
         <div class="d-flex justify-content-end my-2">
-            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-departamentos"></mybp-visualizacao-listagem>
+            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-departamentos"/>
         </div>
 
         <div id="conteudo">
             <p class="mt-2 text-center" v-if="controle.carregando">
-                <preload></preload>
+                <preload/>
             </p>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="mybp-cards-lista" v-show="!controle.carregando && lista.length > 0 && visualizacao === 'lista'">
@@ -104,10 +104,10 @@
                         <div class="mybp-card-right">
                             <div class="dropdown" :class="{ show: isDropdownOpen(item.id) }">
                                 <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(item.id)">
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div class="dropdown-menu mybp-dropdown-menu dropdown-menu-right" :class="{ show: isDropdownOpen(item.id) }">
-                                    <a class="dropdown-item" href="javascript://" @click.prevent="fecharDropdown(); alterarDepartamento(item.id)"><i class="fa fa-edit mr-1"></i> Editar</a>
+                                    <a class="dropdown-item" href="javascript://" @click.prevent="fecharDropdown(); alterarDepartamento(item.id)"><i class="fa fa-edit mr-1"/> Editar</a>
                                 </div>
                             </div>
                         </div>
@@ -138,10 +138,10 @@
                             <td class="text-center" data-label="Ações">
                                 <div class="dropdown d-inline-block" :class="{ show: isDropdownOpen(item.id) }">
                                     <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(item.id); posicionarMenuAcoes($event)">
-                                        <i class="fas fa-ellipsis-v"></i>
+                                        <i class="fas fa-ellipsis-v"/>
                                     </a>
                                     <div class="dropdown-menu mybp-dropdown-menu dropdown-menu-right" :class="{ show: isDropdownOpen(item.id) }">
-                                        <a class="dropdown-item" href="javascript://" @click.prevent="fecharDropdown(); alterarDepartamento(item.id)"><i class="fa fa-edit mr-1"></i> Editar</a>
+                                        <a class="dropdown-item" href="javascript://" @click.prevent="fecharDropdown(); alterarDepartamento(item.id)"><i class="fa fa-edit mr-1"/> Editar</a>
                                     </div>
                                 </div>
                             </td>
@@ -156,9 +156,9 @@
                 :url="urlPaginacao"
                 :por-pagina="qntPag"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

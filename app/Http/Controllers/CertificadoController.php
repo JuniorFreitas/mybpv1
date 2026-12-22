@@ -6,7 +6,9 @@ use App\Models\CertificadoAlumar;
 use App\Models\ResultadoIntegrado;
 use App\Models\User;
 use App\Models\Vencimento;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use MasterTag\DataHora;
 
@@ -15,7 +17,7 @@ class CertificadoController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -25,7 +27,7 @@ class CertificadoController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -35,8 +37,7 @@ class CertificadoController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function store(Request $request)
     {
@@ -46,52 +47,43 @@ class CertificadoController extends Controller
         try {
             DB::beginTransaction();
             $dados['certificadoDados'] = [
-                'feedback_id' => (int)$dados['feedback_id'],
-                'cliente_id' => (int)$dados['feedback']['cliente_id'],
+                'feedback_id' => (int) $dados['feedback_id'],
+                'cliente_id' => (int) $dados['feedback']['cliente_id'],
                 'nacional' => $dados['feedback']['cliente_id'] != 5,
-                'empresa_treinamento_trinta_cinco_id' => isset($dados['certificado']['empresa_treinamento_trinta_cinco_id']) ? (int)$dados['certificado']['empresa_treinamento_trinta_cinco_id'] : null,
-                'instrutor_trinta_cinco_id' => isset($dados['certificado']['instrutor_trinta_cinco_id']) ? (int)$dados['certificado']['instrutor_trinta_cinco_id'] : null,
-                'empresa_treinamento_trinta_tres_id' => isset($dados['certificado']['empresa_treinamento_trinta_tres_id']) ? (int)$dados['certificado']['empresa_treinamento_trinta_tres_id'] : null,
-                'instrutor_trinta_tres_id' => isset($dados['certificado']['instrutor_trinta_tres_id']) ? (int)$dados['certificado']['instrutor_trinta_tres_id'] : null,
+                'empresa_treinamento_trinta_cinco_id' => isset($dados['certificado']['empresa_treinamento_trinta_cinco_id']) ? (int) $dados['certificado']['empresa_treinamento_trinta_cinco_id'] : null,
+                'instrutor_trinta_cinco_id' => isset($dados['certificado']['instrutor_trinta_cinco_id']) ? (int) $dados['certificado']['instrutor_trinta_cinco_id'] : null,
+                'empresa_treinamento_trinta_tres_id' => isset($dados['certificado']['empresa_treinamento_trinta_tres_id']) ? (int) $dados['certificado']['empresa_treinamento_trinta_tres_id'] : null,
+                'instrutor_trinta_tres_id' => isset($dados['certificado']['instrutor_trinta_tres_id']) ? (int) $dados['certificado']['instrutor_trinta_tres_id'] : null,
             ];
 
-            if (!isset($dados['certificado']['id'])) {
+            if (! isset($dados['certificado']['id'])) {
                 CertificadoAlumar::create($dados['certificadoDados']);
             } else {
 
-                $certificado = CertificadoAlumar::whereFeedbackId($dados['feedback_id'])->first();
+                $certificado = CertificadoAlumar::whereFeedbackId($dados['feedback_id'])->firstOrFail();
                 $certificado->update($dados['certificadoDados']);
             }
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error no CERTIFICADO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()}, USUARIO: " . auth()->user()->nome;
+            $msg = "error no CERTIFICADO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()}, USUARIO: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\CertificadoAlumar $certificadoAlumar
-     * @return \Illuminate\Http\Response
-     */
-    public function show(CertificadoAlumar $certificado)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\CertificadoAlumar $certificadoAlumar
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  CertificadoAlumar  $certificadoAlumar
+     * @return JsonResponse|Response
      */
     public function edit($certificado)
     {
-        $certificado = ResultadoIntegrado::whereFeedbackId($certificado)->first();
+        $certificado = ResultadoIntegrado::whereFeedbackId($certificado)->firstOrFail();
         $treinamento = $certificado->load('Certificado',
             'Feedback:id,curriculo_id,cliente_id,vaga_id',
             'Feedback.Curriculo:id,nome,nascimento,id,nome,cpf,nascimento,rg,orgao_expeditor',
@@ -109,6 +101,7 @@ class CertificadoController extends Controller
                     $item->data_vencimento = $pivo->count() > 0 ? $pivo->first()->pivot->data_vencimento : null;
                     $item->fez_treinamento = $pivo->count() > 0;
                 }
+
                 return $item;
             });
 
@@ -117,39 +110,28 @@ class CertificadoController extends Controller
 
         return response()->json($treinamento, 200);
 
-//         $treinamento = Treinamento::whereCurriculoId($curriculo_id)->first();
+        //         $treinamento = Treinamento::whereCurriculoId($curriculo_id)->first();
 
-//         return $treinamento->load('Vencimentos');
+        //         return $treinamento->load('Vencimentos');
     }
 
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\CertificadoAlumar $certificadoAlumar
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function update(Request $request, CertificadoAlumar $certificadoAlumar)
     {
         //
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\CertificadoAlumar $certificadoAlumar
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(CertificadoAlumar $certificadoAlumar)
-    {
-        //
-    }
-
     public function certificadoPdf(Request $request)
     {
+        $request->validate(['selecionados' => ['required', 'array']]);
         $nr33 = $request->nr33 == 'true' ? true : false;
         $nr35 = $request->nr35 == 'true' ? true : false;
         $certificados = CertificadoAlumar::whereIn('feedback_id', $request->selecionados)->get();
+
         return view('pdf.certificado.modelo', compact('certificados', 'nr33', 'nr35'));
     }
 
@@ -175,22 +157,21 @@ class CertificadoController extends Controller
                 $query->whereIn('id', [6, 7]);
                 if ($filtroIntervalo) {
                     $periodo = explode(' até ', $request->intervalo);
-                    $dataInicio = new DataHora($periodo[0]. ' 00:00:00');
-                    $dataFim = new DataHora($periodo[1]. ' 23:59:59');
+                    $dataInicio = new DataHora($periodo[0].' 00:00:00');
+                    $dataFim = new DataHora($periodo[1].' 23:59:59');
                     $query->where('data_treinamento', '>=', $dataInicio->dataHoraInsert())
-                        ->where('data_treinamento', '<=',  $dataFim->dataHoraInsert());
+                        ->where('data_treinamento', '<=', $dataFim->dataHoraInsert());
                 }
             });
 
-
         if ($request->filled('campoBusca')) {
-            $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->where('nome', 'like', '%' . $request->campoBusca . '%')->orWhere('id', $request->campoBusca);
+            $resultado->whereHas('Feedback.Curriculo', function ($query) use ($request) {
+                $query->where('nome', 'like', '%'.$request->campoBusca.'%')->orWhere('id', $request->campoBusca);
             });
         }
 
         if ($request->filled('campoCPF')) {
-            $resultado->whereHas('Curriculo', function ($query) use ($request) {
+            $resultado->whereHas('Feedback.Curriculo', function ($query) use ($request) {
                 $query->whereCpf($request->campoCPF);
             });
         }
@@ -221,7 +202,7 @@ class CertificadoController extends Controller
 
         if ($request->filled('campoCargo')) {
             $resultado->whereHas('Admissao', function ($query) use ($request) {
-                $query->where('cargo', 'like', '%' . $request->campoCargo . '%');
+                $query->where('cargo', 'like', '%'.$request->campoCargo.'%');
             });
         }
 
@@ -263,12 +244,12 @@ class CertificadoController extends Controller
         if ($request->filled('campoNr_trinta_tres')) {
 
             if ($request->campoNr_trinta_tres == 'true') {
-                $resultado->whereHas('Treinamento.Vencimentos', function ($query) use ($request) {
+                $resultado->whereHas('Treinamento.Vencimentos', function ($query) {
                     $query->whereId(7);
                 });
             }
             if ($request->campoNr_trinta_tres == 'false') {
-                $resultado->doesntHave('Treinamento')->whereHas('Admissao', function ($query) use ($request) {
+                $resultado->doesntHave('Treinamento')->whereHas('Admissao', function ($query) {
                     $query->where('nr_trinta_tres', '!=', 'NÃO SE APLICA');
                 });
             }
@@ -282,12 +263,12 @@ class CertificadoController extends Controller
         if ($request->filled('campoNr_trinta_cinco')) {
 
             if ($request->campoNr_trinta_cinco == 'true') {
-                $resultado->whereHas('Treinamento.Vencimentos', function ($query) use ($request) {
+                $resultado->whereHas('Treinamento.Vencimentos', function ($query) {
                     $query->whereId(6);
                 });
             }
             if ($request->campoNr_trinta_cinco == 'false') {
-                $resultado->doesntHave('Treinamento')->whereHas('Admissao', function ($query) use ($request) {
+                $resultado->doesntHave('Treinamento')->whereHas('Admissao', function ($query) {
                     $query->where('nr_trinta_cinco', '!=', 'NÃO SE APLICA');
                 });
             }
@@ -316,22 +297,22 @@ class CertificadoController extends Controller
                 $item->nr_33 = null;
                 $item->nr_35 = null;
             }
+
             return $item;
         });
 
-        if (!$filtroIntervalo) {
-            $data = new DataHora('01/' . date('m/Y') . ' 00:00:00');
-            $intervalo = $data->dataCompleta() . ' até ' . $data->addMes(1);
+        if (! $filtroIntervalo) {
+            $data = new DataHora('01/'.date('m/Y').' 00:00:00');
+            $intervalo = $data->dataCompleta().' até '.$data->addMes(1);
         } else {
             $intervalo = $request->intervalo;
         }
-
 
         return response()->json([
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
-            'dados' => ['itens' => $itens, 'intervalo' => $intervalo]
+            'dados' => ['itens' => $itens, 'intervalo' => $intervalo],
         ]);
     }
 }

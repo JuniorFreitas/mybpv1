@@ -5,7 +5,6 @@ namespace App\Mail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
 class DesclassificacaoMail extends Mailable
 {
@@ -23,10 +22,9 @@ class DesclassificacaoMail extends Mailable
         $this->dados = $dados;
         $this->to($this->dados['email'], $this->dados['nome']);
         $this->from('naoresponda@mybp.com.br', 'BPSE-BUSINESS PARTNERS SERVIÇOS EMPRESARIAIS');
-        $this->subject = "BPSE-BUSINESS PARTNERS SERVIÇOS EMPRESARIAIS";
+        $this->subject = 'BPSE-BUSINESS PARTNERS SERVIÇOS EMPRESARIAIS';
         $this->assunto = $this->subject;
     }
-
 
     /**
      * Build the message.

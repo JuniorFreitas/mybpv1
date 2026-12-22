@@ -4,10 +4,10 @@ namespace App\Jobs\Movimentacao\TransferenciaPrevista;
 
 use App\Mail\Movimentacao\TransferenciaPrevista\AprovacaoMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobTransferenciaPrevistaAprovar implements ShouldQueue
 {
@@ -19,7 +19,9 @@ class JobTransferenciaPrevistaAprovar implements ShouldQueue
      * @return void
      */
     public $mail;
+
     public $tries = 3;
+
     public $timeout = 300;
 
     public function __construct($transferenciaPrevista)
@@ -33,7 +35,7 @@ class JobTransferenciaPrevistaAprovar implements ShouldQueue
             'centro_custo_origem' => $transferenciaPrevista->CentroCustoOrigem?->label ?? 'Não informado',
             'centro_custo_destino' => $transferenciaPrevista->CentroCustoDestino->label,
             'colaborador' => '',
-            'empresa_id' => auth()->user()->empresa_id
+            'empresa_id' => auth()->user()->empresa_id,
         ];
 
     }

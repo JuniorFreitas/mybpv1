@@ -2,15 +2,15 @@
 
 namespace App\Domain\Whatsapp\Services;
 
+use App\Domain\Whatsapp\Contracts\WhatsappConfigProvider;
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
 
 class WhatsappMessageFactory
 {
     public function __construct(
-        private readonly WhatsappConfigService $configService,
+        private readonly WhatsappConfigProvider $configService,
         private readonly WhatsappTemplateRenderer $renderer,
-    ) {
-    }
+    ) {}
 
     public function render(TipoMensagemWhatsapp $tipo, int $empresaId, array $contexto): string
     {
@@ -33,7 +33,7 @@ class WhatsappMessageFactory
             return $mensagem;
         }
 
-        return rtrim($mensagem) . "\n\n" . $rodape;
+        return rtrim($mensagem)."\n\n".$rodape;
     }
 
     private function mensagemJaContemRodape(string $mensagem, string $rodape): bool
@@ -61,7 +61,7 @@ class WhatsappMessageFactory
         $assinatura = trim((string) ($contact['texto_assinatura'] ?? ''));
 
         if ($assinatura === '') {
-            $assinatura = '*Equipe ' . ($contact['nome_exibicao'] ?? 'Não informado') . '*';
+            $assinatura = '*Equipe '.($contact['nome_exibicao'] ?? 'Não informado').'*';
         }
 
         $rodape = config('whatsapp_templates.rodape_padrao', '');
@@ -121,13 +121,13 @@ class WhatsappMessageFactory
     {
         if ($quantidadeProvas > 1) {
             return "Parabéns, *{$nome}*. Você foi *selecionado(a)*!\n"
-                . "Você está recebendo um convite para realizar as avaliações abaixo relacionadas ao seu processo seletivo para a vaga de *{$vagaTitulo}* através da plataforma MyBPIN.\n"
-                . "Uma vez iniciado o teste não existe a possibilidade de pausar, portanto se prepare e reserve um tempo para preenchê-los.\n";
+                ."Você está recebendo um convite para realizar as avaliações abaixo relacionadas ao seu processo seletivo para a vaga de *{$vagaTitulo}* através da plataforma MyBPIN.\n"
+                ."Uma vez iniciado o teste não existe a possibilidade de pausar, portanto se prepare e reserve um tempo para preenchê-los.\n";
         }
 
         return "Parabéns, *{$nome}*. Você foi *selecionado(a)*!\n"
-            . "Você está recebendo um convite para realizar a avaliação abaixo relacionada ao seu processo seletivo para a vaga de *{$vagaTitulo}* através da plataforma MyBPIN.\n"
-            . "Uma vez iniciado o teste não existe a possibilidade de pausar, portanto se prepare e reserve um tempo para preenchê-los.\n";
+            ."Você está recebendo um convite para realizar a avaliação abaixo relacionada ao seu processo seletivo para a vaga de *{$vagaTitulo}* através da plataforma MyBPIN.\n"
+            ."Uma vez iniciado o teste não existe a possibilidade de pausar, portanto se prepare e reserve um tempo para preenchê-los.\n";
     }
 
     public static function valorOuNaoInformado(?string $valor): string

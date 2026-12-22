@@ -39,7 +39,9 @@ const TINYMCE_PRESETS = {
         }
     },
     prova: {
-        toolbar: ['undo redo fontselect fontsizeselect | bold italic | alignleft aligncenter alignright alignjustify | insert table | bullist numlist link table '],
+        toolbar: [
+            'undo redo fontselect fontsizeselect | bold italic | alignleft aligncenter alignright alignjustify | insert table | bullist numlist link table '
+        ],
         menubar: false,
         statusbar: true,
         schema: 'html5',
@@ -193,10 +195,4 @@ const api = {
 }
 
 export default api
-export {
-    tinymcePublicBase,
-    applySelfHost,
-    TINYMCE_PRESETS,
-    getTinyMceInit,
-    loadTinyMce
-}
+export { tinymcePublicBase, applySelfHost, TINYMCE_PRESETS, getTinyMceInit, loadTinyMce }

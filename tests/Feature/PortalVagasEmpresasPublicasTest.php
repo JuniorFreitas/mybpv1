@@ -20,7 +20,7 @@ class PortalVagasEmpresasPublicasTest extends TestCase
     {
         parent::setUp();
 
-        putenv('X_API_TOKEN=' . self::TOKEN);
+        putenv('X_API_TOKEN='.self::TOKEN);
         $_SERVER['X_API_TOKEN'] = self::TOKEN;
         $_ENV['X_API_TOKEN'] = self::TOKEN;
         putenv('X_API_TOKEN_SCOPES=spa_read,spa_write');

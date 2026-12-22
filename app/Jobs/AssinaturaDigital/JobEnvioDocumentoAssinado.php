@@ -38,12 +38,14 @@ class JobEnvioDocumentoAssinado implements ShouldQueue
             ->with(['signatarios', 'arquivo', 'arquivoAssinado', 'solicitante'])
             ->find($this->documentoParaAssinaturaId);
 
-        if (!$doc) {
+        if (! $doc) {
             Log::channel('stack')->warning('JobEnvioDocumentoAssinado: documento não encontrado', ['documento_id' => $this->documentoParaAssinaturaId]);
+
             return;
         }
         if ($doc->status !== DocumentoParaAssinatura::STATUS_CONCLUIDO) {
             Log::channel('stack')->info('JobEnvioDocumentoAssinado: documento não está concluído, ignorando', ['documento_id' => $doc->id, 'status' => $doc->status]);
+
             return;
         }
 
@@ -75,7 +77,7 @@ class JobEnvioDocumentoAssinado implements ShouldQueue
             }
         }
 
-        if ($doc->solicitante_id && $doc->solicitante && !empty($doc->solicitante->email)) {
+        if ($doc->solicitante_id && $doc->solicitante && ! empty($doc->solicitante->email)) {
             try {
                 Mail::to($doc->solicitante->email)->send(new DocumentoAssinadoConcluidoMail(
                     $doc->solicitante->nome ?? 'Solicitante',

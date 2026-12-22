@@ -1,12 +1,13 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\ManutencaoProgramada
@@ -14,8 +15,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|ManutencaoProgramada newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ManutencaoProgramada newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ManutencaoProgramada query()
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class ManutencaoProgramada extends Model
@@ -33,5 +36,4 @@ class ManutencaoProgramada extends Model
     {
         $activity->descricao = '';
     }
-
 }

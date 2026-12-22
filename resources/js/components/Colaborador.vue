@@ -14,7 +14,7 @@
                 :id="inputId"
                 @onblur="resetaCampoColaborador"
                 @onselect="selecionaColaborador"
-            ></autocomplete>
+            />
         </div>
     </div>
 </template>

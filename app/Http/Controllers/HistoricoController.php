@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Historico\StoreFormularioNoventaDiasRequest;
 use App\Http\Requests\Historico\UpdateMedidasAdministrativasRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Jobs\GerarTokenAvaliacaoNoventaDiasJob;
 use App\Models\Admissao;
 use App\Models\AvaliacaoNoventaDias;
@@ -11,13 +12,13 @@ use App\Models\AvaliacaoNoventaFeedback;
 use App\Models\AvaliacaoNoventaFeedbackQuantidade;
 use App\Models\AvaliacaoNoventaVencimento;
 use App\Models\CentroCusto;
-use App\Services\AvaliacaoNoventaService;
 use App\Models\Cliente;
 use App\Models\FeedbackCurriculo;
 use App\Models\LogHistorico;
 use App\Models\MedidaAdministrativa;
 use App\Models\User;
 use App\Models\Vaga;
+use App\Services\AvaliacaoNoventaService;
 use App\Services\Curriculo\Foto3x4ListagemCache;
 use App\Services\Historico\MedidaAdministrativaService;
 use Illuminate\Http\Request;
@@ -53,7 +54,7 @@ class HistoricoController extends Controller
                 },
                 'Admissao:id,feedback_id,status,tipo_admissao,data_admissao,data_encerramento,matricula,cargo,funcao,centro_custo_id,filial,centro_custo_filial_id',
                 'Empresa:id,nome,nome_fantasia',
-                'VagaAberta.Vaga:id,nome'
+                'VagaAberta.Vaga:id,nome',
             ])
             ->first();
 
@@ -69,23 +70,24 @@ class HistoricoController extends Controller
         }
 
         if ($feedback && $feedback->Admissao) {
-            $cc = (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
+            $cc = (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
             $centrosFlat = collect($cc['centros_custos'] ?? [])->collapse();
             $cc_colaborador = $centrosFlat->where('id', $feedback->Admissao->centro_custo_id)->first();
             $feedback->Admissao->emp_cnpj = $cc_colaborador['cnpj_format'] ?? null;
             $feedback->Admissao->emp_nome_fantasia = $cc_colaborador['nome_fantasia'] ?? null;
             $feedback->Admissao->emp_centro_custo = $cc_colaborador['label'] ?? null;
-            $feedback->Admissao->emp_tipo = !empty($cc_colaborador['matriz']) ? 'Matriz' : 'Filial';
+            $feedback->Admissao->emp_tipo = ! empty($cc_colaborador['matriz']) ? 'Matriz' : 'Filial';
         }
 
         $perguntas = AvaliacaoNoventaDias::get()->transform(function ($item) {
             $item->nota = '';
+
             return $item;
         });
         $tabelaNoventa = AvaliacaoNoventaFeedbackQuantidade::with('Feedback')->whereFeedbackId($feedback_id)->get();
 
         $avNoventaVencimento = Admissao::whereFeedbackId($feedback_id)->with('Feedback.AvaliacaoNoventaVencimento')->first();
-        $restricao = new DataHora();
+        $restricao = new DataHora;
         $restricao->addDia(7);
 
         $itemAvaliacaoExperiencia = $this->avaliacaoNoventaService->getItemIndividualParaHistorico(
@@ -104,9 +106,9 @@ class HistoricoController extends Controller
             'tabelaNoventa' => $tabelaNoventa,
             'avNoventaVencimento' => $avNoventaVencimento,
             'item_avaliacao_experiencia' => $itemAvaliacaoExperiencia,
-            'hoje' => (new DataHora())->dataCompleta(),
+            'hoje' => (new DataHora)->dataCompleta(),
             'restricao' => $restricao->dataCompleta(),
-            'privilegio_gestao_rh' => auth()->user()->can('privilegio_gestao_rh')
+            'privilegio_gestao_rh' => auth()->user()->can('privilegio_gestao_rh'),
         ], 200);
     }
 
@@ -128,10 +130,10 @@ class HistoricoController extends Controller
             ->withCount('qntFeedback')
             ->first();
 
-        if (!$vencimento) {
+        if (! $vencimento) {
             return response()->json([
                 'success' => false,
-                'message' => 'Registro não encontrado'
+                'message' => 'Registro não encontrado',
             ], 404);
         }
 
@@ -139,7 +141,7 @@ class HistoricoController extends Controller
         if ($this->avaliacaoNoventaService->cicloEstaCompleto($vencimento, $qntAvaliacoes)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Avaliação já completa. Não é possível gerar novo link.'
+                'message' => 'Avaliação já completa. Não é possível gerar novo link.',
             ], 422);
         }
 
@@ -147,7 +149,7 @@ class HistoricoController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Geração de link enfileirada'
+            'message' => 'Geração de link enfileirada',
         ], 202);
     }
 
@@ -172,10 +174,10 @@ class HistoricoController extends Controller
                 'Admissao:id,feedback_id,status,tipo_admissao,data_admissao,data_encerramento,matricula,cargo,funcao,centro_custo_id,filial,centro_custo_filial_id',
             ]);
 
-        $cliente = new Cliente();
+        $cliente = new Cliente;
         $filialOuMatriz = $cliente->findFiliarOuMatriz(auth()->user()->empresa_id);
-        $temFilial = !isset($filialOuMatriz['matriz']);
-        if (!$temFilial && isset($filialOuMatriz['cnpjkey'])) {
+        $temFilial = ! isset($filialOuMatriz['matriz']);
+        if (! $temFilial && isset($filialOuMatriz['cnpjkey'])) {
             $request->merge(['campoCnpj' => $filialOuMatriz['cnpjkey']]);
         }
         if ($request->filled('campoCnpj')) {
@@ -190,23 +192,23 @@ class HistoricoController extends Controller
         if ($request->filled('campoBusca')) {
             $busca = trim((string) $request->campoBusca);
             $resultado->whereHas('Curriculo', function ($q) use ($busca) {
-                $q->where('nome', 'like', '%' . $busca . '%');
+                $q->where('nome', 'like', '%'.$busca.'%');
             });
         }
         if ($request->filled('campoCargo')) {
             $resultado->whereHas('Admissao', function ($q) use ($request) {
-                $q->where('cargo', 'like', '%' . $request->campoCargo . '%');
+                $q->where('cargo', 'like', '%'.$request->campoCargo.'%');
             });
         }
         if ($request->filled('campoCPF')) {
             $cpf = preg_replace('/[^0-9]/', '', $request->campoCPF);
             $resultado->whereHas('Curriculo', function ($q) use ($cpf) {
-                $q->whereRaw('REPLACE(REPLACE(REPLACE(cpf, ".", ""), "-", ""), "/", "") like ?', ['%' . $cpf . '%']);
+                $q->whereRaw('REPLACE(REPLACE(REPLACE(cpf, ".", ""), "-", ""), "/", "") like ?', ['%'.$cpf.'%']);
             });
         }
         if ($request->filled('campoMatricula')) {
             $resultado->whereHas('Admissao', function ($q) use ($request) {
-                $q->where('matricula', 'like', '%' . $request->campoMatricula . '%');
+                $q->where('matricula', 'like', '%'.$request->campoMatricula.'%');
             });
         }
         if ($request->filled('campoTipoAdmissao')) {
@@ -216,7 +218,7 @@ class HistoricoController extends Controller
         }
         if ($request->filled('campoFuncao')) {
             $resultado->whereHas('Admissao', function ($q) use ($request) {
-                $q->where('funcao', 'like', '%' . $request->campoFuncao . '%');
+                $q->where('funcao', 'like', '%'.$request->campoFuncao.'%');
             });
         }
         $cargos = Vaga::whereAtivo(true)->orderBy('nome')->get(['id', 'nome']);
@@ -340,7 +342,7 @@ class HistoricoController extends Controller
             'privilegio_gestao_rh' => auth()->user()->can('privilegio_gestao_rh'),
         ];
 
-        $cc = (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
+        $cc = (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
         $centrosFlat = collect($cc['centros_custos'] ?? [])->collapse();
         $paginaItens = collect($resultado->items());
         $feedbackIds = $paginaItens->pluck('id')->filter()->values()->all();
@@ -396,7 +398,7 @@ class HistoricoController extends Controller
                     $item->Admissao->emp_cnpj = $cc_colaborador['cnpj_format'] ?? null;
                     $item->Admissao->emp_nome_fantasia = $cc_colaborador['nome_fantasia'] ?? null;
                     $item->Admissao->emp_centro_custo = $cc_colaborador['label'] ?? null;
-                    $item->Admissao->emp_tipo = !empty($cc_colaborador['matriz']) ? 'Matriz' : 'Filial';
+                    $item->Admissao->emp_tipo = ! empty($cc_colaborador['matriz']) ? 'Matriz' : 'Filial';
                 }
 
                 $item->Admissao->setVisible([
@@ -418,7 +420,7 @@ class HistoricoController extends Controller
             return $item;
         });
         $listaCentrosCusto = [];
-        if (!$temFilial && isset($filialOuMatriz['cnpjkey'], $cc['centros_custos'][$filialOuMatriz['cnpjkey']])) {
+        if (! $temFilial && isset($filialOuMatriz['cnpjkey'], $cc['centros_custos'][$filialOuMatriz['cnpjkey']])) {
             $listaCentrosCusto = $cc['centros_custos'][$filialOuMatriz['cnpjkey']]->values()->toArray();
         }
 
@@ -444,15 +446,15 @@ class HistoricoController extends Controller
                 'lista_cnpjs' => $listaCnpjs,
                 'lista_centros_por_cnpj' => $listaCentrosPorCnpj,
                 'tem_filial' => $temFilial,
-                'tipos_admissao' => $tiposAdmissao
-            ]
+                'tipos_admissao' => $tiposAdmissao,
+            ],
         ]);
     }
 
-    //************MEDIDAS ADMINISTRATIVAS**************//
+    // ************MEDIDAS ADMINISTRATIVAS**************//
     public function storeMedidas(Request $request, $feedback)
     {
-        $service = new MedidaAdministrativaService();
+        $service = new MedidaAdministrativaService;
         $dados = $request->input();
 
         $dadosValidados = $service->validarDados($dados);
@@ -460,38 +462,42 @@ class HistoricoController extends Controller
         if ($dadosValidados->fails()) {
             return response()->json([
                 'msg' => 'Erro ao Salvar Informações',
-                'erros' => $dadosValidados->errors()
+                'erros' => $dadosValidados->errors(),
             ], 400);
         }
 
         try {
             $service->storeMedidas($dados, $feedback);
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             $usuario = User::find(auth()->id());
-            $msg = "error STORE MEDIDAS ADMINISTRATIVAS: {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . ($usuario ? $usuario->nome : 'N/A');
+            $msg = "error STORE MEDIDAS ADMINISTRATIVAS: {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".($usuario ? $usuario->nome : 'N/A');
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
     public function updateMedidas(UpdateMedidasAdministrativasRequest $request, $feedback)
     {
-        $service = new MedidaAdministrativaService();
+        $service = new MedidaAdministrativaService;
         $dados = $request->input();
 
         try {
             $service->updateMedidas($dados, $feedback);
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             $usuario = User::find(auth()->id());
-            $msg = "error UPDATE MEDIDAS ADMINISTRATIVAS: {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . ($usuario ? $usuario->nome : 'N/A');
+            $msg = "error UPDATE MEDIDAS ADMINISTRATIVAS: {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".($usuario ? $usuario->nome : 'N/A');
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
-    //**************************FORMULARIO NOVENTA DIAS**************************//
+    // **************************FORMULARIO NOVENTA DIAS**************************//
 
     public function storeFormularioNoventaDias(StoreFormularioNoventaDiasRequest $request)
     {
@@ -521,24 +527,26 @@ class HistoricoController extends Controller
                 AvaliacaoNoventaFeedback::create($formulario);
             }
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error STORE AVALIACAO NOVENTA FEEDBACK:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} " . User::find(auth()->id())->nome;
+            $msg = "error STORE AVALIACAO NOVENTA FEEDBACK:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
-//                return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
-            return response()->json(['msg' => $msg], 400);
+
+            //                return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
     public function formularioNoventaDiasPDF($quantidade_avaliacao, $feedback_id)
     {
         $avaliacaoPerguntas = AvaliacaoNoventaFeedback::whereFeedbackId($feedback_id)->whereQuantidadeAvaliacao($quantidade_avaliacao)->get();
-        $avaliacao = AvaliacaoNoventaFeedbackQuantidade::whereFeedbackId($feedback_id)->whereQuantidadeAvaliacao($quantidade_avaliacao)->first();
+        $avaliacao = AvaliacaoNoventaFeedbackQuantidade::whereFeedbackId($feedback_id)->whereQuantidadeAvaliacao($quantidade_avaliacao)->firstOrFail();
         $pdf = PDF::loadView('pdf.admissao.historico.formularionoventadias.avaliacao', compact('avaliacao', 'avaliacaoPerguntas'));
         $pdf->setPaper('A4', 'portrait');
-        return $pdf->stream((new DataHora())->nomeUnico() . ".pdf");
+
+        return $pdf->stream((new DataHora)->nomeUnico().'.pdf');
 
     }
-
 }

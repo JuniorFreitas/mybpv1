@@ -2,13 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
+use Laravel\Sanctum\PersonalAccessToken;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\SimuladoVaga
@@ -16,25 +21,26 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int $id
  * @property int $simulado_id
  * @property int $vaga_id
- * @property \Illuminate\Support\Carbon $data_inicio
- * @property \Illuminate\Support\Carbon $data_fim
+ * @property Carbon $data_inicio
+ * @property Carbon $data_fim
  * @property int $duracao
  * @property bool|null $online
  * @property int|null $empresa_id
  * @property int|null $vagas_abertas_id
  * @property bool $ativo
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\SimuladoPergunta> $Perguntas
+ * @property-read Collection<int, SimuladoPergunta> $Perguntas
  * @property-read int|null $perguntas_count
- * @property-read \App\Models\Simulado|null $Simulado
- * @property-read \App\Models\Vaga|null $Vaga
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\VagasAbertas> $VagasAbertas
+ * @property-read Simulado|null $Simulado
+ * @property-read Vaga|null $Vaga
+ * @property-read Collection<int, VagasAbertas> $VagasAbertas
  * @property-read int|null $vagas_abertas_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $duracao_segundos
  * @property-read mixed $qnt_questoes
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \Laravel\Sanctum\PersonalAccessToken> $tokens
+ * @property-read Collection<int, PersonalAccessToken> $tokens
  * @property-read int|null $tokens_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|SimuladoVaga newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|SimuladoVaga newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|SimuladoVaga query()
@@ -48,17 +54,19 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|SimuladoVaga whereSimuladoId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|SimuladoVaga whereVagaId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|SimuladoVaga whereVagasAbertasId($value)
+ *
  * @mixin \Eloquent
  */
 class SimuladoVaga extends Model
 {
     use LogsActivity, HasActivitylogOptions, HasApiTokens, TenantTrait;
 
-
-
     protected static $logFillable = true;
+
     protected static $logName = 'SimuladoVaga';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -68,7 +76,7 @@ class SimuladoVaga extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $fillable = [
@@ -80,7 +88,7 @@ class SimuladoVaga extends Model
         'online',
         'empresa_id',
         'vagas_abertas_id',
-        'ativo'
+        'ativo',
     ];
 
     protected $casts = [
@@ -92,18 +100,20 @@ class SimuladoVaga extends Model
         'online' => 'boolean',
         'empresa_id' => 'int',
         'vagas_abertas_id' => 'int',
-        'ativo' => 'boolean'
+        'ativo' => 'boolean',
     ];
 
     public $timestamps = false;
 
     protected $appends = ['duracao_segundos'];
 
+    /** @return HasOne<Simulado, $this> */
     public function Simulado()
     {
         return $this->hasOne(Simulado::class, 'id', 'simulado_id');
     }
 
+    /** @return HasOne<Vaga, $this> */
     public function Vaga()
     {
         return $this->hasOne(Vaga::class, 'id', 'vaga_id');
@@ -119,11 +129,13 @@ class SimuladoVaga extends Model
         return $this->duracao * 3600;
     }
 
+    /** @return HasMany<SimuladoPergunta, $this> */
     public function Perguntas()
     {
         return $this->hasMany(SimuladoPergunta::class, 'simulado_id', 'simulado_id');
     }
 
+    /** @return HasMany<VagasAbertas, $this> */
     public function VagasAbertas()
     {
         return $this->hasMany(VagasAbertas::class, 'id', 'vagas_abertas_id');
@@ -132,17 +144,17 @@ class SimuladoVaga extends Model
     protected static function booted()
     {
         static::creating(function ($model) {
-            $model->data_inicio = (new DataHora())->dataHoraInsert();
-            $model->data_fim = (new DataHora())->dataHoraInsert();
+            $model->data_inicio = (new DataHora)->dataHoraInsert();
+            $model->data_fim = (new DataHora)->dataHoraInsert();
         });
 
         static::updating(function ($model) {
-            $model->data_inicio = (new DataHora())->dataHoraInsert();
-            $model->data_fim = (new DataHora())->dataHoraInsert();
+            $model->data_inicio = (new DataHora)->dataHoraInsert();
+            $model->data_fim = (new DataHora)->dataHoraInsert();
         });
 
-//        static::updating(function ($model) {
-//            $model->data_inicio = auth()->id();
-//        });
+        //        static::updating(function ($model) {
+        //            $model->data_inicio = auth()->id();
+        //        });
     }
 }

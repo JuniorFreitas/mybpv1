@@ -16,7 +16,7 @@ class PersistidorAdmissaoImportadaTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->persistidor = new PersistidorAdmissaoImportada();
+        $this->persistidor = new PersistidorAdmissaoImportada;
     }
 
     public function testPersistirComPayloadVazioRetornaErro(): void

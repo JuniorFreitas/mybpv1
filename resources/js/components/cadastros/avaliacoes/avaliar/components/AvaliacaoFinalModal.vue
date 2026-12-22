@@ -1,7 +1,7 @@
 <template>
     <modal id="janelaAvaliacaoFinal" :titulo="titulo_janela_final" :size="90" ref="modal_janelaAvaliacaoFinal">
         <template #conteudo>
-            <preload v-show="preloadAvalFinal"></preload>
+            <preload v-show="preloadAvalFinal"/>
             <div v-if="!preloadAvalFinal">
                 <!-- Dados do Funcionário -->
                 <FuncionarioDados :dados="formAvaliarFinal.dados_do_funcionario" />
@@ -37,7 +37,7 @@
                 :disabled="salvando"
                 @click="salvarAvaliacaoFinal"
             >
-                <i class="fa fa-save"></i>
+                <i class="fa fa-save"/>
                 {{ salvando ? 'Salvando...' : 'Salvar' }}
             </button>
         </template>

@@ -3,10 +3,14 @@
 namespace App\Jobs;
 
 use App\Events\Notificacoes\NotificacaoEvent;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
+use App\Infrastructure\Shared\Queue\ComoQuemPediu;
+use App\Jobs\Concerns\NotificaFalhaExportacao;
 use App\Models\Arquivo;
 use App\Models\Exportacao;
 use App\Models\User;
 use App\Services\Treinamento\FeedbackCurriculoFilter;
+use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -23,6 +27,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class JobExportaTreinamentos implements ShouldQueue
 {
+    use NotificaFalhaExportacao;
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     protected $userId;
@@ -49,6 +54,12 @@ class JobExportaTreinamentos implements ShouldQueue
         $this->cacheKey = $cacheKey;
     }
 
+    /** Roda como quem pediu, sem `login()` no worker. */
+    public function middleware(): array
+    {
+        return [new ComoQuemPediu($this->userId)];
+    }
+
     public function handle(): void
     {
         try {
@@ -56,8 +67,6 @@ class JobExportaTreinamentos implements ShouldQueue
                 'attempt' => $this->attempts(),
                 'max_tries' => $this->tries,
             ]);
-
-            \Auth::loginUsingId($this->userId);
 
             // Cap alinhado ao container ECS (~700MB). Nunca pedir 1024M aqui.
             ini_set('memory_limit', '256M');
@@ -68,7 +77,7 @@ class JobExportaTreinamentos implements ShouldQueue
             }
 
             $user = User::find($this->userId);
-            if (!$user) {
+            if (! $user) {
                 throw new \Exception("Usuário {$this->userId} não encontrado");
             }
 
@@ -85,20 +94,20 @@ class JobExportaTreinamentos implements ShouldQueue
                 gc_collect_cycles();
             }
 
-            Log::info('Exportação CSV de treinamentos concluída para usuário: ' . $this->userId
-                . '. Memória: ' . round(memory_get_usage(true) / 1024 / 1024, 1) . ' MB');
+            Log::info('Exportação CSV de treinamentos concluída para usuário: '.$this->userId
+                .'. Memória: '.round(memory_get_usage(true) / 1024 / 1024, 1).' MB');
 
             $this->completeExport();
         } catch (\Exception $e) {
-            Log::error('Erro ao exportar treinamentos: ' . $e->getMessage());
-            Log::error('Stack trace: ' . $e->getTraceAsString());
-            Log::error('User ID: ' . $this->userId);
+            Log::error('Erro ao exportar treinamentos: '.$e->getMessage());
+            Log::error('Stack trace: '.$e->getTraceAsString());
+            Log::error('User ID: '.$this->userId);
             Log::error("Tentativa {$this->attempts()}/{$this->tries} falhou");
 
             $this->updateCacheStatus('retrying', [
                 'attempt' => $this->attempts(),
                 'max_tries' => $this->tries,
-                'last_error' => $e->getMessage(),
+                'last_error' => MensagemErroSegura::paraGravar($e),
             ]);
 
             throw $e;
@@ -107,7 +116,7 @@ class JobExportaTreinamentos implements ShouldQueue
 
     private function updateCacheStatus(string $status, array $additionalData = []): void
     {
-        if (!$this->cacheKey || !Cache::has($this->cacheKey)) {
+        if (! $this->cacheKey || ! Cache::has($this->cacheKey)) {
             return;
         }
 
@@ -159,21 +168,17 @@ class JobExportaTreinamentos implements ShouldQueue
             'cache_key' => $this->cacheKey,
         ]);
 
-        // Não dispara EXPORTACAO_EXCEL aqui: o handler trata como "arquivo pronto".
-        Log::info('EXPORT_NOTIFICATION_SKIPPED_ON_FAILURE', [
-            'user_id' => $this->userId,
-            'filename' => $this->fileName,
-        ]);
+        $this->notificarFalhaExportacao($this->userId, 'Carteira Treinamentos');
     }
 
     private function createLocalCsvFile(): string
     {
         $tempDir = storage_path('app/temp');
-        if (!is_dir($tempDir)) {
+        if (! is_dir($tempDir)) {
             mkdir($tempDir, 0755, true);
         }
 
-        $localFilePath = $tempDir . DIRECTORY_SEPARATOR . $this->fileName;
+        $localFilePath = $tempDir.DIRECTORY_SEPARATOR.$this->fileName;
         $file = fopen($localFilePath, 'w');
         if ($file === false) {
             throw new \Exception("Não foi possível criar arquivo temporário: {$localFilePath}");
@@ -217,7 +222,7 @@ class JobExportaTreinamentos implements ShouldQueue
         $query = FeedbackCurriculoFilter::forUser($this->userId)
             ->apply($this->requestData);
 
-        if (!empty($this->requestData['selecionados'])) {
+        if (! empty($this->requestData['selecionados'])) {
             $query->whereIds($this->requestData['selecionados']);
         }
 
@@ -256,7 +261,7 @@ class JobExportaTreinamentos implements ShouldQueue
                     $totalProcessed++;
                     unset($itemArray, $vencimentos, $row);
                 } catch (\Exception $e) {
-                    Log::warning("Erro ao processar item {$item->id}: " . $e->getMessage());
+                    Log::warning("Erro ao processar item {$item->id}: ".$e->getMessage());
                 }
             }
 
@@ -274,7 +279,7 @@ class JobExportaTreinamentos implements ShouldQueue
             if ($chunkCount % 10 === 0 && function_exists('gc_collect_cycles')) {
                 gc_collect_cycles();
                 Log::info("Processados {$chunkCount} chunks, {$totalProcessed} registros, {$totalRows} linhas. Memória: "
-                    . round(memory_get_usage(true) / 1024 / 1024, 1) . ' MB');
+                    .round(memory_get_usage(true) / 1024 / 1024, 1).' MB');
             }
         }, 'id');
 
@@ -283,9 +288,6 @@ class JobExportaTreinamentos implements ShouldQueue
 
     /**
      * Constrói os dados de uma linha para o CSV.
-     *
-     * @param  array  $itemArray
-     * @param  array|null  $vencimento
      */
     private function buildRowData(array $itemArray, ?array $vencimento = null): array
     {
@@ -315,12 +317,11 @@ class JobExportaTreinamentos implements ShouldQueue
     }
 
     /**
-     * @param  array|null  $vencimento
      * @return array{0: string, 1: string}
      */
     private function calcularStatusVencimento(?array $vencimento): array
     {
-        if (!$vencimento || !isset($vencimento['pivot']['data_vencimento'])) {
+        if (! $vencimento || ! isset($vencimento['pivot']['data_vencimento'])) {
             return ['', ''];
         }
 
@@ -331,10 +332,10 @@ class JobExportaTreinamentos implements ShouldQueue
         }
 
         try {
-            $hoje = \Carbon\Carbon::now()->startOfDay();
+            $hoje = Carbon::now()->startOfDay();
             $dataVenc = $this->parseDataVencimento($dataVencimento);
 
-            if (!$dataVenc) {
+            if (! $dataVenc) {
                 return ['Data inválida', 'Formato não reconhecido'];
             }
 
@@ -345,7 +346,7 @@ class JobExportaTreinamentos implements ShouldQueue
 
                 return [
                     'VENCIDO',
-                    'Vencido há ' . $diasAbsolutos . ($diasAbsolutos == 1 ? ' dia' : ' dias'),
+                    'Vencido há '.$diasAbsolutos.($diasAbsolutos == 1 ? ' dia' : ' dias'),
                 ];
             }
 
@@ -356,26 +357,26 @@ class JobExportaTreinamentos implements ShouldQueue
             if ($diasDiferenca <= 30) {
                 return [
                     'VENCENDO',
-                    'Vence em ' . $diasDiferenca . ($diasDiferenca == 1 ? ' dia' : ' dias'),
+                    'Vence em '.$diasDiferenca.($diasDiferenca == 1 ? ' dia' : ' dias'),
                 ];
             }
 
             if ($diasDiferenca <= 60) {
                 return [
                     'PROXIMO A VENCER',
-                    'Vence em ' . $diasDiferenca . ($diasDiferenca == 1 ? ' dia' : ' dias'),
+                    'Vence em '.$diasDiferenca.($diasDiferenca == 1 ? ' dia' : ' dias'),
                 ];
             }
 
             return ['EM DIA', 'Em dia'];
         } catch (\Exception $e) {
-            Log::warning("Erro ao processar data '{$dataVencimento}': " . $e->getMessage());
+            Log::warning("Erro ao processar data '{$dataVencimento}': ".$e->getMessage());
 
             return ['Erro na data', 'Erro ao processar'];
         }
     }
 
-    private function parseDataVencimento($dataString): ?\Carbon\Carbon
+    private function parseDataVencimento($dataString): ?Carbon
     {
         if (empty($dataString)) {
             return null;
@@ -400,11 +401,11 @@ class JobExportaTreinamentos implements ShouldQueue
 
         foreach ($formatos as $formato) {
             try {
-                $data = \Carbon\Carbon::createFromFormat($formato, $dataString);
+                $data = Carbon::createFromFormat($formato, $dataString);
 
                 if ($data) {
-                    $errors = \Carbon\Carbon::getLastErrors();
-                    if (!$errors || ($errors['warning_count'] == 0 && $errors['error_count'] == 0)) {
+                    $errors = Carbon::getLastErrors();
+                    if (! $errors || ($errors['warning_count'] == 0 && $errors['error_count'] == 0)) {
                         return $data->startOfDay();
                     }
                 }
@@ -415,7 +416,7 @@ class JobExportaTreinamentos implements ShouldQueue
 
         try {
             if (preg_match('/^\d{2}\/\d{2}\/\d{4}$/', $dataString)) {
-                $data = \Carbon\Carbon::createFromFormat('d/m/Y', $dataString);
+                $data = Carbon::createFromFormat('d/m/Y', $dataString);
                 if ($data) {
                     return $data->startOfDay();
                 }
@@ -425,14 +426,14 @@ class JobExportaTreinamentos implements ShouldQueue
         }
 
         try {
-            $originalLocale = \Carbon\Carbon::getLocale();
-            \Carbon\Carbon::setLocale('pt_BR');
-            $data = \Carbon\Carbon::parse($dataString);
-            \Carbon\Carbon::setLocale($originalLocale);
+            $originalLocale = Carbon::getLocale();
+            Carbon::setLocale('pt_BR');
+            $data = Carbon::parse($dataString);
+            Carbon::setLocale($originalLocale);
 
             return $data->startOfDay();
         } catch (\Exception $e) {
-            Log::warning("Não foi possível fazer parse da data: '{$dataString}' - " . $e->getMessage());
+            Log::warning("Não foi possível fazer parse da data: '{$dataString}' - ".$e->getMessage());
 
             return null;
         }
@@ -455,8 +456,8 @@ class JobExportaTreinamentos implements ShouldQueue
     {
         // Nome explícito .csv (putFile detectava text/plain e gravava .txt)
         $nomeArquivo = $this->fileName;
-        if (!str_ends_with(strtolower($nomeArquivo), '.csv')) {
-            $nomeArquivo = pathinfo($nomeArquivo, PATHINFO_FILENAME) . '.csv';
+        if (! str_ends_with(strtolower($nomeArquivo), '.csv')) {
+            $nomeArquivo = pathinfo($nomeArquivo, PATHINFO_FILENAME).'.csv';
         }
 
         $conteudo = file_get_contents($localFilePath);
@@ -465,7 +466,7 @@ class JobExportaTreinamentos implements ShouldQueue
         }
 
         $ok = Storage::disk(Arquivo::DISCO_EXPORTACAO)->put($nomeArquivo, $conteudo);
-        if (!$ok) {
+        if (! $ok) {
             throw new \Exception('Falha ao fazer upload para S3');
         }
 

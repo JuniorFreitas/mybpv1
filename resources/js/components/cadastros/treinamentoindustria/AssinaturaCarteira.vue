@@ -2,7 +2,7 @@
     <div id="componenteAssinatura">
         <modal id="janelaAssinaturaCadastrar" :titulo="titulo_janela" :fechar="!preload" size="g" :modal-pai="modal" ref="modal_janelaAssinaturaCadastrar">
             <template #conteudo>
-                <preload v-show="preload"></preload>
+                <preload v-show="preload"/>
                 <div v-if="!preload && !cadastrado">
                     <fieldset>
                         <legend>Informações</legend>
@@ -53,7 +53,7 @@
                                         :quantidade="1"
                                         @onprogresso="anexoUploadAndamento = true"
                                         @onfinalizado="anexoUploadAndamento = false"
-                                    ></upload>
+                                    />
                                 </fieldset>
                             </div>
                             <div class="col-12 mt-2">
@@ -78,7 +78,7 @@
             <form class="row" @submit.prevent="this.$refs && this.$refs.componente && this.$refs.componente.buscar ? this.$refs.componente.buscar() : null">
                 <div class="col-12 col-md-12">
                     <button type="button" class="btn btn-sm mr-1 btn-success" :disabled="controle.carregando" @click="atualizar">
-                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                         Atualizar
                     </button>
 
@@ -88,7 +88,7 @@
                         :disabled="controle.carregando"
                         @click="formNovo(); $refs.modal_janelaAssinaturaCadastrar && $refs.modal_janelaAssinaturaCadastrar.abrirModal()"
                     >
-                        <i class="fa fa-plus"></i> Cadastrar
+                        <i class="fa fa-plus"/> Cadastrar
                     </button>
                 </div>
             </form>
@@ -96,11 +96,11 @@
 
         <div id="conteudo">
             <p class="mt-2 text-center" v-if="controle.carregando">
-                <preload></preload>
+                <preload/>
             </p>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="table-responsive" v-show="!controle.carregando && lista.length > 0">
@@ -128,7 +128,7 @@
                                     class="btn btn-sm mr-1 btn-primary mb-1"
                                     @click="alterarAssinatura(item.id); $refs.modal_janelaAssinaturaCadastrar && $refs.modal_janelaAssinaturaCadastrar.abrirModal()"
                                 >
-                                    <i class="fa fa-edit"></i>
+                                    <i class="fa fa-edit"/>
                                 </button>
                             </td>
                         </tr>
@@ -142,9 +142,9 @@
                 :url="urlPaginacao"
                 :por-pagina="qntPag"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

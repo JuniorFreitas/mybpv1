@@ -4,15 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Cadastros\StoreCentroCustoRequest;
 use App\Http\Requests\Cadastros\UpdateCentroCustoRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\CentroCusto;
 use App\Models\CentroCustoFilial;
-use App\Models\CentroCustoGestor;
-use App\Models\ClienteFilial;
+use App\Models\User;
 use App\Services\CentroCusto\CentroCustoCnpjSyncService;
 use App\Services\CentroCusto\CentroCustoGestorSyncService;
 use App\Services\CentroCusto\CentroCustoUnicidadeService;
 use DB;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class CentroCustoController extends Controller
 {
@@ -20,13 +27,12 @@ class CentroCustoController extends Controller
         private readonly CentroCustoGestorSyncService $gestorSyncService,
         private readonly CentroCustoCnpjSyncService $cnpjSyncService,
         private readonly CentroCustoUnicidadeService $unicidadeService
-    ) {
-    }
+    ) {}
 
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View|\Illuminate\Http\Response
+     * @return Application|Factory|View|Response
      */
     public function index()
     {
@@ -36,7 +42,7 @@ class CentroCustoController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -46,8 +52,8 @@ class CentroCustoController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
     public function store(StoreCentroCustoRequest $request)
     {
@@ -63,36 +69,27 @@ class CentroCustoController extends Controller
             );
             $this->cnpjSyncService->sincronizar($centro, $dados['campoCnpj'] ?? null);
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param int $id
-     * @return CentroCusto|CentroCusto[]|\Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Model|\Illuminate\Http\Response
+     * @param  int  $id
+     * @return CentroCusto|CentroCusto[]|Collection|Model|Response
      */
     public function edit($id)
     {
-        $centro = CentroCusto::find($id)->load([
+        $centro = CentroCusto::findOrFail($id)->load([
             'Gestor',
             'GestorSubstituto.Usuario',
             'Filiais:id,centro_custo_id,cliente_filial_id,empresa_id,ativo',
@@ -114,9 +111,9 @@ class CentroCustoController extends Controller
     /**
      * Nome do gestor no formulário; usuários inativos recebem sufixo padronizado.
      */
-    private function labelGestorComStatus(?\App\Models\User $usuario): string
+    private function labelGestorComStatus(?User $usuario): string
     {
-        if (!$usuario) {
+        if (! $usuario) {
             return '';
         }
 
@@ -125,15 +122,15 @@ class CentroCustoController extends Controller
             return $nome;
         }
 
-        return $nome . ' - (-- Inativo --)';
+        return $nome.' - (-- Inativo --)';
     }
 
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param int $id
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @param  int  $id
+     * @return JsonResponse|Response
      */
     public function update(UpdateCentroCustoRequest $request, $id)
     {
@@ -150,27 +147,17 @@ class CentroCustoController extends Controller
             );
             $this->cnpjSyncService->sincronizar($centro, $dados['campoCnpj'] ?? null);
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
-    {
-        //
-    }
-
 
     public function atualizar(Request $request)
     {
@@ -194,7 +181,7 @@ class CentroCustoController extends Controller
         if ($request->filled('campoBusca')) {
             $termo = trim((string) $request->campoBusca);
             $resultado->where(function ($query) use ($termo) {
-                $query->where('label', 'like', '%' . $termo . '%');
+                $query->where('label', 'like', '%'.$termo.'%');
 
                 if (is_numeric($termo)) {
                     $query->orWhere('id', (int) $termo);
@@ -211,7 +198,7 @@ class CentroCustoController extends Controller
 
         $listaCcs = null;
         if ($request->filled('campoCnpj')) {
-            $listaCcs = (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
+            $listaCcs = (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
             $grupoCentros = $listaCcs['centros_custos'][$request->campoCnpj] ?? collect();
 
             if ($grupoCentros->isNotEmpty()) {
@@ -224,7 +211,7 @@ class CentroCustoController extends Controller
         $resultado = $resultado->paginate($porPagina);
 
         if ($listaCcs === null) {
-            $listaCcs = (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
+            $listaCcs = (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
         }
 
         return response()->json([
@@ -234,7 +221,7 @@ class CentroCustoController extends Controller
             'dados' => [
                 'items' => $resultado->items(),
                 'lista_ccs' => $listaCcs,
-            ]
+            ],
         ], 200);
     }
 
@@ -243,11 +230,11 @@ class CentroCustoController extends Controller
         $this->authorize('cadastro_centrocusto');
 
         $centro = CentroCusto::find($request->id);
-        if (!$centro) {
+        if (! $centro) {
             return response()->json(['msg' => 'Centro de custo não encontrado.'], 404);
         }
 
-        $ativoAlvo = !$centro->ativo;
+        $ativoAlvo = ! $centro->ativo;
 
         // Só bloqueia ao ativar: evita dois ativos com mesmo nome na mesma lotação.
         if ($ativoAlvo && $this->unicidadeService->existeConflito($centro, true)) {
@@ -284,7 +271,7 @@ class CentroCustoController extends Controller
     public function getFiliaisCentroDeCusto(Request $request)
     {
 
-        $resposta = CentroCustoFilial::where('ativo',true)->where('centro_custo_id', $request->centro_custo_id)
+        $resposta = CentroCustoFilial::where('ativo', true)->where('centro_custo_id', $request->centro_custo_id)
             ->where('empresa_id', auth()->user()->empresa_id ?? $request->empresa_id)
             ->with('Filial')
             ->get()->map(function ($item) {

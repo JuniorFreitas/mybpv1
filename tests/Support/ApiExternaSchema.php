@@ -2,7 +2,6 @@
 
 namespace Tests\Support;
 
-use App\Models\User;
 use App\Services\ApiExterna\ApiExternaCredencialService;
 use App\Support\ApiExterna\ApiExternaScopes;
 use Illuminate\Database\Schema\Blueprint;

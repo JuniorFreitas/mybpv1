@@ -6,10 +6,10 @@ use App\Mail\ControleExames\FichaClinicaMail;
 use App\Mail\ControleExames\FichaColaboradorMail;
 use App\Models\Sistema;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobExame implements ShouldQueue
 {
@@ -37,7 +37,7 @@ class JobExame implements ShouldQueue
     public function handle()
     {
         \Mail::send(new FichaClinicaMail($this->mail['dtEmailClinica']));
-        if ($this->mail['dtEmailColaborador']['email'] != Sistema::EMAILPADRAO){
+        if ($this->mail['dtEmailColaborador']['email'] != Sistema::EMAILPADRAO) {
             \Mail::send(new FichaColaboradorMail($this->mail['dtEmailColaborador']));
         }
     }

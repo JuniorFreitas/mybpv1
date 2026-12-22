@@ -2,6 +2,7 @@
 
 namespace App\Jobs\AssinaturaDigital;
 
+use App\Infrastructure\Shared\Queue\ComoQuemPediu;
 use App\Models\Arquivo;
 use App\Models\CartaOferta;
 use App\Models\Cliente;
@@ -12,8 +13,8 @@ use App\Models\MedidaAdministrativa;
 use App\Models\Sistema;
 use App\Models\User;
 use App\Services\AssinaturaDigital\AssinaturaDigitalService;
-use App\Services\Demissao\ComunicadoDispensaSemJustaCausaPdfService;
 use App\Services\CartaOferta\CartaOfertaPdfService;
+use App\Services\Demissao\ComunicadoDispensaSemJustaCausaPdfService;
 use App\Services\Dossie\DossiePdfService;
 use App\Services\Dossie\DossieTipoService;
 use Illuminate\Bus\Queueable;
@@ -33,17 +34,25 @@ class JobProcessarEnvioAssinatura implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public const TIPO_CONTRATO = 'contrato_legal';
+
     public const TIPO_DEMISSAO = 'documento_demissao';
+
     public const TIPO_CARTA_OFERTA = 'carta_oferta';
+
     public const TIPO_MEDIDA = 'medida_administrativa';
+
     public const TIPO_DOSSIE = 'dossie';
 
     public $tries = 3;
 
     protected string $tipo;
+
     protected int $empresaId;
+
     protected int $solicitanteId;
+
     protected array $payload;
+
     protected array $signatarios;
 
     public function __construct(string $tipo, int $empresaId, int $solicitanteId, array $payload = [], array $signatarios = [])
@@ -55,10 +64,15 @@ class JobProcessarEnvioAssinatura implements ShouldQueue
         $this->signatarios = $signatarios;
     }
 
+    /** Roda como quem pediu, sem `login()` no worker. */
+    public function middleware(): array
+    {
+        return [new ComoQuemPediu($this->solicitanteId)];
+    }
+
     public function handle(AssinaturaDigitalService $service, DossiePdfService $dossiePdfService, DossieTipoService $dossieTipoService): void
     {
         try {
-            Auth::onceUsingId($this->solicitanteId);
 
             switch ($this->tipo) {
                 case self::TIPO_CONTRATO:
@@ -87,6 +101,7 @@ class JobProcessarEnvioAssinatura implements ShouldQueue
                     'payload' => $this->payload,
                     'message' => $e->getMessage(),
                 ]);
+
                 return;
             }
             throw $e;
@@ -106,13 +121,14 @@ class JobProcessarEnvioAssinatura implements ShouldQueue
     protected function processarContrato(AssinaturaDigitalService $service): void
     {
         $contratoId = (int) ($this->payload['contrato_id'] ?? 0);
-        if (!$contratoId) {
+        if (! $contratoId) {
             return;
         }
 
         $contrato = DocumentoContratos::where('empresa_id', $this->empresaId)->find($contratoId);
-        if (!$contrato) {
+        if (! $contrato) {
             Log::warning('JobProcessarEnvioAssinatura[contrato]: contrato não encontrado', ['contrato_id' => $contratoId]);
+
             return;
         }
 
@@ -124,7 +140,7 @@ class JobProcessarEnvioAssinatura implements ShouldQueue
         $nome = $contrato->dados_cadastrais && (isset($contrato->dados_cadastrais->tipo) || isset($contrato->dados_cadastrais->nome))
             ? (($contrato->dados_cadastrais->tipo ?? '') == 'Pessoa Jurídica' ? ($contrato->dados_cadastrais->razao_social ?? 'contrato') : ($contrato->dados_cadastrais->nome ?? 'contrato'))
             : 'contrato';
-        $nomeArquivo = 'contrato_' . Str::slug($nome) . '.pdf';
+        $nomeArquivo = 'contrato_'.Str::slug($nome).'.pdf';
 
         $service->criarEnvio(
             $this->empresaId,
@@ -143,7 +159,7 @@ class JobProcessarEnvioAssinatura implements ShouldQueue
     protected function processarDemissao(AssinaturaDigitalService $service): void
     {
         $demissaoId = (int) ($this->payload['demissao_prevista_id'] ?? 0);
-        if (!$demissaoId) {
+        if (! $demissaoId) {
             return;
         }
 
@@ -157,8 +173,9 @@ class JobProcessarEnvioAssinatura implements ShouldQueue
                 'Colaborador.Feedback.Admissao:id,feedback_id,data_admissao,centro_custo_filial_id',
             ])
             ->first();
-        if (!$demissaoPrevista || !$demissaoPrevista->Colaborador) {
+        if (! $demissaoPrevista || ! $demissaoPrevista->Colaborador) {
             Log::warning('JobProcessarEnvioAssinatura[demissao]: registro não encontrado', ['demissao_prevista_id' => $demissaoId]);
+
             return;
         }
 
@@ -167,7 +184,7 @@ class JobProcessarEnvioAssinatura implements ShouldQueue
         $pdfContent = $servicePdf
             ->makePdf($servicePdf->fromDemissaoPrevista($demissaoPrevista, $solicitanteNome))
             ->output();
-        $nomeArquivo = 'aviso_previo_' . Str::slug($demissaoPrevista->Colaborador->nome) . '_' . (new DataHora())->nomeUnico() . '.pdf';
+        $nomeArquivo = 'aviso_previo_'.Str::slug($demissaoPrevista->Colaborador->nome).'_'.(new DataHora)->nomeUnico().'.pdf';
 
         $service->criarEnvio(
             $this->empresaId,
@@ -186,7 +203,7 @@ class JobProcessarEnvioAssinatura implements ShouldQueue
     protected function processarCartaOferta(AssinaturaDigitalService $service): void
     {
         $cartaOfertaId = (int) ($this->payload['carta_oferta_id'] ?? 0);
-        if (!$cartaOfertaId) {
+        if (! $cartaOfertaId) {
             return;
         }
 
@@ -203,8 +220,9 @@ class JobProcessarEnvioAssinatura implements ShouldQueue
             ])
             ->first();
 
-        if (!$cartaOferta || !$cartaOferta->Curriculo || $cartaOferta->status !== CartaOferta::STATUS_PENDENTE_ANEXO) {
+        if (! $cartaOferta || ! $cartaOferta->Curriculo || $cartaOferta->status !== CartaOferta::STATUS_PENDENTE_ANEXO) {
             Log::warning('JobProcessarEnvioAssinatura[carta_oferta]: inválida para envio', ['carta_oferta_id' => $cartaOfertaId]);
+
             return;
         }
 
@@ -219,10 +237,11 @@ class JobProcessarEnvioAssinatura implements ShouldQueue
         ]];
         if (empty($signatarios[0]['email'])) {
             Log::warning('JobProcessarEnvioAssinatura[carta_oferta]: candidato sem e-mail', ['carta_oferta_id' => $cartaOfertaId]);
+
             return;
         }
 
-        $nomeArquivo = 'carta_oferta_' . Str::slug($cartaOferta->Curriculo->nome) . '_' . (new DataHora())->nomeUnico() . '.pdf';
+        $nomeArquivo = 'carta_oferta_'.Str::slug($cartaOferta->Curriculo->nome).'_'.(new DataHora)->nomeUnico().'.pdf';
 
         $service->criarEnvio(
             $this->empresaId,
@@ -241,7 +260,7 @@ class JobProcessarEnvioAssinatura implements ShouldQueue
     protected function processarMedida(AssinaturaDigitalService $service): void
     {
         $medidaId = (int) ($this->payload['medida_id'] ?? 0);
-        if (!$medidaId) {
+        if (! $medidaId) {
             return;
         }
 
@@ -260,8 +279,9 @@ class JobProcessarEnvioAssinatura implements ShouldQueue
             )
             ->first();
 
-        if (!$medida || !$medida->Feedback) {
+        if (! $medida || ! $medida->Feedback) {
             Log::warning('JobProcessarEnvioAssinatura[medida]: não encontrada', ['medida_id' => $medidaId]);
+
             return;
         }
 
@@ -280,7 +300,7 @@ class JobProcessarEnvioAssinatura implements ShouldQueue
         app(ComunicadoDispensaSemJustaCausaPdfService::class)
             ->aplicarPadraoDocumento($pdf, $solicitante);
         $pdfContent = $pdf->output();
-        $nomeArquivo = 'carta_' . Str::slug($medida->tipo) . '_' . (new DataHora())->nomeUnico() . '.pdf';
+        $nomeArquivo = 'carta_'.Str::slug($medida->tipo).'_'.(new DataHora)->nomeUnico().'.pdf';
 
         $service->criarEnvio(
             $this->empresaId,
@@ -304,12 +324,13 @@ class JobProcessarEnvioAssinatura implements ShouldQueue
         $tipoModelo = (string) ($this->payload['tipo_modelo'] ?? '');
         $curriculoId = (int) ($this->payload['curriculo_id'] ?? 0);
         $feedbackId = (int) ($this->payload['feedback_id'] ?? 0);
-        if (!$tipoModelo || !$curriculoId || !$feedbackId) {
+        if (! $tipoModelo || ! $curriculoId || ! $feedbackId) {
             return;
         }
 
-        if (!$dossieTipoService->permiteAssinatura($tipoModelo, $this->empresaId)) {
+        if (! $dossieTipoService->permiteAssinatura($tipoModelo, $this->empresaId)) {
             Log::warning('JobProcessarEnvioAssinatura[dossie]: tipo_modelo sem assinatura', ['tipo_modelo' => $tipoModelo, 'empresa_id' => $this->empresaId]);
+
             return;
         }
 
@@ -317,13 +338,14 @@ class JobProcessarEnvioAssinatura implements ShouldQueue
             ->whereCurriculoId($curriculoId)
             ->whereId($feedbackId)
             ->first();
-        if (!$colaborador || $colaborador->empresa_id != $this->empresaId || !$colaborador->Admissao || !$colaborador->Curriculo) {
+        if (! $colaborador || $colaborador->empresa_id != $this->empresaId || ! $colaborador->Admissao || ! $colaborador->Curriculo) {
             Log::warning('JobProcessarEnvioAssinatura[dossie]: inválido para envio', ['feedback_id' => $feedbackId, 'curriculo_id' => $curriculoId]);
+
             return;
         }
 
         $cliente = Cliente::withoutGlobalScopes()->find($this->empresaId);
-        if (!$cliente) {
+        if (! $cliente) {
             return;
         }
 
@@ -332,7 +354,7 @@ class JobProcessarEnvioAssinatura implements ShouldQueue
         if ($arquivoModelo && $arquivoModelo->file) {
             $disco = $arquivoModelo->disco ?: Arquivo::DISCO_DOSSIE;
             $pdfContent = Storage::disk($disco)->get($arquivoModelo->file);
-            $nomeArquivo = ($arquivoModelo->nome ?: $tipoModelo) . '.pdf';
+            $nomeArquivo = ($arquivoModelo->nome ?: $tipoModelo).'.pdf';
         } else {
             $pdf = $dossiePdfService->gerar(
                 $colaborador,
@@ -341,7 +363,7 @@ class JobProcessarEnvioAssinatura implements ShouldQueue
                 $usuarioSolicitante?->nome ?? 'Sistema'
             );
             $pdfContent = $pdf->output();
-            $nomeArquivo = $tipoModelo . '_' . Str::slug($colaborador->Curriculo->nome ?? 'documento') . '.pdf';
+            $nomeArquivo = $tipoModelo.'_'.Str::slug($colaborador->Curriculo->nome ?? 'documento').'.pdf';
         }
 
         $service->criarEnvio(

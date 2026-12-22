@@ -6,6 +6,7 @@ use App\Models\Arquivo;
 use App\Support\ApiExterna\ApiExternaId;
 use App\Support\ApiExterna\ApiExternaResponse;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -259,7 +260,7 @@ class FornecedorApiService
     }
 
     /**
-     * @param  \Illuminate\Database\Query\Builder  $query
+     * @param  Builder  $query
      * @param  array{q?:string,tipo?:string,tipo_pessoa?:string,uf?:string,tipo_servico_id?:int}  $filtros
      */
     private function aplicarFiltros($query, array $filtros): void
@@ -276,7 +277,7 @@ class FornecedorApiService
 
         $q = isset($filtros['q']) ? trim((string) $filtros['q']) : '';
         if ($q !== '') {
-            $like = '%' . addcslashes($q, '%_\\') . '%';
+            $like = '%'.addcslashes($q, '%_\\').'%';
             $query->where(function ($inner) use ($like, $q) {
                 $inner->where('nome', 'like', $like)
                     ->orWhere('razao_social', 'like', $like)
@@ -382,11 +383,11 @@ class FornecedorApiService
             return $group->map(function ($s) use ($anexosPorServico, $comAnexos) {
                 $fornecedorPid = ApiExternaId::encode((int) $s->fornecedor_id);
                 $servicoPid = ApiExternaId::encode((int) $s->id);
-                $base = url('/api/v3/fornecedores/' . $fornecedorPid . '/servicos/' . $servicoPid);
+                $base = url('/api/v3/fornecedores/'.$fornecedorPid.'/servicos/'.$servicoPid);
 
                 $anexos = $comAnexos
                     ? ($anexosPorServico->get((int) $s->id) ?? collect())
-                        ->map(fn ($a) => $this->comLinksAnexo($a, $base . '/anexos/' . $a['public_id']))
+                        ->map(fn ($a) => $this->comLinksAnexo($a, $base.'/anexos/'.$a['public_id']))
                         ->values()
                         ->all()
                     : null;
@@ -411,7 +412,7 @@ class FornecedorApiService
                     'ativo' => (bool) $s->ativo,
                     'links' => [
                         'self' => $base,
-                        'fornecedor' => url('/api/v3/fornecedores/' . $fornecedorPid),
+                        'fornecedor' => url('/api/v3/fornecedores/'.$fornecedorPid),
                     ],
                 ];
 
@@ -454,7 +455,7 @@ class FornecedorApiService
 
             return $group->map(function ($a) use ($fornecedorPid) {
                 $meta = $this->mapArquivoMeta($a);
-                $base = url('/api/v3/fornecedores/' . $fornecedorPid . '/anexos/' . $meta['public_id']);
+                $base = url('/api/v3/fornecedores/'.$fornecedorPid.'/anexos/'.$meta['public_id']);
 
                 return $this->comLinksAnexo($meta, $base);
             })->values();
@@ -510,9 +511,9 @@ class FornecedorApiService
     private function comLinksAnexo(array $meta, string $base): array
     {
         $meta['links'] = [
-            'url' => $base . '/arquivo',
-            'url_download' => $base . '/download',
-            'urlDownload' => $base . '/download',
+            'url' => $base.'/arquivo',
+            'url_download' => $base.'/download',
+            'urlDownload' => $base.'/download',
         ];
         $meta['url'] = $meta['links']['url'];
         $meta['url_download'] = $meta['links']['url_download'];
@@ -561,8 +562,8 @@ class FornecedorApiService
         $data['servicos'] = $servicos->values()->all();
         $data['servicos_count'] = count($data['servicos']);
         $data['links'] = [
-            'self' => url('/api/v3/fornecedores/' . $publicId),
-            'servicos' => url('/api/v3/fornecedores/' . $publicId . '/servicos'),
+            'self' => url('/api/v3/fornecedores/'.$publicId),
+            'servicos' => url('/api/v3/fornecedores/'.$publicId.'/servicos'),
         ];
 
         if ($anexos !== null) {
@@ -594,7 +595,7 @@ class FornecedorApiService
             ($row->numero ?? null) ?: 'S/N',
             $row->bairro ?? null,
             $row->cep ?? null,
-            trim(($row->municipio ?? '') . (($row->uf ?? null) ? '-' . $row->uf : ''), '-'),
+            trim(($row->municipio ?? '').(($row->uf ?? null) ? '-'.$row->uf : ''), '-'),
         ]);
 
         return implode(', ', $partes);

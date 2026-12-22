@@ -25,11 +25,7 @@ class JobAsosVencidos implements ShouldQueue
      *
      * @return void
      */
-
-    public function __construct()
-    {
-
-    }
+    public function __construct() {}
 
     public function __invoke()
     {
@@ -40,7 +36,7 @@ class JobAsosVencidos implements ShouldQueue
     {
         try {
             $examesVencidos = \DB::table('examesesmts')
-                ->where('data_vencimento','<',(new DataHora())->dataInsert())
+                ->where('data_vencimento', '<', (new DataHora)->dataInsert())
                 ->update([
                     'vencido' => 1,
                 ]);

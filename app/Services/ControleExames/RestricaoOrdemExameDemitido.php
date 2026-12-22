@@ -41,7 +41,7 @@ class RestricaoOrdemExameDemitido
      */
     public function filtrarTipos(Collection $tipos, bool $demitido): Collection
     {
-        if (!$demitido) {
+        if (! $demitido) {
             return $tipos->values();
         }
 
@@ -52,7 +52,7 @@ class RestricaoOrdemExameDemitido
 
     public function encaminhamentoPermitido(int $feedbackId, Request $request): bool
     {
-        if (!$this->colaboradorDemitido($feedbackId)) {
+        if (! $this->colaboradorDemitido($feedbackId)) {
             return true;
         }
 
@@ -71,7 +71,7 @@ class RestricaoOrdemExameDemitido
         }
 
         $empresaId = auth()->user()?->empresa_id;
-        if (!$empresaId) {
+        if (! $empresaId) {
             return null;
         }
 
@@ -80,11 +80,11 @@ class RestricaoOrdemExameDemitido
             ->where('empresa_id', $empresaId)
             ->first();
 
-        if (!$tipoOrdem) {
+        if (! $tipoOrdem) {
             return null;
         }
 
-        $valor = data_get($request->input('respostas'), 'alternativa_id_' . $tipoOrdem->id . '.valor');
+        $valor = data_get($request->input('respostas'), 'alternativa_id_'.$tipoOrdem->id.'.valor');
 
         return RespostaAlternativas::query()->where('value', $valor)->first()?->label;
     }

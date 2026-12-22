@@ -13,8 +13,6 @@ class SendMessage
 
     /**
      * Path related with the action.
-     *
-     * @return string
      */
     public function path(): string
     {
@@ -27,7 +25,7 @@ class SendMessage
     public function __invoke(string $phone, string $message, array $attachment = [])
     {
         $data = [
-            'phone'   => $phone,
+            'phone' => $phone,
             'message' => $message,
         ];
 

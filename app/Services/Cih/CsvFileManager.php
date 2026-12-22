@@ -7,15 +7,17 @@ use Illuminate\Support\Facades\Storage;
 class CsvFileManager
 {
     private const CHUNK_SIZE = 1000;
+
     private string $tempFilePath;
+
     private $fileHandle;
 
     public function createTempFile(array $headers): string
     {
-        $this->tempFilePath = tempnam(sys_get_temp_dir(), 'cih_export_') . '.csv';
+        $this->tempFilePath = tempnam(sys_get_temp_dir(), 'cih_export_').'.csv';
         $this->fileHandle = fopen($this->tempFilePath, 'w');
 
-        if (!$this->fileHandle) {
+        if (! $this->fileHandle) {
             throw new \Exception("Não foi possível criar arquivo temporário: {$this->tempFilePath}");
         }
 
@@ -49,6 +51,7 @@ class CsvFileManager
         });
 
         \Log::info("Total de linhas escritas: {$rowsWritten}");
+
         return $rowsWritten;
     }
 
@@ -75,6 +78,6 @@ class CsvFileManager
 
     private function isValidRow(array $row): bool
     {
-        return collect($row)->contains(fn($field) => !empty(trim($field)));
+        return collect($row)->contains(fn ($field) => ! empty(trim($field)));
     }
 }

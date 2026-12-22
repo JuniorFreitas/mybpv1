@@ -1,13 +1,16 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\Instrutor
@@ -19,11 +22,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $cargo
  * @property string|null $registro
  * @property bool $ativo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $empresa_id
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Anexos
+ * @property-read Collection<int, Arquivo> $Anexos
  * @property-read int|null $anexos_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Instrutor newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Instrutor newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Instrutor query()
@@ -37,15 +41,15 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|Instrutor whereNome($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Instrutor whereRegistro($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Instrutor whereUpdatedAt($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class Instrutor extends Model
 {
     use HasFactory, TenantTrait, LogsActivity, HasActivitylogOptions;
-
-
 
     public function getDescriptionForEvent(string $eventName): string
     {
@@ -57,10 +61,10 @@ class Instrutor extends Model
         $activity->descricao = '';
     }
 
-
     protected $table = 'instrutores';
 
     protected $fillable = ['id', 'nome', 'cargo', 'registro', 'arquivo_id', 'assinatura', 'ativo', 'empresa_id'];
+
     protected $casts = [
         'id' => 'int',
         'nome' => 'string',
@@ -69,12 +73,12 @@ class Instrutor extends Model
         'arquivo_id' => 'int',
         'assinatura' => 'string',
         'ativo' => 'boolean',
-        'empresa_id' => 'int'
+        'empresa_id' => 'int',
     ];
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function Anexos()
     {
         return $this->belongsToMany(Arquivo::class, 'instrutor_anexos', 'instrutor_id', 'arquivo_id');
     }
-
 }

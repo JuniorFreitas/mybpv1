@@ -24,7 +24,7 @@ class NoEnvOutsideConfigTest extends TestCase
 
         foreach (self::ROOTS as $root) {
             $base = base_path($root);
-            if (!is_dir($base)) {
+            if (! is_dir($base)) {
                 continue;
             }
 
@@ -42,7 +42,7 @@ class NoEnvOutsideConfigTest extends TestCase
                 }
 
                 // Ignora comentários de linha simples com env( em exemplos
-                if (!preg_match($pattern, $contents)) {
+                if (! preg_match($pattern, $contents)) {
                     continue;
                 }
 
@@ -54,8 +54,8 @@ class NoEnvOutsideConfigTest extends TestCase
                     if ($trimmed === '' || str_starts_with($trimmed, '//') || str_starts_with($trimmed, '*') || str_starts_with($trimmed, '#')) {
                         continue;
                     }
-                    $rel = str_replace(base_path() . DIRECTORY_SEPARATOR, '', $path);
-                    $hits[] = $rel . ':' . ($lineNum + 1);
+                    $rel = str_replace(base_path().DIRECTORY_SEPARATOR, '', $path);
+                    $hits[] = $rel.':'.($lineNum + 1);
                 }
             }
         }
@@ -64,7 +64,7 @@ class NoEnvOutsideConfigTest extends TestCase
             [],
             $hits,
             "env() fora de config/ quebra com config:cache. Substitua por config()/app()->environment().\n"
-            . implode("\n", $hits)
+            .implode("\n", $hits)
         );
     }
 }

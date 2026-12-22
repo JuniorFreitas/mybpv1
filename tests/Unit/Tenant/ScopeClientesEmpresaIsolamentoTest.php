@@ -73,7 +73,7 @@ class ScopeClientesEmpresaIsolamentoTest extends TestCase
 
         // ClientesEmpresa plucka users.id — stubs mínimos dos clientes.
         foreach ([104, 21, 60331] as $clienteUserId) {
-            if (!DB::table('users')->where('id', $clienteUserId)->exists()) {
+            if (! DB::table('users')->where('id', $clienteUserId)->exists()) {
                 DB::table('users')->insert([
                     'id' => $clienteUserId,
                     'nome' => "Cliente {$clienteUserId}",
@@ -177,6 +177,6 @@ class ClimaProbe extends Model
 
     protected static function booted(): void
     {
-        static::addGlobalScope(new ScopeClientesEmpresa());
+        static::addGlobalScope(new ScopeClientesEmpresa);
     }
 }

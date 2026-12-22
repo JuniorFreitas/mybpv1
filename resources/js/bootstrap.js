@@ -29,9 +29,7 @@ try {
                     if (alvo && typeof alvo.closest === 'function' && alvo.closest('.tox-tinymce-aux, .tox-dialog-wrap, .tox-dialog')) {
                         return
                     }
-                    if (document !== alvo &&
-                        this._element !== alvo &&
-                        $(this._element).has(alvo).length === 0) {
+                    if (document !== alvo && this._element !== alvo && $(this._element).has(alvo).length === 0) {
                         this._element.focus()
                     }
                 })
@@ -57,7 +55,7 @@ try {
                 if (backdrops > 0) {
                     $('.modal-backdrop').remove()
                 }
-                $('body').removeClass('modal-open').css({ 'padding-right': '', 'overflow': '' })
+                $('body').removeClass('modal-open').css({ 'padding-right': '', overflow: '' })
             } else {
                 $('body').addClass('modal-open').css('overflow', 'hidden')
             }

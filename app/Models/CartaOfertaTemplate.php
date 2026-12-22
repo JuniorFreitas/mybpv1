@@ -5,6 +5,9 @@ namespace App\Models;
 use App\Tenant\Traits\TenantTrait;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -15,9 +18,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $versao
  * @property int|null $criado_por
  * @property int|null $atualizado_por
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property-read Cliente|null $empresa
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|CartaOfertaTemplate newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|CartaOfertaTemplate newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|CartaOfertaTemplate publicado()
@@ -32,6 +36,7 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|CartaOfertaTemplate whereTitulo($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|CartaOfertaTemplate whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|CartaOfertaTemplate whereVersao($value)
+ *
  * @mixin \Eloquent
  */
 class CartaOfertaTemplate extends Model
@@ -39,6 +44,7 @@ class CartaOfertaTemplate extends Model
     use HasFactory, TenantTrait;
 
     public const STATUS_RASCUNHO = 'rascunho';
+
     public const STATUS_PUBLICADO = 'publicado';
 
     protected $table = 'carta_oferta_templates';
@@ -69,11 +75,13 @@ class CartaOfertaTemplate extends Model
         return $query->where('status', self::STATUS_PUBLICADO);
     }
 
+    /** @return HasOne<Cliente, $this> */
     public function empresa()
     {
         return $this->hasOne(Cliente::class, 'id', 'empresa_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function criador()
     {
         return $this->belongsTo(User::class, 'criado_por');
@@ -81,7 +89,7 @@ class CartaOfertaTemplate extends Model
 
     public static function htmlPadrao(): string
     {
-        return <<<HTML
+        return <<<'HTML'
 <p style="text-align: center; font-weight: bold; text-transform: uppercase; margin-bottom: 1cm;">CARTA OFERTA</p>
 <p style="line-height: 22pt;">Prezado(a) <strong>{{colaborador.nome}}</strong>,</p>
 <p><br></p>

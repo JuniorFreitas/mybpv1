@@ -11,7 +11,7 @@
                 :key="notificacao.id || index"
             >
                 <div class="toast-header">
-                    <i :class="notificacao.payload.icone" class="mr-2"></i> <strong class="mr-auto"> {{ notificacao.payload.titulo }}</strong>
+                    <i :class="notificacao.payload.icone" class="mr-2"/> <strong class="mr-auto"> {{ notificacao.payload.titulo }}</strong>
                     <button type="button" class="ml-2 mb-1 close" data-dismiss="toast" aria-label="Close">
                         <span aria-hidden="true">&times;</span>
                     </button>
@@ -32,7 +32,7 @@
                 aria-haspopup="true"
                 aria-expanded="false"
             >
-                <i class="bx bx-bell text-white"></i>
+                <i class="bx bx-bell text-white"/>
                 <span class="badge badge-danger badge-pill" v-if="notificacoesNovas.length > 0">{{ notificacoesNovas.length }}</span>
             </button>
             <div class="dropdown-menu dropdown-menu-custom dropdown-menu-lg dropdown-menu-right p-0" aria-labelledby="page-header-notifications-dropdown">
@@ -52,7 +52,7 @@
                             <div class="media">
                                 <div class="avatar-xs mr-3">
                                     <span class="avatar-title bg-primary rounded-circle font-size-16">
-                                        <i class="far fa-bell"></i>
+                                        <i class="far fa-bell"/>
                                     </span>
                                 </div>
                                 <div class="media-body">
@@ -67,7 +67,7 @@
                         <div class="media">
                             <div class="avatar-xs mr-3">
                                 <span class="avatar-title bg-primary rounded-circle font-size-16">
-                                    <i :class="notificacao.payload.icone"></i>
+                                    <i :class="notificacao.payload.icone"/>
                                 </span>
                             </div>
                             <div class="media-body">
@@ -142,6 +142,10 @@ export default {
                     this.mostrarToast(e)
                 })
                 .listen('.exportacao_pdf', (e) => {
+                    this.lista.push(e)
+                    this.mostrarToast(e)
+                })
+                .listen('.exportacao_falha', (e) => {
                     this.lista.push(e)
                     this.mostrarToast(e)
                 })

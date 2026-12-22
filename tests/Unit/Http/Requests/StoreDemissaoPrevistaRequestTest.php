@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Http\Requests;
 
+use App\Http\Requests\Concerns\ValidatesTenantOwned;
 use App\Http\Requests\Movimentacao\StoreDemissaoPrevistaRequest;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
@@ -15,7 +16,7 @@ class StoreDemissaoPrevistaRequestTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        \App\Http\Requests\Concerns\ValidatesTenantOwned::limparCacheSoftDeletes();
+        ValidatesTenantOwned::limparCacheSoftDeletes();
         $this->actingAs(new User(['empresa_id' => 10, 'id' => 1]));
 
         Schema::dropIfExists('users');
@@ -45,7 +46,7 @@ class StoreDemissaoPrevistaRequestTest extends TestCase
     {
         DB::table('users')->insert(['id' => 10, 'empresa_id' => 10, 'nome' => 'Colab', 'ativo' => 1]);
 
-        $request = new StoreDemissaoPrevistaRequest();
+        $request = new StoreDemissaoPrevistaRequest;
         $validator = Validator::make([
             'colaborador_id' => 10,
             'valor_format' => '1.000,00',
@@ -56,7 +57,7 @@ class StoreDemissaoPrevistaRequestTest extends TestCase
 
     public function test_regras_rejeitam_sem_colaborador(): void
     {
-        $request = new StoreDemissaoPrevistaRequest();
+        $request = new StoreDemissaoPrevistaRequest;
         $validator = Validator::make([
             'valor_format' => '100,00',
         ], $request->rules());
@@ -69,7 +70,7 @@ class StoreDemissaoPrevistaRequestTest extends TestCase
     {
         DB::table('users')->insert(['id' => 10, 'empresa_id' => 99, 'nome' => 'Alien', 'ativo' => 1]);
 
-        $request = new StoreDemissaoPrevistaRequest();
+        $request = new StoreDemissaoPrevistaRequest;
         $validator = Validator::make([
             'colaborador_id' => 10,
             'valor_format' => '1.000,00',

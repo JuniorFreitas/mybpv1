@@ -71,7 +71,7 @@ class UsuariosAtivosAvaliadorQueryTest extends TestCase
     {
         $empresaId = 63122;
 
-        $auth = new User();
+        $auth = new User;
         $auth->forceFill([
             'nome' => 'RH Montisol',
             'login' => 'rh@teste',
@@ -101,7 +101,7 @@ class UsuariosAtivosAvaliadorQueryTest extends TestCase
     {
         $userId = (int) DB::table('users')->insertGetId([
             'nome' => $nome,
-            'login' => strtolower(str_replace(' ', '.', $nome)) . '@teste',
+            'login' => strtolower(str_replace(' ', '.', $nome)).'@teste',
             'tipo' => User::GESTOR,
             'ativo' => 1,
             'empresa_id' => $empresaId,

@@ -17,12 +17,12 @@ class AddEmpresaIdToDossieTiposTable extends Migration
      */
     public function up()
     {
-        if (!Schema::hasTable('dossie_tipos')) {
+        if (! Schema::hasTable('dossie_tipos')) {
             return;
         }
 
         Schema::table('dossie_tipos', function (Blueprint $table) {
-            if (!Schema::hasColumn('dossie_tipos', 'empresa_id')) {
+            if (! Schema::hasColumn('dossie_tipos', 'empresa_id')) {
                 $table->unsignedBigInteger('empresa_id')->nullable()->after('id');
             }
         });
@@ -30,25 +30,25 @@ class AddEmpresaIdToDossieTiposTable extends Migration
         $this->dropIndexIfExists('dossie_tipos', 'dossie_tipos_tipo_unique');
         $this->dropIndexIfExists('dossie_tipos', 'dossie_tipos_chave_unique');
 
-        if (!$this->indexExists('dossie_tipos', 'dossie_tipos_empresa_tipo_idx')) {
+        if (! $this->indexExists('dossie_tipos', 'dossie_tipos_empresa_tipo_idx')) {
             Schema::table('dossie_tipos', function (Blueprint $table) {
                 $table->index(['empresa_id', 'tipo'], 'dossie_tipos_empresa_tipo_idx');
             });
         }
 
-        if (!$this->indexExists('dossie_tipos', 'dossie_tipos_empresa_chave_idx')) {
+        if (! $this->indexExists('dossie_tipos', 'dossie_tipos_empresa_chave_idx')) {
             Schema::table('dossie_tipos', function (Blueprint $table) {
                 $table->index(['empresa_id', 'chave'], 'dossie_tipos_empresa_chave_idx');
             });
         }
 
-        if (!$this->indexExists('dossie_tipos', 'dossie_tipos_empresa_ativo_ordem_idx')) {
+        if (! $this->indexExists('dossie_tipos', 'dossie_tipos_empresa_ativo_ordem_idx')) {
             Schema::table('dossie_tipos', function (Blueprint $table) {
                 $table->index(['empresa_id', 'ativo', 'ordem'], 'dossie_tipos_empresa_ativo_ordem_idx');
             });
         }
 
-        if (!$this->foreignKeyExists('dossie_tipos', 'dossie_tipos_empresa_id_foreign')) {
+        if (! $this->foreignKeyExists('dossie_tipos', 'dossie_tipos_empresa_id_foreign')) {
             Schema::table('dossie_tipos', function (Blueprint $table) {
                 $table->foreign('empresa_id', 'dossie_tipos_empresa_id_foreign')
                     ->references('id')
@@ -65,7 +65,7 @@ class AddEmpresaIdToDossieTiposTable extends Migration
      */
     public function down()
     {
-        if (!Schema::hasTable('dossie_tipos') || !Schema::hasColumn('dossie_tipos', 'empresa_id')) {
+        if (! Schema::hasTable('dossie_tipos') || ! Schema::hasColumn('dossie_tipos', 'empresa_id')) {
             return;
         }
 
@@ -115,7 +115,7 @@ class AddEmpresaIdToDossieTiposTable extends Migration
 
     private function dropIndexIfExists(string $table, string $index): void
     {
-        if (!$this->indexExists($table, $index)) {
+        if (! $this->indexExists($table, $index)) {
             return;
         }
 
@@ -124,7 +124,7 @@ class AddEmpresaIdToDossieTiposTable extends Migration
             Schema::table($table, function (Blueprint $blueprint) use ($index) {
                 $blueprint->dropUnique($index);
             });
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Schema::table($table, function (Blueprint $blueprint) use ($index) {
                 $blueprint->dropIndex($index);
             });

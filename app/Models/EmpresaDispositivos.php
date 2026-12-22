@@ -1,13 +1,16 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\EmpresaDispositivos
@@ -19,13 +22,14 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property float $long
  * @property int $perimetro
  * @property int $obrigatorio
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property string|null $deleted_at
  * @property int|null $user_deletou_id
- * @property-read \App\Models\User|null $Empresa
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \Spatie\Activitylog\Models\Activity> $activities
+ * @property-read User|null $Empresa
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|EmpresaDispositivos newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|EmpresaDispositivos newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|EmpresaDispositivos query()
@@ -40,25 +44,34 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|EmpresaDispositivos wherePerimetro($value)
  * @method static \Illuminate\Database\Eloquent\Builder|EmpresaDispositivos whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|EmpresaDispositivos whereUserDeletouId($value)
+ *
  * @mixin \Eloquent
  */
 class EmpresaDispositivos extends Model
 {
     use HasFactory,LogsActivity, HasActivitylogOptions;
+
     protected static $logFillable = true;
+
     protected static $logName = 'EmpresaDispositivos';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
-    public $timestamps=true;
+
+    public $timestamps = true;
+
     protected $table = 'empresa_perimetros';
+
     protected $fillable = [
-        'empresa_id' ,
-        'descricao' ,
-        'lat' ,
-        'long' ,
-        'distancia' ,
-        'PIN' ,
+        'empresa_id',
+        'descricao',
+        'lat',
+        'long',
+        'distancia',
+        'PIN',
     ];
+
     protected $casts = [
         'id' => 'int',
         'empresa_id' => 'int',
@@ -81,11 +94,14 @@ class EmpresaDispositivos extends Model
         $activity->descricao = '';
     }
 
-    protected function serializeDate(DateTimeInterface $date) {
+    protected function serializeDate(DateTimeInterface $date)
+    {
         return $date->format('Y-m-d H:i:s');
     }
 
-    public function Empresa(){
-        return $this->hasOne(User::class,'id','empresa_id');
+    /** @return HasOne<User, $this> */
+    public function Empresa()
+    {
+        return $this->hasOne(User::class, 'id', 'empresa_id');
     }
 }

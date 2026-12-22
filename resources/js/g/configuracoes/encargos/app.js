@@ -51,19 +51,19 @@ const app = createApp({
 
             $.post(URL_ADMIN + '/encargos', dados)
                 .done((data) => {
-                    app.preloadAjax = false
-                    app.cadastrado = true
+                    raiz.preloadAjax = false
+                    raiz.cadastrado = true
                     $('#controle button:eq(0)').click()
                 })
                 .fail((data) => {
-                    app.preloadAjax = false
-                    //app.erros = data.responseJSON.erros;
+                    raiz.preloadAjax = false
+                    //raiz.erros = data.responseJSON.erros;
                     //alert(data.responseJSON.msg);
                     mostraErro(data.responseJSON)
                 })
         },
         formAlterar: function (id) {
-            app.id = id
+            raiz.id = id
 
             this.cadastrado = false
             this.atualizado = false
@@ -81,12 +81,12 @@ const app = createApp({
                     $('#periodicidade').val(data.periodicidade)
                     $('#tipo_form').val(data.tipo)
                     $('#ativo').val(data.ativo.toString())
-                    app.editando = true
-                    app.preloadAjax = false
+                    raiz.editando = true
+                    raiz.preloadAjax = false
                 })
                 .fail((data) => {
-                    app.preloadAjax = false
-                    app.erros = data.responseJSON.erros
+                    raiz.preloadAjax = false
+                    raiz.erros = data.responseJSON.erros
                     mostraErro(data.responseJSON)
                 })
         },
@@ -109,13 +109,13 @@ const app = createApp({
 
             $.post(URL_ADMIN + '/encargos/' + this.id, dados)
                 .done((data) => {
-                    app.preloadAjax = false
-                    app.atualizado = true
+                    raiz.preloadAjax = false
+                    raiz.atualizado = true
                     $('#controle button:eq(0)').click()
                 })
                 .fail((data) => {
-                    app.preloadAjax = false
-                    //app.erros = data.responseJSON.erros;
+                    raiz.preloadAjax = false
+                    //raiz.erros = data.responseJSON.erros;
                     //alert(data.responseJSON.msg);
                     mostraErro(data.responseJSON)
                 })
@@ -132,7 +132,7 @@ const app = createApp({
                 })
                 .fail((data) => {
                     encargo.preload = false
-                    //app.erros = data.responseJSON.erros;
+                    //raiz.erros = data.responseJSON.erros;
                     //alert(data.responseJSON.msg);
                     mostraErro(data.responseJSON)
                 })
@@ -148,7 +148,8 @@ const app = createApp({
 })
 
 registerGlobals(app)
-app.mount('#app')
+// `app` é a aplicação; o estado e os métodos da tela ficam no componente raiz, devolvido pelo mount.
+const raiz = app.mount('#app')
 
 $().ready(function () {
     $('#janelaCadastrar').on('shown.bs.modal', function () {
@@ -159,12 +160,12 @@ $().ready(function () {
 
     $('#formBusca').on('submit', function (e) {
         e.preventDefault()
-        app.controle.dados.campoBusca = $('#campoBusca').val()
+        raiz.controle.dados.campoBusca = $('#campoBusca').val()
         atualizar()
     })
 })
 
 function atualizar() {
-    app.$refs.componente.atual = 1
-    app.this && this.$refs && this.$refs.componente && this.$refs.componente.buscar ? this.$refs.componente.buscar() : null
+    raiz.$refs.componente.atual = 1
+    raiz.this && this.$refs && this.$refs.componente && this.$refs.componente.buscar ? this.$refs.componente.buscar() : null
 }

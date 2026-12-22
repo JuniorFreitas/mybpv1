@@ -1,8 +1,6 @@
 <?php
 
-
 namespace App\Exports\Entrevistas;
-
 
 use Illuminate\Contracts\View\View;
 use Maatwebsite\Excel\Concerns\FromView;
@@ -22,6 +20,4 @@ class parecerRhExport implements FromView
 
         return view('excel.entrevista.parecerRh', compact('data'));
     }
-
-
 }

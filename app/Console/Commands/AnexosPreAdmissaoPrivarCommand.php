@@ -35,8 +35,9 @@ class AnexosPreAdmissaoPrivarCommand extends Command
             ->chunkById(500, function ($arquivos) use ($storage, $executar, &$alterados, &$falhas, &$ultimoId) {
                 foreach ($arquivos as $arquivo) {
                     foreach (array_filter([$arquivo->file, $arquivo->thumb]) as $caminho) {
-                        if (!$executar) {
+                        if (! $executar) {
                             $alterados++;
+
                             continue;
                         }
                         try {
@@ -52,11 +53,11 @@ class AnexosPreAdmissaoPrivarCommand extends Command
                 $this->line("... até o arquivo #{$ultimoId}");
             });
 
-        $this->info(($executar ? 'Objetos tornados privados: ' : 'Objetos que seriam alterados: ') . $alterados);
+        $this->info(($executar ? 'Objetos tornados privados: ' : 'Objetos que seriam alterados: ').$alterados);
         if ($falhas > 0) {
             $this->warn("Falhas (objeto ausente ou sem permissão): {$falhas}");
         }
-        if (!$executar) {
+        if (! $executar) {
             $this->comment('Nada foi alterado. Rode com --executar para aplicar.');
         }
 

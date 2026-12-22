@@ -105,7 +105,7 @@
                     </div>
                 </div>
 
-                <div class="col-12"></div>
+                <div class="col-12"/>
 
                 <div class="col-12 col-sm-6 col-lg-6 col-xl-6">
                     <div class="form-group">
@@ -127,7 +127,7 @@
             <legend>Endereço</legend>
             <div class="row">
                 <div class="col-12 col-sm-12 col-lg-12 col-xl-12">
-                    <endereco :model="form"></endereco>
+                    <endereco :model="form"/>
                 </div>
             </div>
         </fieldset>
@@ -137,7 +137,7 @@
             <label class="text-danger">Adicionar no minimo DOIS contatos, pelo menos UM sendo WhatsApp</label>
             <div class="row">
                 <div class="col-12 col-sm-12 col-lg-12 col-xl-12">
-                    <telefone :model="form.telefones" :model-delete="form.telefonesDelete" :pais="false" :ramal="false"></telefone>
+                    <telefone :model="form.telefones" :model-delete="form.telefonesDelete" :pais="false" :ramal="false"/>
                 </div>
             </div>
         </fieldset>

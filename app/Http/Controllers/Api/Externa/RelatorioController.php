@@ -14,15 +14,13 @@ class RelatorioController extends Controller
 {
     use ResolvesApiExternaContext;
 
-    public function __construct(private readonly RelatorioApiService $service)
-    {
-    }
+    public function __construct(private readonly RelatorioApiService $service) {}
 
     public function index(): JsonResponse
     {
         $itens = collect($this->service->catalogo())->map(function (array $r) {
             $r['links'] = [
-                'self' => url('/api/v3/relatorios/' . $r['slug']),
+                'self' => url('/api/v3/relatorios/'.$r['slug']),
             ];
 
             return $r;

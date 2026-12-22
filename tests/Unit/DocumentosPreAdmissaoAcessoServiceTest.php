@@ -3,9 +3,12 @@
 namespace Tests\Unit;
 
 use App\Jobs\JobEnvioCodigoAcessoCartaOferta;
+use App\Models\AcessoPublicoAuditoria;
 use App\Models\ResultadoIntegrado;
+use App\Services\AcessoPublico\AuditoriaAcessoService;
 use App\Services\AcessoPublico\CodigoAcessoService;
 use App\Services\Preadmissao\DocumentosPreAdmissaoAcessoService;
+use App\Services\Preadmissao\TermoDocumentosPreAdmissao;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -16,6 +19,7 @@ use Tests\TestCase;
 class DocumentosPreAdmissaoAcessoServiceTest extends TestCase
 {
     private const EMPRESA_ID = 10;
+
     private const CPF = '123.456.789-09';
 
     protected function setUp(): void
@@ -73,7 +77,7 @@ class DocumentosPreAdmissaoAcessoServiceTest extends TestCase
 
     private function criarSolicitacao(int $id, string $cpf = self::CPF, int $empresaId = self::EMPRESA_ID, bool $documentos = true, ?string $publicId = null): ResultadoIntegrado
     {
-        DB::table('curriculos')->insert(['id' => $id, 'nome' => 'Candidato ' . $id, 'cpf' => $cpf, 'email' => 'cand@teste.com']);
+        DB::table('curriculos')->insert(['id' => $id, 'nome' => 'Candidato '.$id, 'cpf' => $cpf, 'email' => 'cand@teste.com']);
         DB::table('feedback_curriculos')->insert(['id' => $id, 'curriculo_id' => $id, 'empresa_id' => $empresaId]);
         DB::table('resultado_integrados')->insert([
             'id' => $id,
@@ -168,7 +172,7 @@ class DocumentosPreAdmissaoAcessoServiceTest extends TestCase
         $publicId = DB::table('resultado_integrados')->where('id', 1)->value('public_id');
 
         $this->assertTrue(Str::isUuid($publicId));
-        $this->assertSame('https://mybp.test/empresa-teste/documentos/' . $publicId, $url);
+        $this->assertSame('https://mybp.test/empresa-teste/documentos/'.$publicId, $url);
         $this->assertSame($url, $service->urlPublica(self::EMPRESA_ID, 1), 'O link não muda a cada envio.');
         $this->assertSame('https://mybp.test/empresa-teste/documentos', $service->urlPublica(self::EMPRESA_ID, 555));
     }
@@ -215,7 +219,7 @@ class DocumentosPreAdmissaoAcessoServiceTest extends TestCase
         $this->postJson('/empresa-teste/documentos-pre-admissao/validar-codigo', ['codigo' => '00000000'])
             ->assertStatus(422);
 
-        $eventos = \App\Models\AcessoPublicoAuditoria::query()->orderBy('id')->get();
+        $eventos = AcessoPublicoAuditoria::query()->orderBy('id')->get();
         $this->assertSame(
             ['codigo_negado', 'codigo_solicitado', 'codigo_invalido'],
             $eventos->pluck('evento')->all()
@@ -235,7 +239,7 @@ class DocumentosPreAdmissaoAcessoServiceTest extends TestCase
         // Encadeamento: cada evento do registro aponta para o hash do anterior.
         $this->assertSame($solicitado->hash, $eventos[2]->hash_anterior);
 
-        $auditoria = app(\App\Services\AcessoPublico\AuditoriaAcessoService::class);
+        $auditoria = app(AuditoriaAcessoService::class);
         $this->assertTrue($auditoria->integro($solicitado->fresh()));
 
         DB::table('acessos_publicos_auditorias')->where('id', $solicitado->id)->update(['ip' => '10.0.0.9']);
@@ -244,7 +248,7 @@ class DocumentosPreAdmissaoAcessoServiceTest extends TestCase
 
     public function test_registro_de_auditoria_nao_pode_ser_alterado_nem_excluido(): void
     {
-        $registro = app(\App\Services\AcessoPublico\AuditoriaAcessoService::class)
+        $registro = app(AuditoriaAcessoService::class)
             ->registrar('teste', self::EMPRESA_ID, 'evento');
 
         try {
@@ -274,7 +278,7 @@ class DocumentosPreAdmissaoAcessoServiceTest extends TestCase
 
     public function test_termo_muda_de_hash_quando_o_texto_muda(): void
     {
-        $termos = app(\App\Services\Preadmissao\TermoDocumentosPreAdmissao::class);
+        $termos = app(TermoDocumentosPreAdmissao::class);
         $service = app(DocumentosPreAdmissaoAcessoService::class);
 
         $a = $termos->montar($service->encontrarEmpresa('empresa-teste'));

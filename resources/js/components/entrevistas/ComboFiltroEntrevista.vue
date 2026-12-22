@@ -16,7 +16,7 @@
                     @update:model-value="$emit('update:modelValue', $event)"
                     @opening="$emit('opening', inputId)"
                     @select="$emit('select')"
-                ></combobox-auto-complete>
+                />
             </div>
         </div>
     </div>

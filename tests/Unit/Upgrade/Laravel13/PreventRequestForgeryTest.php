@@ -113,7 +113,8 @@ class PreventRequestForgeryTest extends TestCase
 
     private function executar(Request $request): Response
     {
-        $middleware = new class($this->app, $this->app->make(Encrypter::class)) extends VerifyCsrfToken {
+        $middleware = new class($this->app, $this->app->make(Encrypter::class)) extends VerifyCsrfToken
+        {
             protected function runningUnitTests()
             {
                 return false;

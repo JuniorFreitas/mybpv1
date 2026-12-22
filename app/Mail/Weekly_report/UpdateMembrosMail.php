@@ -4,7 +4,6 @@ namespace App\Mail\Weekly_report;
 
 use App\Events\WeeklyReport\TarefaEvent;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 
@@ -18,12 +17,19 @@ class UpdateMembrosMail extends Mailable
      * @return void
      */
     public $tries = 3;
+
     public $de;
+
     public $para;
+
     public $acao;
+
     public $tarefa;
+
     public $assunto;
+
     public $mensagem;
+
     public function __construct($dados)
     {
         $this->de = $dados['de'];
@@ -33,16 +39,15 @@ class UpdateMembrosMail extends Mailable
 
         $this->to($this->para->login, $this->para->nome);
         $this->from(config('mail.from.address'), config('app.name'));
-        $this->replyTo($this->para->login,$this->para->nome);
-        if($this->acao == TarefaEvent::ACAO_ADD){
+        $this->replyTo($this->para->login, $this->para->nome);
+        if ($this->acao == TarefaEvent::ACAO_ADD) {
             $this->subject = 'Nova tarefa para você';
             $this->assunto = 'Nova tarefa para você';
         }
-        if($this->acao == TarefaEvent::ACAO_DELETE){
+        if ($this->acao == TarefaEvent::ACAO_DELETE) {
             $this->subject = 'Você foi removido de uma tarefa';
             $this->assunto = 'Você foi removido de uma tarefa';
         }
-
 
     }
 

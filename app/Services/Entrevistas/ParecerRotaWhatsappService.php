@@ -5,7 +5,7 @@ namespace App\Services\Entrevistas;
 use App\Classes\ZapNotificacao;
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
 use App\Domain\Whatsapp\Services\WhatsappMessageFactory;
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
 use App\Models\LogHistorico;
 use App\Models\ParecerRota;
 use App\Models\TelefoneCurriculo;
@@ -74,7 +74,7 @@ class ParecerRotaWhatsappService
 
     public function enviar(ParecerRota $parecer, string $telefone, string $tipo, User $user): ParecerRota
     {
-        if (!$parecer->tem_rota) {
+        if (! $parecer->tem_rota) {
             throw new InvalidArgumentException('Envio permitido somente quando há rota que atende.');
         }
 
@@ -82,7 +82,7 @@ class ParecerRotaWhatsappService
             throw new InvalidArgumentException('O telefone deve ser do tipo WhatsApp.');
         }
 
-        if (!app(WhatsappNotificationGateService::class)->podeEnviar(
+        if (! app(WhatsappNotificationGateService::class)->podeEnviar(
             TipoMensagemWhatsapp::ParecerRotaTransporte,
             (int) $user->empresa_id,
         )) {
@@ -95,7 +95,7 @@ class ParecerRotaWhatsappService
 
         $feedbackId = $parecer->feedback_id;
         $curriculoId = $parecer->FeedbackCurriculo?->curriculo_id;
-        if (!$curriculoId || !$feedbackId) {
+        if (! $curriculoId || ! $feedbackId) {
             throw new InvalidArgumentException('Currículo não encontrado para este parecer.');
         }
 
@@ -110,7 +110,7 @@ class ParecerRotaWhatsappService
         $enviadoEm = now();
 
         DB::transaction(function () use ($parecer, $user, $feedbackId, $curriculoId, $telefoneSalvo, $mensagem, $telefoneMascara, $enviadoEm) {
-            (new ZapNotificacao())->enviar([
+            (new ZapNotificacao)->enviar([
                 'enviado_id' => $curriculoId,
                 'telefone' => $telefoneSalvo->sonumero,
                 'mensagem' => $mensagem,
@@ -144,7 +144,7 @@ class ParecerRotaWhatsappService
             return '****';
         }
 
-        return '****' . substr($digits, -4);
+        return '****'.substr($digits, -4);
     }
 
     private function valorOuNaoInformado(?string $valor): string

@@ -1,13 +1,16 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\AprovacaoExtraConfig
@@ -17,9 +20,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $tipo_processo
  * @property string $nome_aprovacao
  * @property bool $ativo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \App\Models\Cliente|null $Empresa
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Cliente|null $Empresa
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|AprovacaoExtraConfig newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AprovacaoExtraConfig newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AprovacaoExtraConfig query()
@@ -30,12 +34,15 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|AprovacaoExtraConfig whereAtivo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AprovacaoExtraConfig whereCreatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AprovacaoExtraConfig whereUpdatedAt($value)
+ *
  * @property array<array-key, mixed>|null $usuarios_autorizados Array de user_ids autorizados a aprovar (além de quem tem privilegio_rh)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AprovacaoExtraConfig ativo()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AprovacaoExtraConfig tipoProcesso($tipo)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AprovacaoExtraConfig whereUsuariosAutorizados($value)
+ *
  * @mixin \Eloquent
  */
 class AprovacaoExtraConfig extends Model
@@ -74,12 +81,19 @@ class AprovacaoExtraConfig extends Model
 
     // Tipos de processo disponíveis
     const TIPO_DEMISSAO = 'demissao';
+
     const TIPO_FERIAS = 'ferias';
+
     const TIPO_MUDANCA_CARGO = 'mudanca_cargo';
+
     const TIPO_TRANSFERENCIA = 'transferencia';
+
     const TIPO_INTERMITENTE_FIXO = 'intermitente_fixo';
+
     const TIPO_VALOR_EXTRA = 'valor_extra';
+
     const TIPO_REQUISICAO_VAGA = 'requisicao_vaga';
+
     const TIPO_ADMISSAO = 'admissao';
 
     const TIPOS_PROCESSO = [
@@ -95,6 +109,8 @@ class AprovacaoExtraConfig extends Model
 
     /**
      * Relacionamento com empresa
+     *
+     * @return BelongsTo<Cliente, $this>
      */
     public function Empresa()
     {
@@ -140,7 +156,7 @@ class AprovacaoExtraConfig extends Model
         // Garante que $userId seja um inteiro
         $userId = is_numeric($userId) ? (int) $userId : null;
 
-        if (!$userId) {
+        if (! $userId) {
             return false;
         }
 
@@ -150,7 +166,7 @@ class AprovacaoExtraConfig extends Model
         }
 
         // Checagem direta no banco para privilégios (sem carregar usuário/relacionamentos)
-        return \App\Models\User::query()
+        return User::query()
             ->selectRaw('1')
             ->join('papeis', 'users.grupo_id', '=', 'papeis.id')
             ->join('papeis_habilidades', 'papeis.id', '=', 'papeis_habilidades.papel_id')
@@ -170,10 +186,11 @@ class AprovacaoExtraConfig extends Model
     public function UsuariosAutorizados()
     {
         if (is_array($this->usuarios_autorizados)) {
-            return \App\Models\User::select('id', 'login', 'tipo', 'empresa', 'ativo')
+            return User::select('id', 'login', 'tipo', 'empresa', 'ativo')
                 ->where('ativo', true)
                 ->whereIn('id', $this->usuarios_autorizados)->get();
         }
+
         return collect();
     }
 }

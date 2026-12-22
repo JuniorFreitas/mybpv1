@@ -31,18 +31,18 @@ class LiberarNotificacoesEmpresaCommand extends Command
         $resultado = $service->liberar(
             $empresaId,
             $papelIds,
-            !(bool) $this->option('sem-grupo')
+            ! (bool) $this->option('sem-grupo')
         );
 
         $this->info("Empresa {$empresaId}: habilidade #{$resultado['habilidade_id']} ok.");
-        $this->line('Papéis liberados agora: ' . ( $resultado['papeis_liberados'] === []
+        $this->line('Papéis liberados agora: '.($resultado['papeis_liberados'] === []
             ? '(nenhum novo — já tinham a habilidade ou nenhum âncora)'
             : implode(', ', $resultado['papeis_liberados'])));
 
         if ($resultado['grupo_id']) {
             $acao = $resultado['grupo_criado'] ? 'criado' : 'atualizado';
             $this->info("Grupo RH Geral #{$resultado['grupo_id']} {$acao} com {$resultado['destinatarios']} destinatário(s).");
-        } elseif (!(bool) $this->option('sem-grupo')) {
+        } elseif (! (bool) $this->option('sem-grupo')) {
             $this->warn('Grupo RH Geral não foi criado (tipo aprovacao_rh ausente?).');
         }
 

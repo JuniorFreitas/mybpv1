@@ -249,7 +249,7 @@ class WhatsappConfigHttpTest extends TestCase
 
     public function test_admin_pode_acessar_e_editar_config_de_outra_empresa_via_empresa_id(): void
     {
-        $this->criarClienteConfig(\App\Models\User::MYBP_EMPRESA_ID, true);
+        $this->criarClienteConfig(User::MYBP_EMPRESA_ID, true);
         $this->criarClienteConfig(60, true);
         $this->criarClienteConfig(70, true);
 
@@ -268,7 +268,7 @@ class WhatsappConfigHttpTest extends TestCase
         $this->assertNotSame('Cliente 70 LTDA', $respNaoMybp->json('config.nome_exibicao'));
 
         // Administrador da empresa plataforma MyBP (empresa_id = 100) pode administrar outro cliente
-        $admin = $this->criarUsuario(['id' => 1, 'empresa_id' => \App\Models\User::MYBP_EMPRESA_ID]);
+        $admin = $this->criarUsuario(['id' => 1, 'empresa_id' => User::MYBP_EMPRESA_ID]);
         $this->actingAs($admin);
 
         $this->getJson('/g/configuracoes/whatsapp/config?empresa_id=70')
@@ -285,7 +285,7 @@ class WhatsappConfigHttpTest extends TestCase
         $this->assertFalse($empresa70->modulos_habilitados['Recrutamento']);
 
         // A empresa do próprio admin MyBP não foi tocada.
-        $this->assertDatabaseMissing('empresa_whatsapp_configs', ['empresa_id' => \App\Models\User::MYBP_EMPRESA_ID]);
+        $this->assertDatabaseMissing('empresa_whatsapp_configs', ['empresa_id' => User::MYBP_EMPRESA_ID]);
     }
 
     public function test_status_e_acessivel_a_qualquer_autenticado_mas_config_exige_permissao(): void
@@ -766,13 +766,13 @@ class WhatsappConfigHttpTest extends TestCase
      * Persiste um usuário real na tabela `users` (necessário para a listagem
      * Eloquent de WhatsappUsuarioNotificacaoService::listarUsuarios).
      *
-     * @param array<string, mixed> $dados
+     * @param  array<string, mixed>  $dados
      */
     private function criarUsuarioPersistido(array $dados = []): int
     {
         $attrs = array_merge([
             'nome' => 'Usuário Persistido',
-            'login' => 'persistido' . uniqid('', true),
+            'login' => 'persistido'.uniqid('', true),
             'tipo' => 'COLABORADOR',
             'ativo' => true,
             'empresa_id' => 10,

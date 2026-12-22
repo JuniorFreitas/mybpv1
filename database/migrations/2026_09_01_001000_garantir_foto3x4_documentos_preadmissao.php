@@ -9,7 +9,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('clientes') || !Schema::hasTable('documentos_curriculos_adm_empresa')) {
+        if (! Schema::hasTable('clientes') || ! Schema::hasTable('documentos_curriculos_adm_empresa')) {
             return;
         }
 

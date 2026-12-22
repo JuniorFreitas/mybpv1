@@ -4,8 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Documentos\StoreDocumentoPreadmissaoRequest;
 use App\Http\Requests\Documentos\UpdateDocumentoPreadmissaoRequest;
-use App\Services\Preadmissao\DocumentoPreadmissaoCadastroService;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\User;
+use App\Services\Preadmissao\DocumentoPreadmissaoCadastroService;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,9 +15,7 @@ use Illuminate\View\View;
 
 class DocumentoPreadmissaoController extends Controller
 {
-    public function __construct(private readonly DocumentoPreadmissaoCadastroService $cadastroService)
-    {
-    }
+    public function __construct(private readonly DocumentoPreadmissaoCadastroService $cadastroService) {}
 
     public function index(): View
     {
@@ -39,7 +38,7 @@ class DocumentoPreadmissaoController extends Controller
 
             return response()->json([], 201);
         } catch (DomainException $e) {
-            return response()->json(['msg' => $e->getMessage()], 400);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         } catch (\Exception $e) {
             $this->logErro('STORE DOCUMENTO PREADMISSAO', $e);
 
@@ -58,7 +57,7 @@ class DocumentoPreadmissaoController extends Controller
         } catch (DomainException $e) {
             $status = $e->getMessage() === 'Documento não encontrado.' ? 404 : 400;
 
-            return response()->json(['msg' => $e->getMessage()], $status);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], $status);
         }
     }
 
@@ -75,7 +74,7 @@ class DocumentoPreadmissaoController extends Controller
         } catch (DomainException $e) {
             $status = $e->getMessage() === 'Documento não encontrado.' ? 404 : 400;
 
-            return response()->json(['msg' => $e->getMessage()], $status);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], $status);
         } catch (\Exception $e) {
             $this->logErro('UPDATE DOCUMENTO PREADMISSAO', $e);
 
@@ -125,7 +124,7 @@ class DocumentoPreadmissaoController extends Controller
         } catch (DomainException $e) {
             $status = $e->getMessage() === 'Documento não encontrado.' ? 404 : 400;
 
-            return response()->json(['msg' => $e->getMessage()], $status);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], $status);
         } catch (\Exception $e) {
             $this->logErro('ATIVA DESATIVA DOCUMENTO PREADMISSAO', $e);
 
@@ -143,7 +142,7 @@ class DocumentoPreadmissaoController extends Controller
     private function empresaIdObrigatoria(): int
     {
         $empresaId = $this->empresaId();
-        if (!$empresaId) {
+        if (! $empresaId) {
             throw new DomainException('Usuário sem empresa vinculada.');
         }
 

@@ -14,13 +14,11 @@ class CihLotacaoResolver
     /** @var array<int, string>|null */
     private ?array $mapa = null;
 
-    public function __construct(private int $empresaId)
-    {
-    }
+    public function __construct(private int $empresaId) {}
 
     public function format(?int $centroCustoId): string
     {
-        if (!$centroCustoId) {
+        if (! $centroCustoId) {
             return '';
         }
 
@@ -38,7 +36,7 @@ class CihLotacaoResolver
 
         $this->mapa = [];
 
-        $lista = (new CentroCusto())->listaCentroCustoPorCnpj($this->empresaId);
+        $lista = (new CentroCusto)->listaCentroCustoPorCnpj($this->empresaId);
         if ($lista instanceof JsonResponse) {
             return $this->mapa;
         }
@@ -46,7 +44,7 @@ class CihLotacaoResolver
         $cnpjs = collect($lista['cnpjs'] ?? []);
         foreach (collect($lista['centros_custos'] ?? []) as $cnpjKey => $centros) {
             $info = $cnpjs[$cnpjKey] ?? [];
-            if (!is_array($info)) {
+            if (! is_array($info)) {
                 $info = (array) $info;
             }
 
@@ -57,7 +55,7 @@ class CihLotacaoResolver
                     continue;
                 }
 
-                $tipo = !empty($centro->matriz) ? 'Matriz' : 'Filial';
+                $tipo = ! empty($centro->matriz) ? 'Matriz' : 'Filial';
                 $nome = $info['nome_fantasia'] ?? $info['razao_social'] ?? $centro->nome_fantasia ?? $centro->razao_social ?? null;
                 $cnpj = $info['cnpj'] ?? $centro->cnpj_format ?? null;
 

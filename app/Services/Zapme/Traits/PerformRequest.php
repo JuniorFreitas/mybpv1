@@ -10,15 +10,12 @@ trait PerformRequest
 
     /**
      * The default request method.
-     *
-     * @var string
      */
     private string $method = 'POST';
 
     /**
      * Handles the request method.
      *
-     * @param  string  $method
      * @return void
      */
     private function method(string $method = 'POST')
@@ -36,11 +33,11 @@ trait PerformRequest
         $this->validate();
 
         $data += [
-            'api'    => $this->api,
+            'api' => $this->api,
             'secret' => $this->secret,
         ];
 
-        $curl = curl_init($this->url . $path);
+        $curl = curl_init($this->url.$path);
 
         curl_setopt($curl, CURLOPT_POST, true);
         curl_setopt($curl, CURLOPT_POSTFIELDS, $this->method === 'DELETE' ? sprintf('api=%s&secret=%s', $this->api, $this->secret) : $data);

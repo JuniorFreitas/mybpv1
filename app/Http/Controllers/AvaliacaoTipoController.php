@@ -32,11 +32,13 @@ class AvaliacaoTipoController extends Controller
             AvaliacaoTipo::create($dados);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error STORE TIPO DE AVALIAÇÃO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error STORE TIPO DE AVALIAÇÃO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -44,12 +46,14 @@ class AvaliacaoTipoController extends Controller
     public function edit(AvaliacaoTipo $avaliacaotipo)
     {
         $this->authorize('cadastro_avaliacao_tipo_update');
+
         return $avaliacaotipo;
     }
 
     public function show(AvaliacaoTipo $avaliacaotipo)
     {
         $this->authorize('cadastro_avaliacao_tipo_show');
+
         return $avaliacaotipo;
     }
 
@@ -65,11 +69,13 @@ class AvaliacaoTipoController extends Controller
             $avaliacaotipo->update($dados);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error UPDATE TIPO DE AVALIAÇÃO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error UPDATE TIPO DE AVALIAÇÃO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -81,8 +87,8 @@ class AvaliacaoTipoController extends Controller
         $resultado = AvaliacaoTipo::orderBy('id');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('descricao', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('nome', 'like', '%'.$request->campoBusca.'%')
+                ->orWhere('descricao', 'like', '%'.$request->campoBusca.'%');
         }
 
         if ($request->filled('tipo_pj')) {
@@ -97,7 +103,7 @@ class AvaliacaoTipoController extends Controller
             'total' => $resultado->total(),
             'dados' => [
                 'items' => $resultado->items(),
-            ]
+            ],
         ], 200);
     }
 
@@ -105,11 +111,11 @@ class AvaliacaoTipoController extends Controller
     {
         $this->authorize('cadastro_avaliacao_tipo_active');
 
-        $avaliacaoTipo = AvaliacaoTipo::find($request->id);
-        $avaliacaoTipo->ativo = !$avaliacaoTipo->ativo;
+        $avaliacaoTipo = AvaliacaoTipo::findOrFail($request->id);
+        $avaliacaoTipo->ativo = ! $avaliacaoTipo->ativo;
         $avaliacaoTipo->save();
         $avaliacaoTipo->refresh();
+
         return response()->json(['ativo' => $avaliacaoTipo->ativo], 201);
     }
-
 }

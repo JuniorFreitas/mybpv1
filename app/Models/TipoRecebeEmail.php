@@ -1,25 +1,29 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\TipoRecebeEmail
  *
  * @property int $id
  * @property string $nome
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|TipoRecebeEmail newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|TipoRecebeEmail newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|TipoRecebeEmail query()
  * @method static \Illuminate\Database\Eloquent\Builder|TipoRecebeEmail whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|TipoRecebeEmail whereNome($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class TipoRecebeEmail extends Model
@@ -50,12 +54,15 @@ class TipoRecebeEmail extends Model
 
     public $timestamps = false;
 
-    const AVALIACAO_90_DIAS  = 'Avaliação 90 Dias';
-    const VENCIMENTO_ASO  = 'Vencimento ASO';
-    const VENCIMENTO_FERIAS  = 'Vencimento Férias';
-    const VENCIMENTO_TREINAMENTO  = 'Vencimento Treinamento';
+    const AVALIACAO_90_DIAS = 'Avaliação 90 Dias';
 
-    const LISTA_TIPOS  = [
+    const VENCIMENTO_ASO = 'Vencimento ASO';
+
+    const VENCIMENTO_FERIAS = 'Vencimento Férias';
+
+    const VENCIMENTO_TREINAMENTO = 'Vencimento Treinamento';
+
+    const LISTA_TIPOS = [
         self::AVALIACAO_90_DIAS,
         self::VENCIMENTO_ASO,
         self::VENCIMENTO_FERIAS,

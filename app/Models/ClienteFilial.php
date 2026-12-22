@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\Activitylog\Models\Activity;
-use Spatie\Activitylog\Traits\LogsActivity;
 use App\Models\Concerns\HasActivitylogOptions;
 use App\Support\EnderecoCompleto;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\ClienteFilial
@@ -16,13 +19,14 @@ use App\Support\EnderecoCompleto;
  * @property int $empresa_id
  * @property mixed $dados
  * @property bool $ativo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property \Illuminate\Support\Carbon|null $deleted_at
- * @property-read \App\Models\Cliente $Empresa
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
+ * @property-read Cliente $Empresa
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $endereco_completo
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|ClienteFilial newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ClienteFilial newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ClienteFilial onlyTrashed()
@@ -37,6 +41,7 @@ use App\Support\EnderecoCompleto;
  * @method static \Illuminate\Database\Eloquent\Builder|ClienteFilial whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ClienteFilial withTrashed()
  * @method static \Illuminate\Database\Eloquent\Builder|ClienteFilial withoutTrashed()
+ *
  * @mixin \Eloquent
  */
 class ClienteFilial extends Model
@@ -44,8 +49,11 @@ class ClienteFilial extends Model
     use SoftDeletes, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'ClienteFilial';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName)
@@ -55,19 +63,19 @@ class ClienteFilial extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $fillable = [
         'empresa_id',
         'dados',
-        'ativo'
+        'ativo',
     ];
 
     protected $casts = [
         'empresa_id' => 'int',
         'dados' => 'json',
-        'ativo' => 'boolean'
+        'ativo' => 'boolean',
     ];
 
     public function getEnderecoCompletoAttribute()
@@ -86,7 +94,6 @@ class ClienteFilial extends Model
     }
 
     /**
-     * @param $value
      * @return mixed
      */
     public function getDadosAttribute($value)
@@ -95,19 +102,16 @@ class ClienteFilial extends Model
     }
 
     /**
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     * @return BelongsTo
      */
     public function Empresa()
     {
         return $this->belongsTo(Cliente::class, 'empresa_id');
     }
 
-    /**
-     * @return object
-     */
     public static function DTO(): object
     {
-        return (object)[
+        return (object) [
             'cnpj' => '',
             'razao_social' => '',
             'nome_fantasia' => '',
@@ -127,18 +131,20 @@ class ClienteFilial extends Model
     }
 
     /**
-     * @param null $empresa_id
+     * @param  null  $empresa_id
      * @return bool
      */
     public function temFilial($empresa_id = null)
     {
         $empresa_id = $empresa_id ?? auth()->user()->empresa_id;
+
         return $this->where('empresa_id', $empresa_id)->where('ativo', true)->count() > 0;
     }
 
     public function getListaFilialAtiva($empresa_id = null)
     {
         $empresa_id = $empresa_id ?? auth()->user()->empresa_id;
+
         return $this->select(['id', 'dados', 'ativo'])->where('empresa_id', $empresa_id)->where('ativo', true)->orderBy('dados->razao_social')->get();
     }
 
@@ -170,6 +176,6 @@ class ClienteFilial extends Model
     {
         cache()->forget("cnpjs_{$this->empresa_id}");
         cache()->forget("lista_cc_{$this->empresa_id}");
-        (new CentroCusto())->listaCentroCustoPorCnpj($this->empresa_id);
+        (new CentroCusto)->listaCentroCustoPorCnpj($this->empresa_id);
     }
 }

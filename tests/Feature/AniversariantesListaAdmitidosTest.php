@@ -123,7 +123,7 @@ class AniversariantesListaAdmitidosTest extends TestCase
 
         $this->actingAs($user);
 
-        $response = app(AniversariantesController::class)->atualizar(new Request());
+        $response = app(AniversariantesController::class)->atualizar(new Request);
         $porId = collect($response->getData(true)['dados'])->keyBy('id');
 
         $this->assertEqualsCanonicalizing([10, 15], $porId->keys()->all());

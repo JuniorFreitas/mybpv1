@@ -19,7 +19,6 @@ class CreateFeedbackPreadmissaoTable extends Migration
             $table->unsignedBigInteger('user_finalizou_id');
             $table->timestamps();
 
-
             $table->foreign('feedback_id')->references('id')->on('feedback_curriculos')->onDelete('cascade');
             $table->foreign('user_finalizou_id')->references('id')->on('users');
         });

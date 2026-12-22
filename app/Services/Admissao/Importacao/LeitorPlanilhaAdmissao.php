@@ -4,6 +4,8 @@ namespace App\Services\Admissao\Importacao;
 
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use RuntimeException;
 
 /**
@@ -25,15 +27,16 @@ class LeitorPlanilhaAdmissao
      * Lê o arquivo XLSX e retorna um iterador que a cada iteração entrega um chunk de linhas.
      * Cada linha é um array associativo (chave = nome da coluna normalizado, valor = string ou null).
      *
-     * @param string $path Caminho absoluto ou relativo a storage_path('app')
-     * @param int $chunkSize Quantidade de linhas por chunk
+     * @param  string  $path  Caminho absoluto ou relativo a storage_path('app')
+     * @param  int  $chunkSize  Quantidade de linhas por chunk
      * @return \Iterator<int, array<int, array<string, mixed>>>
+     *
      * @throws RuntimeException
      */
     public function ler(string $path, int $chunkSize = 100): \Iterator
     {
         $fullPath = $this->resolvePath($path);
-        if (!is_readable($fullPath)) {
+        if (! is_readable($fullPath)) {
             throw new RuntimeException("Arquivo não encontrado ou não legível: {$path}");
         }
 
@@ -46,14 +49,14 @@ class LeitorPlanilhaAdmissao
             return;
         }
 
-        $headerRow = $sheet->rangeToArray('A1:' . $highestColumn . '1', null, true, true, false)[0] ?? [];
+        $headerRow = $sheet->rangeToArray('A1:'.$highestColumn.'1', null, true, true, false)[0] ?? [];
         $headers = $this->normalizarCabecalhos($headerRow);
 
         $chunk = [];
         $startRow = 2;
 
         for ($row = 2; $row <= $highestRow; $row++) {
-            $rowData = $sheet->rangeToArray('A' . $row . ':' . $highestColumn . $row, null, true, true, false)[0] ?? [];
+            $rowData = $sheet->rangeToArray('A'.$row.':'.$highestColumn.$row, null, true, true, false)[0] ?? [];
             $linha = $this->montarLinha($headers, $rowData);
             $chunk[] = $linha;
 
@@ -73,15 +76,17 @@ class LeitorPlanilhaAdmissao
         if (str_starts_with($path, '/') || preg_match('#^[A-Za-z]:\\\\#', $path)) {
             return $path;
         }
-        return storage_path('app/' . ltrim($path, '/'));
+
+        return storage_path('app/'.ltrim($path, '/'));
     }
 
-    private function obterAbaDados(\PhpOffice\PhpSpreadsheet\Spreadsheet $spreadsheet): \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet
+    private function obterAbaDados(Spreadsheet $spreadsheet): Worksheet
     {
         $sheet = $spreadsheet->getSheetByName(self::ABA_DADOS);
         if ($sheet !== null) {
             return $sheet;
         }
+
         return $spreadsheet->getSheet(0);
     }
 
@@ -101,12 +106,14 @@ class LeitorPlanilhaAdmissao
             $key = $this->removerAcentosCabecalho($key);
             $headers[$index] = $key;
         }
+
         return $headers;
     }
 
     private function removerAcentosCabecalho(string $key): string
     {
         $map = ['ã' => 'a', 'á' => 'a', 'à' => 'a', 'â' => 'a', 'ä' => 'a', 'é' => 'e', 'ê' => 'e', 'í' => 'i', 'ó' => 'o', 'ô' => 'o', 'õ' => 'o', 'ú' => 'u', 'ü' => 'u', 'ç' => 'c'];
+
         return strtr(mb_strtolower($key), $map);
     }
 
@@ -122,18 +129,20 @@ class LeitorPlanilhaAdmissao
             }
             $linha[$nomeColuna] = $valor;
         }
+
         return $linha;
     }
 
     private function converterValor(string $nomeColuna, $valor)
     {
-        if (!in_array($nomeColuna, self::COLUNAS_DATA, true)) {
+        if (! in_array($nomeColuna, self::COLUNAS_DATA, true)) {
             return is_scalar($valor) ? trim((string) $valor) : $valor;
         }
 
         if (is_numeric($valor) && (float) $valor >= 1) {
             try {
                 $date = ExcelDate::excelToDateTimeObject($valor);
+
                 return $date->format('d/m/Y');
             } catch (\Throwable) {
                 return $this->normalizarDataString($valor);
@@ -164,6 +173,7 @@ class LeitorPlanilhaAdmissao
                 return sprintf('%02d/%02d/%04d', $b, $a, $ano);
             }
         }
+
         return $v;
     }
 }

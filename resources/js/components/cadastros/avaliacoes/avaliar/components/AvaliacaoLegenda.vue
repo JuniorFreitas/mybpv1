@@ -7,11 +7,11 @@
         >
             <div class="col-12">
                 <p class="bg-white p-3 rounded">
-                    <i class="fas fa-circle text-danger"></i> Pendente autoavaliação
-                    <i class="fas fa-circle text-pink ml-2"></i> Pendente autoavaliação colaborador
-                    <i class="fas fa-circle text-warning ml-2"></i> Pendente avaliação do par
-                    <i class="fas fa-circle text-info ml-2"></i> Pendente avaliação gestor
-                    <i class="fas fa-circle text-success ml-2"></i> Completa
+                    <i class="fas fa-circle text-danger"/> Pendente autoavaliação
+                    <i class="fas fa-circle text-pink ml-2"/> Pendente autoavaliação colaborador
+                    <i class="fas fa-circle text-warning ml-2"/> Pendente avaliação do par
+                    <i class="fas fa-circle text-info ml-2"/> Pendente avaliação gestor
+                    <i class="fas fa-circle text-success ml-2"/> Completa
                 </p>
             </div>
         </div>
@@ -23,9 +23,9 @@
         >
             <div class="col-12">
                 <p class="bg-white p-3 rounded">
-                    <i class="fas fa-circle ml-2" style="color: #f1f1f1"></i> Pendente Avaliação do Gestor
-                    <i class="fas fa-circle text-info ml-2"></i> Avaliada pelo Gestor
-                    <i class="fas fa-circle text-success ml-2"></i> Completa
+                    <i class="fas fa-circle ml-2" style="color: #f1f1f1"/> Pendente Avaliação do Gestor
+                    <i class="fas fa-circle text-info ml-2"/> Avaliada pelo Gestor
+                    <i class="fas fa-circle text-success ml-2"/> Completa
                 </p>
             </div>
         </div>

@@ -41,18 +41,16 @@ class Aval90dias extends Command
 
     /**
      * Execute the console command.
-     *
-     * @return int
      */
     public function handle(): int
     {
         try {
             $empresaIdOption = $this->option('empresa_id');
-            $dataAtual = (new DataHora())->dataCompleta();
+            $dataAtual = (new DataHora)->dataCompleta();
             $usuarioId = $this->option('usuario');
 
             $destinatario = strtolower($this->option('destinatario') ?? 'usuarios');
-            if (!in_array($destinatario, ['usuarios', 'gestores', 'ambos'])) {
+            if (! in_array($destinatario, ['usuarios', 'gestores', 'ambos'])) {
                 $this->warn("⚠️  Opção --destinatario inválida. Usando 'usuarios'.");
                 $destinatario = 'usuarios';
             }
@@ -63,6 +61,7 @@ class Aval90dias extends Command
                 if ($usuarioId) {
                     return $this->processarParaUsuarioEspecifico($usuarioId, $empresaId);
                 }
+
                 return $this->processarUmaEmpresa($empresaId, $dataAtual, $destinatario);
             }
 
@@ -70,16 +69,18 @@ class Aval90dias extends Command
             $empresasIds = Sistema::listaEmpresasParaScheduleAvaliacaoExperiencia();
             if (empty($empresasIds)) {
                 $this->info('✅ Nenhuma empresa habilitada no schedule de Avaliação de Experiência.');
+
                 return Command::SUCCESS;
             }
 
-            $this->info('🔍 Processando Avaliação de Experiência para ' . count($empresasIds) . ' empresa(s) (máx. 180 dias de admissão)');
+            $this->info('🔍 Processando Avaliação de Experiência para '.count($empresasIds).' empresa(s) (máx. 180 dias de admissão)');
             $totalJobs = 0;
             foreach ($empresasIds as $empresaId) {
                 $this->info("--- Empresa ID: {$empresaId} ---");
                 $totalJobs += $this->processarUmaEmpresa($empresaId, $dataAtual, $destinatario);
             }
             $this->info("✅ Processo concluído! {$totalJobs} job(s) enfileirado(s) no total");
+
             return Command::SUCCESS;
 
         } catch (Throwable $e) {
@@ -87,10 +88,11 @@ class Aval90dias extends Command
                 'error' => $e->getMessage(),
                 'file' => $e->getFile(),
                 'line' => $e->getLine(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             $this->error("❌ Erro: {$e->getMessage()}");
+
             return Command::FAILURE;
         }
     }
@@ -106,11 +108,12 @@ class Aval90dias extends Command
 
         Auth::loginUsingId($empresaId);
 
-        $service = new AvaliacaoNoventaService();
+        $service = new AvaliacaoNoventaService;
         $avaliacoes = $service->buscarAvaliacoesVencendoOuVencidas($empresaId, AvaliacaoNoventaService::DIAS_ANTECEDENCIA);
 
         if ($avaliacoes->isEmpty()) {
-            $this->info("✅ Nenhuma avaliação vencida ou vencendo.");
+            $this->info('✅ Nenhuma avaliação vencida ou vencendo.');
+
             return 0;
         }
 
@@ -120,7 +123,7 @@ class Aval90dias extends Command
         if (in_array($destinatario, ['usuarios', 'ambos'])) {
             $usuariosNotificacao = $service->buscarUsuariosParaNotificacao($empresaId);
             if ($usuariosNotificacao->isEmpty()) {
-                $this->warn("⚠️  Nenhum usuário (RH) com privilégio para receber notificações");
+                $this->warn('⚠️  Nenhum usuário (RH) com privilégio para receber notificações');
             } else {
                 $jobsEnviados += $this->processarNotificacoes($usuariosNotificacao, $avaliacoes, $dataAtual, $empresaId, $service);
             }
@@ -141,10 +144,6 @@ class Aval90dias extends Command
     /**
      * Processa notificações e envia e-mails diretamente
      *
-     * @param Collection $usuarios
-     * @param Collection $avaliacoes
-     * @param string $dataAtual
-     * @param int $empresaId
      * @return int Número de e-mails enviados
      */
     private function processarNotificacoes(
@@ -165,14 +164,14 @@ class Aval90dias extends Command
             if ($vencimentos->isNotEmpty()) {
                 try {
                     $this->info("Enfileirando job para: {$usuario->login}");
-                    
+
                     // Gera o arquivo Excel e faz upload para S3
                     $arquivoS3 = $service->gerarExcelS3($vencimentos->toArray(), $empresaId);
-                    
-                    if (!$arquivoS3) {
-                        throw new \Exception("Falha ao gerar arquivo Excel no S3");
+
+                    if (! $arquivoS3) {
+                        throw new \Exception('Falha ao gerar arquivo Excel no S3');
                     }
-                    
+
                     // Despacha o job para a fila
                     EnviarEmailAvaliacaoNoventaDiasJob::dispatch($usuario, $vencimentos->toArray(), $empresaId, $arquivoS3);
 
@@ -183,20 +182,20 @@ class Aval90dias extends Command
                         'usuario_nome' => $usuario->nome,
                         'usuario_email' => $usuario->login,
                         'empresa_id' => $empresaId,
-                        'total_vencimentos' => $vencimentos->count()
+                        'total_vencimentos' => $vencimentos->count(),
                     ]);
 
                     $emailsEnviados++;
-                    
+
                 } catch (Throwable $e) {
                     Log::error('Erro ao enfileirar job de Avaliação de Experiência', [
                         'usuario_id' => $usuario->id,
                         'usuario_nome' => $usuario->nome,
                         'error' => $e->getMessage(),
                         'trace' => $e->getTraceAsString(),
-                        'empresa_id' => $empresaId
+                        'empresa_id' => $empresaId,
                     ]);
-                    
+
                     $this->error("❌ Erro ao enfileirar job para {$usuario->nome}: {$e->getMessage()}");
                 }
             } else {
@@ -222,16 +221,16 @@ class Aval90dias extends Command
             $vencimentosArray = $grupo['vencimentos'];
 
             $this->info("Debug - Gestor: {$usuario->nome} ({$usuario->login})");
-            $this->info("Debug - Vencimentos encontrados: " . count($vencimentosArray));
+            $this->info('Debug - Vencimentos encontrados: '.count($vencimentosArray));
 
-            if (!empty($vencimentosArray)) {
+            if (! empty($vencimentosArray)) {
                 try {
                     $this->info("Enfileirando job para: {$usuario->login}");
 
                     // Gera o arquivo Excel e faz upload para S3
                     $arquivoS3 = $service->gerarExcelS3($vencimentosArray, $empresaId);
 
-                    if (!$arquivoS3) {
+                    if (! $arquivoS3) {
                         throw new \Exception('Falha ao gerar arquivo Excel no S3');
                     }
 
@@ -241,13 +240,13 @@ class Aval90dias extends Command
                     $this->info("✅ Job enfileirado com sucesso para {$usuario->nome}");
 
                     $emailsEnviados++;
-                } catch (\Throwable $e) {
+                } catch (Throwable $e) {
                     Log::error('Erro ao enfileirar job de Avaliação de Experiência (gestores)', [
                         'usuario_id' => $usuario->id ?? null,
                         'usuario_nome' => $usuario->nome ?? null,
                         'error' => $e->getMessage(),
                         'trace' => $e->getTraceAsString(),
-                        'empresa_id' => $empresaId
+                        'empresa_id' => $empresaId,
                     ]);
 
                     $this->error("❌ Erro ao enfileirar job para {$usuario->nome}: {$e->getMessage()}");
@@ -269,26 +268,29 @@ class Aval90dias extends Command
 
         Auth::loginUsingId($empresaId);
 
-        $service = new AvaliacaoNoventaService();
-        $dataAtual = (new DataHora())->dataCompleta();
+        $service = new AvaliacaoNoventaService;
+        $dataAtual = (new DataHora)->dataCompleta();
 
         // Buscar o usuário
         $usuario = User::find($usuarioId);
-        if (!$usuario) {
+        if (! $usuario) {
             $this->error("❌ Usuário {$usuarioId} não encontrado");
+
             return Command::FAILURE;
         }
 
-        if (!User::elegivelParaNotificacaoEmail($usuario->id, TipoRecebeEmail::AVALIACAO_90_DIAS)) {
+        if (! User::elegivelParaNotificacaoEmail($usuario->id, TipoRecebeEmail::AVALIACAO_90_DIAS)) {
             $this->warn('Usuário inativo, sem o check de Avaliação 90 Dias ou com e-mail bloqueado. Nada enviado.');
+
             return Command::SUCCESS;
         }
 
         // Regra dos 180 dias: somente colaboradores com até 180 dias de admissão
         $avaliacoes = $service->buscarAvaliacoesVencendoOuVencidas($empresaId, AvaliacaoNoventaService::DIAS_ANTECEDENCIA);
-        
+
         if ($avaliacoes->isEmpty()) {
-            $this->info("✅ Nenhuma avaliação vencida ou vencendo encontrada.");
+            $this->info('✅ Nenhuma avaliação vencida ou vencendo encontrada.');
+
             return Command::SUCCESS;
         }
 
@@ -298,20 +300,21 @@ class Aval90dias extends Command
         $vencimentos = $service->montarVencimentos($avaliacoes, $dataAtual);
 
         if ($vencimentos->isEmpty()) {
-            $this->info("✅ Nenhum vencimento encontrado para enviar.");
+            $this->info('✅ Nenhum vencimento encontrado para enviar.');
+
             return Command::SUCCESS;
         }
 
         try {
             $this->info("Enfileirando job para: {$usuario->login}");
-            
+
             // Gera o arquivo Excel e faz upload para S3
             $arquivoS3 = $service->gerarExcelS3($vencimentos->toArray(), $empresaId);
-            
-            if (!$arquivoS3) {
-                throw new \Exception("Falha ao gerar arquivo Excel no S3");
+
+            if (! $arquivoS3) {
+                throw new \Exception('Falha ao gerar arquivo Excel no S3');
             }
-            
+
             // Despacha o job para a fila (e-mail com anexo)
             EnviarEmailAvaliacaoNoventaDiasJob::dispatch($usuario, $vencimentos->toArray(), $empresaId, $arquivoS3);
 
@@ -322,23 +325,23 @@ class Aval90dias extends Command
                 'usuario_nome' => $usuario->nome,
                 'usuario_email' => $usuario->login,
                 'empresa_id' => $empresaId,
-                'total_vencimentos' => $vencimentos->count()
+                'total_vencimentos' => $vencimentos->count(),
             ]);
 
             return Command::SUCCESS;
-            
+
         } catch (Throwable $e) {
             Log::error('Erro ao enfileirar job de Avaliação de Experiência (usuário específico)', [
                 'usuario_id' => $usuario->id,
                 'usuario_nome' => $usuario->nome,
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
-                'empresa_id' => $empresaId
+                'empresa_id' => $empresaId,
             ]);
-            
+
             $this->error("❌ Erro ao enfileirar job para {$usuario->nome}: {$e->getMessage()}");
+
             return Command::FAILURE;
         }
     }
-   
 }

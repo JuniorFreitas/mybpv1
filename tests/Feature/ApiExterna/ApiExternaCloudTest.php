@@ -27,7 +27,7 @@ class ApiExternaCloudTest extends TestCase
 
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
 
-        $item = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $item = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v3/cloud')
             ->assertOk()
             ->json('data.0');
@@ -46,8 +46,8 @@ class ApiExternaCloudTest extends TestCase
         $publicId = ApiExternaId::encode($cloudId);
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
 
-        $data = $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->getJson('/api/v3/cloud/' . $publicId)
+        $data = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/v3/cloud/'.$publicId)
             ->assertOk()
             ->json('data');
 
@@ -67,8 +67,8 @@ class ApiExternaCloudTest extends TestCase
         $cloudPublicId = ApiExternaId::encode($seed);
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
 
-        $raiz = $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->getJson('/api/v3/cloud/' . $cloudPublicId . '/itens')
+        $raiz = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/v3/cloud/'.$cloudPublicId.'/itens')
             ->assertOk()
             ->json('data');
 
@@ -80,8 +80,8 @@ class ApiExternaCloudTest extends TestCase
 
         $pastaPublicId = $raiz[0]['public_id'];
 
-        $dentro = $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->getJson('/api/v3/cloud/' . $cloudPublicId . '/itens?pasta_public_id=' . $pastaPublicId)
+        $dentro = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/v3/cloud/'.$cloudPublicId.'/itens?pasta_public_id='.$pastaPublicId)
             ->assertOk()
             ->json('data');
 
@@ -107,21 +107,21 @@ class ApiExternaCloudTest extends TestCase
         $cloudId = $this->seedCloud($empresaId);
         $cloudPublicId = ApiExternaId::encode($cloudId);
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
-        $auth = ['Authorization' => 'Bearer ' . $token];
+        $auth = ['Authorization' => 'Bearer '.$token];
 
         $busca = $this->withHeaders($auth)
-            ->getJson('/api/v3/cloud/' . $cloudPublicId . '/buscar?q=Manual')
+            ->getJson('/api/v3/cloud/'.$cloudPublicId.'/buscar?q=Manual')
             ->assertOk()
             ->json('data');
         $this->assertCount(1, $busca);
         $this->assertSame('arquivo', $busca[0]['tipo']);
 
         $this->withHeaders($auth)
-            ->getJson('/api/v3/cloud/' . $cloudPublicId . '/buscar?q=x')
+            ->getJson('/api/v3/cloud/'.$cloudPublicId.'/buscar?q=x')
             ->assertStatus(422);
 
         $pastas = $this->withHeaders($auth)
-            ->getJson('/api/v3/cloud/' . $cloudPublicId . '/pastas')
+            ->getJson('/api/v3/cloud/'.$cloudPublicId.'/pastas')
             ->assertOk()
             ->json('data');
         $this->assertCount(1, $pastas);
@@ -129,14 +129,14 @@ class ApiExternaCloudTest extends TestCase
         $this->assertArrayHasKey('pastas', $pastas[0]['links']);
 
         $path = $this->withHeaders($auth)
-            ->getJson('/api/v3/cloud/' . $cloudPublicId . '/resolver-path?path=documentos')
+            ->getJson('/api/v3/cloud/'.$cloudPublicId.'/resolver-path?path=documentos')
             ->assertOk()
             ->json('data');
         $this->assertSame($pastas[0]['public_id'], $path['pasta_public_id']);
         $this->assertSame('documentos', $path['path']);
 
         $item = $this->withHeaders($auth)
-            ->getJson('/api/v3/cloud/' . $cloudPublicId . '/itens/' . $busca[0]['public_id'])
+            ->getJson('/api/v3/cloud/'.$cloudPublicId.'/itens/'.$busca[0]['public_id'])
             ->assertOk()
             ->json('data');
         $this->assertArrayHasKey('caminho', $item);
@@ -144,7 +144,7 @@ class ApiExternaCloudTest extends TestCase
         $this->assertSame('Manual', $item['label']);
 
         $filtrado = $this->withHeaders($auth)
-            ->getJson('/api/v3/cloud/' . $cloudPublicId . '/itens?tipo=pasta')
+            ->getJson('/api/v3/cloud/'.$cloudPublicId.'/itens?tipo=pasta')
             ->assertOk()
             ->json('data');
         $this->assertCount(1, $filtrado);
@@ -169,7 +169,7 @@ class ApiExternaCloudTest extends TestCase
 
         $userId = DB::table('users')->insertGetId([
             'nome' => 'Admin Cloud',
-            'login' => 'admin-cloud-' . $empresaId,
+            'login' => 'admin-cloud-'.$empresaId,
             'password' => bcrypt('secret'),
             'tipo' => 'Admin',
             'ativo' => true,
@@ -182,7 +182,7 @@ class ApiExternaCloudTest extends TestCase
         $cloudId = DB::table('clouds')->insertGetId([
             'empresa_id' => $empresaId,
             'nome' => 'Cloud Rico',
-            'slug' => 'cloud-rico-' . $empresaId,
+            'slug' => 'cloud-rico-'.$empresaId,
             'ativo' => true,
             'created_at' => now(),
             'updated_at' => now(),

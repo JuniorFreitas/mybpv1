@@ -5,7 +5,6 @@ namespace App\Mail\Entrevista;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
 class EnvioDocumentosMail extends Mailable
 {
@@ -23,10 +22,9 @@ class EnvioDocumentosMail extends Mailable
         $this->dados = $dados;
         $this->to($this->dados['email'], $this->dados['nome']);
         $this->from('naoresponda@mybp.com.br', 'MyBPIN - SISTEMA INTEGRADO DE SOLUÇÕES EM GESTÃO');
-        $this->subject = "Envio de Documentos";
+        $this->subject = 'Envio de Documentos';
         $this->assunto = $this->subject;
     }
-
 
     /**
      * Build the message.

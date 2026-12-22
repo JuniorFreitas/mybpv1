@@ -7,7 +7,7 @@
             :aria-pressed="modelValue === 'lista' ? 'true' : 'false'"
             @click="escolher('lista')"
         >
-            <i class="fas fa-th-large"></i> Lista
+            <i class="fas fa-th-large"/> Lista
         </button>
         <button
             type="button"
@@ -16,7 +16,7 @@
             :aria-pressed="modelValue === 'tabela' ? 'true' : 'false'"
             @click="escolher('tabela')"
         >
-            <i class="fas fa-table"></i> Tabela
+            <i class="fas fa-table"/> Tabela
         </button>
     </div>
 </template>

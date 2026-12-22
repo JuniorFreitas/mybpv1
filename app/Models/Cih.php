@@ -2,16 +2,20 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\Cih
@@ -38,31 +42,32 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string|null $resposta_rh
  * @property string|null $obs_rh
  * @property string|null $data_aprovacao_rh
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $empresa_id
  * @property int|null $centro_custo_id
  * @property string|null $centro_custo_outro
- * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property Carbon|null $deleted_at
  * @property int|null $user_deletou_id
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Anexos
+ * @property-read Collection<int, Arquivo> $Anexos
  * @property-read int|null $anexos_count
- * @property-read \App\Models\AreaEtiqueta|null $Area
- * @property-read \App\Models\CentroCusto|null $CentroDeCusto
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\FeedbackCurriculo> $CihFeedbacks
+ * @property-read AreaEtiqueta|null $Area
+ * @property-read CentroCusto|null $CentroDeCusto
+ * @property-read Collection<int, FeedbackCurriculo> $CihFeedbacks
  * @property-read int|null $cih_feedbacks_count
- * @property-read \App\Models\Cliente|null $Cliente
- * @property-read \App\Models\FeedbackCurriculo|null $Colaborador
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\FeedbackCurriculo> $Colaboradores
+ * @property-read Cliente|null $Cliente
+ * @property-read FeedbackCurriculo|null $Colaborador
+ * @property-read Collection<int, FeedbackCurriculo> $Colaboradores
  * @property-read int|null $colaboradores_count
- * @property-read \App\Models\User|null $Empresa
- * @property-read \App\Models\User|null $GestorAprovacao
- * @property-read \App\Models\User|null $ResponsavelAprovacao
- * @property-read \App\Models\User|null $ResponsavelLancamento
- * @property-read \App\Models\User|null $RhAprovacao
- * @property-read \App\Models\CihTag|null $Tag
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read User|null $Empresa
+ * @property-read User|null $GestorAprovacao
+ * @property-read User|null $ResponsavelAprovacao
+ * @property-read User|null $ResponsavelLancamento
+ * @property-read User|null $RhAprovacao
+ * @property-read CihTag|null $Tag
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static Builder|Cih newModelQuery()
  * @method static Builder|Cih newQuery()
  * @method static Builder|Cih onlyTrashed()
@@ -99,11 +104,13 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static Builder|Cih whereVariosColaboradores($value)
  * @method static Builder|Cih withTrashed()
  * @method static Builder|Cih withoutTrashed()
+ *
  * @property-read mixed $data_criacao
  * @property-read mixed $data_iso_aprovacao_gestor
  * @property-read mixed $data_iso_aprovacao_rh
  * @property-read mixed $data_iso_criacao
  * @property-read mixed $data_iso_lancamento
+ *
  * @mixin \Eloquent
  */
 class Cih extends Model
@@ -111,12 +118,18 @@ class Cih extends Model
     use HasFactory, LogsActivity, HasActivitylogOptions, TenantTrait, SoftDeletes;
 
     protected static $logFillable = true;
+
     protected static $logName = 'cih';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
-    public const CONFIG_CENTRO_DE_CUSTO = "centro_de_custo";
-    public const CONFI_AREA = "area";
+    public const CONFIG_CENTRO_DE_CUSTO = 'centro_de_custo';
+
+    public const CONFI_AREA = 'area';
+
+    protected $table = 'cihs';
 
     public function getDescriptionForEvent(string $eventName): string
     {
@@ -125,12 +138,12 @@ class Cih extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $fillable = [
         'tag_id',
-        'gestor_id', #esse
+        'gestor_id', // esse
         'outra_tag',
         'feedback_id',
         'cliente_id',
@@ -138,11 +151,11 @@ class Cih extends Model
         'outra_area',
         'varios_colaboradores',
         'colaboradores_avulso',
-        'user_lancamento_id', #esse
+        'user_lancamento_id', // esse
         'obs_lancamento',
         'data_lancamento',
         'acao',
-        'user_aprovacao_id', #esse
+        'user_aprovacao_id', // esse
         'obs_aprovacao',
         'data_aprovacao',
         'status',
@@ -152,7 +165,7 @@ class Cih extends Model
         'data_aprovacao_rh',
         'empresa_id',
         'centro_custo_id',
-        'user_deletou_id'
+        'user_deletou_id',
     ];
 
     protected $casts = [
@@ -182,7 +195,7 @@ class Cih extends Model
         'updated_at' => 'datetime:d/m/Y à\s H:i\h',
         'empresa_id' => 'int',
         'centro_custo_id' => 'int',
-        'user_deletou_id' => 'int'
+        'user_deletou_id' => 'int',
     ];
 
     protected $appends = ['data_criacao', 'data_iso_criacao', 'data_iso_lancamento', 'data_iso_aprovacao_rh', 'data_iso_aprovacao_gestor'];
@@ -196,6 +209,7 @@ class Cih extends Model
     {
         if ($this->created_at) {
             $data = new DataHora($this->created_at);
+
             return $data->dataInsert();
         }
     }
@@ -204,6 +218,7 @@ class Cih extends Model
     {
         if ($this->data_aprovacao_rh) {
             $data = new DataHora($this->data_aprovacao_rh);
+
             return $data->dataInsert();
         }
     }
@@ -212,15 +227,16 @@ class Cih extends Model
     {
         if ($this->data_aprovacao) {
             $data = new DataHora($this->data_aprovacao);
+
             return $data->dataInsert();
         }
     }
-
 
     public function getDataIsoLancamentoAttribute($value)
     {
         if ($this->data_lancamento) {
             $data = new DataHora($this->attributes['data_lancamento']);
+
             return $data->dataInsert();
         }
     }
@@ -228,8 +244,8 @@ class Cih extends Model
     /**
      * Scope a query para mostrar apenas cihs vinculados ao user autenticado.
      *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  Builder  $query
+     * @return Builder
      */
     public function scopeVinculados($query)
     {
@@ -243,16 +259,16 @@ class Cih extends Model
         return $date->format('Y-m-d H:i:s');
     }
 
-
     public function getDataLancamentoAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_lancamento']);
+
             return $data->dataHoraCompleta();
         }
     }
 
-    //Modificador ->data_fim
+    // Modificador ->data_fim
     public function setDataLancamentoAttribute($value)
     {
         if ($value) {
@@ -263,18 +279,19 @@ class Cih extends Model
 
     public function getDataAprovacaoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['data_aprovacao']);
+
             return $data->dataHoraCompleta();
         } else {
             return null;
         }
     }
 
-    //Modificador ->data_fim
+    // Modificador ->data_fim
     public function setDataAprovacaoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_aprovacao'] = $data->dataHoraInsert();
         } else {
@@ -284,18 +301,19 @@ class Cih extends Model
 
     public function getDataAprovacaoRhAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['data_aprovacao_rh']);
+
             return $data->dataHoraCompleta();
         } else {
             return null;
         }
     }
 
-    //Modificador ->data_fim
+    // Modificador ->data_fim
     public function setDataAprovacaoRhAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_aprovacao_rh'] = $data->dataHoraInsert();
         } else {
@@ -303,61 +321,73 @@ class Cih extends Model
         }
     }
 
+    /** @return HasOne<Cliente, $this> */
     public function Cliente()
     {
         return $this->hasOne(Cliente::class, 'id', 'cliente_id');
     }
 
+    /** @return HasOne<CihTag, $this> */
     public function Tag()
     {
         return $this->hasOne(CihTag::class, 'id', 'tag_id');
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function Colaborador()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function GestorAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'gestor_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function ResponsavelLancamento()
     {
         return $this->hasOne(User::class, 'id', 'user_lancamento_id');
     }
 
+    /** @return HasOne<AreaEtiqueta, $this> */
     public function Area()
     {
         return $this->hasOne(AreaEtiqueta::class, 'id', 'area_id');
     }
 
+    /** @return HasOne<CentroCusto, $this> */
     public function CentroDeCusto()
     {
         return $this->hasOne(CentroCusto::class, 'id', 'centro_custo_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function ResponsavelAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'user_aprovacao_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function RhAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'user_rh_id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function Anexos()
     {
         return $this->belongsToMany(Arquivo::class, 'cih_evidencia', 'cih_id', 'arquivo_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function Empresa()
     {
         return $this->hasOne(User::class, 'id', 'empresa_id');
     }
 
+    /** @return BelongsToMany<FeedbackCurriculo, $this> */
     public function Colaboradores()
     {
         return $this->belongsToMany(FeedbackCurriculo::class, 'cih_feedback', 'cih_id', 'feedback_id')
@@ -369,6 +399,7 @@ class Cih extends Model
             );
     }
 
+    /** @return BelongsToMany<FeedbackCurriculo, $this> */
     public function CihFeedbacks()
     {
         return $this->belongsToMany(FeedbackCurriculo::class, 'cih_feedback', 'feedback_id', 'cih_id');

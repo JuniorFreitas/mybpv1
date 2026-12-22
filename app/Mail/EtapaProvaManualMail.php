@@ -5,7 +5,6 @@ namespace App\Mail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
 class EtapaProvaManualMail extends Mailable
 {
@@ -23,11 +22,10 @@ class EtapaProvaManualMail extends Mailable
         $this->dados = $dados;
         $this->to($this->dados['email'], $this->dados['nome']);
         $this->from('naoresponda@mybp.com.br', 'BPSE-BUSINESS PARTNERS SERVIÇOS EMPRESARIAIS');
-//        $this->subject = "Parabéns! Você passou para a próxima etapa.";
-        $this->subject = $this->dados['etapa'] == 'Aviso Recesso' ? "Aviso importante!" : "Parabéns! Você passou para a próxima etapa.";
+        //        $this->subject = "Parabéns! Você passou para a próxima etapa.";
+        $this->subject = $this->dados['etapa'] == 'Aviso Recesso' ? 'Aviso importante!' : 'Parabéns! Você passou para a próxima etapa.';
         $this->assunto = $this->subject;
     }
-
 
     /**
      * Build the message.

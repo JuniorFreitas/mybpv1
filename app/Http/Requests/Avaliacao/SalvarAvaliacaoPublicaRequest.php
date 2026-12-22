@@ -20,12 +20,12 @@ class SalvarAvaliacaoPublicaRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $token = $this->route('token');
-        if (!$token || !auth()->check()) {
+        if (! $token || ! auth()->check()) {
             return;
         }
 
         $validacao = app(AvaliacaoNoventaService::class)->validarTokenAvaliacao($token);
-        if (!($validacao['valid'] ?? false)) {
+        if (! ($validacao['valid'] ?? false)) {
             return;
         }
 

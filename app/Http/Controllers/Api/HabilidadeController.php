@@ -7,14 +7,17 @@ use App\Http\Requests\Api\StoreHabilidadeApiRequest;
 use App\Http\Requests\Api\UpdateHabilidadeApiRequest;
 use App\Models\Habilidade;
 use App\Support\SanctumAbilityGuard;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class HabilidadeController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Database\Query\Builder
+     * @return Builder
      */
     private function filtro(Request $request)
     {
@@ -23,16 +26,17 @@ class HabilidadeController extends Controller
             : 'asc';
         $resultado = Habilidade::orderBy('nome', $ordem);
         if ($request->filled('campoBusca')) {
-            $resultado->where("nome", "like", "%$request->campoBusca%")
+            $resultado->where('nome', 'like', "%$request->campoBusca%")
                 ->orWhere('id', $request->campoBusca);
         }
+
         return $resultado;
     }
 
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function index(Request $request)
     {
@@ -44,15 +48,14 @@ class HabilidadeController extends Controller
             'total' => $resultado->total(),
             'dados' => [
                 'itens' => $resultado->items(),
-            ]
+            ],
         ]);
     }
 
     /**
      * Store a newly created resource in storage.
      *
-     * @param StoreHabilidadeApiRequest $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function store(StoreHabilidadeApiRequest $request)
     {
@@ -62,8 +65,7 @@ class HabilidadeController extends Controller
     /**
      * Display the specified resource.
      *
-     * @param \App\Models\Habilidade $habilidade
-     * @return Habilidade|\Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @return Habilidade|JsonResponse|Response
      */
     public function show(Habilidade $habilidade)
     {
@@ -73,9 +75,7 @@ class HabilidadeController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param UpdateHabilidadeApiRequest $request
-     * @param \App\Models\Habilidade $habilidade
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @return JsonResponse|Response
      */
     public function update(UpdateHabilidadeApiRequest $request, Habilidade $habilidade)
     {
@@ -85,17 +85,17 @@ class HabilidadeController extends Controller
     /**
      * Remove the specified resource from storage.
      *
-     * @param \App\Models\Habilidade $habilidade
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @return JsonResponse|Response
      */
     public function destroy(Habilidade $habilidade)
     {
         $user = auth()->user();
-        if (!SanctumAbilityGuard::isMybpPlatformUser($user) || !SanctumAbilityGuard::can($user, 'habilidade_delete')) {
+        if (! SanctumAbilityGuard::isMybpPlatformUser($user) || ! SanctumAbilityGuard::can($user, 'habilidade_delete')) {
             return response()->json(['msg' => 'Acesso negado', 'error' => true], 403);
         }
 
         $habilidade->delete();
+
         return response()->json([]);
     }
 }

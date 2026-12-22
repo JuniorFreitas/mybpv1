@@ -13,8 +13,7 @@ class NotificacaoGrupoService
 {
     public function __construct(
         private readonly NotificacaoEngine $engine
-    ) {
-    }
+    ) {}
 
     /**
      * @param  array{nome: string, ativo?: bool, escopo_cc: string, user_ids?: list<int>, centro_custo_ids?: list<int>}  $dados
@@ -77,7 +76,7 @@ class NotificacaoGrupoService
     {
         $this->assertTipoEditavel($grupo->tipo_codigo);
 
-        $novo = $ativo === null ? !$grupo->ativo : $ativo;
+        $novo = $ativo === null ? ! $grupo->ativo : $ativo;
         $grupo->update(['ativo' => $novo]);
         $this->engine->invalidarEmpresa((int) $grupo->empresa_id);
 
@@ -111,7 +110,7 @@ class NotificacaoGrupoService
     private function assertTipoEditavel(string $tipoCodigo): void
     {
         $tipo = NotificacaoTipo::query()->where('codigo', $tipoCodigo)->first();
-        if (!$tipo || !$tipo->ativo || !$tipo->editavel) {
+        if (! $tipo || ! $tipo->ativo || ! $tipo->editavel) {
             throw ValidationException::withMessages([
                 'tipo_codigo' => ['Este tipo de notificação não pode ser editado nesta versão.'],
             ]);

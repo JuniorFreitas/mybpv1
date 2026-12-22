@@ -16,7 +16,6 @@ class DocumentoEmpresaAdmissaoTableSeeder extends Seeder
     {
         $this->cadastraCategorias();
 
-
         $PERT_VALE_TRANSPORTE = [
 
         ];
@@ -34,9 +33,9 @@ class DocumentoEmpresaAdmissaoTableSeeder extends Seeder
                 'multiple' => false,
                 'min' => 1,
                 'max' => 1,
-                'sogestao' => false
+                'sogestao' => false,
             ]),
-            'ativo' => true
+            'ativo' => true,
         ];
 
         $listaDocumentos[] = [
@@ -52,9 +51,9 @@ class DocumentoEmpresaAdmissaoTableSeeder extends Seeder
                 'multiple' => false,
                 'min' => 1,
                 'max' => 1,
-                'sogestao' => false
+                'sogestao' => false,
             ]),
-            'ativo' => true
+            'ativo' => true,
         ];
 
         $listaDocumentos[] = [
@@ -70,9 +69,9 @@ class DocumentoEmpresaAdmissaoTableSeeder extends Seeder
                 'multiple' => false,
                 'min' => 1,
                 'max' => 1,
-                'sogestao' => false
+                'sogestao' => false,
             ]),
-            'ativo' => true
+            'ativo' => true,
         ];
 
         $listaDocumentos[] = [
@@ -88,9 +87,9 @@ class DocumentoEmpresaAdmissaoTableSeeder extends Seeder
                 'multiple' => false,
                 'min' => 1,
                 'max' => 1,
-                'sogestao' => false
+                'sogestao' => false,
             ]),
-            'ativo' => true
+            'ativo' => true,
         ];
 
         $listaDocumentos[] = [
@@ -106,9 +105,9 @@ class DocumentoEmpresaAdmissaoTableSeeder extends Seeder
                 'multiple' => false,
                 'min' => 1,
                 'max' => 1,
-                'sogestao' => false
+                'sogestao' => false,
             ]),
-            'ativo' => true
+            'ativo' => true,
         ];
 
         $listaDocumentos[] = [
@@ -124,9 +123,9 @@ class DocumentoEmpresaAdmissaoTableSeeder extends Seeder
                 'multiple' => false,
                 'min' => 1,
                 'max' => 1,
-                'sogestao' => false
+                'sogestao' => false,
             ]),
-            'ativo' => true
+            'ativo' => true,
         ];
 
         $listaDocumentos[] = [
@@ -142,9 +141,9 @@ class DocumentoEmpresaAdmissaoTableSeeder extends Seeder
                 'multiple' => false,
                 'min' => 1,
                 'max' => 1,
-                'sogestao' => false
+                'sogestao' => false,
             ]),
-            'ativo' => true
+            'ativo' => true,
         ];
 
         $listaDocumentos[] = [
@@ -160,9 +159,9 @@ class DocumentoEmpresaAdmissaoTableSeeder extends Seeder
                 'multiple' => false,
                 'min' => 1,
                 'max' => 1,
-                'sogestao' => false
+                'sogestao' => false,
             ]),
-            'ativo' => true
+            'ativo' => true,
         ];
 
         $listaDocumentos[] = [
@@ -178,9 +177,9 @@ class DocumentoEmpresaAdmissaoTableSeeder extends Seeder
                 'multiple' => false,
                 'min' => 1,
                 'max' => 1,
-                'sogestao' => false
+                'sogestao' => false,
             ]),
-            'ativo' => true
+            'ativo' => true,
         ];
 
         $listaDocumentos[] = [
@@ -196,9 +195,9 @@ class DocumentoEmpresaAdmissaoTableSeeder extends Seeder
                 'multiple' => false,
                 'min' => 1,
                 'max' => 1,
-                'sogestao' => false
+                'sogestao' => false,
             ]),
-            'ativo' => true
+            'ativo' => true,
         ];
 
         $listaDocumentos[] = [
@@ -214,9 +213,9 @@ class DocumentoEmpresaAdmissaoTableSeeder extends Seeder
                 'multiple' => false,
                 'min' => 1,
                 'max' => 1,
-                'sogestao' => false
+                'sogestao' => false,
             ]),
-            'ativo' => true
+            'ativo' => true,
         ];
 
         $listaDocumentos[] = [
@@ -232,9 +231,9 @@ class DocumentoEmpresaAdmissaoTableSeeder extends Seeder
                 'multiple' => false,
                 'min' => 1,
                 'max' => 1,
-                'sogestao' => false
+                'sogestao' => false,
             ]),
-            'ativo' => true
+            'ativo' => true,
         ];
 
         $listaDocumentos[] = [
@@ -250,9 +249,9 @@ class DocumentoEmpresaAdmissaoTableSeeder extends Seeder
                 'multiple' => false,
                 'min' => 1,
                 'max' => 1,
-                'sogestao' => false
+                'sogestao' => false,
             ]),
-            'ativo' => true
+            'ativo' => true,
         ];
 
         $listaDocumentos[] = [
@@ -268,9 +267,9 @@ class DocumentoEmpresaAdmissaoTableSeeder extends Seeder
                 'multiple' => false,
                 'min' => 1,
                 'max' => 100,
-                'sogestao' => false
+                'sogestao' => false,
             ]),
-            'ativo' => true
+            'ativo' => true,
         ];
 
         $listaDocumentos[] = [
@@ -286,9 +285,9 @@ class DocumentoEmpresaAdmissaoTableSeeder extends Seeder
                 'multiple' => false,
                 'min' => 1,
                 'max' => 100,
-                'sogestao' => false
+                'sogestao' => false,
             ]),
-            'ativo' => true
+            'ativo' => true,
         ];
 
         $listaDocumentos[] = [
@@ -304,9 +303,9 @@ class DocumentoEmpresaAdmissaoTableSeeder extends Seeder
                 'multiple' => false,
                 'min' => 1,
                 'max' => 100,
-                'sogestao' => false
+                'sogestao' => false,
             ]),
-            'ativo' => true
+            'ativo' => true,
         ];
 
         try {
@@ -352,8 +351,9 @@ class DocumentoEmpresaAdmissaoTableSeeder extends Seeder
                     }
 
                     if (DB::table('documentos_curriculos_adm_empresa')->where('tipo', $doc['tipo'])
-                            ->where('empresa_id', $doc['empresa_id'])->count() > 0)
+                        ->where('empresa_id', $doc['empresa_id'])->count() > 0) {
                         continue;
+                    }
                     DB::table('documentos_curriculos_adm_empresa')->insert($doc);
 
                 }
@@ -380,8 +380,9 @@ class DocumentoEmpresaAdmissaoTableSeeder extends Seeder
             foreach ($clientes as $cliente) {
                 foreach ($listaCategorias as $categoria) {
                     $categoria['empresa_id'] = $cliente->id;
-                    if (DB::table('documentos_curriculos_cat_adm_empresa')->where('label', $categoria['label'])->where('empresa_id', $categoria['empresa_id'])->count() > 0)
+                    if (DB::table('documentos_curriculos_cat_adm_empresa')->where('label', $categoria['label'])->where('empresa_id', $categoria['empresa_id'])->count() > 0) {
                         continue;
+                    }
                     DB::table('documentos_curriculos_cat_adm_empresa')->insert($categoria);
                 }
                 DB::commit();

@@ -22,7 +22,7 @@ class StoreAdmissaoRequest extends FormRequest
             'curriculo.nome' => ['required', 'string'],
             'curriculo.email' => ['sometimes', 'nullable', 'string'],
             'curriculo.telefones' => ['required', 'array', 'min:1'],
-            'admissao.status' => ['required', 'in:' . implode(',', Admissao::TODOS_STATUS_ADMISSAO)],
+            'admissao.status' => ['required', 'in:'.implode(',', Admissao::TODOS_STATUS_ADMISSAO)],
             'admissao.dados_admissoes' => ['required', 'array'],
             'resultado_integrado' => ['required', 'array'],
             'parecer_rh' => ['required', 'array'],

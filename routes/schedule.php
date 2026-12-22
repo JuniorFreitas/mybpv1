@@ -21,10 +21,10 @@ $schedule->call(new AvaliacaoNoventaVencimentoJob)->daily()->name('AvaliacaoNove
 $schedule->command('mybp:limpar-exportacoes')->daily()->name('JobDeletaExportacaoExcel')->onOneServer();
 $schedule->command('mybp:aniversariantes')->dailyAt('00:05')->timezone(config('app.timezone'))->name('JobAniversariantesDia')->onOneServer();
 $schedule->command('mybp:aniversariantes')->dailyAt('08:00')->timezone(config('app.timezone'))->name('JobAniversariantesDiaRetry')->onOneServer();
-$schedule->call(new JobConvocacaoIntermitente())->hourly()->name('JobConvocacaoIntermitente')->onOneServer();
-$schedule->call(new JobFerias())->daily()->name('JobFerias')->onOneServer();
-$schedule->call(new JobCalculoAvos())->weekly()->name('JobCalculoAvos')->onOneServer();
-$schedule->call(new JobCorrigePonto())->daily()->name('JobCorrigePonto')->onOneServer();
+$schedule->call(new JobConvocacaoIntermitente)->hourly()->name('JobConvocacaoIntermitente')->onOneServer();
+$schedule->call(new JobFerias)->daily()->name('JobFerias')->onOneServer();
+$schedule->call(new JobCalculoAvos)->weekly()->name('JobCalculoAvos')->onOneServer();
+$schedule->call(new JobCorrigePonto)->daily()->name('JobCorrigePonto')->onOneServer();
 
 // Lembretes de entrega do Weekly Report (janela de 1 minuto no campo tarefas.lembrete)
 $schedule->job(new LembreteTarefaJob)

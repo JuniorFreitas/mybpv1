@@ -21,7 +21,7 @@ class DocumentoPreadmissaoCadastroServiceTest extends TestCase
         parent::setUp();
         config(['activitylog.enabled' => false]);
         $this->garantirTabelas();
-        $this->service = new DocumentoPreadmissaoCadastroService();
+        $this->service = new DocumentoPreadmissaoCadastroService;
     }
 
     public function test_listar_nao_expoe_documento_de_outra_empresa(): void
@@ -282,8 +282,8 @@ class DocumentoPreadmissaoCadastroServiceTest extends TestCase
             'label' => 'ANTECEDENTE',
             'categoria_id' => $categoria->id,
             'descricao' => 'SITE: <a href="https://exemplo.test" onclick="alert(1)">CLIQUE</a>'
-                . '<a id="_preadm_root" href="javascript:alert(2)" onclick="alert(2)">PERIGO</a>'
-                . '<script>alert(3)</script>',
+                .'<a id="_preadm_root" href="javascript:alert(2)" onclick="alert(2)">PERIGO</a>'
+                .'<script>alert(3)</script>',
             'ativo' => true,
         ], 10);
 

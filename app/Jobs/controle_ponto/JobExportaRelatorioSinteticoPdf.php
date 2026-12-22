@@ -17,17 +17,20 @@ use Illuminate\Support\Facades\Event;
 use MasterTag\DataHora;
 use PDF;
 
-
 class JobExportaRelatorioSinteticoPdf implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $queue;
+
     public int $timeout = 600;
 
     private $request;
+
     private $usuario_id;
+
     private $empresa_id;
 
     /**
@@ -53,13 +56,13 @@ class JobExportaRelatorioSinteticoPdf implements ShouldQueue
         ini_set('memory_limit', '256M');
         ini_set('max_execution_time', '0');
 
-        $nome_arquivo = "folhadepontomanual_" . (new DataHora())->nomeUnico() . ".pdf";
+        $nome_arquivo = 'folhadepontomanual_'.(new DataHora)->nomeUnico().'.pdf';
 
         $pdf = PDF::setOptions([
             'logOutputFile' => storage_path('logs/log.htm'),
-            'tempDir' => storage_path('logs/')
+            'tempDir' => storage_path('logs/'),
         ])->loadView('pdf.controle-ponto.ponto-manual.manual', [
-                'dados' => $this->geraDados()]
+            'dados' => $this->geraDados()]
         )
             ->setPaper('A4', 'landscape');
 
@@ -86,16 +89,16 @@ class JobExportaRelatorioSinteticoPdf implements ShouldQueue
 
         $dia_inicial_frequencia = EmpresaConfig::whereEmpresaId($empresa_id)->first(['dia_nova_frequencia'])->dia_nova_frequencia;
 
-        $correlation_id = "{$empresa_id}_{$usuario_id}_{$dia_inicial_frequencia}_" . date('m_Y') . "_{$request->status}_{$request->centro_custo_filial_id}";
+        $correlation_id = "{$empresa_id}_{$usuario_id}_{$dia_inicial_frequencia}_".date('m_Y')."_{$request->status}_{$request->centro_custo_filial_id}";
 
-        $dataInicialMes = new DataHora("{$dia_inicial_frequencia}/" . date('m/Y') . " 00:00:00");
+        $dataInicialMes = new DataHora("{$dia_inicial_frequencia}/".date('m/Y').' 00:00:00');
         $dataFimMes = clone $dataInicialMes;
         $dataFimMes->addDia(30);
 
         $request->intervalo = "{$dataInicialMes->dataCompleta()} até {$dataFimMes->dataCompleta()}";
-        $intervalo = explode(" até ", $request->intervalo);
-        $inicio = new DataHora($intervalo[0] . " 00:00:00");
-        $fim = new DataHora($intervalo[1] . " 23:59:59");
+        $intervalo = explode(' até ', $request->intervalo);
+        $inicio = new DataHora($intervalo[0].' 00:00:00');
+        $fim = new DataHora($intervalo[1].' 23:59:59');
 
         $dadosDaEmpresa = $request->centro_custo_filial_id ? Sistema::getFilial($empresa_id, $request->centro_custo_filial_id) : Sistema::getEmpresa($empresa_id);
 
@@ -121,7 +124,7 @@ class JobExportaRelatorioSinteticoPdf implements ShouldQueue
                 ->whereFuncionarioId($funcionario_id)
                 ->orderBy('created_at');
 
-            //Total horas normais
+            // Total horas normais
             $totalFaltas = clone $consulta;
             $totalDiasTrabalhados = clone $consulta;
             $totalHorasNormais = clone $consulta;
@@ -137,8 +140,8 @@ class JobExportaRelatorioSinteticoPdf implements ShouldQueue
             $dadosDoFuncionario = Sistema::getColaboradorDados($funcionario_id, $empresa_id, $request->status == 'admitidos');
 
             $ll[] = [
-                'funcionario_id' => (int)$funcionario_id,
-                'empresa_id' => (int)$empresa_id,
+                'funcionario_id' => (int) $funcionario_id,
+                'empresa_id' => (int) $empresa_id,
                 'funcionario' => $dadosDoFuncionario,
                 'total_faltas' => $totalFaltas->whereOcorrenciaId(OcorrenciaJornada::FALTA)->count(),
                 'total_dias_trabalhados' => $totalDiasTrabalhados->whereOcorrenciaId(OcorrenciaJornada::DIA_TRABALHADO)->count(),
@@ -151,7 +154,7 @@ class JobExportaRelatorioSinteticoPdf implements ShouldQueue
         }
 
         return [
-            'periodo' => $inicio->dataCompleta() . " até " . $fim->dataCompleta(),
+            'periodo' => $inicio->dataCompleta().' até '.$fim->dataCompleta(),
             'dados_empresa' => $dadosDaEmpresa,
             'dados_ponto' => collect($ll)->sortBy('dados_funcionario.nome')->values()->all(),
             'total_funcionarios' => count($ll),

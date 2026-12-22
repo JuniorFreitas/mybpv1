@@ -60,11 +60,11 @@
             </template>
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="controle.carregando">
-                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-search'"></i>
+                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-search'"/>
                     Buscar
                 </button>
                 <button type="button" class="btn btn-sm btn-primary" @click="abrirModalCiclo">
-                    <i class="fa fa-plus"></i> Novo ciclo
+                    <i class="fa fa-plus"/> Novo ciclo
                 </button>
                 <button
                     type="button"
@@ -72,7 +72,7 @@
                     @click="exportarExcel"
                     :disabled="controle.exportando"
                 >
-                    <i :class="controle.exportando ? 'fa fa-spinner fa-spin' : 'fa fa-file-excel-o'"></i>
+                    <i :class="controle.exportando ? 'fa fa-spinner fa-spin' : 'fa fa-file-excel-o'"/>
                     Exportar Excel
                 </button>
             </template>
@@ -117,13 +117,13 @@
             </template>
             <template #rodape>
                 <button type="submit" form="form-nps-ciclo" class="btn btn-sm mr-1 btn-success" :disabled="formCiclo.salvando">
-                    <i v-if="formCiclo.salvando" class="fa fa-spinner fa-spin"></i>
-                    <i v-else class="fa fa-check"></i> Salvar
+                    <i v-if="formCiclo.salvando" class="fa fa-spinner fa-spin"/>
+                    <i v-else class="fa fa-check"/> Salvar
                 </button>
             </template>
         </Modal>
 
-        <preload v-show="preload" class="text-center"></preload>
+        <preload v-show="preload" class="text-center"/>
 
         <div v-if="!preload">
             <div class="row mb-4">

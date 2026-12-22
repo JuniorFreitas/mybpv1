@@ -18,9 +18,13 @@ class CodigoAcessoService
 {
     // Mesmos tempos do MFA de login (MfaLoginService).
     public const CODIGO_TAMANHO = 8;
+
     public const CODIGO_TTL_MINUTOS = 10;
+
     public const CODIGO_MAX_TENTATIVAS = 5;
+
     public const CODIGO_BLOQUEIO_MINUTOS = 15;
+
     public const CODIGO_REENVIO_COOLDOWN_SEGUNDOS = 60;
 
     /**
@@ -75,13 +79,13 @@ class CodigoAcessoService
         }
 
         $codigo = strtoupper(preg_replace('/\s+/', '', $codigoInformado) ?? '');
-        if (strlen($codigo) !== self::CODIGO_TAMANHO || !Hash::check($codigo, $registro->acesso_codigo_hash)) {
+        if (strlen($codigo) !== self::CODIGO_TAMANHO || ! Hash::check($codigo, $registro->acesso_codigo_hash)) {
             $status = $this->registrarFalha($registro, $contexto);
             if ($status['bloqueado']) {
                 throw new RuntimeException('Muitas tentativas inválidas. Aguarde o tempo indicado para tentar novamente.');
             }
 
-            throw new RuntimeException('Código inválido. Tentativas restantes: ' . $status['tentativas_restantes'] . '.');
+            throw new RuntimeException('Código inválido. Tentativas restantes: '.$status['tentativas_restantes'].'.');
         }
 
         $registro->forceFill([
@@ -101,7 +105,7 @@ class CodigoAcessoService
     public function status(Model $registro, string $contexto): array
     {
         $codigoSegundos = 0;
-        if (!empty($registro->acesso_codigo_hash) && $registro->acesso_codigo_expira_em && !$registro->acesso_codigo_usado_em) {
+        if (! empty($registro->acesso_codigo_hash) && $registro->acesso_codigo_expira_em && ! $registro->acesso_codigo_usado_em) {
             $codigoSegundos = max(0, $registro->acesso_codigo_expira_em->getTimestamp() - now()->getTimestamp());
         }
 
@@ -136,7 +140,7 @@ class CodigoAcessoService
      */
     public function mascararEmail(string $email): string
     {
-        if ($email === '' || !str_contains($email, '@')) {
+        if ($email === '' || ! str_contains($email, '@')) {
             return '***';
         }
         [$user, $domain] = explode('@', $email, 2);
@@ -144,10 +148,10 @@ class CodigoAcessoService
 
         // Usuário curto: revelar início e fim entregaria quase tudo.
         $visivel = $tamanho >= 5
-            ? mb_substr($user, 0, 2) . '***' . mb_substr($user, -1)
-            : mb_substr($user, 0, 1) . '***';
+            ? mb_substr($user, 0, 2).'***'.mb_substr($user, -1)
+            : mb_substr($user, 0, 1).'***';
 
-        return $visivel . '@' . $domain;
+        return $visivel.'@'.$domain;
     }
 
     /**
@@ -203,11 +207,11 @@ class CodigoAcessoService
 
     protected function chaveCooldown(Model $registro, string $contexto): string
     {
-        return $contexto . ':cooldown:' . $registro->getKey();
+        return $contexto.':cooldown:'.$registro->getKey();
     }
 
     protected function chaveTentativas(Model $registro, string $contexto): string
     {
-        return $contexto . ':tentativas:' . $registro->getKey();
+        return $contexto.':tentativas:'.$registro->getKey();
     }
 }

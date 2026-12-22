@@ -3,6 +3,7 @@
 namespace Tests\Unit\Services\TransferenciaPrevista;
 
 use App\Models\CentroCusto;
+use App\Models\ClienteConfig;
 use App\Models\TransferenciaPrevista;
 use App\Models\User;
 use App\Services\CentroCusto\CentroCustoGestorResolverService;
@@ -17,14 +18,14 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new TransferenciaPrevistaFluxoAprovacaoService(new CentroCustoGestorResolverService());
+        $this->service = new TransferenciaPrevistaFluxoAprovacaoService(new CentroCustoGestorResolverService);
     }
 
     public function test_ct01_gestores_diferentes_exige_aprovacao_destino(): void
     {
-        $origem = new User();
+        $origem = new User;
         $origem->id = 10;
-        $destino = new User();
+        $destino = new User;
         $destino->id = 20;
 
         $this->assertTrue($this->service->deveExigirAprovacaoGestorDestino($origem, $destino));
@@ -79,9 +80,9 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
 
     public function test_sem_gestor_origem_nao_exige_etapa_origem(): void
     {
-        $origem = new User();
+        $origem = new User;
         $origem->id = 10;
-        $destino = new User();
+        $destino = new User;
         $destino->id = 20;
 
         $this->assertTrue($this->service->deveExigirAprovacaoGestorDestino(null, $destino));
@@ -110,7 +111,7 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
 
     public function test_pode_aprovar_gestor_destino_quando_origem_dispensada(): void
     {
-        $aprovador = new User();
+        $aprovador = new User;
         $aprovador->id = 20;
 
         $transferencia = new TransferenciaPrevista([
@@ -155,7 +156,7 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
 
     public function test_sem_privilegio_rh_nao_aprova_etapa_de_outro_gestor(): void
     {
-        $outro = new User();
+        $outro = new User;
         $outro->id = 99;
 
         $origemPendente = new TransferenciaPrevista([
@@ -218,7 +219,7 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
 
     public function test_resolver_gestor_origem_mantem_principal_quando_autoaprovacao_sem_fallback(): void
     {
-        $principal = new User();
+        $principal = new User;
         $principal->id = 30;
 
         $resolver = $this->createStub(CentroCustoGestorResolverService::class);
@@ -235,7 +236,7 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
 
     public function test_resolver_gestor_destino_mantem_principal_quando_autoaprovacao_sem_fallback(): void
     {
-        $principal = new User();
+        $principal = new User;
         $principal->id = 30;
 
         $resolver = $this->createStub(CentroCustoGestorResolverService::class);
@@ -251,7 +252,7 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
 
     public function test_resolver_gestor_destino_usa_substituto_quando_principal_ausente(): void
     {
-        $substituto = new User();
+        $substituto = new User;
         $substituto->id = 77;
 
         $resolver = $this->createStub(CentroCustoGestorResolverService::class);
@@ -267,7 +268,7 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
 
     public function test_pode_aprovar_gestor_origem_falso_quando_gestor_e_o_proprio_solicitante(): void
     {
-        $gestorQueEhSolicitante = new User();
+        $gestorQueEhSolicitante = new User;
         $gestorQueEhSolicitante->id = 30;
 
         $transferencia = new TransferenciaPrevista([
@@ -298,7 +299,7 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
 
     public function test_pode_aprovar_gestor_destino_falso_quando_gestor_e_o_proprio_solicitante(): void
     {
-        $gestorQueEhSolicitante = new User();
+        $gestorQueEhSolicitante = new User;
         $gestorQueEhSolicitante->id = 30;
 
         $transferencia = new TransferenciaPrevista([
@@ -381,10 +382,10 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
 
     public function test_pode_aprovar_gestor_unico_apenas_para_gestor_designado(): void
     {
-        $gestorDesignado = new User();
+        $gestorDesignado = new User;
         $gestorDesignado->id = 30;
 
-        $outro = new User();
+        $outro = new User;
         $outro->id = 99;
 
         $transferencia = new TransferenciaPrevista([
@@ -507,7 +508,8 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
 
     private function usuarioComPrivilegioRh(int $id): User
     {
-        $user = new class extends User {
+        $user = new class extends User
+        {
             public function can($ability, $arguments = []): bool
             {
                 return $ability === 'privilegio_gestao_rh';
@@ -595,7 +597,7 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
 
     public function test_historico_rh_informa_centro_custo_origem_e_destino(): void
     {
-        $transferencia = new TransferenciaPrevista();
+        $transferencia = new TransferenciaPrevista;
         $transferencia->id = 77;
         $transferencia->setRelation('CentroCustoOrigem', new CentroCusto(['label' => 'CC Origem']));
         $transferencia->setRelation('CentroCustoDestino', new CentroCusto(['label' => 'CC Destino']));
@@ -608,7 +610,7 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
 
     public function test_historico_rh_usa_fallback_quando_cc_nao_informado(): void
     {
-        $transferencia = new TransferenciaPrevista();
+        $transferencia = new TransferenciaPrevista;
         $transferencia->id = 8;
         $transferencia->setRelation('CentroCustoOrigem', null);
         $transferencia->setRelation('CentroCustoDestino', new CentroCusto(['label' => 'CC Destino']));
@@ -621,7 +623,7 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
 
     public function test_get_config_exigir_aprovacao_origem_default_true(): void
     {
-        $config = new \App\Models\ClienteConfig(['configuracoes' => []]);
+        $config = new ClienteConfig(['configuracoes' => []]);
 
         $this->assertTrue(
             filter_var($config->getConfig('transferencia_exigir_aprovacao_gestor_origem', true), FILTER_VALIDATE_BOOLEAN)
@@ -630,7 +632,7 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
 
     public function test_get_config_exigir_aprovacao_origem_pode_ser_false(): void
     {
-        $config = new \App\Models\ClienteConfig([
+        $config = new ClienteConfig([
             'configuracoes' => ['transferencia_exigir_aprovacao_gestor_origem' => false],
         ]);
 
@@ -643,14 +645,14 @@ class TransferenciaPrevistaFluxoAprovacaoServiceTest extends TestCase
     {
         $service = \Mockery::mock(
             TransferenciaPrevistaFluxoAprovacaoService::class,
-            [new CentroCustoGestorResolverService()]
+            [new CentroCustoGestorResolverService]
         )->makePartial();
 
         $service->shouldReceive('empresaExigeAprovacaoGestorOrigem')
             ->with(40568)
             ->andReturn(false);
 
-        $aprovador = new User();
+        $aprovador = new User;
         $aprovador->id = 20;
 
         $transferencia = new TransferenciaPrevista([

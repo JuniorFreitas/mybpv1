@@ -12,8 +12,7 @@ class OAuthTokenController extends Controller
 {
     public function __construct(
         private readonly ApiExternaCredencialService $credenciais
-    ) {
-    }
+    ) {}
 
     public function token(Request $request): JsonResponse
     {

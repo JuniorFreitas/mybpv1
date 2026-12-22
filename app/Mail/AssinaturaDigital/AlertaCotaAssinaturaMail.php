@@ -11,8 +11,11 @@ class AlertaCotaAssinaturaMail extends Mailable
     use Queueable, SerializesModels;
 
     public string $nomeEmpresa;
+
     public int $percentual;
+
     public array $resumo;
+
     public array $dados;
 
     public function __construct(string $nomeEmpresa, int $percentual, array $resumo, ?int $empresaId = null)
@@ -31,4 +34,3 @@ class AlertaCotaAssinaturaMail extends Mailable
             ->with('dados', $this->dados);
     }
 }
-

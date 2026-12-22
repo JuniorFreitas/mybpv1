@@ -27,8 +27,7 @@ class JobRecalcularVencimentoAsoLote implements ShouldQueue
         public int $afterId = 0,
         public ?string $dataAplicacao = null,
         public int $limit = JobRecalcularVencimentoAso::LOTE_LIMIT
-    ) {
-    }
+    ) {}
 
     public function handle(): void
     {
@@ -159,7 +158,7 @@ class JobRecalcularVencimentoAsoLote implements ShouldQueue
             'unidade' => $this->unidade,
             'valor' => $this->valor,
         ];
-        $hoje = (new DataHora())->dataInsert();
+        $hoje = (new DataHora)->dataInsert();
         $afetados = 0;
 
         $rows = DB::table('examesesmts')

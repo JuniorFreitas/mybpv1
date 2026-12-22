@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\Exportacao
@@ -17,11 +18,12 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string $arquivo
  * @property string $local
  * @property bool $removido
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $data_hora_criacao
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Exportacao newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Exportacao newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Exportacao query()
@@ -32,6 +34,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|Exportacao whereRemovido($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Exportacao whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Exportacao whereUserId($value)
+ *
  * @mixin \Eloquent
  */
 class Exportacao extends Model
@@ -39,8 +42,11 @@ class Exportacao extends Model
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'exportacao';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -50,7 +56,7 @@ class Exportacao extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $fillable = [
@@ -68,12 +74,12 @@ class Exportacao extends Model
         'removido' => 'boolean',
     ];
 
-
     protected $appends = ['data_hora_criacao'];
 
     public function getDataHoraCriacaoAttribute($value)
     {
         $data = new DataHora($this->attributes['created_at']);
-        return $data->dataCompleta() . ' ' . $data->hora() . ':' . $data->minuto();
+
+        return $data->dataCompleta().' '.$data->hora().':'.$data->minuto();
     }
 }

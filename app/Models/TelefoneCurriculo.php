@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\TelefoneCurriculo
@@ -19,10 +19,11 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string|null $detalhe
  * @property int $curriculo_id
  * @property bool $principal
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $sonumero
  * @property-read mixed $tipo_text
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|TelefoneCurriculo newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|TelefoneCurriculo newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|TelefoneCurriculo query()
@@ -34,6 +35,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|TelefoneCurriculo wherePrincipal($value)
  * @method static \Illuminate\Database\Eloquent\Builder|TelefoneCurriculo whereRamal($value)
  * @method static \Illuminate\Database\Eloquent\Builder|TelefoneCurriculo whereTipo($value)
+ *
  * @mixin \Eloquent
  */
 class TelefoneCurriculo extends Model
@@ -41,8 +43,11 @@ class TelefoneCurriculo extends Model
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'telefone_curriculo';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -52,10 +57,11 @@ class TelefoneCurriculo extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'curriculo_telefone';
+
     protected $fillable = [
         'tipo',
         'pais',
@@ -63,8 +69,9 @@ class TelefoneCurriculo extends Model
         'ramal',
         'detalhe',
         'curriculo_id',
-        'principal'
+        'principal',
     ];
+
     protected $casts = [
         'id' => 'int',
         'tipo' => 'string',
@@ -81,15 +88,21 @@ class TelefoneCurriculo extends Model
         return false;
     }
 
-    public static $RESIDENCIAL = "residencial";
-    public static $CELULAR = "celular";
-    public static $COMERCIAL = "comercial";
-    public static $WHATS = "whatsapp";
+    public static $RESIDENCIAL = 'residencial';
 
-    const TIPO_RESIDENCIAL = "residencial";
-    const TIPO_CELULAR = "celular";
-    const TIPO_COMERCIAL = "comercial";
-    const TIPO_WHATS = "whatsapp";
+    public static $CELULAR = 'celular';
+
+    public static $COMERCIAL = 'comercial';
+
+    public static $WHATS = 'whatsapp';
+
+    const TIPO_RESIDENCIAL = 'residencial';
+
+    const TIPO_CELULAR = 'celular';
+
+    const TIPO_COMERCIAL = 'comercial';
+
+    const TIPO_WHATS = 'whatsapp';
 
     const TIPOS = [
         self::TIPO_RESIDENCIAL,
@@ -102,36 +115,36 @@ class TelefoneCurriculo extends Model
 
     public function Formatado()
     {
-        return $this->numero . " ({$this->tipo_text}) ";
+        return $this->numero." ({$this->tipo_text}) ";
     }
 
     public function getSonumeroAttribute()
     {
-        return preg_replace('/[^0-9]/i', '', $this->pais . $this->numero);
+        return preg_replace('/[^0-9]/i', '', $this->pais.$this->numero);
     }
 
-    //https://laravel.com/docs/5.7/eloquent-mutators
+    // https://laravel.com/docs/5.7/eloquent-mutators
     public function getTipoTextAttribute()
     {
         switch ($this->tipo) {
             case self::$RESIDENCIAL:
-                return "Residencial";
+                return 'Residencial';
                 break;
 
             case self::$CELULAR:
-                return "Celular";
+                return 'Celular';
                 break;
 
             case self::$WHATS:
-                return "WhatsApp";
+                return 'WhatsApp';
                 break;
 
             case self::$COMERCIAL:
-                return "Comercial";
+                return 'Comercial';
                 break;
 
             default:
-                return "Residencial";
+                return 'Residencial';
                 break;
         }
     }

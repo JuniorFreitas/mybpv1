@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Tenant\Traits\TenantTrait;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use MasterTag\DataHora;
 
 class EmpresaExameTipoPeriodicidadeHistorico extends Model
@@ -62,13 +63,14 @@ class EmpresaExameTipoPeriodicidadeHistorico extends Model
 
     public function getCreatedAtBrAttribute(): ?string
     {
-        if (!$this->created_at) {
+        if (! $this->created_at) {
             return null;
         }
 
         return $this->created_at->format('d/m/Y H:i');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function usuario()
     {
         return $this->belongsTo(User::class, 'user_id', 'id');

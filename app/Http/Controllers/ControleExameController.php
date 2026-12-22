@@ -2,12 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use App\Application\SaudeOcupacional\DTOs\AtualizarResultadoExameInput;
+use App\Application\SaudeOcupacional\DTOs\RegistrarResultadoExameInput;
+use App\Application\SaudeOcupacional\UseCases\AtualizarResultadoExameUseCase;
+use App\Application\SaudeOcupacional\UseCases\ConsultarResultadoExameUseCase;
+use App\Application\SaudeOcupacional\UseCases\RegistrarResultadoExameUseCase;
+use App\Domain\SaudeOcupacional\Exceptions\DataExameInvalidaException;
+use App\Domain\SaudeOcupacional\Exceptions\ExameFuncionarioNaoEncontradoException;
+use App\Domain\SaudeOcupacional\Exceptions\PeriodicidadeAsoInvalidaException;
+use App\Domain\SaudeOcupacional\Exceptions\ResultadoExameNaoEncontradoException;
+use App\Domain\SaudeOcupacional\ValueObjects\AnexoResultadoExameRef;
+use App\Domain\Shared\Contracts\TenantContext;
+use App\Domain\Shared\Exceptions\TenantNaoResolvidoException;
+use App\Http\Controllers\Concerns\ValidaAcessoAnexoTenant;
 use App\Http\Requests\Treinamentos\SalvaResultadoExameRequest;
 use App\Http\Requests\Treinamentos\UpdateResultadoExameRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\Admissao;
 use App\Models\AlternativaFormulario;
 use App\Models\Arquivo;
 use App\Models\CentroCusto;
+use App\Models\Cliente;
 use App\Models\EmpresaExame;
 use App\Models\ExameFuncionario;
 use App\Models\Examesesmt;
@@ -16,22 +31,24 @@ use App\Models\FeedbackCurriculo;
 use App\Models\Pcmso;
 use App\Models\RespostaAlternativas;
 use App\Models\Sistema;
-use App\Models\Cliente;
 use App\Models\User;
+use App\Services\AssinaturaDigital\AssinaturaCotaService;
 use App\Services\AssinaturaDigital\AssinaturaDigitalService;
-use App\Services\ControleExames\AsoPeriodicidadeService;
 use App\Services\ControleExames\ColaboradorExameIdentificacao;
 use App\Services\ControleExames\ExameEncaminhamentoNotificacaoService;
 use App\Services\ControleExames\RestricaoOrdemExameDemitido;
 use App\Services\Demissao\ComunicadoDispensaSemJustaCausaPdfService;
+use Barryvdh\DomPDF\PDF;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use MasterTag\DataHora;
-use PDF;
 use RuntimeException;
 
 class ControleExameController extends Controller
 {
+    use ValidaAcessoAnexoTenant;
+
     public function index()
     {
         return view('g.controle-exames.index');
@@ -47,14 +64,15 @@ class ControleExameController extends Controller
 
             $resposta->transform(function ($item) {
                 if (is_null($item->exame_tipo_id)) {
-                    $tipoOrdem = AlternativaFormulario::whereNome('Tipo de ordem')->whereEmpresaId(auth()->user()->empresa_id)->first()->id;
-                    $item->tipo_exame = RespostaAlternativas::whereValue($item->respostas['alternativa_id_' . $tipoOrdem]['valor'])->first()?->label;
+                    $tipoOrdem = AlternativaFormulario::whereNome('Tipo de ordem')->whereEmpresaId(auth()->user()->empresa_id)->firstOrFail()->id;
+                    $item->tipo_exame = RespostaAlternativas::whereValue($item->respostas['alternativa_id_'.$tipoOrdem]['valor'])->first()?->label;
                 } else {
-                    $item->tipo_exame = ExameTipo::find($item->exame_tipo_id)->label;
+                    $item->tipo_exame = ExameTipo::findOrFail($item->exame_tipo_id)->label;
                 }
                 $item->encaminhamento_data = is_null($item->encaminhamento_data) ? (new DataHora($item->created_at))->dataCompleta() : (new DataHora($item->encaminhamento_data))->dataCompleta();
                 $item->pcmso_label = $item->pcmso ? $item->PcmsoDados->label : 'Não se aplica';
                 $item->resultado = Examesesmt::whereExameFuncionarioId($item->id)->first();
+
                 return $item;
             });
 
@@ -72,7 +90,7 @@ class ControleExameController extends Controller
                 'identificacao' => app(ColaboradorExameIdentificacao::class)->paraFeedback($feedback),
             ];
         } else {
-            return response()->json(['msg' => "Erro -> Faltando parametros"], 400);
+            return response()->json(['msg' => 'Erro -> Faltando parametros'], 400);
         }
     }
 
@@ -80,7 +98,7 @@ class ControleExameController extends Controller
     {
         if ($request->input('tipo') === 'store') {
             $restricao = app(RestricaoOrdemExameDemitido::class);
-            if (!$restricao->encaminhamentoPermitido((int) $request->feedback_id, $request)) {
+            if (! $restricao->encaminhamentoPermitido((int) $request->feedback_id, $request)) {
                 return response()->json(['msg' => RestricaoOrdemExameDemitido::MENSAGEM], 422);
             }
         }
@@ -88,7 +106,7 @@ class ControleExameController extends Controller
         try {
             \DB::beginTransaction();
             $token = Sistema::uuid();
-            $data_encaminhamento = (new DataHora())->dataHoraCompleta();
+            $data_encaminhamento = (new DataHora)->dataHoraCompleta();
             $dataRealizacaoInformada = $request->encaminhado_exame_data ?? $request->encaminhamento_data;
             $data_realizacao = (new DataHora($dataRealizacaoInformada))->dataCompleta();
             $data_realizacao_insert = (new DataHora($dataRealizacaoInformada))->dataInsert();
@@ -99,26 +117,25 @@ class ControleExameController extends Controller
 
                 // Select se tem
 
-                if (!$pcmso_id == "") {
+                if (! $pcmso_id == '') {
                     $exame_tipo_id = $request->exame_tipo_id;
 
                     $exame = ExameFuncionario::create([
                         'feedback_id' => $request->feedback_id,
                         'empresa_exame_id' => $request->empresa_exame_id,
                         'formulario_id' => $request->formulario_id,
-                        'respostas' => (object)[],
+                        'respostas' => (object) [],
                         'token' => $token,
                         'pcmso' => true,
                         'pcmso_id' => $pcmso_id,
                         'exame_tipo_id' => $exame_tipo_id,
-                        'encaminhamento_data' => $data_realizacao_insert
+                        'encaminhamento_data' => $data_realizacao_insert,
                     ]);
 
                     $tipoExame = ExameTipo::find($exame_tipo_id);
                 } else {
                     $tipoOrdem = AlternativaFormulario::whereNome('Tipo de ordem')->whereEmpresaId(auth()->user()->empresa_id)->first();
-                    $tipoExame = RespostaAlternativas::whereValue($request->respostas['alternativa_id_' . $tipoOrdem['id']]['valor'])->first();
-
+                    $tipoExame = RespostaAlternativas::whereValue($request->respostas['alternativa_id_'.$tipoOrdem['id']]['valor'])->first();
 
                     $exame = ExameFuncionario::create([
                         'feedback_id' => $request->feedback_id,
@@ -128,7 +145,7 @@ class ControleExameController extends Controller
                         'token' => $token,
                         'pcmso' => false,
                         'encaminhamento_data' => $data_realizacao_insert,
-                        'exame_tipo_id' => (int)$tipoExame->value,
+                        'exame_tipo_id' => (int) $tipoExame->value,
                     ]);
                 }
 
@@ -137,7 +154,7 @@ class ControleExameController extends Controller
                     ->find($request->feedback_id);
                 $notificacao = app(ExameEncaminhamentoNotificacaoService::class);
 
-                if ($request->envia_email && !is_null($empExame)) {
+                if ($request->envia_email && ! is_null($empExame)) {
                     $notificacao->enviarEmail(
                         $exame,
                         $colaborador,
@@ -149,7 +166,7 @@ class ControleExameController extends Controller
                     );
                 }
 
-                if ($request->envia_whatsapp && !is_null($empExame)) {
+                if ($request->envia_whatsapp && ! is_null($empExame)) {
                     $notificacao->enviarWhatsapp(
                         $colaborador,
                         $empExame,
@@ -160,21 +177,26 @@ class ControleExameController extends Controller
                 }
 
                 \DB::commit();
-                return response()->json("");
+
+                return response()->json('');
             } else {
-                \DB::beginTransaction();
-                ExameFuncionario::find($request->id)->update([
-                    'respostas' => $request->respostas
+                ExameFuncionario::findOrFail($request->id)->update([
+                    'respostas' => $request->respostas,
                 ]);
                 \DB::commit();
-                return response()->json("Editou", 201);
+
+                return response()->json('Editou', 201);
             }
         } catch (\ErrorException $e) {
             \DB::rollback();
-            $msg = "Erro ao Encaminhar para exame:  {$e->getMessage()} , CODIGO:  {$e->getCode()}, Linha: {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "Erro ao Encaminhar para exame:  {$e->getMessage()} , CODIGO:  {$e->getCode()}, Linha: {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             Sistema::LogFormatado($request->input());
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro ao encaminhar!'], 400);
+        } catch (\Throwable $e) {
+            \DB::rollback();
+            throw $e;
         }
     }
 
@@ -203,9 +225,9 @@ class ControleExameController extends Controller
                 'whatsapp' => $resultado['whatsapp'],
             ]);
         } catch (RuntimeException $e) {
-            return response()->json(['msg' => $e->getMessage()], 422);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 422);
         } catch (\Throwable $e) {
-            \Log::debug('Erro ao reenviar encaminhamento de exame: ' . $e->getMessage(), [
+            \Log::debug('Erro ao reenviar encaminhamento de exame: '.$e->getMessage(), [
                 'exame_funcionario_id' => $request->input('exame_funcionario_id'),
                 'user_id' => auth()->id(),
             ]);
@@ -216,128 +238,120 @@ class ControleExameController extends Controller
 
     public function getResultado(Request $request, $exame)
     {
-//        $feedback->load(['Afastamentos' => function($query){
-//            $query->with('Anexos')->orderBy('id', 'desc');
-//        }]);
+        try {
+            $resultadoId = app(ConsultarResultadoExameUseCase::class)->executar((int) $exame);
+            if ($resultadoId === null) {
+                return '';
+            }
 
-        $Examesesmt = Examesesmt::whereExameFuncionarioId($exame)->with('Anexos')->first();
-        if ($Examesesmt) {
-            $Examesesmt->cadastrando = false;
-            return $Examesesmt;
+            $tenantId = app(TenantContext::class)->tenantIdAtual()->valor();
+            $examesesmt = Examesesmt::withoutGlobalScopes()
+                ->where('empresa_id', $tenantId)
+                ->where('id', $resultadoId)
+                ->with('Anexos')
+                ->first();
+
+            if ($examesesmt) {
+                $examesesmt->cadastrando = false;
+
+                return $examesesmt;
+            }
+
+            return '';
+        } catch (TenantNaoResolvidoException $e) {
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 403);
         }
-        return '';
     }
 
     public function salvaResultado(SalvaResultadoExameRequest $request)
     {
-        $dados = $request->all();
-
-        unset($dados['id']);
-
-        $exameFuncionario = ExameFuncionario::find($dados['exame_funcionario_id']);
-        $dados['data_vencimento'] = app(AsoPeriodicidadeService::class)->calcularDataVencimento(
-            $dados['data_realizacao'] ?? null,
-            (int) ($exameFuncionario->empresa_id ?? auth()->user()->empresa_id),
-            $exameFuncionario->exame_tipo_id ? (int) $exameFuncionario->exame_tipo_id : null
+        $anexos = $this->extrairAnexosTemporarios($request->input('anexos', []));
+        $input = new RegistrarResultadoExameInput(
+            exameFuncionarioId: (int) $request->input('exame_funcionario_id', 0),
+            exameRealizado: $request->boolean('exame_realizado'),
+            resultado: is_array($request->input('resultado')) ? $request->input('resultado') : null,
+            dataRealizacao: $request->input('data_realizacao') !== null ? (string) $request->input('data_realizacao') : null,
+            anexos: $anexos,
         );
-        $dados['vencido'] = false;
-
-        $feedback_id = $exameFuncionario->feedback_id;
-        $dados['feedback_id'] = $feedback_id;
 
         try {
-            \DB::beginTransaction();
-            $Examesesmt = Examesesmt::create($dados);
+            app(RegistrarResultadoExameUseCase::class)->executar($input);
 
-            if ($dados['resultado']['aprovado'] == "Sim") {
-                Examesesmt::whereFeedbackId($feedback_id)->update([
-                    'atual' => 0
-                ]);
-
-                $Examesesmt->update([
-                    'atual' => 1
-                ]);
-            }
-
-            foreach (($dados['anexos'] ?? []) as $item) {
-                if (is_array($item)) {
-                    Arquivo::anexarTemporarioDoUsuario($Examesesmt, $item);
-                }
-            }
-            \DB::commit();
             return response()->json([]);
+        } catch (TenantNaoResolvidoException $e) {
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 403);
+        } catch (ExameFuncionarioNaoEncontradoException) {
+            return response()->json(['msg' => 'Registro não encontrado'], 404);
+        } catch (DataExameInvalidaException|PeriodicidadeAsoInvalidaException $e) {
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
+        } catch (\Throwable) {
+            \Log::error('Falha ao cadastrar resultado de exame', [
+                'exame_funcionario_id' => $input->exameFuncionarioId,
+                'usuario_id' => (int) (auth()->id() ?? 0),
+            ]);
 
-        } catch (\ErrorException $e) {
-            \DB::rollback();
-            $msg = "Erro ao Cadastrar Resultado para exame:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
-            \Log::debug($msg);
             return response()->json(['msg' => 'Houve um erro ao Cadastrar o Resultado do exame'], 400);
         }
     }
 
     public function updateResultado(UpdateResultadoExameRequest $request, Examesesmt $resultado)
     {
-        $dados = $request->all();
+        $anexosAdicionar = $this->extrairAnexosTemporarios($request->input('anexos', []));
+        $anexosRemover = $request->input('anexosDel', []);
+        $anexosRemoverIds = is_array($anexosRemover)
+            ? array_values(array_filter(array_map('intval', $anexosRemover), static fn (int $id): bool => $id > 0))
+            : [];
+
+        $input = new AtualizarResultadoExameInput(
+            resultadoId: (int) $resultado->id,
+            exameRealizado: $request->boolean('exame_realizado'),
+            resultado: is_array($request->input('resultado')) ? $request->input('resultado') : null,
+            dataRealizacao: $request->input('data_realizacao') !== null ? (string) $request->input('data_realizacao') : null,
+            anexosAdicionar: $anexosAdicionar,
+            anexosRemoverIds: $anexosRemoverIds,
+        );
 
         try {
-            \DB::beginTransaction();
+            app(AtualizarResultadoExameUseCase::class)->executar($input);
 
-            if ($dados['exame_realizado']) {
-                if (isset($dados['anexosDel']) && is_array($dados['anexosDel'])) {
-                    foreach ($dados['anexosDel'] as $id_anexo) {
-                        Arquivo::excluirAnexoDoRegistro($resultado, (int) $id_anexo);
-                    }
-                }
-                if (isset($dados['anexos'])) {
-                    foreach ($dados['anexos'] as $index => $anexo) {
-                        $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
-                        if ($arquivo) {
-                            $arquivo->temporario = false;
-                            $arquivo->nome = $anexo['nome'];
-                            $arquivo->chave = '';
-                            $arquivo->save();
-                            $resultado->Anexos()->attach($arquivo->id);
-                        }
-                    }
-                }
-
-                if (!empty($dados['data_realizacao'])) {
-                    $exameFuncionario = ExameFuncionario::find($resultado->exame_funcionario_id);
-                    $dados['data_vencimento'] = app(AsoPeriodicidadeService::class)->calcularDataVencimento(
-                        $dados['data_realizacao'],
-                        (int) ($resultado->empresa_id ?? $exameFuncionario->empresa_id ?? auth()->user()->empresa_id),
-                        $exameFuncionario?->exame_tipo_id ? (int) $exameFuncionario->exame_tipo_id : null
-                    );
-                    // Demissional: sem vencimento (null); demais tipos recalculam pela periodicidade.
-                }
-            } else {
-                foreach ($resultado->Anexos()->pluck('id') as $id_anexo) {
-                    Arquivo::apagaAnexo($id_anexo);
-                }
-            }
-
-            $resultado->update($dados);
-
-            if ($dados['resultado']['aprovado'] == "Sim") {
-
-                Examesesmt::whereFeedbackId($resultado->feedback_id)->update([
-                    'atual' => 0
-                ]);
-
-                $resultado->update([
-                    'atual' => 1
-                ]);
-            }
-
-            \DB::commit();
             return response()->json([], 201);
-        } catch (\ErrorException $e) {
-            \DB::rollback();
-            $msg = "Erro ao Atualizar o resultado do exame para exame:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
-            \Log::debug($msg);
-//            return response()->json($msg, 400);
+        } catch (TenantNaoResolvidoException $e) {
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 403);
+        } catch (ResultadoExameNaoEncontradoException) {
+            return response()->json(['msg' => 'Registro não encontrado'], 404);
+        } catch (DataExameInvalidaException|PeriodicidadeAsoInvalidaException $e) {
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
+        } catch (\Throwable) {
+            \Log::error('Falha ao atualizar resultado de exame', [
+                'resultado_id' => (int) $resultado->id,
+                'usuario_id' => (int) (auth()->id() ?? 0),
+            ]);
+
             return response()->json(['msg' => 'Houve um erro ao atualizar o resultado do exame!'], 400);
         }
+    }
+
+    /**
+     * @return list<AnexoResultadoExameRef>
+     */
+    private function extrairAnexosTemporarios(mixed $itens): array
+    {
+        if (! is_array($itens)) {
+            return [];
+        }
+
+        $refs = [];
+        foreach ($itens as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $ref = AnexoResultadoExameRef::tryFromArray($item);
+            if ($ref !== null) {
+                $refs[] = $ref;
+            }
+        }
+
+        return $refs;
     }
 
     public function atualizar(Request $request)
@@ -350,7 +364,7 @@ class ControleExameController extends Controller
             'telefone_id',
             'vagas_abertas_id',
             'vaga_projeto_id',
-            'empresa_id'
+            'empresa_id',
         ])->with(
             'Curriculo:id,nome,nascimento,id,nome,email,nascimento,rg,orgao_expeditor,logradouro,cep,end_numero,complemento,bairro,municipio,uf',
             'Cliente:id,razao_social,area_id',
@@ -381,7 +395,7 @@ class ControleExameController extends Controller
                     $q->where('status', Admissao::STATUS_DEMITIDO);
                 })->Has('Demissao')
                     ->with('Demissao')
-                    ->filtrarPorCnpjECentroCusto($request);;
+                    ->filtrarPorCnpjECentroCusto($request);
             }
         }
 
@@ -389,8 +403,8 @@ class ControleExameController extends Controller
 
         if ($filtroPeriodo) {
             $periodo = explode(' até ', $request->periodo);
-            $dataInicio = new DataHora($periodo[0] . ' 00:00:00');
-            $dataFim = new DataHora($periodo[1] . ' 23:59:59');
+            $dataInicio = new DataHora($periodo[0].' 00:00:00');
+            $dataFim = new DataHora($periodo[1].' 23:59:59');
             $resultado->whereHas('parecerRh', function ($q) use ($dataInicio, $dataFim) {
                 $q->where('created_at', '>=', $dataInicio->dataHoraInsert())
                     ->where('created_at', '<=', $dataFim->dataHoraInsert());
@@ -399,7 +413,7 @@ class ControleExameController extends Controller
 
         if ($request->filled('campoBusca')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->where('nome', 'like', '%' . $request->campoBusca . '%');
+                $query->where('nome', 'like', '%'.$request->campoBusca.'%');
             });
         }
 
@@ -410,7 +424,7 @@ class ControleExameController extends Controller
         }
 
         $resultado = $resultado->paginate($request->pages);
-        $cc = (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
+        $cc = (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
         $somenteDemissional = $request->status === 'demitidos';
         $ultimosEncaminhamentos = $this->ultimosEncaminhamentosPorFeedback(
             collect($resultado->items())->pluck('id')->all(),
@@ -432,10 +446,11 @@ class ControleExameController extends Controller
                 }
             }
             $exameFuncionario = $ultimosEncaminhamentos->get($item->id);
-            $item->ultimo_encaminhamento = $this->textoUltimoEncaminhamento($exameFuncionario, !$somenteDemissional);
+            $item->ultimo_encaminhamento = $this->textoUltimoEncaminhamento($exameFuncionario, ! $somenteDemissional);
             if ($somenteDemissional) {
                 $item->encaminhado_demissional = $exameFuncionario ? 'Sim' : 'Não';
             }
+
             return $item;
         });
 
@@ -448,14 +463,14 @@ class ControleExameController extends Controller
             'dados' => [
                 'itens' => $items,
                 'emp_exames' => $empresaExames,
-                'cc' => $cc
-            ]
+                'cc' => $cc,
+            ],
         ]);
     }
 
     /**
      * @param  list<int>  $feedbackIds
-     * @return \Illuminate\Support\Collection<int, ExameFuncionario>
+     * @return Collection<int, ExameFuncionario>
      */
     private function ultimosEncaminhamentosPorFeedback(array $feedbackIds, bool $somenteDemissional)
     {
@@ -489,7 +504,7 @@ class ControleExameController extends Controller
             ->whereIn('id', $ids)
             ->get();
 
-        if (!$somenteDemissional) {
+        if (! $somenteDemissional) {
             $this->preencherTipoOrdemLegado($exames);
         }
 
@@ -498,35 +513,35 @@ class ControleExameController extends Controller
 
     private function textoUltimoEncaminhamento(?ExameFuncionario $exame, bool $comTipo = false): string
     {
-        if (!$exame) {
+        if (! $exame) {
             return 'Sem encaminhamento';
         }
 
         $data = $exame->getRawOriginal('encaminhamento_data');
-        if (!$data) {
+        if (! $data) {
             $data = $exame->getRawOriginal('created_at');
         }
 
         $texto = $data ? (new DataHora($data))->dataCompleta() : 'Sem encaminhamento';
-        if (!$comTipo) {
+        if (! $comTipo) {
             return $texto;
         }
 
         $tipo = trim((string) ($exame->ExameTipo?->label ?? $exame->getAttribute('tipo_exame_label') ?? ''));
 
-        return $tipo !== '' ? $texto . ' - ' . $tipo : $texto;
+        return $tipo !== '' ? $texto.' - '.$tipo : $texto;
     }
 
     /**
      * Encaminhamentos antigos guardam o tipo de ordem nas respostas do formulário.
      *
-     * @param  \Illuminate\Support\Collection<int, ExameFuncionario>  $exames
+     * @param  Collection<int, ExameFuncionario>  $exames
      */
     private function preencherTipoOrdemLegado($exames): void
     {
-        $semTipo = $exames->filter(fn (ExameFuncionario $exame) => !$exame->exame_tipo_id);
+        $semTipo = $exames->filter(fn (ExameFuncionario $exame) => ! $exame->exame_tipo_id);
         $empresaId = auth()->user()?->empresa_id;
-        if ($semTipo->isEmpty() || !$empresaId) {
+        if ($semTipo->isEmpty() || ! $empresaId) {
             return;
         }
 
@@ -534,11 +549,11 @@ class ControleExameController extends Controller
             ->where('nome', 'Tipo de ordem')
             ->where('empresa_id', $empresaId)
             ->first();
-        if (!$tipoOrdem) {
+        if (! $tipoOrdem) {
             return;
         }
 
-        $chave = 'alternativa_id_' . $tipoOrdem->id;
+        $chave = 'alternativa_id_'.$tipoOrdem->id;
         $valores = [];
         foreach ($semTipo as $exame) {
             $valor = $exame->respostas[$chave]['valor'] ?? null;
@@ -566,7 +581,7 @@ class ControleExameController extends Controller
 
     public function getFichaPdf(Request $request, $exame, $token = null)
     {
-        if (!$token) {
+        if (! $token) {
             abort(404);
         }
 
@@ -589,7 +604,7 @@ class ControleExameController extends Controller
             }])->whereId($exame)->whereToken($token)
             ->first();
 
-        if (!$ExameFuncionario) {
+        if (! $ExameFuncionario) {
             abort(404);
         }
 
@@ -605,13 +620,13 @@ class ControleExameController extends Controller
         $solicitante = auth()->guest() ? '' : (string) (auth()->user()?->nome ?? '');
         $identificacao = app(ColaboradorExameIdentificacao::class)->paraFeedback($ExameFuncionario->Feedback);
 
-        /** @var \Barryvdh\DomPDF\PDF $pdf */
+        /** @var PDF $pdf */
         $pdf = app('dompdf.wrapper');
         $pdf->loadView('pdf.controle-exames.ficha', compact('ExameFuncionario', 'identificacao'));
         app(ComunicadoDispensaSemJustaCausaPdfService::class)
             ->aplicarPadraoDocumento($pdf, $solicitante);
 
-        return $pdf->stream('Exame ' . $tipoexame . ' ' . Str::slug($ExameFuncionario->Feedback->Curriculo->nome) . '.pdf');
+        return $pdf->stream('Exame '.$tipoexame.' '.Str::slug($ExameFuncionario->Feedback->Curriculo->nome).'.pdf');
     }
 
     /**
@@ -637,7 +652,7 @@ class ControleExameController extends Controller
             ->whereHas('Feedback', fn ($q) => $q->where('empresa_id', auth()->user()->empresa_id))
             ->first();
 
-        if (!$ExameFuncionario) {
+        if (! $ExameFuncionario) {
             return response()->json(['success' => false, 'message' => 'Exame não encontrado.'], 404);
         }
 
@@ -647,25 +662,25 @@ class ControleExameController extends Controller
         );
         $tipoexame = $request->input('tipo_exame', 'Exame');
         if ($ExameFuncionario->exame_tipo_id) {
-            $tipoexame = ExameTipo::find($ExameFuncionario->exame_tipo_id)->label ?? $tipoexame;
+            $tipoexame = ExameTipo::findOrFail($ExameFuncionario->exame_tipo_id)->label ?? $tipoexame;
         }
         $identificacao = app(ColaboradorExameIdentificacao::class)->paraFeedback($ExameFuncionario->Feedback);
 
-        /** @var \Barryvdh\DomPDF\PDF $pdf */
+        /** @var PDF $pdf */
         $pdf = app('dompdf.wrapper');
         $pdf->loadView('pdf.controle-exames.ficha', compact('ExameFuncionario', 'identificacao'));
         app(ComunicadoDispensaSemJustaCausaPdfService::class)
             ->aplicarPadraoDocumento($pdf, (string) (auth()->user()?->nome ?? ''));
         $pdfContent = $pdf->output();
 
-        $nomeArquivo = 'ficha_encaminhamento_' . Str::slug($ExameFuncionario->Feedback->Curriculo->nome ?? 'documento') . '.pdf';
+        $nomeArquivo = 'ficha_encaminhamento_'.Str::slug($ExameFuncionario->Feedback->Curriculo->nome ?? 'documento').'.pdf';
         $empresaId = auth()->user()->empresa_id;
         $cliente = Cliente::withoutGlobalScopes()->find($empresaId);
         $apelido = $cliente && $cliente->apelido ? $cliente->apelido : 'empresa';
         try {
-            app(\App\Services\AssinaturaDigital\AssinaturaCotaService::class)->validarDisponibilidadeOrFail($empresaId);
-        } catch (\RuntimeException $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            app(AssinaturaCotaService::class)->validarDisponibilidadeOrFail($empresaId);
+        } catch (RuntimeException $e) {
+            return response()->json(['success' => false, 'message' => MensagemErroSegura::paraUsuario($e)], 422);
         }
 
         $doc = $service->criarEnvio(
@@ -681,8 +696,8 @@ class ControleExameController extends Controller
             null
         );
 
-        $baseUrl = rtrim(config('app.url'), '/') . '/' . $apelido . '/assinatura/';
-        $links = $doc->signatarios->map(fn ($s) => ['email' => $s->email, 'link' => $baseUrl . $s->token]);
+        $baseUrl = rtrim(config('app.url'), '/').'/'.$apelido.'/assinatura/';
+        $links = $doc->signatarios->map(fn ($s) => ['email' => $s->email, 'link' => $baseUrl.$s->token]);
 
         return response()->json([
             'success' => true,
@@ -700,17 +715,23 @@ class ControleExameController extends Controller
 
     public function anexoShow(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_CONTROLE_EXAMES_RESULTADO, $arquivo);
+
         return Arquivo::anexoShow(Arquivo::DISCO_CONTROLE_EXAMES_RESULTADO, $arquivo);
     }
 
     public function anexoDelete(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_CONTROLE_EXAMES_RESULTADO, $arquivo);
+
         return Arquivo::anexoDelete(Arquivo::DISCO_CONTROLE_EXAMES_RESULTADO, $arquivo);
     }
 
-//anexo ou foto
+    // anexo ou foto
     public function download(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_CONTROLE_EXAMES_RESULTADO, $arquivo);
+
         return Arquivo::anexoDownload(Arquivo::DISCO_CONTROLE_EXAMES_RESULTADO, $arquivo);
     }
 }

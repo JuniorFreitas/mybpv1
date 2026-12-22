@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\AvaliacaoResultado
@@ -24,9 +26,10 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string|null $termino
  * @property string|null $status
  * @property array|null $dados_extras
- * @property-read \App\Models\AvaliacaoTopico|null $Topico
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read AvaliacaoTopico|null $Topico
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoResultado newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoResultado newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoResultado query()
@@ -41,8 +44,11 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoResultado whereStatus($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoResultado whereTermino($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoResultado whereTopicoId($value)
+ *
  * @property bool $tipo_pj
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoResultado whereTipoPj($value)
+ *
  * @mixin \Eloquent
  */
 class AvaliacaoResultado extends Model
@@ -50,8 +56,11 @@ class AvaliacaoResultado extends Model
     use HasFactory, TenantTrait, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'avaliacoes_resultados';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -61,11 +70,10 @@ class AvaliacaoResultado extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
-
-    protected $table = "avaliacoes_resultados";
+    protected $table = 'avaliacoes_resultados';
 
     protected $fillable = [
         'avaliacao_feedback_id',
@@ -78,7 +86,7 @@ class AvaliacaoResultado extends Model
         'termino',
         'status',
         'dados_extras',
-        'tipo_pj'
+        'tipo_pj',
     ];
 
     protected $casts = [
@@ -93,7 +101,7 @@ class AvaliacaoResultado extends Model
         'termino' => 'string',
         'status' => 'string',
         'dados_extras' => 'json',
-        'tipo_pj' => 'boolean'
+        'tipo_pj' => 'boolean',
     ];
 
     public $timestamps = false;
@@ -105,39 +113,41 @@ class AvaliacaoResultado extends Model
         return json_decode($value);
     }
 
-    //Acessor ->data_fim
+    // Acessor ->data_fim
     public function getInicioAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['inicio']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->data_inicio
+    // Modificador ->data_inicio
     public function setInicioAttribute($value)
     {
         $this->attributes['inicio'] = (new DataHora($value))->dataInsert();
     }
 
-    //Acessor ->data_fim
+    // Acessor ->data_fim
     public function getTerminoAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['termino']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->data_fim
+    // Modificador ->data_fim
     public function setTerminoAttribute($value)
     {
         $this->attributes['termino'] = (new DataHora($value))->dataInsert();
     }
 
+    /** @return HasOne<AvaliacaoTopico, $this> */
     public function Topico()
     {
         return $this->hasOne(AvaliacaoTopico::class, 'id', 'topico_id');
     }
-
 }

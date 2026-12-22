@@ -1,11 +1,12 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\PesquisaClimaResposta
@@ -13,16 +14,18 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaResposta newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaResposta newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PesquisaClimaResposta query()
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class PesquisaClimaResposta extends Model
 {
-
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logName = 'PesquisaClimaResposta';
+
     protected $fillable = [
         'tipo_id',
         'feedback_id',
@@ -46,5 +49,4 @@ class PesquisaClimaResposta extends Model
         'pergunta_id' => 'int',
         'resposta' => 'string',
     ];
-
 }

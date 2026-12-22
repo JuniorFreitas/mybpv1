@@ -3,6 +3,7 @@
 namespace App\Jobs\Treinamento\Importacao;
 
 use App\Events\Notificacoes\NotificacaoEvent;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\Arquivo;
 use App\Models\Exportacao;
 use App\Models\Treinamento\ImportacaoTreinamento;
@@ -50,19 +51,20 @@ class ImportacaoTreinamentoJob implements ShouldQueue
         LeitorPlanilhaImportacaoTreinamento $leitor,
         DivisorRelatorioImportacaoTreinamento $divisor
     ): void {
-        $lockKey = self::LOCK_KEY_PREFIX . $this->empresaId;
+        $lockKey = self::LOCK_KEY_PREFIX.$this->empresaId;
         $lock = Cache::lock($lockKey, $this->timeout);
-        if (!$lock->get()) {
+        if (! $lock->get()) {
             \Log::info('Importação de treinamentos: outra importação já está em execução para esta empresa. Job ignorado.', [
                 'empresa_id' => $this->empresaId,
                 'uuid' => $this->uuidImportacao,
             ]);
+
             return;
         }
 
         try {
             $path = $this->resolvePathForProcessamento();
-            if (!is_readable($path)) {
+            if (! is_readable($path)) {
                 throw new RuntimeException("Arquivo não encontrado ou não legível: {$this->pathArquivo}");
             }
 
@@ -76,7 +78,7 @@ class ImportacaoTreinamentoJob implements ShouldQueue
             $this->executarComandoImportacao($jsonPath, $relatorioPath);
             $this->publicarRelatorioENotificar($relatorioPath, $divisor);
         } catch (\Throwable $e) {
-            $this->marcarFalha($e->getMessage());
+            $this->marcarFalha(MensagemErroSegura::paraGravar($e));
             throw $e;
         } finally {
             $lock->release();
@@ -87,11 +89,11 @@ class ImportacaoTreinamentoJob implements ShouldQueue
     {
         if ($this->s3Path !== null && $this->s3Path !== '') {
             $conteudo = Storage::disk('disco-exportacao')->get($this->s3Path);
-            $dir = storage_path('app/importacao_treinamentos/' . $this->empresaId);
-            if (!is_dir($dir)) {
+            $dir = storage_path('app/importacao_treinamentos/'.$this->empresaId);
+            if (! is_dir($dir)) {
                 mkdir($dir, 0755, true);
             }
-            $localPath = $dir . '/' . $this->uuidImportacao . '_from_s3.xlsx';
+            $localPath = $dir.'/'.$this->uuidImportacao.'_from_s3.xlsx';
             file_put_contents($localPath, $conteudo);
 
             return $localPath;
@@ -106,20 +108,20 @@ class ImportacaoTreinamentoJob implements ShouldQueue
             return $path;
         }
 
-        return storage_path('app/' . ltrim($path, '/'));
+        return storage_path('app/'.ltrim($path, '/'));
     }
 
     /**
-     * @param list<array<string, string>> $registros
+     * @param  list<array<string, string>>  $registros
      */
     private function gravarJsonTemporario(array $registros): string
     {
-        $dir = storage_path('app/importacao_treinamentos/' . $this->empresaId);
-        if (!is_dir($dir)) {
+        $dir = storage_path('app/importacao_treinamentos/'.$this->empresaId);
+        if (! is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
 
-        $jsonPath = $dir . '/' . $this->uuidImportacao . '.json';
+        $jsonPath = $dir.'/'.$this->uuidImportacao.'.json';
         $json = json_encode($registros, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($json === false) {
             throw new RuntimeException('Falha ao serializar JSON da importação de treinamentos.');
@@ -134,12 +136,12 @@ class ImportacaoTreinamentoJob implements ShouldQueue
 
     private function caminhoRelatorioLocal(): string
     {
-        $dir = storage_path('app/importacao_treinamentos/relatorios/' . $this->empresaId);
-        if (!is_dir($dir)) {
+        $dir = storage_path('app/importacao_treinamentos/relatorios/'.$this->empresaId);
+        if (! is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
 
-        return $dir . '/' . $this->uuidImportacao . '_resultado.csv';
+        return $dir.'/'.$this->uuidImportacao.'_resultado.csv';
     }
 
     private function executarComandoImportacao(string $jsonPath, string $relatorioPath): void
@@ -175,7 +177,7 @@ class ImportacaoTreinamentoJob implements ShouldQueue
         string $relatorioPath,
         DivisorRelatorioImportacaoTreinamento $divisor
     ): void {
-        if (!is_readable($relatorioPath) || !is_file($relatorioPath)) {
+        if (! is_readable($relatorioPath) || ! is_file($relatorioPath)) {
             \Log::warning('Importação de treinamentos: relatório CSV não encontrado após o comando', [
                 'empresa_id' => $this->empresaId,
                 'uuid' => $this->uuidImportacao,
@@ -186,7 +188,7 @@ class ImportacaoTreinamentoJob implements ShouldQueue
             return;
         }
 
-        $dirSplit = storage_path('app/importacao_treinamentos/relatorios/' . $this->empresaId);
+        $dirSplit = storage_path('app/importacao_treinamentos/relatorios/'.$this->empresaId);
         $dividido = $divisor->dividir($relatorioPath, $dirSplit, (string) $this->uuidImportacao);
 
         $arquivoSucesso = $this->enviarCsvHistorico($dividido['sucesso'] ?? null, 'sucesso');
@@ -227,7 +229,7 @@ class ImportacaoTreinamentoJob implements ShouldQueue
 
     private function enviarCsvHistorico(?string $pathLocal, string $tipo): ?string
     {
-        if ($pathLocal === null || !is_readable($pathLocal)) {
+        if ($pathLocal === null || ! is_readable($pathLocal)) {
             return null;
         }
 
@@ -324,7 +326,7 @@ class ImportacaoTreinamentoJob implements ShouldQueue
         }
 
         $user = User::query()->select(['id', 'login'])->find($this->userId);
-        if (!$user) {
+        if (! $user) {
             return null;
         }
 

@@ -12,18 +12,21 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Symfony\Component\HttpKernel\Log\Logger;
 
 class JobDemissaoPrevistaStore implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $timeout = 300;
 
     protected $demissaoId;
+
     protected $gestorId;
+
     protected $usuarioDeId;
+
     protected $empresaId;
 
     /**
@@ -49,9 +52,9 @@ class JobDemissaoPrevistaStore implements ShouldQueue
         $demissao = DemissaoPrevista::withoutGlobalScopes()
             ->select('id', 'colaborador_id')
             ->find($this->demissaoId);
-        Log::info('JobDemissaoPrevistaStore - Demissão ID: ' . $this->demissaoId);
+        Log::info('JobDemissaoPrevistaStore - Demissão ID: '.$this->demissaoId);
 
-        if (!$demissao) {
+        if (! $demissao) {
             return;
         }
 
@@ -65,16 +68,15 @@ class JobDemissaoPrevistaStore implements ShouldQueue
         $gestor = $usuarios->get($this->gestorId);
         $usuarioDe = $usuarios->get($this->usuarioDeId);
 
-        Log::info('JobDemissaoPrevistaStore - Gestor ID: ' . $this->gestorId);
+        Log::info('JobDemissaoPrevistaStore - Gestor ID: '.$this->gestorId);
 
-        if (!$gestor || !$gestor->login || !$usuarioDe) {
+        if (! $gestor || ! $gestor->login || ! $usuarioDe) {
             return;
         }
 
-        if ($gestor->empresa_id != $this->empresaId || !$gestor->ativo) {
+        if ($gestor->empresa_id != $this->empresaId || ! $gestor->ativo) {
             return;
         }
-
 
         // Usa DB::table para query simples sem hidratar modelo completo
         $empresa = DB::table('clientes')

@@ -16,7 +16,6 @@ class AvaliacaoNoventaVencimentoMail extends Mailable
     /**
      * Create a new message instance.
      *
-     * @param array $dados
      * @return void
      */
     public function __construct(array $dados)
@@ -38,7 +37,7 @@ class AvaliacaoNoventaVencimentoMail extends Mailable
             ->view('email.admissao.historico.avaliacaoNoventaVencimento')
             ->with([
                 'dados' => $this->dados,
-                'subject' => 'Lembrete de vencimento - Avaliação de Experiência'
+                'subject' => 'Lembrete de vencimento - Avaliação de Experiência',
             ]);
     }
 }

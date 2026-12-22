@@ -4,8 +4,12 @@ namespace App\Models;
 
 use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -22,14 +26,16 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string $tipo_processo
  * @property int $gestor_aprovacao_id
  * @property bool $ativo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \App\Models\Cliente|null $Empresa
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Cliente|null $Empresa
  * @property-read User|null $GestorAprovacao
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|GestorAprovacaoConfig ativo()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|GestorAprovacaoConfig tipoProcesso($tipo)
+ *
  * @mixin \Eloquent
  */
 class GestorAprovacaoConfig extends Model
@@ -70,11 +76,13 @@ class GestorAprovacaoConfig extends Model
      */
     public const TIPOS_PROCESSO = AprovacaoExtraConfig::TIPOS_PROCESSO;
 
+    /** @return BelongsTo<Cliente, $this> */
     public function Empresa()
     {
         return $this->belongsTo(Cliente::class, 'empresa_id', 'id');
     }
 
+    /** @return HasOne<User, $this> */
     public function GestorAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'gestor_aprovacao_id')->select(['id', 'nome', 'login', 'ativo']);

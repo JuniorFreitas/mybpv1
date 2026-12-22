@@ -13,7 +13,7 @@ class WhatsappTemplateRenderer
             function (array $matches) use ($contexto) {
                 $chave = $matches[1];
 
-                if (!array_key_exists($chave, $contexto)) {
+                if (! array_key_exists($chave, $contexto)) {
                     return self::FALLBACK;
                 }
 

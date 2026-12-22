@@ -13,21 +13,22 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use MasterTag\DataHora;
 
-class VerificaJornadasJob implements ShouldQueue {
+class VerificaJornadasJob implements ShouldQueue
+{
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct() {
+    public function __construct() {}
 
-    }
-
-    //Comentar esse metodo se for usar com Job
-    public function __invoke() {
+    // Comentar esse metodo se for usar com Job
+    public function __invoke()
+    {
         $this->handle();
     }
 
@@ -36,12 +37,13 @@ class VerificaJornadasJob implements ShouldQueue {
      *
      * @return void
      */
-    public function handle() {
+    public function handle()
+    {
 
-        try{
+        try {
             \DB::beginTransaction();
-            $fim = new DataHora();
-            //$fim = new DataHora('01/06/2021 23:59:59');
+            $fim = new DataHora;
+            // $fim = new DataHora('01/06/2021 23:59:59');
             $fim->setSegundo(59);
             $fim->setMinuto(59);
             $fim->setHora(23);
@@ -67,17 +69,17 @@ class VerificaJornadasJob implements ShouldQueue {
                     if ($config == null) {
                         $config = $funcionario->ConfigEmpresa;
                     }
-                    //Funcinário tem essa jornada de ontem ?
+                    // Funcinário tem essa jornada de ontem ?
                     $ocorrencia = $jornada->Ocorrencia;
                     $temFeriado = Feriado::whereEmpresaId($empresa_id)->whereData($fim->dataInsert())->first();
                     $nenhumPonto = PontoEletronico::withoutGlobalScopes()->whereEmpresaId($empresa_id)->whereFuncionarioId($funcionario->id)
                         ->whereJornadaId($jornada->id)->whereDate('created_at', $fim->dataInsert())->count() == 0 ? true : false;
 
                     if ($nenhumPonto) { // nao teve nenhum ponto aquele dia..
-                        if ($ocorrencia->trabalhado) { //..era para trabalhar..
-                            //pode ser feito aqui tambem ferias do funcionário,banco de horas.. etc
+                        if ($ocorrencia->trabalhado) { // ..era para trabalhar..
+                            // pode ser feito aqui tambem ferias do funcionário,banco de horas.. etc
                             if ($temFeriado) {
-                                //echo "Ia pegar falta mais foi feriado {$funcionario->nome} ({$funcionario->id}) com a ocorrencia {$ocorrencia->descricao} {$fim->dataHoraInsert()}\n";
+                                // echo "Ia pegar falta mais foi feriado {$funcionario->nome} ({$funcionario->id}) com a ocorrencia {$ocorrencia->descricao} {$fim->dataHoraInsert()}\n";
                                 $ponto = PontoEletronico::withoutGlobalScopes()->create([
                                     'empresa_id' => $empresa_id,
                                     'funcionario_id' => $funcionario->id,
@@ -89,12 +91,12 @@ class VerificaJornadasJob implements ShouldQueue {
                                     'verificado' => true,
                                     'justificativa' => "Feriado: {$temFeriado->descricao}",
                                     'duracao' => $jornada->getTotalMinutos(),
-                                    'created_at' => $fim->dataInsert() . ' 23:59:59',
-                                    'updated_at' => $fim->dataInsert() . ' 23:59:59',
+                                    'created_at' => $fim->dataInsert().' 23:59:59',
+                                    'updated_at' => $fim->dataInsert().' 23:59:59',
                                 ]);
                             } else {
-                                //pegou falta mesmo
-                                //echo "Pegou falta {$funcionario->nome} ({$funcionario->id})  com a ocorrencia {$ocorrencia->descricao} {$fim->dataHoraInsert()}\n";
+                                // pegou falta mesmo
+                                // echo "Pegou falta {$funcionario->nome} ({$funcionario->id})  com a ocorrencia {$ocorrencia->descricao} {$fim->dataHoraInsert()}\n";
                                 $ponto = PontoEletronico::withoutGlobalScopes()->create([
                                     'empresa_id' => $empresa_id,
                                     'funcionario_id' => $funcionario->id,
@@ -105,15 +107,15 @@ class VerificaJornadasJob implements ShouldQueue {
                                     'limite_tolerancia' => $config->limite_tolerancia,
                                     'verificado' => true,
                                     'duracao' => $jornada->getTotalMinutos(),
-                                    'created_at' => $fim->dataInsert() . ' 23:59:59',
-                                    'updated_at' => $fim->dataInsert() . ' 23:59:59',
+                                    'created_at' => $fim->dataInsert().' 23:59:59',
+                                    'updated_at' => $fim->dataInsert().' 23:59:59',
                                 ]);
                                 // atualizando as duracoes realizadas na saida
                                 $ponto->recalcularDuracoes();
                             }
                         } else {
-                            //senao era alguma folga...
-                            //echo "Ocorrencia nao trabalhada para {$funcionario->nome} ({$funcionario->id}) com a ocorrencia {$ocorrencia->descricao} {$fim->dataHoraInsert()}\n";
+                            // senao era alguma folga...
+                            // echo "Ocorrencia nao trabalhada para {$funcionario->nome} ({$funcionario->id}) com a ocorrencia {$ocorrencia->descricao} {$fim->dataHoraInsert()}\n";
                             $ponto = PontoEletronico::withoutGlobalScopes()->create([
                                 'empresa_id' => $empresa_id,
                                 'funcionario_id' => $funcionario->id,
@@ -124,8 +126,8 @@ class VerificaJornadasJob implements ShouldQueue {
                                 'limite_tolerancia' => $config->limite_tolerancia,
                                 'verificado' => true,
                                 'duracao' => $jornada->Ocorrencia->conta_horas ? $jornada->getTotalMinutos() : 0,
-                                'created_at' => $fim->dataInsert() . ' 23:59:59',
-                                'updated_at' => $fim->dataInsert() . ' 23:59:59',
+                                'created_at' => $fim->dataInsert().' 23:59:59',
+                                'updated_at' => $fim->dataInsert().' 23:59:59',
                             ]);
                         }
                     } else {
@@ -153,33 +155,33 @@ class VerificaJornadasJob implements ShouldQueue {
                 }
             }
 
-            //Verificar as jornadas que estão dentro que nao passaram dos limites de horario, ou ocorrencia nao trabalhadas (tudo certo com essas)
-            PontoEletronico::withoutGlobalScopes()->where(function($q){
-                $q->where(function($q){
-                    $q->whereHas('Periodos',function($q){
+            // Verificar as jornadas que estão dentro que nao passaram dos limites de horario, ou ocorrencia nao trabalhadas (tudo certo com essas)
+            PontoEletronico::withoutGlobalScopes()->where(function ($q) {
+                $q->where(function ($q) {
+                    $q->whereHas('Periodos', function ($q) {
                         $q->select(\DB::raw('sum(minutos) as duracao'))
                             ->whereNotNull('entrada')->whereNotNull('saida');
                         $q->havingRaw('duracao <= ponto_eletronicos.duracao + ponto_eletronicos.limite_tolerancia');
                     })
-                        ->WhereHas('Periodos',function($q) {
+                        ->WhereHas('Periodos', function ($q) {
                             $q->select(\DB::raw('sum(minutos) as duracao'))
                                 ->whereNotNull('entrada')->whereNotNull('saida');
                             $q->havingRaw('duracao >= ponto_eletronicos.duracao - ponto_eletronicos.limite_tolerancia');
                         });
                 })
-                    ->orWhereHas('Ocorrencia',function($q){
+                    ->orWhereHas('Ocorrencia', function ($q) {
                         $q->whereTrabalhado(false);
                     });
             })
-                //->whereDate('created_at','<',$hoje->dataInsert())
-                ->whereBetween('created_at',[$inicio->dataHoraInsert(),$fim->dataHoraInsert()])
+                // ->whereDate('created_at','<',$hoje->dataInsert())
+                ->whereBetween('created_at', [$inicio->dataHoraInsert(), $fim->dataHoraInsert()])
                 ->whereVerificado(false)
-                ->update(['verificado'=>true]);
+                ->update(['verificado' => true]);
 
             \DB::commit();
-        }catch (\Exception $e){
+        } catch (\Exception $e) {
             \DB::rollBack();
-            \Log::error($e->getFile()." - ".$e->getMessage()." - ".$e->getCode().' Verifica Jornada');
+            \Log::error($e->getFile().' - '.$e->getMessage().' - '.$e->getCode().' Verifica Jornada');
         }
 
     }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Exportacao;
+use Illuminate\Contracts\Support\Renderable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -26,7 +27,7 @@ class HomeController extends Controller
     /**
      * Show the application dashboard.
      *
-     * @return \Illuminate\Contracts\Support\Renderable
+     * @return Renderable
      */
     public function index()
     {
@@ -36,12 +37,14 @@ class HomeController extends Controller
     public function dashboard()
     {
         $empresa = auth()->user()->empresa_id;
+
         return view('g.dashboard.index', compact('empresa'));
     }
 
     public function concordarTermos()
     {
         auth()->user()->update(['termos' => true]);
+
         return response()->json([], 201);
     }
 
@@ -76,7 +79,7 @@ class HomeController extends Controller
     {
         $userId = auth()->id();
         $dono = Exportacao::whereArquivo($arquivo)->whereUserId($userId)->first();
-        if (!$dono) {
+        if (! $dono) {
             abort(404);
         }
 
@@ -84,7 +87,7 @@ class HomeController extends Controller
         $disk = Storage::disk($disco);
         $nomeArquivo = basename((string) $arquivo);
         $contentType = $this->contentTypeExportacao($nomeArquivo) ?? 'application/octet-stream';
-        $disposition = 'attachment; filename="' . str_replace('"', '', $nomeArquivo) . '"';
+        $disposition = 'attachment; filename="'.str_replace('"', '', $nomeArquivo).'"';
 
         try {
             // Local: stream direto pelo PHP (dev sem S3).
@@ -100,10 +103,10 @@ class HomeController extends Controller
 
             $token = Str::random(40);
             $safeName = preg_replace('/[^A-Za-z0-9._-]/', '_', $nomeArquivo) ?: 'download.bin';
-            $localRel = $token . '_' . $safeName;
-            $localAbs = storage_path('app/' . self::ACCEL_DIR . '/' . $localRel);
+            $localRel = $token.'_'.$safeName;
+            $localAbs = storage_path('app/'.self::ACCEL_DIR.'/'.$localRel);
 
-            if (!is_dir(dirname($localAbs))) {
+            if (! is_dir(dirname($localAbs))) {
                 mkdir(dirname($localAbs), 0755, true);
             }
 
@@ -131,7 +134,7 @@ class HomeController extends Controller
                 }
             }
 
-            if (!is_file($localAbs) || filesize($localAbs) === 0) {
+            if (! is_file($localAbs) || filesize($localAbs) === 0) {
                 @unlink($localAbs);
                 throw new \RuntimeException('Arquivo temporário de exportação vazio ou ausente');
             }
@@ -140,7 +143,7 @@ class HomeController extends Controller
                 'Content-Type' => $contentType,
                 'Content-Disposition' => $disposition,
                 'Content-Length' => (string) filesize($localAbs),
-                'X-Accel-Redirect' => '/internal-export-files/' . rawurlencode($localRel),
+                'X-Accel-Redirect' => '/internal-export-files/'.rawurlencode($localRel),
                 'X-Accel-Buffering' => 'no',
             ]);
         } catch (\Throwable $e) {
@@ -160,13 +163,13 @@ class HomeController extends Controller
      */
     private function purgeAccelAntigos(): void
     {
-        $dir = storage_path('app/' . self::ACCEL_DIR);
-        if (!is_dir($dir)) {
+        $dir = storage_path('app/'.self::ACCEL_DIR);
+        if (! is_dir($dir)) {
             return;
         }
 
         $limite = time() - 900;
-        foreach (glob($dir . '/*') ?: [] as $path) {
+        foreach (glob($dir.'/*') ?: [] as $path) {
             if (is_file($path) && filemtime($path) < $limite) {
                 @unlink($path);
             }
@@ -191,5 +194,4 @@ class HomeController extends Controller
             default => null,
         };
     }
-
 }

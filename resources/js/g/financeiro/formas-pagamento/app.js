@@ -72,7 +72,7 @@ const app = createApp({
                 })
         },
         formAlterar: function (id) {
-            app.id = id
+            raiz.id = id
             this.cadastrado = false
             this.atualizado = false
             this.editando = false
@@ -155,4 +155,5 @@ const app = createApp({
 })
 
 registerGlobals(app)
-app.mount('#app')
+// `app` é a aplicação; o estado e os métodos da tela ficam no componente raiz, devolvido pelo mount.
+const raiz = app.mount('#app')

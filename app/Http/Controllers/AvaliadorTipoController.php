@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Avaliacao\StoreAvaliadorTipoRequest;
 use App\Http\Requests\Avaliacao\UpdateAvaliadorTipoRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\AvaliacaoAvaliadoresTipos;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -32,12 +33,15 @@ class AvaliadorTipoController extends Controller
             AvaliacaoAvaliadoresTipos::create($dados);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error STORE TIPO DE Avaliador:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->label;
+            $msg = "error STORE TIPO DE Avaliador:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->label;
             \Log::debug($msg);
-            return response()->json(['msg' => $e->getMessage()], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -45,12 +49,14 @@ class AvaliadorTipoController extends Controller
     public function edit(AvaliacaoAvaliadoresTipos $avaliadortipo)
     {
         $this->authorize('cadastro_avaliador_tipo_update');
+
         return $avaliadortipo;
     }
 
     public function show(AvaliacaoAvaliadoresTipos $avaliadortipo)
     {
         $this->authorize('cadastro_avaliador_tipo_show');
+
         return $avaliadortipo;
     }
 
@@ -64,11 +70,13 @@ class AvaliadorTipoController extends Controller
             DB::beginTransaction();
             $avaliadortipo->update($dados);
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error UPDATE TIPO DE Avaliador:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->label;
+            $msg = "error UPDATE TIPO DE Avaliador:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->label;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -80,8 +88,8 @@ class AvaliadorTipoController extends Controller
         $resultado = AvaliacaoAvaliadoresTipos::orderBy('id');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('label', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('descricao', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('label', 'like', '%'.$request->campoBusca.'%')
+                ->orWhere('descricao', 'like', '%'.$request->campoBusca.'%');
         }
 
         if ($request->filled('tipo_pj')) {
@@ -96,7 +104,7 @@ class AvaliadorTipoController extends Controller
             'total' => $resultado->total(),
             'dados' => [
                 'items' => $resultado->items(),
-            ]
+            ],
         ], 200);
     }
 
@@ -104,11 +112,11 @@ class AvaliadorTipoController extends Controller
     {
         $this->authorize('cadastro_avaliador_tipo_active');
 
-        $avaliacaoTipo = AvaliacaoAvaliadoresTipos::find($request->id);
-        $avaliacaoTipo->ativo = !$avaliacaoTipo->ativo;
+        $avaliacaoTipo = AvaliacaoAvaliadoresTipos::findOrFail($request->id);
+        $avaliacaoTipo->ativo = ! $avaliacaoTipo->ativo;
         $avaliacaoTipo->save();
         $avaliacaoTipo->refresh();
+
         return response()->json(['ativo' => $avaliacaoTipo->ativo], 201);
     }
-
 }

@@ -44,6 +44,7 @@ class CurriculosSelecionadosController extends Controller
             $simulado->status = $request->status;
             $simulado->save();
             $simulado->refresh();
+
             return response()->json(['ativo' => $simulado->status], 201);
         }
 
@@ -67,17 +68,17 @@ class CurriculosSelecionadosController extends Controller
         $filtroPeriodo = $request->filtroPeriodo == 'true';
         if ($filtroPeriodo) {
             $periodo = explode(' até ', $request->periodo);
-            $dataInicio = new DataHora($periodo[0]. ' 00:00:00');
-            $dataFim = new DataHora($periodo[1]. ' 23:59:59');
+            $dataInicio = new DataHora($periodo[0].' 00:00:00');
+            $dataFim = new DataHora($periodo[1].' 23:59:59');
             $resultado->where('updated_at', '>=', $dataInicio->dataHoraInsert())
                 ->where('updated_at', '<=', $dataFim->dataHoraInsert());
         }
 
         if ($request->filled('campoBusca')) {
             $resultado->whereHas('Curriculo', function ($q) use ($request) {
-                $q->where('nome', 'like', '%' . $request->campoBusca . '%')
+                $q->where('nome', 'like', '%'.$request->campoBusca.'%')
                     ->orWhere('id', $request->campoBusca);
-            })->orWhere('id', $request->campoBusca);;
+            })->orWhere('id', $request->campoBusca);
         }
 
         if ($request->filled('campoVaga')) {
@@ -112,7 +113,7 @@ class CurriculosSelecionadosController extends Controller
             }
         }
 
-        //Notas
+        // Notas
         if ($request->filled('campoNota')) {
             if ($request->campoNota == 0) {
                 $resultado->whereHas('Simulados', function ($q) {
@@ -157,22 +158,18 @@ class CurriculosSelecionadosController extends Controller
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
-            'dados' => ['itens' => $resultado->items(), 'usuario_cliente_id' => auth()->user()->cliente_id]
+            'dados' => ['itens' => $resultado->items(), 'usuario_cliente_id' => auth()->user()->cliente_id],
         ]);
     }
 
-    public function proximaEtapa()
-    {
-    }
+    public function proximaEtapa() {}
 
-    public function emailProva()
-    {
-    }
+    public function emailProva() {}
 
     public function enviaNotificacao(Request $request)
     {
         $dados = $request->input();
-//         $dados['fone'] = preg_replace('/[^0-9]/i', '', "+55 (98) 9 9902-3762");
+        //         $dados['fone'] = preg_replace('/[^0-9]/i', '', "+55 (98) 9 9902-3762");
 
         NotificacaoWhats::sendNotificacaoAptoAdmissao($dados, null);
     }

@@ -57,7 +57,7 @@
                     type="button"
                     @click="atualizaContaCorrente(); $refs.janelaFiltrarLancamentos.fecharModal()"
                 >
-                    <i class="fas fa-filter"></i> Filtrar lançamentos
+                    <i class="fas fa-filter"/> Filtrar lançamentos
                 </button>
             </template>
         </modal>
@@ -65,25 +65,25 @@
         <!--Janela de Apagar lançamento-->
         <modal id="janelaApagarLancamento" :fechar="!formApagar.preload" :modal-pai="modalPai" titulo="Excluir lançamento" ref="modal_janelaApagarLancamento">
             <template #conteudo>
-                <span v-show="formApagar.preload"> <i class="fa fa-spinner fa-pulse"></i> Apagando lançamento... </span>
+                <span v-show="formApagar.preload"> <i class="fa fa-spinner fa-pulse"/> Apagando lançamento... </span>
 
                 <div v-show="!formApagar.preload && !formApagar.delete && !formApagar.erro" class="alert alert-warning" role="alert">
                     <h4 class="text-center">
-                        <i class="fas fa-exclamation-triangle"></i><br />
+                        <i class="fas fa-exclamation-triangle"/><br />
                         Atenção! Deseja excluir esse lançamento?
                     </h4>
                 </div>
 
                 <div v-show="!formApagar.preload && formApagar.delete && !formApagar.erro" class="alert alert-success" role="alert">
                     <h4 class="text-center">
-                        <i class="fas fa-check"></i><br />
+                        <i class="fas fa-check"/><br />
                         O lançamento foi apagado
                     </h4>
                 </div>
 
                 <div v-show="!formApagar.preload && !formApagar.delete && formApagar.erro" class="alert alert-danger" role="alert">
                     <h4 class="text-center">
-                        <i class="fas fa-times-circle"></i><br />
+                        <i class="fas fa-times-circle"/><br />
                         {{ formApagar.msg }}
                     </h4>
                 </div>
@@ -95,7 +95,7 @@
                     type="button"
                     @click="apagarLancamento"
                 >
-                    <i class="fas fa-trash-alt"></i> Apagar lançamento
+                    <i class="fas fa-trash-alt"/> Apagar lançamento
                 </button>
             </template>
         </modal>
@@ -111,8 +111,8 @@
         >
             <template #conteudo>
                 <span v-show="formLancamento.preload">
-                    <span v-show="formLancamento.editando"> <i class="fa fa-spinner fa-pulse"></i> Alterando lançamento... </span>
-                    <span v-show="!formLancamento.editando"> <i class="fa fa-spinner fa-pulse"></i> Cadastrando lançamento... </span>
+                    <span v-show="formLancamento.editando"> <i class="fa fa-spinner fa-pulse"/> Alterando lançamento... </span>
+                    <span v-show="!formLancamento.editando"> <i class="fa fa-spinner fa-pulse"/> Cadastrando lançamento... </span>
                 </span>
                 <form v-if="!formLancamento.preload && !formLancamento.erro && !formLancamento.cadastrado && !formLancamento.atualizado && cliente">
                     <div v-if="formLancamento.updated_at" class="form-group row">
@@ -150,7 +150,7 @@
                                     <div class="col-md-4">
                                         <div class="form-group">
                                             <label>Data e hora</label>
-                                            <datepicker v-model="formLancamento.data_hora" label="" style="margin-top: -19px" :hora="true"></datepicker>
+                                            <datepicker v-model="formLancamento.data_hora" label="" style="margin-top: -19px" :hora="true"/>
                                         </div>
                                     </div>
                                 </div>
@@ -168,7 +168,7 @@
                                                 placeholder="Busque um plano de conta"
                                                 @input="resetNomePlano"
                                                 @onselect="selecionaPlano"
-                                            ></autocomplete>
+                                            />
                                         </div>
                                     </div>
 
@@ -190,7 +190,7 @@
                                     <div class="col-md-12">
                                         <div class="form-group">
                                             <label>Descrição</label>
-                                            <textarea v-model="formLancamento.descricao" class="form-control" rows="3"></textarea>
+                                            <textarea v-model="formLancamento.descricao" class="form-control" rows="3"/>
                                         </div>
                                     </div>
                                 </div>
@@ -236,12 +236,12 @@
                                             <input v-model="obj.valorFormat" v-mascara:dinheiroPN class="form-control" type="text" />
                                         </td>
                                         <td>
-                                            <textarea v-model="obj.observacoes" class="form-control" rows="3"></textarea>
+                                            <textarea v-model="obj.observacoes" class="form-control" rows="3"/>
                                         </td>
 
                                         <td class="text-center">
                                             <button class="btn btn-danger" type="button" @click="apagarForma(index)">
-                                                <i class="fas fa-times"></i>
+                                                <i class="fas fa-times"/>
                                             </button>
                                         </td>
                                     </tr>
@@ -260,7 +260,7 @@
                         <div v-show="formLancamento.agendar" class="row">
                             <div class="col-md-2">
                                 <div class="form-group">
-                                    <datepicker v-model="formLancamento.data_pendete"></datepicker>
+                                    <datepicker v-model="formLancamento.data_pendete"/>
                                 </div>
                             </div>
                         </div>
@@ -276,7 +276,7 @@
                         <div v-show="formLancamento.agendar && formLancamento.concluido && pode_realizar" class="row">
                             <div class="col-md-2">
                                 <div class="form-group">
-                                    <datepicker v-model="formLancamento.data_hora_concluido" :hora="true" posicao="up"></datepicker>
+                                    <datepicker v-model="formLancamento.data_hora_concluido" :hora="true" posicao="up"/>
                                 </div>
                             </div>
                         </div>
@@ -288,14 +288,14 @@
                     role="alert"
                 >
                     <h4 class="text-center">
-                        <i class="fas fa-check"></i><br />
+                        <i class="fas fa-check"/><br />
                         <span v-show="formLancamento.cadastrado">Lançamento cadastrado</span>
                         <span v-show="formLancamento.atualizado">Lançamento alterado</span>
                     </h4>
                 </div>
                 <div v-show="!formLancamento.preload && formLancamento.erro" class="alert alert-danger" role="alert">
                     <h4 class="text-center">
-                        <i class="fas fa-times-circle"></i><br />
+                        <i class="fas fa-times-circle"/><br />
                         {{ formLancamento.msg }}
                     </h4>
                 </div>
@@ -309,7 +309,7 @@
                     type="button"
                     @click="salvarLancamento"
                 >
-                    <i class="fas fa-plus"></i> Inserir lançamento
+                    <i class="fas fa-plus"/> Inserir lançamento
                 </button>
                 <button
                     v-if="
@@ -319,18 +319,18 @@
                     type="button"
                     @click="salvarLancamento"
                 >
-                    <i class="far fa-edit"></i> Alterar lançamento
+                    <i class="far fa-edit"/> Alterar lançamento
                 </button>
             </template>
         </modal>
 
         <!-- ------------------------------------------------------------------------------------------------------- -->
 
-        <p v-show="preload && !cliente" class="text-center"><i class="fa fa-spinner fa-pulse"></i> Buscando dados do cliente...</p>
+        <p v-show="preload && !cliente" class="text-center"><i class="fa fa-spinner fa-pulse"/> Buscando dados do cliente...</p>
 
         <div v-show="!preload && !cliente" class="alert alert-danger" role="alert">
             <h4 class="text-center">
-                <i class="fas fa-times-circle"></i><br />
+                <i class="fas fa-times-circle"/><br />
                 Cliente não encontrado
             </h4>
         </div>
@@ -378,8 +378,7 @@
                                     style="margin-top: -19px"
                                     separador=" até "
                                     @onselect="atualizaContaCorrente"
-                                >
-                                </datepicker>
+                                />
                             </div>
                             <div class="col-12 col-md-8">
                                 <form action="" @submit.prevent="$refs.paginacao.buscar()">
@@ -392,7 +391,7 @@
                                             type="button"
                                             @click="controle.dados.campoBusca = ''; atualizaContaCorrente()"
                                         >
-                                            <i class="fa fa-times"></i>
+                                            <i class="fa fa-times"/>
                                         </button>
                                     </div>
                                 </form>
@@ -402,7 +401,7 @@
 
                     <div class="col mt-2 mb-2">
                         <button :disabled="abaMovimentacoes.preload" class="btn btn-sm mr-1 btn-success" type="button" @click="atualizaContaCorrente">
-                            <i class="fas fa-sync"></i> Atualizar
+                            <i class="fas fa-sync"/> Atualizar
                         </button>
                         <button
                             v-if="pode_insert"
@@ -411,7 +410,7 @@
                             type="button"
                             @click="formNovoLancamento(); $refs.modal_janelaLancamento && $refs.modal_janelaLancamento.abrirModal()"
                         >
-                            <i class="fas fa-plus"></i> Novo lançamento
+                            <i class="fas fa-plus"/> Novo lançamento
                         </button>
                         <button
                             :class="{
@@ -423,12 +422,12 @@
                             type="button"
                             @click="$refs.janelaFiltrarLancamentos && $refs.janelaFiltrarLancamentos.abrirModal()"
                         >
-                            <i class="fas fa-filter"></i>
+                            <i class="fas fa-filter"/>
                             Filtrar <span v-show="abaMovimentacoes.filtrarPor.length > 0" class="badge badge-success">ativo</span>
                         </button>
                     </div>
 
-                    <preload v-show="abaMovimentacoes.preload" class="text-center" label="Buscando lançamentos..."></preload>
+                    <preload v-show="abaMovimentacoes.preload" class="text-center" label="Buscando lançamentos..."/>
 
                     <!-- lista lançamentos -->
                     <div v-if="!abaMovimentacoes.preload" class="col-12">
@@ -447,12 +446,12 @@
                                     <th class="text-right" scope="col">Projetado</th>
                                     <th scope="col">Agendado</th>
                                     <th scope="col">Realizado</th>
-                                    <th scope="col"></th>
+                                    <th scope="col"/>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td></td>
+                                    <td/>
                                     <td><strong class="text-primary">Saldo anterior</strong></td>
                                     <td
                                         :class="{ 'text-primary': lancamentosSaldoTotalAntetior >= 0, 'text-danger': lancamentosSaldoTotalAntetior < 0 }"
@@ -466,7 +465,7 @@
                                     >
                                         R$ {{ formatDinheiro(lancamentosSaldoTotalAntetior) }}
                                     </td>
-                                    <td colspan="4"></td>
+                                    <td colspan="4"/>
                                 </tr>
                                 <tr v-for="lan in abaMovimentacoes.lista" :key="lan.id">
                                     <td>{{ lan.data_hora }}</td>
@@ -498,7 +497,7 @@
                                     <td>
                                         <template v-if="lan.data_pendente !== null">
                                             <span v-if="lan.diasAtraso > 0" class="text-warning">
-                                                <i class="fas fa-exclamation-triangle"></i>
+                                                <i class="fas fa-exclamation-triangle"/>
                                             </span>
                                             {{ lan.data_pendente }}
                                             <template v-if="!lan.concluido">
@@ -511,7 +510,7 @@
                                     <td>
                                         <template v-if="lan.data_hora_concluido !== null && lan.concluido">
                                             <span class="text-success">
-                                                <i class="fas fa-check-circle"></i>
+                                                <i class="fas fa-check-circle"/>
                                             </span>
                                             {{ lan.data_hora_concluido }}
                                             <template v-if="lan.concluido">
@@ -535,7 +534,7 @@
                                             <div aria-labelledby="dropdownMenuButton" class="dropdown-menu dropdown-menu-custom">
                                                 <template v-if="formRealizar.preload && pode_realizar">
                                                     <a v-if="!formRealizar.preload && pode_realizar" class="dropdown-item disabled">
-                                                        <i class="fa fa-spinner fa-pulse"></i> Agaurde ...
+                                                        <i class="fa fa-spinner fa-pulse"/> Agaurde ...
                                                     </a>
                                                 </template>
                                                 <a
@@ -544,7 +543,7 @@
                                                     href="#"
                                                     @click.prevent="mudarStatus(lan, true)"
                                                 >
-                                                    <i class="fas fa-check"></i> Realizar
+                                                    <i class="fas fa-check"/> Realizar
                                                 </a>
                                                 <a
                                                     v-if="!formRealizar.preload && pode_realizar && lan.concluido && lan.data_pendente != null"
@@ -552,7 +551,7 @@
                                                     href="#"
                                                     @click.prevent="mudarStatus(lan, false)"
                                                 >
-                                                    <i class="fas fa-undo"></i> Desfazer
+                                                    <i class="fas fa-undo"/> Desfazer
                                                 </a>
                                                 <a
                                                     v-if="pode_update"
@@ -560,7 +559,7 @@
                                                     href="#"
                                                     @click="formEditarLancamento(lan); $refs.modal_janelaLancamento && $refs.modal_janelaLancamento.abrirModal()"
                                                 >
-                                                    <i class="far fa-edit"></i> Editar
+                                                    <i class="far fa-edit"/> Editar
                                                 </a>
                                                 <a
                                                     v-if="pode_delete"
@@ -568,14 +567,14 @@
                                                     href="#"
                                                     @click="formApagarLancamento(lan); $refs.modal_janelaApagarLancamento && $refs.modal_janelaApagarLancamento.abrirModal()"
                                                 >
-                                                    <i class="far fa-trash-alt"></i> Apagar
+                                                    <i class="far fa-trash-alt"/> Apagar
                                                 </a>
                                             </div>
                                         </div>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td colspan="3"></td>
+                                    <td colspan="3"/>
                                     <td class="text-right"><strong class="text-primary">Resultado anterior</strong></td>
                                     <td class="text-right">
                                         <strong>
@@ -589,30 +588,30 @@
                                             >
                                         </strong>
                                     </td>
-                                    <td colspan="3"></td>
+                                    <td colspan="3"/>
                                 </tr>
                                 <tr>
-                                    <td colspan="3"></td>
+                                    <td colspan="3"/>
                                     <td class="text-right"><strong class="text-primary">Total de receitas</strong></td>
                                     <td class="text-right">
                                         <strong>
                                             <span class="text-primary">R$ {{ formatDinheiro(lancamentosTotalReceitas) }}</span>
                                         </strong>
                                     </td>
-                                    <td colspan="3"></td>
+                                    <td colspan="3"/>
                                 </tr>
                                 <tr>
-                                    <td colspan="3"></td>
+                                    <td colspan="3"/>
                                     <td class="text-right"><strong class="text-danger">Total de despesas</strong></td>
                                     <td class="text-right">
                                         <strong>
                                             <span class="text-danger"> R$ {{ formatDinheiro(lancamentosTotalDespesas) }} </span>
                                         </strong>
                                     </td>
-                                    <td colspan="3"></td>
+                                    <td colspan="3"/>
                                 </tr>
                                 <tr>
-                                    <td colspan="3"></td>
+                                    <td colspan="3"/>
                                     <td class="text-right"><strong class="text-success">Resultado</strong></td>
                                     <td class="text-right">
                                         <strong>
@@ -621,7 +620,7 @@
                                             </span>
                                         </strong>
                                     </td>
-                                    <td colspan="3"></td>
+                                    <td colspan="3"/>
                                 </tr>
                             </tbody>
                         </table>
@@ -634,7 +633,7 @@
                         por-pagina="30"
                         @carregando="carregando"
                         @carregou="carregou"
-                    ></controle-paginacao>
+                    />
                 </div>
             </div>
         </div>

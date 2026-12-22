@@ -23,7 +23,7 @@ class ConvocacaoIntermitenteMail extends Mailable
         $this->dados = $dados;
         $this->to($this->dados['email'], $this->dados['colaborador']);
         $this->from('naoresponda@mybp.com.br', $empresa);
-        $this->subject = $empresa." - Convocação Intermitente";
+        $this->subject = $empresa.' - Convocação Intermitente';
         $this->assunto = $this->subject;
     }
 

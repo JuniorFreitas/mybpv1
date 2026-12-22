@@ -16,7 +16,9 @@ use Illuminate\Support\Str;
 class DocumentoPreadmissaoCadastroService
 {
     public const TIPO_FOTO_3X4 = 'foto3x4';
+
     public const MSG_PADRAO_SISTEMA = 'A foto 3x4 é um documento padrão do sistema e não pode ser alterada.';
+
     public const MSG_PADRAO_SISTEMA_CADASTRO = 'A foto 3x4 é um documento padrão do sistema e não pode ser cadastrada manualmente.';
 
     /**
@@ -123,7 +125,7 @@ class DocumentoPreadmissaoCadastroService
     {
         $doc = $this->localizarDaEmpresa($id, $empresaId);
         $this->assertNaoPadraoSistema($doc);
-        $doc->ativo = !$doc->ativo;
+        $doc->ativo = ! $doc->ativo;
         $doc->save();
 
         DocumentosCurriculosAdmissaoEmpresa::limparCache($empresaId);
@@ -167,7 +169,7 @@ class DocumentoPreadmissaoCadastroService
             ->first();
 
         if ($existente) {
-            if (!$existente->ativo) {
+            if (! $existente->ativo) {
                 $existente->ativo = true;
                 $existente->save();
                 DocumentosCurriculosAdmissaoEmpresa::limparCache($empresaId);
@@ -182,7 +184,7 @@ class DocumentoPreadmissaoCadastroService
             ->first(fn (DocumentosCurriculosAdmissaoEmpresa $documento) => $this->ePadraoSistema($documento->tipo));
 
         if ($varianteLegada) {
-            if (!$varianteLegada->ativo) {
+            if (! $varianteLegada->ativo) {
                 $varianteLegada->ativo = true;
                 $varianteLegada->save();
                 DocumentosCurriculosAdmissaoEmpresa::limparCache($empresaId);
@@ -215,7 +217,7 @@ class DocumentoPreadmissaoCadastroService
                 ],
             ]);
         } catch (QueryException $e) {
-            if (!$this->eViolacaoTipoUnico($e)) {
+            if (! $this->eViolacaoTipoUnico($e)) {
                 throw $e;
             }
         }
@@ -261,7 +263,7 @@ class DocumentoPreadmissaoCadastroService
             ->where('label', 'DOCUMENTOS PESSOAIS')
             ->first();
 
-        if (!$categoria) {
+        if (! $categoria) {
             throw new DomainException('Não foi possível garantir a categoria padrão da foto 3x4.');
         }
 
@@ -290,8 +292,8 @@ class DocumentoPreadmissaoCadastroService
         if (filled($filtros['campoBusca'] ?? null)) {
             $termo = trim((string) $filtros['campoBusca']);
             $query->where(function (Builder $q) use ($termo) {
-                $q->where('label', 'like', '%' . $termo . '%')
-                    ->orWhere('tipo', 'like', '%' . $termo . '%');
+                $q->where('label', 'like', '%'.$termo.'%')
+                    ->orWhere('tipo', 'like', '%'.$termo.'%');
                 if (is_numeric($termo)) {
                     $q->orWhere('id', (int) $termo);
                 }
@@ -331,7 +333,7 @@ class DocumentoPreadmissaoCadastroService
      */
     private function normalizarConfiguracoes($config): array
     {
-        if (!is_array($config)) {
+        if (! is_array($config)) {
             $config = [];
         }
 
@@ -346,7 +348,7 @@ class DocumentoPreadmissaoCadastroService
         $multiple = $this->normalizarBoolean($config['multiple'] ?? false);
         $min = max(1, (int) ($config['min'] ?? 1));
         $max = (int) ($config['max'] ?? ($multiple ? $min : 1));
-        if (!$multiple) {
+        if (! $multiple) {
             $max = $min;
         }
         if ($max < $min) {
@@ -392,7 +394,7 @@ class DocumentoPreadmissaoCadastroService
                 ->whereRaw('LOWER(label) = ?', [mb_strtolower($nova)])
                 ->first();
 
-            if (!$categoria) {
+            if (! $categoria) {
                 throw new DomainException('Não foi possível cadastrar a categoria.');
             }
 
@@ -409,7 +411,7 @@ class DocumentoPreadmissaoCadastroService
             ->whereKey($id)
             ->first();
 
-        if (!$categoria) {
+        if (! $categoria) {
             throw new DomainException('Categoria não encontrada.');
         }
 
@@ -438,7 +440,7 @@ class DocumentoPreadmissaoCadastroService
             ->whereKey($id)
             ->first();
 
-        if (!$doc) {
+        if (! $doc) {
             throw new DomainException('Documento não encontrado.');
         }
 

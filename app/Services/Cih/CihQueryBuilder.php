@@ -54,8 +54,11 @@ class CihQueryBuilder
     ];
 
     private User $user;
+
     private array $filtros;
+
     private bool $isExport;
+
     private CihAcessoService $acessoService;
 
     public function __construct(User $user, array $filtros = [], bool $isExport = false)
@@ -63,7 +66,7 @@ class CihQueryBuilder
         $this->user = $user;
         $this->filtros = $filtros;
         $this->isExport = $isExport;
-        $this->acessoService = new CihAcessoService();
+        $this->acessoService = new CihAcessoService;
     }
 
     public function build(): Builder

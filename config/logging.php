@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Log\LogTelegram;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -43,7 +44,7 @@ return [
 
         'custom' => [
             'driver' => 'stack',
-            'channels' => ['stderr','telegram'],
+            'channels' => ['stderr', 'telegram'],
         ],
 
         'single' => [
@@ -62,11 +63,11 @@ return [
         'telegram' => [
             'driver' => 'monolog',
             'level' => env('LOG_TELEGRAM_LEVEL', 'error'),
-            'handler' => \App\Services\Log\LogTelegram::class, // Classe que fica ouvindo
+            'handler' => LogTelegram::class, // Classe que fica ouvindo
             'with' => [
-                'channel' => env('CHAT_ID'), //paramentro da classe TelegramBotHandler
-                'apiKey' => env('BOT_ID') //paramentro da classe TelegramBotHandler
-            ]
+                'channel' => env('CHAT_ID'), // paramentro da classe TelegramBotHandler
+                'apiKey' => env('BOT_ID'), // paramentro da classe TelegramBotHandler
+            ],
         ],
 
         'slack' => [

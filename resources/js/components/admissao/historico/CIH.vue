@@ -1,6 +1,6 @@
 <template>
     <div class="historico-cih">
-        <preload class="mt-2" v-if="preload"></preload>
+        <preload class="mt-2" v-if="preload"/>
 
         <modal
             :id="hash"
@@ -11,7 +11,7 @@
             :modal-pai="modalPai"
         >
             <template #conteudo>
-                <preload label="Aguarde..." v-show="preloadAjax"></preload>
+                <preload label="Aguarde..." v-show="preloadAjax"/>
                 <div
                     v-if="!preloadAjax"
                     class="mybp-modal-form mybp-filtros-compactos"
@@ -96,7 +96,7 @@
                                         :url="url_anexo"
                                         label="Anexo"
                                         titulo="Evidência"
-                                    ></upload>
+                                    />
                                 </div>
                             </div>
                             <div class="col-12">
@@ -141,7 +141,7 @@
                     </fieldset>
                 </div>
             </template>
-            <template #rodape></template>
+            <template #rodape/>
         </modal>
 
         <div v-if="!preload">
@@ -192,7 +192,7 @@
                 </div>
                 <div class="historico-cih-filtros__acoes" v-if="temFiltrosAtivos">
                     <button type="button" class="btn btn-sm btn-outline-secondary" @click="limparFiltros">
-                        <i class="fas fa-eraser"></i> Limpar filtros
+                        <i class="fas fa-eraser"/> Limpar filtros
                     </button>
                     <span class="historico-cih-filtros__contagem">
                         {{ listaFiltrada.length }} de {{ lista.length }}
@@ -201,10 +201,10 @@
             </form>
 
             <div class="alert alert-warning" v-show="lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
             <div class="alert alert-warning" v-show="lista.length > 0 && listaFiltrada.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum registro com os filtros aplicados
+                <i class="fa fa-exclamation-triangle"/> Nenhum registro com os filtros aplicados
             </div>
 
             <div class="historico-cih-lista" v-show="listaFiltrada.length > 0">
@@ -238,7 +238,7 @@
                                 :aria-expanded="isDropdownOpen(item.id) ? 'true' : 'false'"
                                 @click.prevent.stop="toggleDropdown(item.id)"
                             >
-                                <i class="fas fa-ellipsis-v"></i>
+                                <i class="fas fa-ellipsis-v"/>
                             </a>
                             <div
                                 class="dropdown-menu mybp-dropdown-menu dropdown-menu-right"
@@ -255,7 +255,7 @@
                                         $refs[hash] && $refs[hash].abrirModal()
                                     "
                                 >
-                                    <i class="fa fa-search mr-1"></i> Visualizar
+                                    <i class="fa fa-search mr-1"/> Visualizar
                                 </a>
                             </div>
                         </div>

@@ -4,11 +4,12 @@ namespace Tests\Unit\Services\Cih;
 
 use App\Models\Cih;
 use App\Services\Cih\CihFilterApplier;
+use Illuminate\Database\Eloquent\Builder;
 use Tests\TestCase;
 
 class CihFilterApplierStatusTest extends TestCase
 {
-    private function apply(string $status): \Illuminate\Database\Eloquent\Builder
+    private function apply(string $status): Builder
     {
         $query = Cih::query();
         (new CihFilterApplier([

@@ -16,7 +16,7 @@ class CreateExportacaosTable extends Migration
         Schema::create('exportacaos', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('user_id');
-            $table->string('arquivo',255);
+            $table->string('arquivo', 255);
             $table->string('local');
             $table->boolean('removido')->default(false);
             $table->timestamps();

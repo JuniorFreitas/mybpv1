@@ -21,7 +21,7 @@ class AvaliacaoProrrogacaoServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new AvaliacaoProrrogacaoService();
+        $this->service = new AvaliacaoProrrogacaoService;
 
         Schema::create('users', function (Blueprint $table) {
             $table->increments('id');
@@ -97,7 +97,7 @@ class AvaliacaoProrrogacaoServiceTest extends TestCase
             'titulo' => 'Experiencia X',
             'status' => Avaliacao::STATUS_ENCERRADA,
             'ativo' => 1,
-            'data_fim_prazo' => now()->subDays(5)->format('Y-m-d') . ' 23:59:59',
+            'data_fim_prazo' => now()->subDays(5)->format('Y-m-d').' 23:59:59',
         ]);
 
         $usuario = User::query()->findOrFail($userId);
@@ -139,7 +139,7 @@ class AvaliacaoProrrogacaoServiceTest extends TestCase
             'titulo' => 'Experiencia Y',
             'status' => Avaliacao::STATUS_ENCERRADA,
             'ativo' => 1,
-            'data_fim_prazo' => now()->subDay()->format('Y-m-d') . ' 23:59:59',
+            'data_fim_prazo' => now()->subDay()->format('Y-m-d').' 23:59:59',
         ]);
 
         $usuario = User::query()->findOrFail($userId);

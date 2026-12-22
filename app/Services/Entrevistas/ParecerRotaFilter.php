@@ -10,6 +10,7 @@ use MasterTag\DataHora;
 class ParecerRotaFilter
 {
     private Builder $query;
+
     private array $filters;
 
     public function __construct()
@@ -36,7 +37,7 @@ class ParecerRotaFilter
 
     public static function make(): self
     {
-        return new static();
+        return new static;
     }
 
     /**
@@ -46,7 +47,7 @@ class ParecerRotaFilter
     {
         // Para simplificar, apenas chama make()
         // Em jobs, o usuário já é autenticado via Auth::loginUsingId()
-        return new static();
+        return new static;
     }
 
     public function apply($filters): self
@@ -58,6 +59,7 @@ class ParecerRotaFilter
         }
 
         $this->applyAllFilters();
+
         return $this;
     }
 
@@ -83,9 +85,10 @@ class ParecerRotaFilter
 
     public function whereIds(array $ids): self
     {
-        if (!empty($ids)) {
+        if (! empty($ids)) {
             $this->query->whereIn('feedback_curriculos.id', $ids);
         }
+
         return $this;
     }
 
@@ -96,8 +99,8 @@ class ParecerRotaFilter
             if (isset($this->filters['periodo'])) {
                 $periodo = explode(' até ', $this->filters['periodo']);
                 if (count($periodo) === 2) {
-                    $dataInicio = new DataHora($periodo[0] . ' 00:00:00');
-                    $dataFim = new DataHora($periodo[1] . ' 23:59:59');
+                    $dataInicio = new DataHora($periodo[0].' 00:00:00');
+                    $dataFim = new DataHora($periodo[1].' 23:59:59');
                     $this->query->whereHas('parecerRota', function ($q) use ($dataInicio, $dataFim) {
                         $q->where('created_at', '>=', $dataInicio->dataHoraInsert())
                             ->where('created_at', '<=', $dataFim->dataHoraInsert());
@@ -107,42 +110,42 @@ class ParecerRotaFilter
         }
 
         // Filtro de busca
-        if (isset($this->filters['campoBusca']) && !empty($this->filters['campoBusca'])) {
+        if (isset($this->filters['campoBusca']) && ! empty($this->filters['campoBusca'])) {
             $this->query->whereHas('Curriculo', function ($query) {
-                $query->where('nome', 'like', '%' . $this->filters['campoBusca'] . '%')
-                    ->orWhere('cpf', 'like', '%' . $this->filters['campoBusca'] . '%')
+                $query->where('nome', 'like', '%'.$this->filters['campoBusca'].'%')
+                    ->orWhere('cpf', 'like', '%'.$this->filters['campoBusca'].'%')
                     ->orWhere('id', $this->filters['campoBusca']);
             });
         }
 
         // Filtro por cliente
-        if (isset($this->filters['campoCliente']) && !empty($this->filters['campoCliente'])) {
+        if (isset($this->filters['campoCliente']) && ! empty($this->filters['campoCliente'])) {
             $this->query->where('feedback_curriculos.cliente_id', $this->filters['campoCliente']);
         }
 
         // Filtro por vaga
-        if (isset($this->filters['campoVaga']) && !empty($this->filters['campoVaga'])) {
+        if (isset($this->filters['campoVaga']) && ! empty($this->filters['campoVaga'])) {
             $this->query->whereHas('VagaAberta', function ($query) {
                 $query->where('id', $this->filters['campoVaga']);
             });
         }
 
         // Filtro por UF
-        if (isset($this->filters['campoUf']) && !empty($this->filters['campoUf'])) {
+        if (isset($this->filters['campoUf']) && ! empty($this->filters['campoUf'])) {
             $this->query->whereHas('Curriculo', function ($q) {
                 $q->where('uf_vaga', $this->filters['campoUf']);
             });
         }
 
         // Filtro por CPF
-        if (isset($this->filters['campoCPF']) && !empty($this->filters['campoCPF'])) {
+        if (isset($this->filters['campoCPF']) && ! empty($this->filters['campoCPF'])) {
             $this->query->whereHas('Curriculo', function ($query) {
                 $query->where('cpf', $this->filters['campoCPF']);
             });
         }
 
         // Filtro PCD
-        if (isset($this->filters['campoPcd']) && !empty($this->filters['campoPcd'])) {
+        if (isset($this->filters['campoPcd']) && ! empty($this->filters['campoPcd'])) {
             $campoPcd = $this->filters['campoPcd'] == 'true';
             $this->query->whereHas('Curriculo', function ($query) use ($campoPcd) {
                 $query->where('pcd', $campoPcd);
@@ -150,7 +153,7 @@ class ParecerRotaFilter
         }
 
         // Filtro Rota
-        if (isset($this->filters['campoRota']) && !empty($this->filters['campoRota'])) {
+        if (isset($this->filters['campoRota']) && ! empty($this->filters['campoRota'])) {
             if ($this->filters['campoRota'] == 'sem_parecer') {
                 $this->query->whereDoesntHave('parecerRota');
             }
@@ -167,24 +170,28 @@ class ParecerRotaFilter
     public function limit(int $limit): self
     {
         $this->query->limit($limit);
+
         return $this;
     }
 
     public function with(array $relations): self
     {
         $this->query->with($relations);
+
         return $this;
     }
 
     public function orderBy(string $column, string $direction = 'asc'): self
     {
         $this->query->orderBy($column, $direction);
+
         return $this;
     }
 
     public function whereRaw(string $sql, array $bindings = []): self
     {
         $this->query->whereRaw($sql, $bindings);
+
         return $this;
     }
 }

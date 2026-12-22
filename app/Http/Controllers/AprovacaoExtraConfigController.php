@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Requests\AprovacaoExtra\StoreAprovacaoExtraConfigRequest;
 use App\Http\Requests\AprovacaoExtra\TipoProcessoAprovacaoExtraRequest;
 use App\Http\Requests\AprovacaoExtra\UpdateAprovacaoExtraConfigRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\AprovacaoExtraConfig;
 use App\Models\User;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -45,7 +47,7 @@ class AprovacaoExtraConfigController extends Controller
 
         return response()->json([
             'config' => $config,
-            'tem_aprovacao_extra' => !is_null($config)
+            'tem_aprovacao_extra' => ! is_null($config),
         ]);
     }
 
@@ -67,7 +69,7 @@ class AprovacaoExtraConfigController extends Controller
             if ($configExistente) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Já existe uma configuração para este tipo de processo'
+                    'message' => 'Já existe uma configuração para este tipo de processo',
                 ], 422);
             }
 
@@ -83,7 +85,7 @@ class AprovacaoExtraConfigController extends Controller
                 'tipo_processo' => $request->tipo_processo,
                 'nome_aprovacao' => $request->nome_aprovacao,
                 'usuarios_autorizados' => $request->usuarios_autorizados,
-                'ativo' => $request->ativo
+                'ativo' => $request->ativo,
             ]);
 
             DB::commit();
@@ -91,13 +93,14 @@ class AprovacaoExtraConfigController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Configuração criada com sucesso!',
-                'data' => $config
+                'data' => $config,
             ], 201);
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
                 'success' => false,
-                'message' => 'Erro ao criar configuração: ' . $e->getMessage()
+                'message' => 'Erro ao criar configuração: '.MensagemErroSegura::paraUsuario($e),
             ], 500);
         }
     }
@@ -115,7 +118,7 @@ class AprovacaoExtraConfigController extends Controller
                 ->findOrFail($id);
 
             // Se estiver ativando esta config, desativa as outras do mesmo tipo
-            if ($request->ativo && !$config->ativo) {
+            if ($request->ativo && ! $config->ativo) {
                 AprovacaoExtraConfig::where('empresa_id', $empresaId)
                     ->where('tipo_processo', $config->tipo_processo)
                     ->where('id', '!=', $id)
@@ -125,7 +128,7 @@ class AprovacaoExtraConfigController extends Controller
             $config->update([
                 'nome_aprovacao' => $request->nome_aprovacao,
                 'usuarios_autorizados' => $request->usuarios_autorizados,
-                'ativo' => $request->ativo
+                'ativo' => $request->ativo,
             ]);
 
             DB::commit();
@@ -133,13 +136,14 @@ class AprovacaoExtraConfigController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Configuração atualizada com sucesso!',
-                'data' => $config
+                'data' => $config,
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
                 'success' => false,
-                'message' => 'Erro ao atualizar configuração: ' . $e->getMessage()
+                'message' => 'Erro ao atualizar configuração: '.MensagemErroSegura::paraUsuario($e),
             ], 500);
         }
     }
@@ -158,12 +162,15 @@ class AprovacaoExtraConfigController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Configuração removida com sucesso!'
+                'message' => 'Configuração removida com sucesso!',
             ]);
+        } catch (ModelNotFoundException $e) {
+
+            throw $e;
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Erro ao remover configuração: ' . $e->getMessage()
+                'message' => 'Erro ao remover configuração: '.MensagemErroSegura::paraUsuario($e),
             ], 500);
         }
     }
@@ -180,7 +187,7 @@ class AprovacaoExtraConfigController extends Controller
             $config = AprovacaoExtraConfig::where('empresa_id', $empresaId)
                 ->findOrFail($id);
 
-            $novoStatus = !$config->ativo;
+            $novoStatus = ! $config->ativo;
 
             // Se estiver ativando, desativa as outras do mesmo tipo
             if ($novoStatus) {
@@ -195,11 +202,16 @@ class AprovacaoExtraConfigController extends Controller
             DB::commit();
 
             return response()->json(['ativo' => $config->fresh()->ativo]);
+        } catch (ModelNotFoundException $e) {
+            DB::rollBack();
+
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
                 'success' => false,
-                'message' => 'Erro ao alterar status: ' . $e->getMessage()
+                'message' => 'Erro ao alterar status: '.MensagemErroSegura::paraUsuario($e),
             ], 500);
         }
     }
@@ -210,7 +222,7 @@ class AprovacaoExtraConfigController extends Controller
     public function tiposProcesso()
     {
         return response()->json([
-            'tipos' => AprovacaoExtraConfig::TIPOS_PROCESSO
+            'tipos' => AprovacaoExtraConfig::TIPOS_PROCESSO,
         ]);
     }
 
@@ -224,10 +236,10 @@ class AprovacaoExtraConfigController extends Controller
 
         $config = AprovacaoExtraConfig::getConfigAtiva($empresaId, $request->tipo_processo);
 
-        if (!$config) {
+        if (! $config) {
             return response()->json([
                 'pode_aprovar' => false,
-                'motivo' => 'Nenhuma aprovação extra configurada'
+                'motivo' => 'Nenhuma aprovação extra configurada',
             ]);
         }
 
@@ -236,7 +248,7 @@ class AprovacaoExtraConfigController extends Controller
         return response()->json([
             'pode_aprovar' => $podeAprovar,
             'nome_aprovacao' => $config->nome_aprovacao,
-            'motivo' => $podeAprovar ? null : 'Usuário não autorizado'
+            'motivo' => $podeAprovar ? null : 'Usuário não autorizado',
         ]);
     }
 

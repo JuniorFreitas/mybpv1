@@ -3,8 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\TipoRecebeEmail;
-use Illuminate\Database\Seeder;
 use DB;
+use Illuminate\Database\Seeder;
 
 class TipoRecebeEmailSeeder extends Seeder
 {

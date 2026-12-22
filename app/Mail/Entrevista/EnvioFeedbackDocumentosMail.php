@@ -5,7 +5,6 @@ namespace App\Mail\Entrevista;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
 class EnvioFeedbackDocumentosMail extends Mailable
 {
@@ -25,10 +24,9 @@ class EnvioFeedbackDocumentosMail extends Mailable
 
         $this->to($this->dados['email'], $this->dados['nome']);
         $this->from('naoresponda@mybp.com.br', $nome_fantasia);
-        $this->subject = "Feedback de Documentos PRÉ-ADMISSÃO";
+        $this->subject = 'Feedback de Documentos PRÉ-ADMISSÃO';
         $this->assunto = $this->subject;
     }
-
 
     /**
      * Build the message.

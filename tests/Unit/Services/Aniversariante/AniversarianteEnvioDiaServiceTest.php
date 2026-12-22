@@ -28,7 +28,7 @@ class AniversarianteEnvioDiaServiceTest extends TestCase
 
     public function test_email_valido_rejeita_vazio_e_invalido(): void
     {
-        $service = new AniversarianteEnvioDiaService();
+        $service = new AniversarianteEnvioDiaService;
 
         $this->assertFalse($service->emailValido(''));
         $this->assertFalse($service->emailValido('   '));
@@ -39,7 +39,7 @@ class AniversarianteEnvioDiaServiceTest extends TestCase
 
     public function test_normalizar_email_trim_minusculo_e_sem_espacos(): void
     {
-        $service = new AniversarianteEnvioDiaService();
+        $service = new AniversarianteEnvioDiaService;
 
         $this->assertSame('pessoa@empresa.com', $service->normalizarEmail('  Pessoa@Empresa.COM  '));
         $this->assertSame('sistema@mybp.com.br', $service->normalizarEmail('sistema@mybp.com. br'));
@@ -49,7 +49,7 @@ class AniversarianteEnvioDiaServiceTest extends TestCase
     {
         Mail::fake();
 
-        $service = new AniversarianteEnvioDiaService();
+        $service = new AniversarianteEnvioDiaService;
         $resultado = $service->processarAniversariante((object) [
             'id' => 10,
             'nome' => 'Teste',
@@ -69,7 +69,7 @@ class AniversarianteEnvioDiaServiceTest extends TestCase
     {
         Mail::fake();
 
-        $service = new AniversarianteEnvioDiaService();
+        $service = new AniversarianteEnvioDiaService;
         $resultado = $service->processarAniversariante((object) [
             'id' => 11,
             'nome' => 'Sistema',
@@ -86,7 +86,7 @@ class AniversarianteEnvioDiaServiceTest extends TestCase
 
     public function test_marcar_status_atualiza_registro_existente(): void
     {
-        $service = new AniversarianteEnvioDiaService();
+        $service = new AniversarianteEnvioDiaService;
 
         $service->marcarStatus(20, 1, 2026, ParabensEnviado::STATUS_ENVIANDO);
         $service->marcarStatus(20, 1, 2026, ParabensEnviado::STATUS_ENVIADO);

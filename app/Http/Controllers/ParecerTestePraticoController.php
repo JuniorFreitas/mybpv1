@@ -2,16 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Exports\Entrevistas\parecerTestePraticoExport;
 use App\Http\Requests\Entrevista\StoreParecerTestePraticoRequest;
 use App\Http\Requests\Entrevista\UpdateParecerTestePraticoRequest;
 use App\Jobs\JobExportaExcel;
 use App\Models\FeedbackCurriculo;
 use App\Models\ParecerTestePratico;
+use App\Support\EmBlocos;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Maatwebsite\Excel\Facades\Excel;
 use MasterTag\DataHora;
 use PDF;
 
@@ -20,7 +20,7 @@ class ParecerTestePraticoController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -30,7 +30,7 @@ class ParecerTestePraticoController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -40,8 +40,8 @@ class ParecerTestePraticoController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
     public function store(StoreParecerTestePraticoRequest $request)
     {
@@ -50,31 +50,22 @@ class ParecerTestePraticoController extends Controller
             DB::beginTransaction();
             ParecerTestePratico::create($dados);
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error PARECER RH ROTA UPDATE:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()}| Usuario: " . auth()->user()->nome;
+            $msg = "error PARECER RH ROTA UPDATE:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()}| Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\ParecerTestePratico $parecerTestePratico
-     * @return \Illuminate\Http\Response
-     */
-    public function show(ParecerTestePratico $parecerTestePratico)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\ParecerTestePratico $parecerTestePratico
-     * @return \Illuminate\Http\Response
+     * @param  ParecerTestePratico  $parecerTestePratico
+     * @return Response
      */
     public function edit(FeedbackCurriculo $parecerTestePratico)
     {
@@ -86,15 +77,15 @@ class ParecerTestePraticoController extends Controller
             'TelPrincipal',
             'VagaAberta.vagaSelecionada'
         );
+
         return response()->json($feedback, 200);
     }
 
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\ParecerTestePratico $parecerTestePratico
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
     public function update(UpdateParecerTestePraticoRequest $request, ParecerTestePratico $parecerTestePratico)
     {
@@ -103,24 +94,15 @@ class ParecerTestePraticoController extends Controller
             DB::beginTransaction();
             $parecerTestePratico->update($dados);
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error PARECER RH ROTA UPDATE:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()}| Usuario: " . auth()->user()->nome;
+            $msg = "error PARECER RH ROTA UPDATE:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()}| Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\ParecerTestePratico $parecerTestePratico
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(ParecerTestePratico $parecerTestePratico)
-    {
-        //
     }
 
     public function atualizar(Request $request)
@@ -128,14 +110,13 @@ class ParecerTestePraticoController extends Controller
 
         $resultado = $this->filtro($request)->paginate($request->pages);
 
-
         return response()->json([
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
             'dados' => [
                 'itens' => $resultado->items(),
-            ]
+            ],
         ]);
     }
 
@@ -156,8 +137,8 @@ class ParecerTestePraticoController extends Controller
         $filtroPeriodo = $request->filtroPeriodo == 'true';
         if ($filtroPeriodo) {
             $periodo = explode(' até ', $request->periodo);
-            $dataInicio = new DataHora($periodo[0]. ' 00:00:00');
-            $dataFim = new DataHora($periodo[1]. ' 23:59:59');
+            $dataInicio = new DataHora($periodo[0].' 00:00:00');
+            $dataFim = new DataHora($periodo[1].' 23:59:59');
             $resultado->whereHas('parecerRota', function ($q) use ($dataInicio, $dataFim) {
                 $q->where('created_at', '>=', $dataInicio->dataHoraInsert())
                     ->where('created_at', '<=', $dataFim->dataHoraInsert());
@@ -166,8 +147,8 @@ class ParecerTestePraticoController extends Controller
 
         if ($request->filled('campoBusca')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->where('nome', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')
+                $query->where('nome', 'like', '%'.$request->campoBusca.'%')
+                    ->orWhere('cpf', 'like', '%'.$request->campoBusca.'%')
                     ->orWhere('id', $request->campoBusca);
             });
         }
@@ -200,19 +181,20 @@ class ParecerTestePraticoController extends Controller
                 $query->wherePcd($campoPcd);
             });
         }
+
         return $resultado->orderByDesc('created_at');
     }
 
     public function export(Request $request)
     {
-        $resultado = $this->filtro($request)->get();
+        $resultado = EmBlocos::de($this->filtro($request));
 
         $head = [
-            "Nome",
-            "Cargo",
-            "CPF",
-            "Parecer Nota",
-            "Teste Prático Nota",
+            'Nome',
+            'Cargo',
+            'CPF',
+            'Parecer Nota',
+            'Teste Prático Nota',
         ];
 
         $rows = [];
@@ -222,22 +204,24 @@ class ParecerTestePraticoController extends Controller
                 $row->Curriculo->nome,
                 $row->vaga_aberta_municipio,
                 $row->Curriculo->cpf,
-                $row->parecerRh ? $row->parecerRh->nota : "sem nota",
-                $row->parecerTeste ? $row->parecerTeste->nota_teste : "sem nota",
+                $row->parecerRh ? $row->parecerRh->nota : 'sem nota',
+                $row->parecerTeste ? $row->parecerTeste->nota_teste : 'sem nota',
             ];
         }
 
-        $nameArquivo = "parecer_teste_pratico" . rand(1000, 9999) . "_" . date('YmdHis') . ".xlsx";
-        JobExportaExcel::dispatch(auth()->id(), "Parecer - Teste - Prático", $head, $rows, $nameArquivo);
+        $nameArquivo = 'parecer_teste_pratico'.rand(1000, 9999).'_'.date('YmdHis').'.xlsx';
+        JobExportaExcel::dispatch(auth()->id(), 'Parecer - Teste - Prático', $head, $rows, $nameArquivo);
+
         return response()->json(['msg' => 'Estamos gerando seu arquivo excel, assim que finalizado você será notificado.']);
     }
 
     public function getFichaPdf(Request $request)
     {
-        $testePratico = ParecerTestePratico::find($request->id)->append('data_entrevista');
+        $testePratico = ParecerTestePratico::findOrFail($request->id)->append('data_entrevista');
         $dados = $testePratico;
         $pdf = PDF::loadView('pdf.entrevista.entrevista_tecnica.ficha', compact('dados'));
         $pdf->setPaper('A4', 'portrait');
-        return $pdf->stream("parecer_teste_pratico" . Str::slug($testePratico->FeedbackCurriculo->Curriculo->nome) . ".pdf");
+
+        return $pdf->stream('parecer_teste_pratico'.Str::slug($testePratico->FeedbackCurriculo->Curriculo->nome).'.pdf');
     }
 }

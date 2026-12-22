@@ -13,8 +13,6 @@ class CreateContact
 
     /**
      * Path related with the action.
-     *
-     * @return string
      */
     public function path(): string
     {
@@ -27,8 +25,8 @@ class CreateContact
     public function __invoke(string $name, string $phone, string $status = 'active', $group = null)
     {
         $data = [
-            'name'   => $name,
-            'phone'  => $phone,
+            'name' => $name,
+            'phone' => $phone,
             'status' => $status,
         ];
 

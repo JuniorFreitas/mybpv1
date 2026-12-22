@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Exports\planejamento\movimentacao;
 
 use Illuminate\Contracts\View\View;
@@ -21,6 +20,4 @@ class feriasPrevistaExport implements FromView
 
         return view('excel.planejamento.movimentacao.feriasPrevista', compact('data'));
     }
-
-
 }

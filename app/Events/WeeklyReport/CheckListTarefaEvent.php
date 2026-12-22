@@ -2,25 +2,33 @@
 
 namespace App\Events\WeeklyReport;
 
+use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PresenceChannel;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class CheckListTarefaEvent implements ShouldBroadcastNow {
+class CheckListTarefaEvent implements ShouldBroadcastNow
+{
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     const INSERT = 'insert';
+
     const UPDATE = 'update';
+
     const DELETE = 'delete';
+
     const ORDENAR_ITENS = 'ordenar_itens';
 
     public $obj;
+
     public $evento;
+
     public $idDelete;
+
     public $afterCommit = true; // só dispara se for comitado
+
     public $acao = null;
 
     /**
@@ -28,7 +36,8 @@ class CheckListTarefaEvent implements ShouldBroadcastNow {
      *
      * @return void
      */
-    public function __construct($obj, $evento, $idDelete = null) {
+    public function __construct($obj, $evento, $idDelete = null)
+    {
         $this->obj = $obj;
         $this->evento = $evento;
         $this->idDelete = $idDelete;
@@ -37,18 +46,22 @@ class CheckListTarefaEvent implements ShouldBroadcastNow {
     /**
      * Get the channels the event should broadcast on.
      *
-     * @return \Illuminate\Broadcasting\Channel|array
+     * @return Channel|array
      */
-    public function broadcastOn() {
+    public function broadcastOn()
+    {
         $empresa_id = auth()->user()->empresa_id;
-        return new PresenceChannel('weekly-report.tarefas.checklists.' . $empresa_id);
+
+        return new PresenceChannel('weekly-report.tarefas.checklists.'.$empresa_id);
     }
 
-    public function broadcastAs() {
+    public function broadcastAs()
+    {
         return $this->evento;
     }
 
-    public function broadcastWith() {
+    public function broadcastWith()
+    {
         switch ($this->evento) {
             case self::INSERT:
                 return [

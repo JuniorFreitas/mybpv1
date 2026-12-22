@@ -2,21 +2,34 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\AssinaturaDigital\JobEnvioEmailAssinatura;
+use App\Application\AssinaturaDigital\DTOs\SalvarConfiguracaoCotaInput;
+use App\Application\AssinaturaDigital\UseCases\CancelarDocumentoAssinaturaUseCase;
+use App\Application\AssinaturaDigital\UseCases\ReenviarEmailDocumentoAssinaturaUseCase;
+use App\Application\AssinaturaDigital\UseCases\SalvarConfiguracaoCotaAssinaturaUseCase;
+use App\Domain\AssinaturaDigital\Exceptions\ConfiguracaoCotaAssinaturaInvalidaException;
+use App\Domain\AssinaturaDigital\Exceptions\DocumentoAssinaturaNaoEncontradoException;
+use App\Domain\AssinaturaDigital\Exceptions\DocumentoAssinaturaStatusInvalidoException;
+use App\Domain\AssinaturaDigital\Services\MascaradorEvidenciaAssinatura;
+use App\Domain\Shared\Contracts\TenantContext;
+use App\Domain\Shared\Exceptions\TenantNaoResolvidoException;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Jobs\JobExportaExcel;
 use App\Jobs\JobExportaPdf;
 use App\Models\Arquivo;
+use App\Models\ClienteConfig;
 use App\Models\DocumentoAssinaturaEvento;
 use App\Models\DocumentoParaAssinatura;
-use App\Models\ClienteConfig;
+use App\Models\User;
 use App\Services\AssinaturaDigital\AssinaturaCotaService;
 use App\Services\AssinaturaDigital\AssinaturaDigitalService;
+use Barryvdh\DomPDF\PDF;
 use Illuminate\Http\Request;
 use MasterTag\DataHora;
 
 class DocumentoAssinaturaController extends Controller
 {
     protected AssinaturaDigitalService $service;
+
     protected AssinaturaCotaService $cotaService;
 
     public function __construct(AssinaturaDigitalService $service, AssinaturaCotaService $cotaService)
@@ -62,12 +75,12 @@ class DocumentoAssinaturaController extends Controller
             })
             ->first();
 
-        if (!$model || !auth()->check()) {
+        if (! $model || ! auth()->check()) {
             abort(404);
         }
 
         $empresaId = (int) auth()->user()->empresa_id;
-        if ($empresaId !== \App\Models\User::MYBP_EMPRESA_ID && !$model->pertenceAEmpresa($empresaId)) {
+        if ($empresaId !== User::MYBP_EMPRESA_ID && ! $model->pertenceAEmpresa($empresaId)) {
             abort(403, 'Acesso negado ao documento.');
         }
     }
@@ -99,7 +112,7 @@ class DocumentoAssinaturaController extends Controller
         $empresaId = auth()->user()->empresa_id;
         $resumo = $this->cotaService->obterResumoMensal($empresaId);
         $opcoes = $this->cotaService->listarUsuariosEGrupos($empresaId);
-        $config = \App\Models\ClienteConfig::whereClienteId($empresaId)->first();
+        $config = ClienteConfig::whereClienteId($empresaId)->first();
 
         return response()->json([
             'limite_assinaturas_mensal' => $config ? $config->limite_assinaturas_mensal : null,
@@ -111,22 +124,30 @@ class DocumentoAssinaturaController extends Controller
         ]);
     }
 
-    public function salvarConfig(Request $request)
-    {
-        $empresaId = auth()->user()->empresa_id;
+    public function salvarConfig(
+        Request $request,
+        SalvarConfiguracaoCotaAssinaturaUseCase $useCase,
+        TenantContext $tenantContext,
+    ) {
+        try {
+            $tenantId = $tenantContext->tenantIdAtual();
+        } catch (TenantNaoResolvidoException) {
+            return response()->json(['success' => false, 'message' => 'Acesso negado.'], 403);
+        }
+
         $dados = $request->validate([
             'limite_assinaturas_mensal' => 'nullable|integer|min:0',
             'assinatura_alerta_user_ids' => 'nullable|array',
-            'assinatura_alerta_user_ids.*' => 'integer|exists:users,id',
+            'assinatura_alerta_user_ids.*' => 'integer|min:1',
             'assinatura_alerta_grupo_ids' => 'nullable|array',
-            'assinatura_alerta_grupo_ids.*' => 'integer|exists:papeis,id',
+            'assinatura_alerta_grupo_ids.*' => 'integer|min:1',
         ]);
 
-        $this->cotaService->salvarConfig($empresaId, [
-            'limite_assinaturas_mensal' => array_key_exists('limite_assinaturas_mensal', $dados) ? $dados['limite_assinaturas_mensal'] : null,
-            'assinatura_alerta_user_ids' => $dados['assinatura_alerta_user_ids'] ?? [],
-            'assinatura_alerta_grupo_ids' => $dados['assinatura_alerta_grupo_ids'] ?? [],
-        ]);
+        try {
+            $useCase->executar($tenantId, SalvarConfiguracaoCotaInput::fromArray($dados));
+        } catch (ConfiguracaoCotaAssinaturaInvalidaException $e) {
+            return response()->json(['success' => false, 'message' => MensagemErroSegura::paraUsuario($e)], 422);
+        }
 
         return response()->json([
             'success' => true,
@@ -156,16 +177,16 @@ class DocumentoAssinaturaController extends Controller
                 $rows[] = [$resumo['competencia'], 'Sem registros', 0];
             }
 
-            $nomeArquivo = "assinatura_extrato_{$competencia}_" . rand(1000, 9999) . '_' . date('YmdHis') . '.xlsx';
+            $nomeArquivo = "assinatura_extrato_{$competencia}_".rand(1000, 9999).'_'.date('YmdHis').'.xlsx';
             JobExportaExcel::dispatch($userId, 'Assinatura Digital - Extrato Mensal', $head, $rows, $nomeArquivo);
         } else {
-            $nomeArquivo = "assinatura_extrato_{$competencia}_" . rand(1000, 9999) . '_' . date('YmdHis') . '.pdf';
+            $nomeArquivo = "assinatura_extrato_{$competencia}_".rand(1000, 9999).'_'.date('YmdHis').'.pdf';
             $view = 'pdf.administracao.documentoassinatura.extrato-mensal';
             $model = [
                 'resumo' => $resumo,
-                'gerado_em' => (new DataHora())->dataHoraInsert(),
+                'gerado_em' => (new DataHora)->dataHoraInsert(),
             ];
-            /** @var \App\Models\User $user */
+            /** @var User $user */
             $user = auth()->user();
             JobExportaPdf::dispatch($user->toArray(), 'Assinatura Digital - Extrato Mensal', $model, $nomeArquivo, $view);
         }
@@ -186,10 +207,11 @@ class DocumentoAssinaturaController extends Controller
             ->whereNotNull('solicitante_id')
             ->distinct()
             ->pluck('solicitante_id');
-        $usuarios = \App\Models\User::whereIn('id', $ids)
+        $usuarios = User::whereIn('id', $ids)
             ->orderBy('nome')
             ->get(['id', 'nome'])
             ->map(fn ($u) => ['id' => $u->id, 'nome' => $u->nome ?? $u->name ?? '—']);
+
         return response()->json($usuarios);
     }
 
@@ -288,16 +310,18 @@ class DocumentoAssinaturaController extends Controller
                 'exibir_ip_completo' => $exibirIpCompleto,
                 'exibir_cpf_completo' => $exibirCpfCompleto,
             ];
-            $filename = 'assinatura_evidencias_' . $doc->id . '.pdf';
-            /** @var \Barryvdh\DomPDF\PDF $pdf */
+            $filename = 'assinatura_evidencias_'.$doc->id.'.pdf';
+            /** @var PDF $pdf */
             $pdf = app('dompdf.wrapper');
             $pdf->loadView($view, $dados);
+
             return $pdf->download($filename);
         }
 
         if ($request->boolean('download')) {
             $json = json_encode($payload, JSON_PRETTY_PRINT);
-            $filename = 'assinatura_evidencias_' . $doc->id . '.json';
+            $filename = 'assinatura_evidencias_'.$doc->id.'.json';
+
             return response()->streamDownload(function () use ($json) {
                 echo $json;
             }, $filename, ['Content-Type' => 'application/json']);
@@ -328,7 +352,7 @@ class DocumentoAssinaturaController extends Controller
 
         $ordem = $payload['ordem_assinatura'] ?? DocumentoParaAssinatura::ORDEM_SEQUENCIAL;
         $solicitanteId = $payload['solicitante_id'] ?? auth()->id();
-        $dataExpiracao = !empty($payload['data_expiracao']) ? new \DateTime($payload['data_expiracao']) : null;
+        $dataExpiracao = ! empty($payload['data_expiracao']) ? new \DateTime($payload['data_expiracao']) : null;
 
         $doc = $this->service->criarEnvioComArquivoExistente(
             $empresaId,
@@ -351,44 +375,17 @@ class DocumentoAssinaturaController extends Controller
 
     private function flagExibirCompleto(?bool $valor): bool
     {
-        return $valor === null ? true : (bool) $valor;
+        return MascaradorEvidenciaAssinatura::exibirCompleto($valor);
     }
 
     private function formatarCpf(?string $cpf, bool $exibirCompleto): ?string
     {
-        if (!$cpf) {
-            return null;
-        }
-        if ($exibirCompleto) {
-            return $cpf;
-        }
-        return '***.***.***-**';
+        return MascaradorEvidenciaAssinatura::mascararCpf($cpf, $exibirCompleto);
     }
 
     private function formatarIp(?string $ip, bool $exibirCompleto): ?string
     {
-        if (!$ip) {
-            return null;
-        }
-        if ($exibirCompleto) {
-            return $ip;
-        }
-        if (strpos($ip, '.') !== false) {
-            $parts = explode('.', $ip);
-            if (count($parts) === 4) {
-                $parts[3] = '***';
-                return implode('.', $parts);
-            }
-        }
-        if (strpos($ip, ':') !== false) {
-            $parts = explode(':', $ip);
-            $count = count($parts);
-            for ($i = max(0, $count - 4); $i < $count; $i++) {
-                $parts[$i] = '****';
-            }
-            return implode(':', $parts);
-        }
-        return $ip;
+        return MascaradorEvidenciaAssinatura::mascararIp($ip, $exibirCompleto);
     }
 
     /**
@@ -406,12 +403,12 @@ class DocumentoAssinaturaController extends Controller
         if ($doc->status !== DocumentoParaAssinatura::STATUS_CONCLUIDO) {
             abort(404, 'Documento ainda não está concluído. Aguarde todas as assinaturas.');
         }
-        if (!$doc->arquivo_assinado_id || !$doc->arquivoAssinado) {
+        if (! $doc->arquivo_assinado_id || ! $doc->arquivoAssinado) {
             abort(404, 'Documento assinado não encontrado.');
         }
 
         $arquivo = $doc->arquivoAssinado;
-        if (!$arquivo->disco || !$arquivo->file) {
+        if (! $arquivo->disco || ! $arquivo->file) {
             abort(404, 'Arquivo inválido.');
         }
 
@@ -431,42 +428,59 @@ class DocumentoAssinaturaController extends Controller
      * Cancela um documento (rascunho ou em_assinatura).
      * Aceita id numérico ou token (hash) na URL.
      */
-    public function cancelar(Request $request, $idOrToken)
-    {
-        $empresaId = auth()->user()->empresa_id;
-        $doc = DocumentoParaAssinatura::where('empresa_id', $empresaId)->porIdOuToken($idOrToken)->first();
-        if (!$doc) {
-            return response()->json(['success' => false, 'message' => 'Documento não encontrado.'], 404);
+    public function cancelar(
+        Request $request,
+        $idOrToken,
+        CancelarDocumentoAssinaturaUseCase $useCase,
+        TenantContext $tenantContext,
+    ) {
+        try {
+            $tenantId = $tenantContext->tenantIdAtual();
+        } catch (TenantNaoResolvidoException) {
+            return response()->json(['success' => false, 'message' => 'Acesso negado.'], 403);
         }
-        $result = $this->service->cancelar($doc->id, $empresaId);
 
-        return response()->json($result, $result['success'] ? 200 : 422);
+        try {
+            $useCase->executar($tenantId, $idOrToken, (int) auth()->id());
+        } catch (DocumentoAssinaturaNaoEncontradoException) {
+            return response()->json(['success' => false, 'message' => 'Documento não encontrado.'], 404);
+        } catch (DocumentoAssinaturaStatusInvalidoException $e) {
+            return response()->json(['success' => false, 'message' => MensagemErroSegura::paraUsuario($e)], 422);
+        }
+
+        return response()->json(['success' => true, 'message' => 'Documento cancelado.']);
     }
 
     /**
      * Reenvia e-mail de assinatura para os signatários do documento.
      * Aceita id numérico ou token (hash) na URL.
      */
-    public function reenviarEmail($idOrToken)
-    {
-        $empresaId = auth()->user()->empresa_id;
-        $doc = DocumentoParaAssinatura::where('empresa_id', $empresaId)->porIdOuToken($idOrToken)->first();
-        if (!$doc) {
-            return response()->json(['success' => false, 'message' => 'Documento não encontrado.'], 404);
+    public function reenviarEmail(
+        $idOrToken,
+        ReenviarEmailDocumentoAssinaturaUseCase $useCase,
+        TenantContext $tenantContext,
+    ) {
+        try {
+            $tenantId = $tenantContext->tenantIdAtual();
+        } catch (TenantNaoResolvidoException) {
+            return response()->json(['success' => false, 'message' => 'Acesso negado.'], 403);
         }
-        if ($doc->status !== DocumentoParaAssinatura::STATUS_EM_ASSINATURA) {
-            return response()->json(['success' => false, 'message' => 'Só é possível reenviar e-mail para documentos em assinatura.'], 422);
-        }
-
-        JobEnvioEmailAssinatura::dispatch($doc->id);
 
         $user = auth()->user();
-        $this->service->registrarEvento($doc->id, DocumentoAssinaturaEvento::EVENTO_REENVIADO, [
-            'user_id' => $user->id,
-            'nome' => $user->nome ?? $user->name ?? 'Sistema',
-        ]);
+
+        try {
+            $useCase->executar(
+                $tenantId,
+                $idOrToken,
+                (int) ($user?->id ?? 0),
+                (string) ($user?->nome ?? $user?->name ?? 'Sistema'),
+            );
+        } catch (DocumentoAssinaturaNaoEncontradoException) {
+            return response()->json(['success' => false, 'message' => 'Documento não encontrado.'], 404);
+        } catch (DocumentoAssinaturaStatusInvalidoException $e) {
+            return response()->json(['success' => false, 'message' => MensagemErroSegura::paraUsuario($e)], 422);
+        }
 
         return response()->json(['success' => true, 'message' => 'E-mail de assinatura reenviado para os signatários.']);
     }
-
 }

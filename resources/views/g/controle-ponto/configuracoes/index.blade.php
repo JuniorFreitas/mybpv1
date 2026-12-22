@@ -178,10 +178,12 @@
                     <a class="nav-link active" id="home-tab" data-toggle="tab" href="#config_frequencia" role="tab"
                        aria-controls="home" aria-selected="true">Controle de ponto</a>
                 </li>
+                @can('controle_ponto_perimetros')
                 <li class="nav-item">
                     <a class="nav-link" id="profile-tab" data-toggle="tab" href="#perimetros" role="tab"
                        aria-controls="profile" aria-selected="false">Perimetros</a>
                 </li>
+                @endcan
             </ul>
             <div class="tab-content">
                 <div class="tab-pane fade show active p-2 " id="config_frequencia" role="tabpanel"
@@ -238,6 +240,7 @@
                     </div>
                 </div>
 
+                @can('controle_ponto_perimetros')
                 <div class="tab-pane fade p-2" id="perimetros" role="tabpanel" aria-labelledby="perimetros-tab">
                     <h4 v-show="!paginacaoPerimetros.carregando && listaPerimetros.length===0" class="text-center mt-3">
                         Sem perimetros cadastrados</h4>
@@ -371,6 +374,7 @@
                                         :dados="paginacaoFuncionarios.dados"
                                         v-on:carregou="carregou" v-on:carregando="carregando"></controle-paginacao>
                 </div>
+                @endcan
             </div>
         </div>
     </div>

@@ -12,7 +12,7 @@ class GerarPlanilhaExemploAdmissoesCommandTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->tempPath = storage_path('app/test_planilha_exemplo_' . uniqid() . '.xlsx');
+        $this->tempPath = storage_path('app/test_planilha_exemplo_'.uniqid().'.xlsx');
     }
 
     protected function tearDown(): void

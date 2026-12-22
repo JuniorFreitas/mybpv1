@@ -3,9 +3,9 @@
 namespace App\Services\AssinaturaDigital;
 
 use App\Jobs\AssinaturaDigital\JobEnvioCodigoVerificacaoAssinatura;
-use App\Jobs\AssinaturaDigital\JobFinalizarDocumentoAssinado;
 use App\Jobs\AssinaturaDigital\JobEnvioDocumentoAssinado;
 use App\Jobs\AssinaturaDigital\JobEnvioEmailAssinatura;
+use App\Jobs\AssinaturaDigital\JobFinalizarDocumentoAssinado;
 use App\Models\Arquivo;
 use App\Models\CartaOferta;
 use App\Models\Cliente;
@@ -14,7 +14,7 @@ use App\Models\DocumentoAssinaturaSignatario;
 use App\Models\DocumentoParaAssinatura;
 use App\Models\Sistema;
 use App\Models\User;
-use MasterTag\DataHora;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -22,28 +22,28 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use MasterTag\DataHora;
 
 class AssinaturaDigitalService
 {
     protected const CODIGO_VERIFICACAO_TTL_MINUTOS = 10;
+
     protected const CODIGO_VERIFICACAO_MAX_TENTATIVAS = 5;
+
     protected const CODIGO_VERIFICACAO_BLOQUEIO_MINUTOS = 15;
+
     protected const CODIGO_REENVIO_COOLDOWN_SEGUNDOS = 60;
 
     /**
      * Cria um envio para assinatura: persiste o PDF, calcula hash, cria documento e signatários.
      *
-     * @param int $empresaId (clientes.id)
-     * @param string $tipoDocumento
-     * @param string $documentableType (classe do model)
-     * @param int $documentableId
-     * @param int|null $solicitanteId (users.id)
-     * @param array $signatarios [ ['user_id' => ?|null, 'email' => '', 'nome' => '', 'cpf' => ?|null], ... ]
-     * @param string $ordemAssinatura DocumentoParaAssinatura::ORDEM_SEQUENCIAL|ORDEM_PARALELO
-     * @param string $pdfContent Conteúdo binário do PDF
-     * @param string $nomeArquivo Nome sugerido para o arquivo (ex: "contrato_joao.pdf")
-     * @param \DateTimeInterface|null $dataExpiracao
-     * @return DocumentoParaAssinatura
+     * @param  int  $empresaId  (clientes.id)
+     * @param  string  $documentableType  (classe do model)
+     * @param  int|null  $solicitanteId  (users.id)
+     * @param  array  $signatarios  [ ['user_id' => ?|null, 'email' => '', 'nome' => '', 'cpf' => ?|null], ... ]
+     * @param  string  $ordemAssinatura  DocumentoParaAssinatura::ORDEM_SEQUENCIAL|ORDEM_PARALELO
+     * @param  string  $pdfContent  Conteúdo binário do PDF
+     * @param  string  $nomeArquivo  Nome sugerido para o arquivo (ex: "contrato_joao.pdf")
      */
     public function criarEnvio(
         int $empresaId,
@@ -63,8 +63,8 @@ class AssinaturaDigitalService
         Log::info('AssinaturaDigitalService::criarEnvio iniciado', ['tipo' => $tipoDocumento, 'empresa_id' => $empresaId]);
 
         $hashSha256 = hash('sha256', $pdfContent);
-        $safeName = preg_replace('/[^a-zA-Z0-9_\-\.]/', '_', pathinfo($nomeArquivo, PATHINFO_FILENAME)) . '.pdf';
-        $path = date('Y/m/d/') . uniqid() . '_' . $safeName;
+        $safeName = preg_replace('/[^a-zA-Z0-9_\-\.]/', '_', pathinfo($nomeArquivo, PATHINFO_FILENAME)).'.pdf';
+        $path = date('Y/m/d/').uniqid().'_'.$safeName;
 
         try {
             Storage::disk($disco)->put($path, $pdfContent);
@@ -120,18 +120,19 @@ class AssinaturaDigitalService
                 $nome = $s['nome'] ?? '';
                 $userId = $s['user_id'] ?? null;
                 $cpf = $s['cpf'] ?? null;
-                if ($userId && !$email) {
+                if ($userId && ! $email) {
                     $user = User::find($userId);
                     if ($user) {
                         $email = $user->login ?? $user->email ?? $email;
                         $nome = $nome ?: $user->nome;
-                        if ($cpf === null && !empty($user->cpf)) {
+                        if ($cpf === null && ! empty($user->cpf)) {
                             $cpf = $user->cpf;
                         }
                     }
                 }
-                if (!$email) {
+                if (! $email) {
                     Log::warning('AssinaturaDigitalService: signatário sem e-mail ignorado', ['nome' => $nome, 'ordem' => $ordem]);
+
                     continue;
                 }
                 DocumentoAssinaturaSignatario::create([
@@ -187,10 +188,10 @@ class AssinaturaDigitalService
         app(AssinaturaCotaService::class)->validarDisponibilidadeOrFail($empresaId);
 
         $arquivo = Arquivo::find($arquivoId);
-        if (!$arquivo || !$arquivo->disco || !$arquivo->file) {
+        if (! $arquivo || ! $arquivo->disco || ! $arquivo->file) {
             throw new \RuntimeException('Arquivo não encontrado ou inválido.');
         }
-        if ($arquivo->quem_enviou !== null && !$arquivo->pertenceAEmpresa($empresaId)) {
+        if ($arquivo->quem_enviou !== null && ! $arquivo->pertenceAEmpresa($empresaId)) {
             throw new \RuntimeException('Arquivo não pertence à empresa informada.');
         }
         $ext = strtolower(ltrim((string) $arquivo->extensao, '.'));
@@ -241,18 +242,19 @@ class AssinaturaDigitalService
                 $nome = $s['nome'] ?? '';
                 $userId = $s['user_id'] ?? null;
                 $cpf = $s['cpf'] ?? null;
-                if ($userId && !$email) {
+                if ($userId && ! $email) {
                     $user = User::find($userId);
                     if ($user) {
                         $email = $user->login ?? $user->email ?? $email;
                         $nome = $nome ?: $user->nome;
-                        if ($cpf === null && !empty($user->cpf)) {
+                        if ($cpf === null && ! empty($user->cpf)) {
                             $cpf = $user->cpf;
                         }
                     }
                 }
-                if (!$email) {
+                if (! $email) {
                     Log::warning('AssinaturaDigitalService: signatário sem e-mail ignorado', ['nome' => $nome, 'ordem' => $ordem]);
+
                     continue;
                 }
                 DocumentoAssinaturaSignatario::create([
@@ -310,7 +312,7 @@ class AssinaturaDigitalService
             'documentoParaAssinatura.arquivo',
         ])->where('token', $token)->first();
 
-        if (!$signatario || !$signatario->documentoParaAssinatura) {
+        if (! $signatario || ! $signatario->documentoParaAssinatura) {
             return $signatario;
         }
 
@@ -327,7 +329,7 @@ class AssinaturaDigitalService
     public function validarTokenParaEmpresa(string $token, string $apelido): ?DocumentoAssinaturaSignatario
     {
         $empresa = $this->buscarEmpresaPorApelido($apelido);
-        if (!$empresa) {
+        if (! $empresa) {
             return null;
         }
 
@@ -336,11 +338,12 @@ class AssinaturaDigitalService
             ->whereHas('documentoParaAssinatura', fn ($q) => $q->where('empresa_id', $empresa->id))
             ->first();
 
-        if (!$signatario) {
+        if (! $signatario) {
             return null;
         }
 
         $signatario->documentoParaAssinatura->setRelation('empresa', $empresa);
+
         return $signatario;
     }
 
@@ -358,7 +361,7 @@ class AssinaturaDigitalService
             return false;
         }
 
-        $cpfFormatado = substr($cpfLimpo, 0, 3) . '.' . substr($cpfLimpo, 3, 3) . '.' . substr($cpfLimpo, 6, 3) . '-' . substr($cpfLimpo, 9, 2);
+        $cpfFormatado = substr($cpfLimpo, 0, 3).'.'.substr($cpfLimpo, 3, 3).'.'.substr($cpfLimpo, 6, 3).'-'.substr($cpfLimpo, 9, 2);
         $cpfAtualLimpo = preg_replace('/\D/', '', (string) $signatario->cpf);
 
         if ($cpfAtualLimpo !== '') {
@@ -366,6 +369,7 @@ class AssinaturaDigitalService
         }
 
         $signatario->update(['cpf' => $cpfFormatado]);
+
         return true;
     }
 
@@ -399,11 +403,12 @@ class AssinaturaDigitalService
     public function validarCodigoVerificacao(DocumentoAssinaturaSignatario $signatario, string $codigoInformado): bool
     {
         $registro = Cache::get($this->chaveCacheCodigoVerificacao($signatario->id));
-        if (!is_array($registro) || empty($registro['hash'])) {
+        if (! is_array($registro) || empty($registro['hash'])) {
             return false;
         }
 
         $codigoNormalizado = strtoupper(trim($codigoInformado));
+
         return hash_equals((string) $registro['hash'], hash('sha256', $codigoNormalizado));
     }
 
@@ -420,7 +425,7 @@ class AssinaturaDigitalService
     public function podeReenviarCodigoVerificacao(DocumentoAssinaturaSignatario $signatario): array
     {
         $dados = Cache::get($this->chaveCacheCooldownCodigo($signatario->id));
-        if (!is_array($dados) || empty($dados['reenviar_apos'])) {
+        if (! is_array($dados) || empty($dados['reenviar_apos'])) {
             return ['pode_enviar' => true, 'segundos_restantes' => 0];
         }
 
@@ -440,7 +445,7 @@ class AssinaturaDigitalService
     public function statusTentativasCodigoVerificacao(DocumentoAssinaturaSignatario $signatario): array
     {
         $dados = Cache::get($this->chaveCacheTentativasCodigo($signatario->id));
-        if (!is_array($dados)) {
+        if (! is_array($dados)) {
             return [
                 'bloqueado' => false,
                 'segundos_restantes' => 0,
@@ -454,8 +459,9 @@ class AssinaturaDigitalService
         $bloqueado = $segundosRestantes > 0 && $count >= self::CODIGO_VERIFICACAO_MAX_TENTATIVAS;
         $tentativasRestantes = max(0, self::CODIGO_VERIFICACAO_MAX_TENTATIVAS - $count);
 
-        if (!$bloqueado && $segundosRestantes <= 0 && $count >= self::CODIGO_VERIFICACAO_MAX_TENTATIVAS) {
+        if (! $bloqueado && $segundosRestantes <= 0 && $count >= self::CODIGO_VERIFICACAO_MAX_TENTATIVAS) {
             $this->limparTentativasCodigoVerificacao($signatario);
+
             return [
                 'bloqueado' => false,
                 'segundos_restantes' => 0,
@@ -519,15 +525,14 @@ class AssinaturaDigitalService
     /**
      * Assina o documento (signatário confirma pelo token). Persiste evidências para base legal.
      *
-     * @param string $token
-     * @param Request $request Para capturar IP, user_agent e opcionalmente cpf
-     * @param string|null $cpfInformado CPF informado na página (quando não vinha do cadastro)
+     * @param  Request  $request  Para capturar IP, user_agent e opcionalmente cpf
+     * @param  string|null  $cpfInformado  CPF informado na página (quando não vinha do cadastro)
      * @return array ['success' => bool, 'message' => ?, 'documento' => ?]
      */
     public function assinar(string $token, Request $request, ?string $cpfInformado = null): array
     {
         $signatario = $this->buscarSignatarioPorToken($token);
-        if (!$signatario) {
+        if (! $signatario) {
             return ['success' => false, 'message' => 'Link inválido ou expirado.'];
         }
         if ($signatario->status !== DocumentoAssinaturaSignatario::STATUS_PENDENTE) {
@@ -563,7 +568,7 @@ class AssinaturaDigitalService
         ];
         $hashEvidencia = hash('sha256', json_encode($payloadEvidencia));
 
-        DB::transaction(function () use ($signatario, $doc, $ip, $userAgent, $dataAssinaturaUtc, $hashEvidencia, $cpfInformado, $geolocalizacao, $consentimentoEm, $payloadEvidencia) {
+        DB::transaction(function () use ($signatario, $doc, $ip, $userAgent, $dataAssinaturaUtc, $hashEvidencia, $cpfInformado, $geolocalizacao, $consentimentoEm) {
             $signatario->update([
                 'status' => DocumentoAssinaturaSignatario::STATUS_ASSINADO,
                 'ip' => $ip,
@@ -607,7 +612,7 @@ class AssinaturaDigitalService
     public function recusar(string $token, Request $request, ?string $motivo = null): array
     {
         $signatario = $this->buscarSignatarioPorToken($token);
-        if (!$signatario) {
+        if (! $signatario) {
             return ['success' => false, 'message' => 'Link inválido ou expirado.'];
         }
         if ($signatario->status !== DocumentoAssinaturaSignatario::STATUS_PENDENTE) {
@@ -666,7 +671,7 @@ class AssinaturaDigitalService
     public function processarPosConclusao(int $documentoId): void
     {
         $doc = DocumentoParaAssinatura::withoutGlobalScopes()->find($documentoId);
-        if (!$doc || $doc->status !== DocumentoParaAssinatura::STATUS_CONCLUIDO) {
+        if (! $doc || $doc->status !== DocumentoParaAssinatura::STATUS_CONCLUIDO) {
             return;
         }
         $this->gerarPdfComMarcaAgua($doc);
@@ -683,8 +688,9 @@ class AssinaturaDigitalService
         $empresa = Cliente::withoutGlobalScopes()->find($doc->empresa_id);
         $doc->setRelation('empresa', $empresa);
         $arquivo = $doc->arquivo;
-        if (!$arquivo || $arquivo->disco !== Arquivo::DISCO_DOCUMENTO_ASSINATURA || !$arquivo->file) {
+        if (! $arquivo || $arquivo->disco !== Arquivo::DISCO_DOCUMENTO_ASSINATURA || ! $arquivo->file) {
             Log::warning('AssinaturaDigitalService: sem arquivo original para gerar PDF com marca d\'água', ['doc_id' => $doc->id]);
+
             return;
         }
 
@@ -692,29 +698,31 @@ class AssinaturaDigitalService
             $conteudo = Storage::disk($arquivo->disco)->get($arquivo->file);
             if ($conteudo === null || $conteudo === '') {
                 Log::warning('AssinaturaDigitalService: conteúdo do PDF vazio', ['doc_id' => $doc->id]);
+
                 return;
             }
 
             $tz = 'America/Sao_Paulo';
             $baseUrl = rtrim(config('app.url'), '/');
             $apelido = $empresa && $empresa->apelido ? $empresa->apelido : null;
-            $baseVerificacao = $apelido ? $baseUrl . '/' . $apelido . '/assinatura/verificacao' : $baseUrl . '/verificacao-assinatura';
+            $baseVerificacao = $apelido ? $baseUrl.'/'.$apelido.'/assinatura/verificacao' : $baseUrl.'/verificacao-assinatura';
             $signatariosParaPdf = $doc->signatarios
                 ->where('status', DocumentoAssinaturaSignatario::STATUS_ASSINADO)
                 ->map(function ($s) use ($tz, $baseVerificacao, $doc) {
                     $cpf = $s->cpf ?: '';
                     if ($cpf && strlen(preg_replace('/\D/', '', $cpf)) === 11) {
                         $n = preg_replace('/\D/', '', $cpf);
-                        $cpf = substr($n, 0, 3) . '.' . substr($n, 3, 3) . '.' . substr($n, 6, 3) . '-' . substr($n, 9, 2);
+                        $cpf = substr($n, 0, 3).'.'.substr($n, 3, 3).'.'.substr($n, 6, 3).'-'.substr($n, 9, 2);
                     }
                     // Armazenamento em UTC; exibição em Horário de Brasília (jurisdição brasileira)
                     $raw = $s->getRawOriginal('data_assinatura_utc');
-                    $dataBrasilia = $raw ? \Carbon\Carbon::parse($raw, 'UTC')->setTimezone($tz) : null;
+                    $dataBrasilia = $raw ? Carbon::parse($raw, 'UTC')->setTimezone($tz) : null;
                     $timestampBrasiliaIso = $dataBrasilia ? $dataBrasilia->format('Y-m-d\TH:i:sP') : '';
-                    $localBr = $dataBrasilia ? $dataBrasilia->format('Y.m.d H:i:s') . " -03'00' (Brasilia)" : '—';
-                    $qrPayload = $baseVerificacao . '?d=' . $doc->id . '&s=' . $s->id . '&h=' . ($s->hash_evidencia ?? '');
+                    $localBr = $dataBrasilia ? $dataBrasilia->format('Y.m.d H:i:s')." -03'00' (Brasilia)" : '—';
+                    $qrPayload = $baseVerificacao.'?d='.$doc->id.'&s='.$s->id.'&h='.($s->hash_evidencia ?? '');
                     $geo = is_array($s->geolocalizacao) ? $s->geolocalizacao : [];
                     $localTexto = $this->formatarLocalGeolocalizacao($geo);
+
                     return [
                         'id' => $s->id,
                         'nome' => $s->nome ?: $s->email ?: '—',
@@ -737,7 +745,7 @@ class AssinaturaDigitalService
 
             $identificador = $doc->hash_sha256 ?: substr(md5((string) $doc->id), 0, 40);
             $primeiroSignatario = $signatariosParaPdf[0] ?? null;
-            $urlVerificacao = $primeiroSignatario['qr_payload'] ?? $baseVerificacao . '?d=' . $doc->id;
+            $urlVerificacao = $primeiroSignatario['qr_payload'] ?? $baseVerificacao.'?d='.$doc->id;
             $dadosPagina = [
                 'documento_id' => $doc->id,
                 'identificador' => $identificador,
@@ -753,20 +761,21 @@ class AssinaturaDigitalService
             $pdfComMarca = $marcaService->adicionarMarcaAgua($conteudo, $dataFormatada, $signatariosParaPdf, $dadosPagina);
             if ($pdfComMarca === null) {
                 Log::warning('AssinaturaDigitalService: falha ao aplicar marca d\'água', ['doc_id' => $doc->id]);
+
                 return;
             }
 
             $disco = Arquivo::DISCO_DOCUMENTO_ASSINATURA;
             $nomeBase = pathinfo($arquivo->nome, PATHINFO_FILENAME) ?: 'documento';
-            $safeName = preg_replace('/[^a-zA-Z0-9_\-\.]/', '_', $nomeBase) . '_assinado.pdf';
-            $path = date('Y/m/d/') . 'doc_' . $doc->id . '_' . uniqid() . '_' . $safeName;
+            $safeName = preg_replace('/[^a-zA-Z0-9_\-\.]/', '_', $nomeBase).'_assinado.pdf';
+            $path = date('Y/m/d/').'doc_'.$doc->id.'_'.uniqid().'_'.$safeName;
 
             Storage::disk($disco)->put($path, $pdfComMarca);
             $bytes = strlen($pdfComMarca);
 
             $arquivoAssinado = Arquivo::create([
                 'quem_enviou' => $doc->solicitante_id,
-                'nome' => $nomeBase . ' (assinado).pdf',
+                'nome' => $nomeBase.' (assinado).pdf',
                 'imagem' => false,
                 'layout' => null,
                 'extensao' => '.pdf',
@@ -811,6 +820,7 @@ class AssinaturaDigitalService
         $ip = trim($ip);
         if ($ip === '' || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
             Log::debug('AssinaturaDigitalService: geolocalização ignorada (IP inválido, local ou privado)');
+
             return [];
         }
         $result = $this->obterGeolocalizacaoIpinfo($ip);
@@ -822,6 +832,7 @@ class AssinaturaDigitalService
             return $result;
         }
         Log::info('AssinaturaDigitalService: geolocalização não obtida para IP', ['ip' => $ip]);
+
         return [];
     }
 
@@ -832,19 +843,20 @@ class AssinaturaDigitalService
     {
         try {
             $response = Http::timeout(4)->get("https://ipinfo.io/{$ip}/json");
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 return [];
             }
             $data = $response->json();
-            if (!is_array($data) || isset($data['error'])) {
+            if (! is_array($data) || isset($data['error'])) {
                 return [];
             }
             $lat = null;
             $lon = null;
-            if (!empty($data['loc']) && preg_match('/^([\-0-9.]+),([\-0-9.]+)$/', $data['loc'], $m)) {
+            if (! empty($data['loc']) && preg_match('/^([\-0-9.]+),([\-0-9.]+)$/', $data['loc'], $m)) {
                 $lat = (float) $m[1];
                 $lon = (float) $m[2];
             }
+
             return [
                 'city' => $data['city'] ?? '',
                 'regionName' => $data['region'] ?? '',
@@ -854,6 +866,7 @@ class AssinaturaDigitalService
             ];
         } catch (\Throwable $e) {
             Log::debug('AssinaturaDigitalService: ipinfo.io falhou', ['ip' => $ip, 'message' => $e->getMessage()]);
+
             return [];
         }
     }
@@ -867,13 +880,14 @@ class AssinaturaDigitalService
             $response = Http::timeout(3)->get("http://ip-api.com/json/{$ip}", [
                 'fields' => 'city,regionName,country,lat,lon,status',
             ]);
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 return [];
             }
             $data = $response->json();
-            if (!is_array($data) || ($data['status'] ?? '') === 'fail') {
+            if (! is_array($data) || ($data['status'] ?? '') === 'fail') {
                 return [];
             }
+
             return [
                 'city' => $data['city'] ?? '',
                 'regionName' => $data['regionName'] ?? '',
@@ -883,6 +897,7 @@ class AssinaturaDigitalService
             ];
         } catch (\Throwable $e) {
             Log::debug('AssinaturaDigitalService: ip-api.com falhou', ['ip' => $ip, 'message' => $e->getMessage()]);
+
             return [];
         }
     }
@@ -897,6 +912,7 @@ class AssinaturaDigitalService
             $geo['regionName'] ?? '',
             $geo['country'] ?? '',
         ]);
+
         return $partes !== [] ? implode(', ', $partes) : '';
     }
 
@@ -920,7 +936,7 @@ class AssinaturaDigitalService
             $email = $payload['email'] ?? '';
             $cpf = isset($payload['cpf']) && $payload['cpf'] ? $payload['cpf'] : '';
             $ip = $payload['ip'] ?? '';
-            if (!$nome && !empty($payload['signatario_id'])) {
+            if (! $nome && ! empty($payload['signatario_id'])) {
                 $s = $signatariosPorId->get($payload['signatario_id']);
                 if ($s) {
                     $nome = $s->nome ?: $s->email;
@@ -934,20 +950,20 @@ class AssinaturaDigitalService
             }
             if ($cpf && strlen(preg_replace('/\D/', '', $cpf)) === 11) {
                 $n = preg_replace('/\D/', '', $cpf);
-                $cpf = substr($n, 0, 3) . '.' . substr($n, 3, 3) . '.' . substr($n, 6, 3) . '-' . substr($n, 9, 2);
+                $cpf = substr($n, 0, 3).'.'.substr($n, 3, 3).'.'.substr($n, 6, 3).'-'.substr($n, 9, 2);
             }
             $nome = $nome ?: 'Sistema';
 
             $localTexto = '';
             if ($ip !== '' && $ip !== '—') {
-                if (!isset($ipParaLocal[$ip])) {
+                if (! isset($ipParaLocal[$ip])) {
                     $geo = $this->obterGeolocalizacaoPorIp($ip);
                     $ipParaLocal[$ip] = $this->formatarLocalGeolocalizacao($geo);
                 }
                 $localTexto = $ipParaLocal[$ip];
             }
 
-            $sufixoLocal = $localTexto !== '' ? ' localizado em ' . $localTexto : '';
+            $sufixoLocal = $localTexto !== '' ? ' localizado em '.$localTexto : '';
 
             $descricao = '';
             switch ($ev->evento) {
@@ -955,29 +971,29 @@ class AssinaturaDigitalService
                     $solicitante = $doc->solicitante;
                     $nomeSol = $solicitante ? $solicitante->nome : 'Sistema';
                     $emailSol = $solicitante && $solicitante->email ? $solicitante->email : ($payload['email'] ?? '—');
-                    $cpfSol = ($solicitante && !empty($solicitante->cpf)) ? $solicitante->cpf : '';
+                    $cpfSol = ($solicitante && ! empty($solicitante->cpf)) ? $solicitante->cpf : '';
                     if ($cpfSol && strlen(preg_replace('/\D/', '', $cpfSol)) === 11) {
                         $n = preg_replace('/\D/', '', $cpfSol);
-                        $cpfSol = substr($n, 0, 3) . '.' . substr($n, 3, 3) . '.' . substr($n, 6, 3) . '-' . substr($n, 9, 2);
+                        $cpfSol = substr($n, 0, 3).'.'.substr($n, 3, 3).'.'.substr($n, 6, 3).'-'.substr($n, 9, 2);
                     }
                     $empresaNome = $empresa ? ($empresa->razao_social ?? $empresa->nome_fantasia ?? $empresa->apelido ?? '') : '';
-                    $descricao = $nomeSol . ' criou este documento. (Empresa: ' . ($empresaNome ?: '—') . ', Email: ' . $emailSol . ($cpfSol ? ', CPF: ' . $cpfSol : '') . ')';
+                    $descricao = $nomeSol.' criou este documento. (Empresa: '.($empresaNome ?: '—').', Email: '.$emailSol.($cpfSol ? ', CPF: '.$cpfSol : '').')';
                     break;
                 case DocumentoAssinaturaEvento::EVENTO_VISUALIZADO:
-                    $descricao = $nome . ' (Email: ' . $email . ($cpf ? ', CPF: ' . $cpf : '') . ') visualizou este documento por meio do IP ' . ($ip ?: '—') . $sufixoLocal;
+                    $descricao = $nome.' (Email: '.$email.($cpf ? ', CPF: '.$cpf : '').') visualizou este documento por meio do IP '.($ip ?: '—').$sufixoLocal;
                     break;
                 case DocumentoAssinaturaEvento::EVENTO_ASSINADO:
-                    $descricao = $nome . ' (Email: ' . $email . ($cpf ? ', CPF: ' . $cpf : '') . ') assinou este documento por meio do IP ' . ($ip ?: '—') . $sufixoLocal;
+                    $descricao = $nome.' (Email: '.$email.($cpf ? ', CPF: '.$cpf : '').') assinou este documento por meio do IP '.($ip ?: '—').$sufixoLocal;
                     break;
                 case DocumentoAssinaturaEvento::EVENTO_RECUSADO:
                     $motivo = $payload['motivo'] ?? '';
-                    $descricao = $nome . ' (Email: ' . $email . ') recusou este documento.' . ($motivo ? ' Motivo: ' . $motivo : '');
+                    $descricao = $nome.' (Email: '.$email.') recusou este documento.'.($motivo ? ' Motivo: '.$motivo : '');
                     break;
                 case DocumentoAssinaturaEvento::EVENTO_DOWNLOAD:
-                    $descricao = $nome . ' realizou download do documento assinado.' . ($ip ? ' (IP: ' . $ip . ')' : '');
+                    $descricao = $nome.' realizou download do documento assinado.'.($ip ? ' (IP: '.$ip.')' : '');
                     break;
                 default:
-                    $descricao = 'Evento: ' . $ev->evento;
+                    $descricao = 'Evento: '.$ev->evento;
             }
 
             $lista[] = [
@@ -999,12 +1015,12 @@ class AssinaturaDigitalService
             return;
         }
         $carta = CartaOferta::withoutGlobalScopes()->find($doc->documentable_id);
-        if (!$carta) {
+        if (! $carta) {
             return;
         }
         $logs = is_array($carta->logs) ? $carta->logs : [];
         $logs[] = [
-            'data' => (new DataHora())->dataHoraInsert(),
+            'data' => (new DataHora)->dataHoraInsert(),
             'mensagem' => 'Carta de oferta assinada digitalmente',
             'status' => 'Assinado digitalmente',
             'usuario' => 'Sistema (assinatura digital)',
@@ -1025,17 +1041,17 @@ class AssinaturaDigitalService
             ->where('empresa_id', $empresaId)
             ->orderBy('created_at', 'desc');
 
-        if (!empty($filtros['status'])) {
+        if (! empty($filtros['status'])) {
             $query->where('status', $filtros['status']);
         }
-        if (!empty($filtros['tipo_documento'])) {
+        if (! empty($filtros['tipo_documento'])) {
             $query->where('tipo_documento', $filtros['tipo_documento']);
         }
-        if (!empty($filtros['solicitante_id'])) {
+        if (! empty($filtros['solicitante_id'])) {
             $query->where('solicitante_id', (int) $filtros['solicitante_id']);
         }
-        if (!empty(trim($filtros['signatario'] ?? ''))) {
-            $termo = '%' . trim($filtros['signatario']) . '%';
+        if (! empty(trim($filtros['signatario'] ?? ''))) {
+            $termo = '%'.trim($filtros['signatario']).'%';
             $query->whereHas('signatarios', function ($q) use ($termo) {
                 $q->where(function ($q2) use ($termo) {
                     $q2->where('nome', 'like', $termo)
@@ -1044,13 +1060,13 @@ class AssinaturaDigitalService
                 });
             });
         }
-        if (!empty($filtros['data_inicio'])) {
+        if (! empty($filtros['data_inicio'])) {
             $query->whereDate('created_at', '>=', $filtros['data_inicio']);
         }
-        if (!empty($filtros['data_fim'])) {
+        if (! empty($filtros['data_fim'])) {
             $query->whereDate('created_at', '<=', $filtros['data_fim']);
         }
-        if (!empty($filtros['id'])) {
+        if (! empty($filtros['id'])) {
             $idOrToken = $filtros['id'];
             if (is_numeric($idOrToken)) {
                 $query->where('id', (int) $idOrToken);
@@ -1068,10 +1084,10 @@ class AssinaturaDigitalService
     public function cancelar(int $documentoId, int $empresaId): array
     {
         $doc = DocumentoParaAssinatura::where('id', $documentoId)->where('empresa_id', $empresaId)->first();
-        if (!$doc) {
+        if (! $doc) {
             return ['success' => false, 'message' => 'Documento não encontrado.'];
         }
-        if (!in_array($doc->status, [DocumentoParaAssinatura::STATUS_RASCUNHO, DocumentoParaAssinatura::STATUS_EM_ASSINATURA])) {
+        if (! in_array($doc->status, [DocumentoParaAssinatura::STATUS_RASCUNHO, DocumentoParaAssinatura::STATUS_EM_ASSINATURA])) {
             return ['success' => false, 'message' => 'Este documento não pode ser cancelado.'];
         }
 
@@ -1083,16 +1099,16 @@ class AssinaturaDigitalService
 
     protected function chaveCacheCodigoVerificacao(int $signatarioId): string
     {
-        return 'assinatura:codigo_verificacao:' . $signatarioId;
+        return 'assinatura:codigo_verificacao:'.$signatarioId;
     }
 
     protected function chaveCacheTentativasCodigo(int $signatarioId): string
     {
-        return 'assinatura:codigo_tentativas:' . $signatarioId;
+        return 'assinatura:codigo_tentativas:'.$signatarioId;
     }
 
     protected function chaveCacheCooldownCodigo(int $signatarioId): string
     {
-        return 'assinatura:codigo_cooldown:' . $signatarioId;
+        return 'assinatura:codigo_cooldown:'.$signatarioId;
     }
 }

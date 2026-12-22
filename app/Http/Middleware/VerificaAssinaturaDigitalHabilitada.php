@@ -10,7 +10,7 @@ class VerificaAssinaturaDigitalHabilitada
 {
     public function handle(Request $request, Closure $next)
     {
-        if (!auth()->check()) {
+        if (! auth()->check()) {
             return $next($request);
         }
 
@@ -30,4 +30,3 @@ class VerificaAssinaturaDigitalHabilitada
         abort(403, $mensagem);
     }
 }
-

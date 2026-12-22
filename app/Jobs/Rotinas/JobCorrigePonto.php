@@ -25,11 +25,7 @@ class JobCorrigePonto implements ShouldQueue
      *
      * @return void
      */
-
-    public function __construct()
-    {
-
-    }
+    public function __construct() {}
 
     public function __invoke()
     {
@@ -45,58 +41,58 @@ class JobCorrigePonto implements ShouldQueue
                 16 => [
                     'escala_id' => 11,
                     'duracao' => 480, // 8h
-                    'dias_semana' => [1,2,3,4,5], // seg - sex
-                    'jornada_correcao' => 48
+                    'dias_semana' => [1, 2, 3, 4, 5], // seg - sex
+                    'jornada_correcao' => 48,
                 ],
                 48 => [
                     'escala_id' => 11,
                     'duracao' => 240, // 4h
                     'dias_semana' => [6], // sab
-                    'jornada_correcao' => 16
+                    'jornada_correcao' => 16,
                 ],
                 46 => [
                     'escala_id' => 12,
                     'duracao' => 540, // 9h
-                    'dias_semana' => [1,2,3,4], // seg - qui
-                    'jornada_correcao' => 53
+                    'dias_semana' => [1, 2, 3, 4], // seg - qui
+                    'jornada_correcao' => 53,
                 ],
                 53 => [
                     'escala_id' => 12,
                     'duracao' => 480, // 8h
                     'dias_semana' => [5], // sex
-                    'jornada_correcao' => 46
+                    'jornada_correcao' => 46,
                 ],
                 18 => [
                     'escala_id' => 13,
                     'duracao' => 540, // 9h
-                    'dias_semana' => [1,2,3,4], // seg - qui
-                    'jornada_correcao' => 51
+                    'dias_semana' => [1, 2, 3, 4], // seg - qui
+                    'jornada_correcao' => 51,
                 ],
                 51 => [
                     'escala_id' => 13,
                     'duracao' => 480, // 8h
                     'dias_semana' => [5], // sex
-                    'jornada_correcao' => 18
+                    'jornada_correcao' => 18,
                 ],
                 19 => [
                     'escala_id' => 14,
                     'duracao' => 480, // 8h
-                    'dias_semana' => [1,2,3,4,5], // seg - sex
-                    'jornada_correcao' => 52
+                    'dias_semana' => [1, 2, 3, 4, 5], // seg - sex
+                    'jornada_correcao' => 52,
                 ],
                 52 => [
                     'escala_id' => 14,
                     'duracao' => 240, // 4h
                     'dias_semana' => [6], // sab
-                    'jornada_correcao' => 19
-                ]
-            ]
+                    'jornada_correcao' => 19,
+                ],
+            ],
         ];
 
-        $dia_anterior = (new DataHora());
+        $dia_anterior = (new DataHora);
         $dia_anterior->subtrairDia(1);
-        $data_anteriori = $dia_anterior->dataInsert()." 00:00:00";
-        $data_anteriorf = $dia_anterior->dataInsert()." 23:59:59";
+        $data_anteriori = $dia_anterior->dataInsert().' 00:00:00';
+        $data_anteriorf = $dia_anterior->dataInsert().' 23:59:59';
 
         $ponto_eletronico = \DB::select("SELECT *
                                                 FROM ponto_eletronicos
@@ -106,7 +102,6 @@ class JobCorrigePonto implements ShouldQueue
                                                   AND jornada_id in (16,18,19,46,48,51,52,53)
                                                   AND duracao_normal is not null
                                                 ORDER BY created_at ASC");
-
 
         foreach ($ponto_eletronico as $pe) {
             $id_ponto = $pe->id;
@@ -119,31 +114,30 @@ class JobCorrigePonto implements ShouldQueue
             $duracao_extra = $pe->duracao_extra;
 
             $dias_jornada = (array) $emp_jor[$empresa_id][$jornada_id]['dias_semana'];
-            if(!in_array($dia_semana_data_ponto, $dias_jornada)){
+            if (! in_array($dia_semana_data_ponto, $dias_jornada)) {
                 $hora_registrada = $duracao_normal + $duracao_extra;
                 $id_jornada_correta = (int) $emp_jor[$empresa_id][$jornada_id]['jornada_correcao'];
                 $duracao_jornada_correta = $emp_jor[$empresa_id][$id_jornada_correta]['duracao'];
-                $saldo = $hora_registrada-$duracao_jornada_correta;
-
+                $saldo = $hora_registrada - $duracao_jornada_correta;
 
                 echo "### DADOS PONTO ###\n\n";
 
                 echo "Dentro da jornada: NAO\n".
-                    "ID: ".$id_ponto."\n".
-                    "Data: ".$base_data_ponto->dataHoraCompleta()."\n".
-                    "Dia: ".$base_data_ponto->diaSemanaExt()."\n".
-                    "Jornada: ".$jornada_id."\n".
-                    "Semana jornada: ".implode(",", (array) $emp_jor[$empresa_id][$jornada_id]['dias_semana'])."\n".
-                    "Semana ponto: ".$dia_semana_data_ponto."\n".
-                    "Durancao jornada: ".$duracao."\n".
-                    "Durancao ponto: ".$emp_jor[$empresa_id][$jornada_id]['duracao']."\n".
-                    "Durancao normal: ".$duracao_normal."\n".
-                    "Durancao extra: ".$duracao_extra."\n".
-                    "Jornada Correta: ".$id_jornada_correta."\n".
-                    "Semana Correta: ".implode(",", (array) $emp_jor[$empresa_id][$id_jornada_correta]['dias_semana'])."\n".
-                    "Hora Registrada: ".$hora_registrada."\n",
-                    "Duração Jorn. Correta: ".$duracao_jornada_correta."\n",
-                    "Saldo:".$saldo."\n\n";
+                    'ID: '.$id_ponto."\n".
+                    'Data: '.$base_data_ponto->dataHoraCompleta()."\n".
+                    'Dia: '.$base_data_ponto->diaSemanaExt()."\n".
+                    'Jornada: '.$jornada_id."\n".
+                    'Semana jornada: '.implode(',', (array) $emp_jor[$empresa_id][$jornada_id]['dias_semana'])."\n".
+                    'Semana ponto: '.$dia_semana_data_ponto."\n".
+                    'Durancao jornada: '.$duracao."\n".
+                    'Durancao ponto: '.$emp_jor[$empresa_id][$jornada_id]['duracao']."\n".
+                    'Durancao normal: '.$duracao_normal."\n".
+                    'Durancao extra: '.$duracao_extra."\n".
+                    'Jornada Correta: '.$id_jornada_correta."\n".
+                    'Semana Correta: '.implode(',', (array) $emp_jor[$empresa_id][$id_jornada_correta]['dias_semana'])."\n".
+                    'Hora Registrada: '.$hora_registrada."\n",
+                'Duração Jorn. Correta: '.$duracao_jornada_correta."\n",
+                'Saldo:'.$saldo."\n\n";
 
                 echo "### CORPO UPDATE ###\n\n";
 
@@ -158,7 +152,7 @@ class JobCorrigePonto implements ShouldQueue
 
                 echo "-------------------------------------------\n\n";
 
-                try{
+                try {
                     \DB::table('ponto_eletronicos')->where('id', $id_ponto)->update($body_update[$empresa_id][$id_jornada_correta]);
                 } catch (\Exception $e) {
                     \Log::error($e->getMessage());

@@ -3,15 +3,16 @@
 namespace App\Jobs;
 
 use App\Events\Notificacoes\NotificacaoEvent;
+use App\Infrastructure\Shared\Queue\ComoQuemPediu;
 use App\Models\Exportacao;
 use App\Models\User;
 use App\Services\AvaliacaoNoventaService;
 use Illuminate\Bus\Queueable;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 
@@ -24,6 +25,7 @@ class JobExportaAvaliacaoExperienciaExcel implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 3;
+
     public int $timeout = 600;
 
     protected int $userId;
@@ -39,22 +41,29 @@ class JobExportaAvaliacaoExperienciaExcel implements ShouldQueue
         $this->filtros = $filtros;
     }
 
+    /** Roda como quem pediu, sem `login()` no worker. */
+    public function middleware(): array
+    {
+        return [new ComoQuemPediu($this->userId)];
+    }
+
     public function handle(AvaliacaoNoventaService $service): void
     {
         $user = User::find($this->userId);
-        if (!$user) {
+        if (! $user) {
             Log::warning('JobExportaAvaliacaoExperienciaExcel: usuário não encontrado', ['user_id' => $this->userId]);
+
             return;
         }
 
         // Contexto de autenticação para Scopes (ex.: ScopeEmpresa) que usam auth()->user()->empresa_id
-        Auth::loginUsingId($this->userId);
 
         $empresaId = $user->empresa_id;
         $vencimentos = $service->getVencimentosOrdenadosParaExportacao($empresaId, $this->filtros);
 
         if (empty($vencimentos)) {
             Log::info('JobExportaAvaliacaoExperienciaExcel: nenhum vencimento para exportar', ['user_id' => $this->userId]);
+
             return;
         }
 
@@ -65,7 +74,7 @@ class JobExportaAvaliacaoExperienciaExcel implements ShouldQueue
             ]);
 
             $resultado = $service->gerarExcelS3($vencimentos, $empresaId);
-            if (!$resultado || empty($resultado['nome_arquivo'])) {
+            if (! $resultado || empty($resultado['nome_arquivo'])) {
                 throw new \Exception('Falha ao gerar arquivo Excel');
             }
 

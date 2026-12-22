@@ -1,11 +1,12 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\ClassificacaoRescisao
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $descricao
  * @property string $periodo
  * @property bool $ativo
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|ClassificacaoRescisao newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ClassificacaoRescisao newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ClassificacaoRescisao query()
@@ -23,13 +25,14 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|ClassificacaoRescisao whereDescricao($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ClassificacaoRescisao whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ClassificacaoRescisao wherePeriodo($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class ClassificacaoRescisao extends Model
 {
-
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logName = 'ClassificacaoRescisao';
@@ -45,12 +48,14 @@ class ClassificacaoRescisao extends Model
     }
 
     protected $table = 'classificacao_rescisao';
+
     protected $fillable = [
         'classe',
         'descricao',
         'periodo',
         'ativo',
     ];
+
     protected $casts = [
         'id' => 'int',
         'classe' => 'string',
@@ -58,5 +63,6 @@ class ClassificacaoRescisao extends Model
         'periodo' => 'string',
         'ativo' => 'boolean',
     ];
+
     public $timestamps = false;
 }

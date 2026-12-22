@@ -2,20 +2,23 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 class TarefaComentario extends Model
 {
     use HasFactory, SoftDeletes, LogsActivity, HasActivitylogOptions;
 
     public const TIPO_COMENTARIO = 'comentario';
+
     public const TIPO_BLOQUEIO = 'bloqueio';
+
     public const TIPO_DEPENDENCIA = 'dependencia';
 
     public const TIPOS = [
@@ -25,8 +28,11 @@ class TarefaComentario extends Model
     ];
 
     protected static $logFillable = true;
+
     protected static $logName = 'TarefaComentario';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     protected $table = 'tarefas_comentarios';
@@ -63,10 +69,10 @@ class TarefaComentario extends Model
     protected static function booted()
     {
         static::creating(function ($model) {
-            if (!$model->user_id) {
+            if (! $model->user_id) {
                 $model->user_id = auth()->id();
             }
-            if (!$model->tipo) {
+            if (! $model->tipo) {
                 $model->tipo = self::TIPO_COMENTARIO;
             }
         });
@@ -91,11 +97,13 @@ class TarefaComentario extends Model
         };
     }
 
+    /** @return BelongsTo<Tarefa, $this> */
     public function Tarefa()
     {
         return $this->belongsTo(Tarefa::class, 'tarefa_id', 'id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function Usuario()
     {
         return $this->belongsTo(User::class, 'user_id', 'id')->select(['id', 'nome']);

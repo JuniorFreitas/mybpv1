@@ -3,13 +3,14 @@
 namespace App\Services\IntegracaoSpa;
 
 use App\Contracts\IntegracaoSpa\VagaIntegracaoSpaQuery;
+use App\Data\IntegracaoSpa\VagasAbertasPagina;
 use App\Data\IntegracaoSpa\VagaSpaDetailData;
 use App\Data\IntegracaoSpa\VagaSpaListItem;
-use App\Data\IntegracaoSpa\VagasAbertasPagina;
 use App\Models\Cliente;
 use App\Models\VagasAbertas;
 use App\Support\IntegracaoSpa\IntegracaoSpaVagasAbertasPaginaCache;
 use App\Support\IntegracaoSpa\VagaSpaSlug;
+use Illuminate\Database\Eloquent\Builder;
 
 class VagaIntegracaoSpaEloquent implements VagaIntegracaoSpaQuery
 {
@@ -69,7 +70,7 @@ class VagaIntegracaoSpaEloquent implements VagaIntegracaoSpaQuery
     }
 
     /**
-     * @return \Illuminate\Database\Eloquent\Builder<VagasAbertas>
+     * @return Builder<VagasAbertas>
      */
     private function baseQueryAtivasPorEmpresa(int $empresaId)
     {

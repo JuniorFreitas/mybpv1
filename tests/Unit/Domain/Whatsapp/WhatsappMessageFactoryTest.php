@@ -3,9 +3,9 @@
 namespace Tests\Unit\Domain\Whatsapp;
 
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
-use App\Domain\Whatsapp\Services\WhatsappConfigService;
 use App\Domain\Whatsapp\Services\WhatsappMessageFactory;
 use App\Domain\Whatsapp\Services\WhatsappTemplateRenderer;
+use App\Infrastructure\Whatsapp\WhatsappConfigService;
 use Mockery;
 use Tests\TestCase;
 
@@ -30,7 +30,7 @@ class WhatsappMessageFactoryTest extends TestCase
             'Olá {{nome_destinatario}}, rota {{rota}} — {{empresa_nome}}'
         );
 
-        $factory = new WhatsappMessageFactory($configService, new WhatsappTemplateRenderer());
+        $factory = new WhatsappMessageFactory($configService, new WhatsappTemplateRenderer);
 
         $mensagem = $factory->render(
             TipoMensagemWhatsapp::ParecerRotaTransporte,
@@ -56,7 +56,7 @@ class WhatsappMessageFactoryTest extends TestCase
         ]);
         $configService->shouldReceive('getTemplateCorpo')->once()->andReturn('Custom {{nome_destinatario}}');
 
-        $factory = new WhatsappMessageFactory($configService, new WhatsappTemplateRenderer());
+        $factory = new WhatsappMessageFactory($configService, new WhatsappTemplateRenderer);
 
         $mensagem = $factory->render(
             TipoMensagemWhatsapp::RecrutamentoSelecao,

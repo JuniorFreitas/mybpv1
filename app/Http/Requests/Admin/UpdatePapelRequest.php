@@ -32,7 +32,7 @@ class UpdatePapelRequest extends FormRequest
             'nome' => ['required', 'min:3'],
             'descricao' => ['required', 'min:3'],
             'ativo' => ['required', 'boolean'],
-            'empresa_id' => ['required', 'integer', 'in:' . $this->empresaIdAutenticada()],
+            'empresa_id' => ['required', 'integer', 'in:'.$this->empresaIdAutenticada()],
         ];
     }
 

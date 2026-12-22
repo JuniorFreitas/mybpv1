@@ -16,9 +16,11 @@ class JobNotificacaoAprovacaoExtra implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     protected $admissao;
+
     protected $emails;
 
     public $timeout = 300;
+
     public $tries = 3;
 
     /**
@@ -39,12 +41,13 @@ class JobNotificacaoAprovacaoExtra implements ShouldQueue
      */
     public function handle()
     {
-        \Log::info("=== JOB NOTIFICAÇÃO APROVAÇÃO EXTRA - INICIADO ===");
+        \Log::info('=== JOB NOTIFICAÇÃO APROVAÇÃO EXTRA - INICIADO ===');
         \Log::info("Admissão ID: {$this->admissao->id}");
-        \Log::info("Emails: " . implode(', ', $this->emails));
+        \Log::info('Emails: '.implode(', ', $this->emails));
 
         if (empty($this->emails)) {
-            \Log::warning("Emails vazios - abortando");
+            \Log::warning('Emails vazios - abortando');
+
             return;
         }
 
@@ -54,11 +57,11 @@ class JobNotificacaoAprovacaoExtra implements ShouldQueue
 
         if (count($this->emails) > 1) {
             $mailable->bcc(array_slice($this->emails, 1));
-            \Log::info("BCC adicionados: " . implode(', ', array_slice($this->emails, 1)));
+            \Log::info('BCC adicionados: '.implode(', ', array_slice($this->emails, 1)));
         }
 
         Mail::to($primeiroEmail)->send($mailable);
         \Log::info("Email enviado com sucesso para: {$primeiroEmail}");
-        \Log::info("=== JOB NOTIFICAÇÃO APROVAÇÃO EXTRA - CONCLUÍDO ===");
+        \Log::info('=== JOB NOTIFICAÇÃO APROVAÇÃO EXTRA - CONCLUÍDO ===');
     }
 }

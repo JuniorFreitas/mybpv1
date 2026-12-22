@@ -1,12 +1,14 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\ExameRiscoTipo
@@ -14,8 +16,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $label
  * @property bool $ativo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|ExameRiscoTipo newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ExameRiscoTipo newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ExameRiscoTipo query()
@@ -24,8 +27,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|ExameRiscoTipo whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ExameRiscoTipo whereLabel($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ExameRiscoTipo whereUpdatedAt($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class ExameRiscoTipo extends Model
@@ -47,12 +52,12 @@ class ExameRiscoTipo extends Model
     protected $fillable = [
 
         'label',
-        'ativo'
+        'ativo',
     ];
+
     protected $casts = [
         'id' => 'int',
         'label' => 'string',
-        'ativo' => 'boolean'
+        'ativo' => 'boolean',
     ];
-
 }

@@ -2,23 +2,28 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\JobBoasVindas;
+use App\Http\Controllers\Concerns\ValidaAcessoAnexoTenant;
 use App\Http\Requests\Fornecedor\StoreFornecedorRequest;
 use App\Http\Requests\Fornecedor\UpdateFornecedorRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
+use App\Jobs\JobBoasVindas;
 use App\Models\Arquivo;
 use App\Models\Fornecedor;
 use App\Models\Sistema;
 use App\Models\TipoServicoFornecedor;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 class FornecedorController extends Controller
 {
+    use ValidaAcessoAnexoTenant;
+
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -28,7 +33,7 @@ class FornecedorController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -81,7 +86,8 @@ class FornecedorController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['msg' => 'Erro ao criar usuário: ' . $e->getMessage()], 400);
+
+            return response()->json(['msg' => 'Erro ao criar usuário: '.MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
@@ -94,6 +100,7 @@ class FornecedorController extends Controller
 
         $fornecedor->servicos->transform(function ($item) {
             $item->anexosDel = [];
+
             return $item;
         });
 
@@ -123,15 +130,17 @@ class FornecedorController extends Controller
             $this->processarServicos($fornecedor, $dados['servicos'] ?? []);
 
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['msg' => $e->getMessage()], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
-// Métodos auxiliares privados
+    // Métodos auxiliares privados
 
     private function getNomeFornecedor(array $dados)
     {
@@ -211,22 +220,9 @@ class FornecedorController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\Fornecedor $fornecedor
-     * @return \Illuminate\Http\Response
-     */
-    public function show(Fornecedor $fornecedor)
-    {
-        //
-    }
-
-
-    /**
      * Remove the specified resource from storage.
      *
-     * @param \App\Models\Fornecedor $fornecedor
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function destroy(Fornecedor $fornecedor)
     {
@@ -239,47 +235,49 @@ class FornecedorController extends Controller
         $resultado = Fornecedor::with('Servicos', 'Telefones');
         if ($request->filled('campoBusca')) {
 
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%');
-            $resultado->orWhere('razao_social', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('nome_fantasia', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('cnpj', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('nome', 'like', '%' . $request->campoBusca . '%')
+            $resultado->where('nome', 'like', '%'.$request->campoBusca.'%');
+            $resultado->orWhere('razao_social', 'like', '%'.$request->campoBusca.'%')
+                ->orWhere('nome_fantasia', 'like', '%'.$request->campoBusca.'%')
+                ->orWhere('cnpj', 'like', '%'.$request->campoBusca.'%')
+                ->orWhere('cpf', 'like', '%'.$request->campoBusca.'%')
+                ->orWhere('nome', 'like', '%'.$request->campoBusca.'%')
                 ->orWhere('id', $request->campoBusca);
         }
-//
+        //
         if ($request->filled('campoTipo')) {
             $resultado->whereTipo($request->campoTipo);
         }
-//
+        //
         if ($request->filled('campoStatus')) {
             $status = $request->campoStatus == 'true' ? true : false;
             $resultado->whereAtivo($status);
         }
 
         $resultado = $resultado->orderByDesc('created_at')->paginate(50);
-//
+        //
         $servicos = TipoServicoFornecedor::whereAtivo(true)->orderBy('label')->get();
-//
-//
+
+        //
+        //
         return response()->json([
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
-            'dados' => ['itens' => $resultado->items(), 'servicos' => $servicos]
+            'dados' => ['itens' => $resultado->items(), 'servicos' => $servicos],
         ]);
     }
 
     public function ativaDesativa(Fornecedor $fornecedor)
     {
         $this->authorize('administracao_fornecedores_update');
-        $fornecedor->ativo = !$fornecedor->ativo;
+        $fornecedor->ativo = ! $fornecedor->ativo;
         $fornecedor->save();
         $fornecedor->refresh();
 
-        User::find($fornecedor->id)->update([
-            'ativo' => $fornecedor->ativo
+        User::findOrFail($fornecedor->id)->update([
+            'ativo' => $fornecedor->ativo,
         ]);
+
         return response()->json(['ativo' => $fornecedor->ativo], 201);
     }
 
@@ -316,17 +314,23 @@ class FornecedorController extends Controller
 
     public function anexoShow(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_FORNECEDOR, $arquivo);
+
         return Arquivo::anexoShow(Arquivo::DISCO_FORNECEDOR, $arquivo);
     }
 
     public function anexoDelete(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_FORNECEDOR, $arquivo);
+
         return Arquivo::anexoDelete(Arquivo::DISCO_FORNECEDOR, $arquivo);
     }
 
-    //anexo ou foto
+    // anexo ou foto
     public function download(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_FORNECEDOR, $arquivo);
+
         return Arquivo::anexoDownload(Arquivo::DISCO_FORNECEDOR, $arquivo);
     }
 
@@ -354,17 +358,23 @@ class FornecedorController extends Controller
 
     public function anexoServicoShow(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_SERVICO_FORNECEDOR, $arquivo);
+
         return Arquivo::anexoShow(Arquivo::DISCO_SERVICO_FORNECEDOR, $arquivo);
     }
 
     public function anexoServicoDelete(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_SERVICO_FORNECEDOR, $arquivo);
+
         return Arquivo::anexoDelete(Arquivo::DISCO_SERVICO_FORNECEDOR, $arquivo);
     }
 
-    //anexo ou foto
+    // anexo ou foto
     public function downloadServico(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_SERVICO_FORNECEDOR, $arquivo);
+
         return Arquivo::anexoDownload(Arquivo::DISCO_SERVICO_FORNECEDOR, $arquivo);
     }
 }

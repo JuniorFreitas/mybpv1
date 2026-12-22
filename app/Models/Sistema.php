@@ -1,28 +1,29 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
 use App\Events\Notificacoes\NotificacaoEvent;
-use App\Models\Exportacao;
+use App\Exports\ModeloRowsExport;
+use App\Infrastructure\Shared\Log\SanitizadorDadosSensiveis;
+use App\Models\Concerns\HasActivitylogOptions;
 use DB;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Unique;
 use InvalidArgumentException;
 use MasterTag\DataHora;
 use MasterTag\GExtenso;
 use RuntimeException;
-use App\Exports\ModeloRowsExport;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class Sistema
 {
-
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logName = 'Sistema';
@@ -42,6 +43,7 @@ class Sistema
     public static function nomeDoGrupo()
     {
         $usuario = auth()->user();
+
         return Papel::findOrFail($usuario->grupo_id)->nome;
     }
 
@@ -84,18 +86,17 @@ class Sistema
 
         return $retorno;
 
-
     }
 
     // Gera uma chave unica para cada operação de pagina. Muito usado para identificar os upLoads do usuario em sessão
     public static function gerarChave()
     {
-        return auth()->id() . "_" . str_random(30);
+        return auth()->id().'_'.str_random(30);
     }
 
     public static function atualizaUltimoAcesso()
     {
-        $agora = new DataHora();
+        $agora = new DataHora;
         $usuario = auth()->user();
         $usuario->ultimo_acesso = $agora->dataHoraInsert();
         $usuario->save();
@@ -119,7 +120,7 @@ class Sistema
                 if ($cpf[$c] != $d) {
                     return response()->json([
                         'msg' => 'CPF Inválido',
-                        'status' => 'error'
+                        'status' => 'error',
                     ], 400);
                 }
             }
@@ -131,10 +132,10 @@ class Sistema
     // Verifica se CPF do cliente já existe no sistema cadastrado
     public static function verificaCpfCadastrado($classe, $cpf)
     {
-        if (!empty($cpf)) {
+        if (! empty($cpf)) {
             if (self::validaCPF($cpf)) {
                 $result = $classe::where('cpf', $cpf)->first();
-                if (!$result) {
+                if (! $result) {
                     return response()->json([], 201);
                 } else {
                     return response()->json([
@@ -152,9 +153,9 @@ class Sistema
 
     public static function validaCNPJ($cnpj)
     {
-        $cnpj = str_replace(".", "", $cnpj);
-        $cnpj = str_replace("/", "", $cnpj);
-        $cnpj = str_replace("-", "", $cnpj);
+        $cnpj = str_replace('.', '', $cnpj);
+        $cnpj = str_replace('/', '', $cnpj);
+        $cnpj = str_replace('-', '', $cnpj);
         if (strlen($cnpj) != 14) {
             return false;
         }
@@ -200,10 +201,10 @@ class Sistema
     // Verifica se CNPJ já existe
     public static function verificaCnpjCadastrado($classe, $cnpj)
     {
-        if (!empty($cnpj)) {
+        if (! empty($cnpj)) {
             if (self::validaCNPJ($cnpj)) {
                 $result = $classe::where('cnpj', $cnpj)->first();
-                if (!$result) {
+                if (! $result) {
                     return response()->json([], 201);
                 } else {
                     return response()->json([
@@ -247,12 +248,14 @@ class Sistema
     public static function hoje()
     {
         $agora = new DataHora(null);
-        return "São Luís-MA, " . $agora->dia() . " de " . $agora->mesExtM() . " de " . $agora->ano() . " - ";
+
+        return 'São Luís-MA, '.$agora->dia().' de '.$agora->mesExtM().' de '.$agora->ano().' - ';
     }
 
     public static function DinheiroInsert($dinheiro)
     {
         $valorForma = str_replace('.', '', $dinheiro);
+
         return $valorForma = str_replace(',', '.', $valorForma);
     }
 
@@ -263,7 +266,7 @@ class Sistema
 
     public static function convertBase($arquivo, $storage = null)
     {
-        if (!$storage) {
+        if (! $storage) {
             $path = storage_path($arquivo);
         } else {
             $path = $arquivo;
@@ -271,17 +274,15 @@ class Sistema
 
         $type = pathinfo($path, PATHINFO_EXTENSION);
         $data = file_get_contents($path);
-        echo $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+        echo $base64 = 'data:image/'.$type.';base64,'.base64_encode($data);
     }
 
     /**
-     * @param $arquivo
-     * @param $storage
      * @return string
      */
     public static function convertBase3($arquivo, $storage = null)
     {
-        if (!$storage) {
+        if (! $storage) {
             $path = storage_path($arquivo);
         } else {
             $path = $arquivo;
@@ -298,7 +299,7 @@ class Sistema
             $mime = 'application';
         }
 
-        return "data:$mime/" . $type . ';base64,' . base64_encode($data);
+        return "data:$mime/".$type.';base64,'.base64_encode($data);
     }
 
     /**
@@ -311,7 +312,7 @@ class Sistema
             return $data;
         }
 
-        if (!$storage || !filter_var($path, FILTER_VALIDATE_URL)) {
+        if (! $storage || ! filter_var($path, FILTER_VALIDATE_URL)) {
             return null;
         }
 
@@ -336,7 +337,7 @@ class Sistema
     public static function convertBase2($arquivo, $storage = null)
     {
 
-        if (!$storage) {
+        if (! $storage) {
             $path = storage_path($arquivo);
         } else {
             $path = $arquivo;
@@ -344,40 +345,42 @@ class Sistema
 
         $type = pathinfo($path, PATHINFO_EXTENSION);
         $data = file_get_contents($path);
+
         return base64_encode($data);
     }
 
     public static function dataExtensa($data)
     {
-        $data = new DataHora($data . ' 00:00:00');
+        $data = new DataHora($data.' 00:00:00');
+
         return $data->dataCompletaExt();
     }
 
-    public static function valorPorExtenso($valor = 0, $moeda = TRUE, $genero = "M")
+    public static function valorPorExtenso($valor = 0, $moeda = true, $genero = 'M')
     {
         if ($valor === null || $valor === '') {
-            return "zero";
+            return 'zero';
         }
 
         // deixar o numero como string 1.200,00, como 120000
         $valor = (string) $valor;
-        $valor = str_replace(".", "", $valor);
-        $valor = str_replace(',', "", $valor);
+        $valor = str_replace('.', '', $valor);
+        $valor = str_replace(',', '', $valor);
         $valor = trim($valor);
 
-        if ($valor === '' || !is_numeric($valor)) {
-            return "zero";
+        if ($valor === '' || ! is_numeric($valor)) {
+            return 'zero';
         }
 
         if ($valor == 0.00) {
-            return "zero";
+            return 'zero';
         }
 
         if ($moeda) { // Moeda é real, reais , centavo, centavos
-            return str_replace("um centavos", "um centavo", GExtenso::moeda($valor, 2));
+            return str_replace('um centavos', 'um centavo', GExtenso::moeda($valor, 2));
         } else {
             // se for apenas numero
-            if ($genero == "M") { // Genero masculino
+            if ($genero == 'M') { // Genero masculino
                 return GExtenso::numero($valor, GExtenso::GENERO_MASC);
             } else { // Genero feminio
                 return GExtenso::numero($valor, GExtenso::GENERO_FEM);
@@ -389,6 +392,7 @@ class Sistema
     {
         $numeroString = str_replace('.', '', $numeroString);
         $numeroString = str_replace(',', '.', $numeroString);
+
         return floatval($numeroString);
     }
 
@@ -409,7 +413,7 @@ class Sistema
         $contents = curl_exec($c);
         curl_close($c);
 
-        if (!is_string($contents) || $contents === '') {
+        if (! is_string($contents) || $contents === '') {
             return null;
         }
 
@@ -418,35 +422,35 @@ class Sistema
 
     public static function transformCpfCnpj($valor)
     {
-        ## Retirando tudo que não for número.
-        $valor = preg_replace("/[^0-9]/", "", $valor);
-        $tipo = NULL;
+        // # Retirando tudo que não for número.
+        $valor = preg_replace('/[^0-9]/', '', $valor);
+        $tipo = null;
         if (strlen($valor) == 11) {
-            $tipo = "cpf";
+            $tipo = 'cpf';
         }
         if (strlen($valor) == 14) {
-            $tipo = "cnpj";
+            $tipo = 'cnpj';
         }
         switch ($tipo) {
             default:
-                $formatado = "Não foi possível definir tipo de dado";
+                $formatado = 'Não foi possível definir tipo de dado';
                 break;
 
-            case "cpf":
+            case 'cpf':
                 $bloco_1 = substr($valor, 0, 3);
                 $bloco_2 = substr($valor, 3, 3);
                 $bloco_3 = substr($valor, 6, 3);
                 $dig_verificador = substr($valor, -2);
-                $formatado = $bloco_1 . "." . $bloco_2 . "." . $bloco_3 . "-" . $dig_verificador;
+                $formatado = $bloco_1.'.'.$bloco_2.'.'.$bloco_3.'-'.$dig_verificador;
                 break;
 
-            case "cnpj":
+            case 'cnpj':
                 $bloco_1 = substr($valor, 0, 2);
                 $bloco_2 = substr($valor, 2, 3);
                 $bloco_3 = substr($valor, 5, 3);
                 $bloco_4 = substr($valor, 8, 4);
                 $digito_verificador = substr($valor, -2);
-                $formatado = $bloco_1 . "." . $bloco_2 . "." . $bloco_3 . "/" . $bloco_4 . "-" . $digito_verificador;
+                $formatado = $bloco_1.'.'.$bloco_2.'.'.$bloco_3.'/'.$bloco_4.'-'.$digito_verificador;
                 break;
         }
 
@@ -456,18 +460,20 @@ class Sistema
     public static function dataBrasil($valor)
     {
         $data = new DataHora($valor);
-        return $data->dataCompleta() . ' às ' . $data->horaCompleta();
+
+        return $data->dataCompleta().' às '.$data->horaCompleta();
     }
 
     public static function dataTransform($valor)
     {
-        $valor = preg_replace("/[^0-9]/", "", $valor);
+        $valor = preg_replace('/[^0-9]/', '', $valor);
 
         $bloco1 = substr($valor, 0, 2);
         $bloco2 = substr($valor, 2, 2);
         $bloco3 = substr($valor, 4, 4);
 
-        $formatado = $bloco1 . '/' . $bloco2 . '/' . $bloco3;
+        $formatado = $bloco1.'/'.$bloco2.'/'.$bloco3;
+
         return $formatado;
     }
 
@@ -485,7 +491,8 @@ class Sistema
     {
         $pt1 = substr($cpf, 0, 3);
         $pt2 = substr($cpf, 12, 2);
-        return $pt1 . '.XXX.XXX-' . $pt2;
+
+        return $pt1.'.XXX.XXX-'.$pt2;
     }
 
     public static function validaEmail($email)
@@ -494,16 +501,17 @@ class Sistema
         // Aceita plus addressing (ex.: usuario+tag@dominio.com)
         $resultado = preg_match("/^([\w+-]+(?:\.[\w+-]+)*)@((?:[\w-]+\.)*\w[\w-]{0,66})\.([a-z]{2,6}(?:\.[a-z]{2})?)$/i", $email);
         if ($resultado === 1) {
-            return TRUE;
+            return true;
         } else {
-            return FALSE;
+            return false;
         }
     }
 
     public static function SenhaCpf($cpf)
     {
-        //Senha de 6 digitos do cpf
-        $sonumero = preg_replace("/[^0-9]/", "", $cpf);
+        // Senha de 6 digitos do cpf
+        $sonumero = preg_replace('/[^0-9]/', '', $cpf);
+
         return bcrypt(substr($sonumero, 0, 6));
     }
 
@@ -516,14 +524,14 @@ class Sistema
         }
 
         $ch = curl_init();
-        $url = 'https://api.telegram.org/bot' . $botId . '/SendMessage';
+        $url = 'https://api.telegram.org/bot'.$botId.'/SendMessage';
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query([
-            'text' => $msg,
+            'text' => SanitizadorDadosSensiveis::mascararTexto((string) $msg),
             'chat_id' => $chatId,
-            'parse_mode' => 'html'
+            'parse_mode' => 'html',
         ]));
         curl_exec($ch);
         curl_close($ch);
@@ -536,9 +544,9 @@ class Sistema
         assert(strlen($data) == 16);
 
         // Set version to 0100
-        $data[6] = chr(ord($data[6]) & 0x0f | 0x40);
+        $data[6] = chr(ord($data[6]) & 0x0F | 0x40);
         // Set bits 6-7 to 10
-        $data[8] = chr(ord($data[8]) & 0x3f | 0x80);
+        $data[8] = chr(ord($data[8]) & 0x3F | 0x80);
 
         // Output the 36 character UUID.
         return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
@@ -555,60 +563,56 @@ class Sistema
         ];
     }
 
-    //Mudar depois para a
+    // Mudar depois para a
     public static function pg($resultado, $mergeArray = [])
     {
         $itens = array_merge([
-            'itens' => $resultado->items()
+            'itens' => $resultado->items(),
         ], $mergeArray);
 
         return response()->json([
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
-            'dados' => $itens
+            'dados' => $itens,
         ]);
     }
 
     public static function ativaDesativa($model)
     {
-        $model->ativo = !$model->ativo;
+        $model->ativo = ! $model->ativo;
         $model->save();
         $model->refresh();
+
         return response()->json(['ativo' => $model->ativo]);
     }
 
     public static function stateful()
     {
-        return "localhost,localhost:3000,127.0.0.1,127.0.0.1:8000,::1";
+        return 'localhost,localhost:3000,127.0.0.1,127.0.0.1:8000,::1';
     }
 
     public static function keyCache($key)
     {
-        return "empresa_id_" . auth()->user()->empresa_id . "_" . $key;
+        return 'empresa_id_'.auth()->user()->empresa_id.'_'.$key;
     }
 
     /**
-     * @param $key
-     * @param $data
-     * @param null $expiration
+     * @param  null  $expiration
      * @return mixed
      */
-
     public static function putCache($key, $data, $expiration = null)
     {
         return \Cache::put(self::keyCache($key), $data, $expiration);
     }
 
     /**
-     * @param $key
      * @return mixed
      */
     public static function getCache($key)
     {
         return \Cache::get(self::keyCache($key));
     }
-
 
     public static function deleteCache($key)
     {
@@ -618,11 +622,12 @@ class Sistema
     public static function verificaHdev()
     {
         $host = explode('.', \request()->getHost());
+
         return $host[0] == 'hdev';
     }
 
-    //Ajuste para inserir a ultima data em ferias previstas
-    public function ajuste(\Illuminate\Http\Request $request)
+    // Ajuste para inserir a ultima data em ferias previstas
+    public function ajuste(Request $request)
     {
         try {
             DB::beginTransaction();
@@ -639,7 +644,7 @@ class Sistema
                 $periodo = PeriodoAquisitivo::where('id', '=', $colaboradorPeriodo->periodo_aquisitivo_id)->first();
 
                 $date = new DataHora($dataAdmissao);
-                $ultimoAnoPeriodoAquisitivo = $periodo['ano_final'] . '-' . $date->mes() . '-' . $date->dia();
+                $ultimoAnoPeriodoAquisitivo = $periodo['ano_final'].'-'.$date->mes().'-'.$date->dia();
                 $newDate = new DataHora($ultimoAnoPeriodoAquisitivo);
                 $newDate->addDia(330);
                 $ultimaData = $newDate->dataInsert();
@@ -649,18 +654,20 @@ class Sistema
                 $c->update(['ultima_data' => $ultimaData]);
             }
             DB::commit();
+
             return 'ok';
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "erro ao salvar Solicitação de Férias:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "erro ao salvar Solicitação de Férias:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return $msg;
         }
     }
 
     public static function listaEmpresas()
     {
-        return \DB::table('users')->whereAtivo(true)
+        return DB::table('users')->whereAtivo(true)
 //            ->whereNotIn('empresa_id', [User::MYBP_EMPRESA_ID])
             ->whereTemp(false)->selectRaw('DISTINCT empresa_id')
             ->get(['empresa_id'])->pluck('empresa_id')->toArray();
@@ -683,6 +690,7 @@ class Sistema
         $desabilitadas = ClienteConfig::where('schedule_avaliacao_experiencia', false)
             ->pluck('cliente_id')
             ->toArray();
+
         return array_values(array_diff($todas, $desabilitadas));
     }
 
@@ -702,17 +710,18 @@ class Sistema
         $desabilitadas = ClienteConfig::where('schedule_treinamento_vencimento', false)
             ->pluck('cliente_id')
             ->toArray();
+
         return array_values(array_diff($todas, $desabilitadas));
     }
 
     public static function assinaturaDigitalHabilitada(?int $empresaId = null): bool
     {
         $empresaId = $empresaId ?: (auth()->check() ? auth()->user()->empresa_id : null);
-        if (!$empresaId) {
+        if (! $empresaId) {
             return false;
         }
 
-        if (!Schema::hasColumn('cliente_configs', 'assinatura_digital_habilitada')) {
+        if (! Schema::hasColumn('cliente_configs', 'assinatura_digital_habilitada')) {
             return false;
         }
 
@@ -723,11 +732,11 @@ class Sistema
     public static function descricaoVagaIaHabilitada(?int $empresaId = null): bool
     {
         $empresaId = $empresaId ?: (auth()->check() ? auth()->user()->empresa_id : null);
-        if (!$empresaId) {
+        if (! $empresaId) {
             return false;
         }
 
-        if (!Schema::hasColumn('cliente_configs', 'descricao_vaga_ia_habilitada')) {
+        if (! Schema::hasColumn('cliente_configs', 'descricao_vaga_ia_habilitada')) {
             return false;
         }
 
@@ -737,14 +746,14 @@ class Sistema
 
     public static function syncFuncionarios()
     {
-        $Empresas = \App\Models\User::select('id', 'nome')->whereTipo(\App\Models\User::EMPRESA)->whereAtivo(true)->get();
+        $Empresas = User::select('id', 'nome')->whereTipo(User::EMPRESA)->whereAtivo(true)->get();
 
         try {
             echo "Iniciando Sincronização...\n";
             DB::beginTransaction();
             foreach ($Empresas as $Empresa) {
                 echo "Sincronizando $Empresa->nome...\n";
-                $Funcionarios = \App\Models\User::select('id', 'nome', 'empresa_id')->whereEmpresaId($Empresa->id)->whereIn('tipo', \App\Models\User::TIPOS_USUARIOS_COMUNS);
+                $Funcionarios = User::select('id', 'nome', 'empresa_id')->whereEmpresaId($Empresa->id)->whereIn('tipo', User::TIPOS_USUARIOS_COMUNS);
                 $Empresa->EmpresaFuncionarios()->sync($Funcionarios->pluck('id'));
                 foreach ($Funcionarios->get() as $Funcionario) {
                     $Funcionario->ClienteFuncionarios()->sync($Empresa->id);
@@ -760,7 +769,7 @@ class Sistema
 
     public static function syncAso()
     {
-        $Empresas = \App\Models\User::select(['id', 'nome'])->whereNotIn('id', [100])->whereTipo(\App\Models\User::EMPRESA)->whereAtivo(true)->get();
+        $Empresas = User::select(['id', 'nome'])->whereNotIn('id', [100])->whereTipo(User::EMPRESA)->whereAtivo(true)->get();
 
         try {
             echo "Iniciando Sincronização...\n";
@@ -776,20 +785,20 @@ class Sistema
                 foreach ($admissoes as $admissao) {
                     $admissaoAso = AdmissaoAso::where('admissao_id', $admissao->id)->whereAtivo(true)->first();
 
-                    if (!is_null($admissaoAso)) {
-                        if (($admissaoAso->data_aso && !$admissao->data_aso) || ($admissaoAso->data_aso && $admissao->data_aso)) {
+                    if (! is_null($admissaoAso)) {
+                        if (($admissaoAso->data_aso && ! $admissao->data_aso) || ($admissaoAso->data_aso && $admissao->data_aso)) {
                             $admissao->update(['data_aso' => (new DataHora($admissaoAso->data_aso))->dataInsert()]);
                         }
                     }
 
-                    if ((!is_null($admissaoAso) && !$admissaoAso->data_aso && $admissao->data_aso)) {
+                    if ((! is_null($admissaoAso) && ! $admissaoAso->data_aso && $admissao->data_aso)) {
                         DB::table('admissao_asos')->where('admissao_id', $admissao->id)->update(['ativo' => false]);
                         AdmissaoAso::updateOrCreate([
                             'empresa_id' => $Empresa->id,
                             'admissao_id' => $admissao->id,
                             'user_alterou_id' => 1,
                             'data_aso' => (new DataHora($admissaoAso->data_aso))->dataInsert(),
-                            'ativo' => 1
+                            'ativo' => 1,
                         ]);
                         $admissao->update(['data_aso' => $admissaoAso->data_aso]);
                     }
@@ -803,10 +812,24 @@ class Sistema
         }
     }
 
-
-    public static function grupoClinicaExame($empresa_id)
+    /**
+     * Cria o grupo "<APELIDO> - Clinica Exame" (com as habilidades `acesso_clinica*`) de cada empresa.
+     *
+     * E1-18: também roda dentro de `ClientesController::store`, numa requisição HTTP. Por isso não faz
+     * `echo` (ia para a resposta, inclusive a mensagem e o arquivo da exceção); o progresso vai para
+     * `$saida`, que só o comando `mybp:grupoClinicaExame` passa.
+     *
+     * Grupo que já existe recebe as habilidades da clínica que faltam (só acrescenta, nunca tira): até o
+     * E1-18 a consulta de habilidades nunca casava e todos os grupos nasceram vazios. Com `$simular`,
+     * só relata o que faria, sem gravar.
+     *
+     * @param  (\Closure(string): void)|null  $saida
+     */
+    public static function grupoClinicaExame($empresa_id, ?\Closure $saida = null, bool $simular = false): void
     {
-        $Empresas = \App\Models\User::select('id', 'nome', 'empresa_id')->whereTipo(\App\Models\User::EMPRESA)->whereAtivo(true);
+        $saida ??= static function (string $linha): void {};
+
+        $Empresas = User::select('id', 'nome', 'empresa_id')->whereTipo(User::EMPRESA)->whereAtivo(true);
         if ($empresa_id == 0) {
             $Empresas = $Empresas->get();
         } else {
@@ -814,28 +837,45 @@ class Sistema
         }
 
         try {
-            echo "Iniciando...\n";
+            $saida($simular ? 'Iniciando (simulação: nada será gravado)...' : 'Iniciando...');
+            // E1-18: antes era `like 'acesso_clinica%'` E `= 'alterar-senha'`, que nunca casa: o grupo nascia sem permissão.
+            $habilidades_id = Habilidade::where(function ($q) {
+                $q->where('nome', 'like', 'acesso_clinica%')->orWhere('nome', 'alterar-senha');
+            })->pluck('id');
             DB::beginTransaction();
             foreach ($Empresas as $Empresa) {
-                $apelido = strtoupper(\App\Models\Cliente::withoutGlobalScopes()->select('id', 'apelido')->find($Empresa->id)->apelido);
+                $apelido = strtoupper(Cliente::withoutGlobalScopes()->select('id', 'apelido')->find($Empresa->id)->apelido);
                 $nome_grupo = "$apelido - Clinica Exame";
-                if (\App\Models\Papel::withoutGlobalScopes()->whereNome($nome_grupo)->count() == 0) {
-                    echo "Criando Grupo Clinica Exame para $Empresa->nome...\n";
-                    $grupoClinica = \App\Models\Papel::withoutGlobalScopes()->create(['nome' => "$nome_grupo", 'descricao' => 'Grupo para clinicas de exame', 'empresa_id' => $Empresa->id, 'email' => 'dev@mybp.com.br', 'ativo' => true]);
-                    $habilidades_id = Habilidade::where('nome', 'like', 'acesso_clinica%')->where('nome', 'alterar-senha')->pluck('id');
-                    $grupoClinica->habilidades()->attach($habilidades_id);
+                $grupoClinica = Papel::withoutGlobalScopes()->whereNome($nome_grupo)->first();
+                if ($grupoClinica === null) {
+                    $saida(($simular ? 'Criaria' : 'Criando')." Grupo Clinica Exame para $Empresa->nome...");
+                    if (! $simular) {
+                        $grupoClinica = Papel::withoutGlobalScopes()->create(['nome' => "$nome_grupo", 'descricao' => 'Grupo para clinicas de exame', 'empresa_id' => $Empresa->id, 'email' => 'dev@mybp.com.br', 'ativo' => true]);
+                        $grupoClinica->habilidades()->attach($habilidades_id);
+                    }
+                } elseif ($grupoClinica->empresa_id !== (int) $Empresa->id) {
+                    // Mesmo apelido em outra empresa: não mexe no grupo dos outros.
+                    $saida("Grupo $nome_grupo pertence a outra empresa; nada alterado para $Empresa->nome...");
                 } else {
-                    echo "Grupo Clinica Exame ja existe na $Empresa->nome...\n";
+                    $faltam = $habilidades_id->diff($grupoClinica->habilidades()->pluck('habilidades.id'))->values();
+                    if ($faltam->isEmpty()) {
+                        $saida("Grupo Clinica Exame ja existe na $Empresa->nome e tem as habilidades...");
+                    } else {
+                        $saida(($simular ? 'Acrescentaria ' : 'Acrescentando ').$faltam->count()." habilidade(s) ao Grupo Clinica Exame da $Empresa->nome...");
+                        if (! $simular) {
+                            $grupoClinica->habilidades()->attach($faltam);
+                        }
+                    }
                 }
             }
-            echo "Fim...\n";
+            $saida('Fim...');
             DB::commit();
         } catch (\Exception $e) {
             DB::rollBack();
-            echo $e->getMessage() . ' - ' . $e->getLine() . ' - ' . $e->getFile();
+            \Log::error('Erro ao criar o grupo da clínica.', ['empresa_id' => $empresa_id, 'exception' => $e->getMessage()]);
+            $saida('Não foi possível criar o grupo da clínica.');
         }
     }
-
 
     public static function validaRuleCPF($cpf)
     {
@@ -854,6 +894,7 @@ class Sistema
                     return false;
                 }
             }
+
             return true;
         }
     }
@@ -870,16 +911,15 @@ class Sistema
             $curriculo = $user->Curriculo()->withoutGlobalScopes()->first();
 
             if ($curriculo) {
-                return (object)["msg" => "CPF ja cadastrado", "error" => true];
+                return (object) ['msg' => 'CPF ja cadastrado', 'error' => true];
             }
         }
-//        return true;
+        //        return true;
 
     }
 
     /**
-     * @param $empresa_id
-     * @return \Illuminate\Validation\Rules\Unique
+     * @return Unique
      */
     public static function RuleCpfUnique($cpf, $empresa_id)
     {
@@ -891,29 +931,28 @@ class Sistema
         });
     }
 
-
     /**
-     * @param $cpf
      * @return string
      */
     public static function mascaraCpf($cpf)
     {
-        $sonumero = preg_replace("/[^0-9]/", "", $cpf);
-        return substr($sonumero, 0, 3) . '.' . substr($sonumero, 3, 3) . '.' . substr($sonumero, 6, 3) . '-' . substr($sonumero, 9, 2);
+        $sonumero = preg_replace('/[^0-9]/', '', $cpf);
+
+        return substr($sonumero, 0, 3).'.'.substr($sonumero, 3, 3).'.'.substr($sonumero, 6, 3).'-'.substr($sonumero, 9, 2);
     }
 
     /**
-     * @param $cpf
+     * @param  $cpf
      * @return string
      */
     public static function mascaraCep($cep)
     {
-        $sonumero = preg_replace("/[^0-9]/", "", $cep);
-        return substr($sonumero, 0, 5) . '-' . substr($sonumero, 5, 3);
+        $sonumero = preg_replace('/[^0-9]/', '', $cep);
+
+        return substr($sonumero, 0, 5).'-'.substr($sonumero, 5, 3);
     }
 
     /**
-     * @param $telefone
      * @return mixed|string
      */
     public static function mascaraTelefone($telefone)
@@ -922,41 +961,36 @@ class Sistema
         $matches = [];
         preg_match('/^([0-9]{2})([0-9]{4,5})([0-9]{4})$/', $formatedPhone, $matches);
         if ($matches) {
-            $primeiro = strlen($matches[2]) == 5 ? substr($matches[2], 0, 1) . ' ' . substr($matches[2], 1, 4) : $matches[2];
-            return '(' . $matches[1] . ') ' . $primeiro . '-' . $matches[3];
+            $primeiro = strlen($matches[2]) == 5 ? substr($matches[2], 0, 1).' '.substr($matches[2], 1, 4) : $matches[2];
+
+            return '('.$matches[1].') '.$primeiro.'-'.$matches[3];
         }
 
         return $telefone;
     }
 
     /**
-     * @param $dados
      * @return void
      */
     public static function LogFormatado($dados)
     {
-        \Log::debug(print_r(json_encode($dados, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 1));
+        \Log::debug(print_r(json_encode(SanitizadorDadosSensiveis::sanitizar($dados), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 1));
     }
 
     /**
      * Busca a empresa ou filial
-     * @param $centro_custo_filial_id
-     * @param $empresa_id
+     *
      * @return array
      */
     public static function getEmpresaFilialMatriz($centro_custo_filial_id, $empresa_id)
     {
-        return !is_null($centro_custo_filial_id) ? Sistema::getFilial($empresa_id, $centro_custo_filial_id) : Sistema::getEmpresa($empresa_id);
+        return ! is_null($centro_custo_filial_id) ? Sistema::getFilial($empresa_id, $centro_custo_filial_id) : Sistema::getEmpresa($empresa_id);
     }
 
-    /**
-     * @param $empresa_id
-     * @return array
-     */
     public static function getEmpresa($empresa_id): array
     {
-        if (cache()->get('getEmpresa_' . $empresa_id)) {
-            return cache()->get('getEmpresa_' . $empresa_id);
+        if (cache()->get('getEmpresa_'.$empresa_id)) {
+            return cache()->get('getEmpresa_'.$empresa_id);
         }
 
         $cliente = Cliente::withoutGlobalScopes()->select([
@@ -970,14 +1004,14 @@ class Sistema
             'complemento',
             'bairro',
             'municipio',
-            'uf'
+            'uf',
         ])->find($empresa_id);
 
-        if (!$cliente) {
+        if (! $cliente) {
             return [];
         }
 
-        return cache()->remember('getEmpresa_' . $empresa_id, now()->addDays(120), function () use ($cliente, $empresa_id) {
+        return cache()->remember('getEmpresa_'.$empresa_id, now()->addDays(120), function () use ($cliente, $empresa_id) {
             $logoArquivo = $cliente->Logo->first()?->urlThumb;
 
             return [
@@ -993,29 +1027,24 @@ class Sistema
         });
     }
 
-    /**
-     * @param $empresa_id
-     * @param $centro_custo_filial_id
-     * @return array
-     */
     public static function getFilial($empresa_id, $centro_custo_filial_id): array
     {
 
-        if (cache()->get('getFilial_' . $empresa_id . '_' . $centro_custo_filial_id)) {
-            return cache()->get('getFilial_' . $empresa_id . '_' . $centro_custo_filial_id);
+        if (cache()->get('getFilial_'.$empresa_id.'_'.$centro_custo_filial_id)) {
+            return cache()->get('getFilial_'.$empresa_id.'_'.$centro_custo_filial_id);
         }
 
-        return cache()->remember('getFilial_' . $empresa_id . '_' . $centro_custo_filial_id, now()->addDays(120), function () use ($empresa_id, $centro_custo_filial_id) {
+        return cache()->remember('getFilial_'.$empresa_id.'_'.$centro_custo_filial_id, now()->addDays(120), function () use ($empresa_id, $centro_custo_filial_id) {
             $centroCustoFilial = CentroCustoFilial::withoutGlobalScopes()->with(['Filial' => function ($q) {
                 $q->select(['id', 'empresa_id', 'dados'])->withoutGlobalScopes();
             }])->find($centro_custo_filial_id);
 
-            if (!$centroCustoFilial) {
+            if (! $centroCustoFilial) {
                 return [];
             }
 
             $filial = $centroCustoFilial->Filial;
-            $dados = (object)$filial->dados;
+            $dados = (object) $filial->dados;
 
             if (isset($dados->logo)) {
                 $logoArquivo = $dados->Logo->first()?->urlThumb;
@@ -1037,11 +1066,6 @@ class Sistema
         });
     }
 
-    /**
-     * @param $funcionarioId
-     * @param $empresaId
-     * @return object
-     */
     public static function getColaboradorDados(int $funcionarioId, int $empresaId, bool $admitido = true): object
     {
         if ($funcionarioId <= 0 || $empresaId <= 0) {
@@ -1062,32 +1086,31 @@ class Sistema
                 'Admissao.AreaEtiqueta:id,label',
                 'Admissao.DadosAdmissoes',
                 'Admissao.CentroCustoFilial:id,empresa_id,centro_custo_id,cliente_filial_id',
-            ])->whereHas('Admissao', fn($q) => $q->where('status', $status))->first();
+            ])->whereHas('Admissao', fn ($q) => $q->where('status', $status))->first();
 
-        if (!$feedbackCurriculo) {
+        if (! $feedbackCurriculo) {
             throw new RuntimeException("Nenhum dado de funcionário (feedback) encontrado para ID: {$funcionarioId}");
         }
 
         $ctps_numero = $feedbackCurriculo->Admissao->DadosAdmissoes->ctps_numero ?? '';
         $ctps_serie = $feedbackCurriculo->Admissao->DadosAdmissoes->ctps_serie ?? '';
 
-        return (object)[
+        return (object) [
             'nome' => mb_strtoupper(User::select(['nome'])->whereId($funcionarioId)->first()->nome ?? "NÃO INFORMADO {$funcionarioId}"),
-            'nascimento' => $feedbackCurriculo->Curriculo->nascimento ?? "NÃO INFORMADO",
-            'cpf' => $feedbackCurriculo->Curriculo->cpf ?? "NÃO INFORMADO",
-            'matricula' => $feedbackCurriculo->Admissao->matricula ?? "NÃO INFORMADO",
-            'data_admissao' => $feedbackCurriculo->Admissao->data_admissao ?? "NÃO INFORMADO",
-            'cargo' => $feedbackCurriculo->Admissao->cargo ?? "NÃO INFORMADO",
-            'funcao' => $feedbackCurriculo->Admissao->funcao ?? "NÃO INFORMADO",
-            'centro_custo' => $feedbackCurriculo->Admissao->CentroCusto->label ?? "NÃO INFORMADO",
-            'area' => $feedbackCurriculo->Admissao->AreaEtiqueta->label ?? "NÃO INFORMADO",
-            'pertence_filial' => $feedbackCurriculo->Admissao->filial ?? "NÃO INFORMADO",
-            'ctps' => $ctps_numero . '-' . $ctps_serie,
+            'nascimento' => $feedbackCurriculo->Curriculo->nascimento ?? 'NÃO INFORMADO',
+            'cpf' => $feedbackCurriculo->Curriculo->cpf ?? 'NÃO INFORMADO',
+            'matricula' => $feedbackCurriculo->Admissao->matricula ?? 'NÃO INFORMADO',
+            'data_admissao' => $feedbackCurriculo->Admissao->data_admissao ?? 'NÃO INFORMADO',
+            'cargo' => $feedbackCurriculo->Admissao->cargo ?? 'NÃO INFORMADO',
+            'funcao' => $feedbackCurriculo->Admissao->funcao ?? 'NÃO INFORMADO',
+            'centro_custo' => $feedbackCurriculo->Admissao->CentroCusto->label ?? 'NÃO INFORMADO',
+            'area' => $feedbackCurriculo->Admissao->AreaEtiqueta->label ?? 'NÃO INFORMADO',
+            'pertence_filial' => $feedbackCurriculo->Admissao->filial ?? 'NÃO INFORMADO',
+            'ctps' => $ctps_numero.'-'.$ctps_serie,
             'centro_custo_filial' => self::getFilial($empresaId, $feedbackCurriculo->Admissao->centro_custo_filial_id) ?: null,
             'cnpj_lotacao' => self::getEmpresaFilialMatriz($feedbackCurriculo->Admissao->centro_custo_filial_id, $empresaId) ?? null,
         ];
     }
-
 
     public static function redmensionaBase64($base64_image, $nova_largura_desejada = 150)
     {
@@ -1102,7 +1125,7 @@ class Sistema
 
         // Verifica se a decodificação foi bem-sucedida
         if ($image_data === false) {
-            die('Falha ao decodificar a imagem base64');
+            exit('Falha ao decodificar a imagem base64');
         }
 
         // Usa getimagesizefromstring para obter as dimensões da imagem
@@ -1110,7 +1133,7 @@ class Sistema
 
         // Verifica se a função conseguiu obter as dimensões
         if ($image_info === false) {
-            die('Não foi possível obter as informações da imagem');
+            exit('Não foi possível obter as informações da imagem');
         }
 
         // Largura e altura originais da imagem
@@ -1119,7 +1142,7 @@ class Sistema
 
         // Calcula a nova altura proporcional
         return [
-            'proporcional' => (int)round(($altura_original / $largura_original) * $nova_largura_desejada),
+            'proporcional' => (int) round(($altura_original / $largura_original) * $nova_largura_desejada),
             'largura_orginal' => $largura_original,
             '$altura_original' => $altura_original,
             'horizontal' => $largura_original > $altura_original,
@@ -1133,14 +1156,14 @@ class Sistema
      *
      * Aceita $dados no formato legado: primeira linha = cabeçalho, demais = linhas.
      *
-     * @param  \App\Models\User|int|string  $usuario
+     * @param  User|int|string  $usuario
      * @param  array<int, array<int, mixed>>  $dados
      */
     public static function exportaExcel($usuario, string $local, array $dados, string $nomeArquivo): void
     {
         $userId = is_object($usuario) ? (int) $usuario->id : (int) $usuario;
 
-        if ($dados === [] || !isset($dados[0]) || !is_array($dados[0])) {
+        if ($dados === [] || ! isset($dados[0]) || ! is_array($dados[0])) {
             throw new InvalidArgumentException('Dados da exportação inválidos ou vazios.');
         }
 
@@ -1165,7 +1188,7 @@ class Sistema
         );
 
         $nomeArquivo = preg_replace('/\.xls$/i', '.xlsx', $nomeArquivo) ?: $nomeArquivo;
-        if (!str_ends_with(strtolower($nomeArquivo), '.xlsx')) {
+        if (! str_ends_with(strtolower($nomeArquivo), '.xlsx')) {
             $nomeArquivo .= '.xlsx';
         }
 
@@ -1197,15 +1220,14 @@ class Sistema
     }
 
     /**
-     * @param $nomeCache
-     * @param $empresa_id
-     * @param $usuario_id
+     * @param  $usuario_id
      * @return string
      */
     public static function nomeCache($nomeCache, $empresa_id)
     {
         $empresa_id = $empresa_id ?? auth()->user()->empresa_id;
         $nomedocache = "{$nomeCache}_{$empresa_id}";
+
         return $nomedocache;
     }
 
@@ -1252,5 +1274,4 @@ class Sistema
 
         return response()->json(['success' => 'Todos os caches tabelas_filtro_processo foram resetados']);
     }
-
 }

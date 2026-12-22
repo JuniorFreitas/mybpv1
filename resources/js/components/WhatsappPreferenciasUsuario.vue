@@ -1,7 +1,7 @@
 <template>
     <div v-if="visivel" class="card mb-3">
         <div class="card-header py-2">
-            <strong><i class="fab fa-whatsapp text-success"></i> Notificações WhatsApp</strong>
+            <strong><i class="fab fa-whatsapp text-success"/> Notificações WhatsApp</strong>
         </div>
         <div class="card-body">
             <preload v-if="loading" class="text-center" />
@@ -20,7 +20,7 @@
                     :disabled="salvando"
                     @click="salvar"
                 >
-                    <i :class="salvando ? 'fa fa-spinner fa-spin' : 'fa fa-save'"></i>
+                    <i :class="salvando ? 'fa fa-spinner fa-spin' : 'fa fa-save'"/>
                     Salvar preferências
                 </button>
             </div>

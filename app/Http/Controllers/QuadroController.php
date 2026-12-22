@@ -6,6 +6,7 @@ use App\Events\WeeklyReport\QuadroEvent;
 use App\Http\Controllers\Concerns\GuardsWeeklyReportTenant;
 use App\Http\Requests\Operacional\StoreQuadroRequest;
 use App\Http\Requests\Operacional\UpdateQuadroRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\Quadro;
 use App\Models\QuadroMembro;
 use Illuminate\Http\Request;
@@ -63,7 +64,7 @@ class QuadroController extends Controller
         } catch (\Exception $e) {
             \DB::rollBack();
 
-            return response()->json(['msg' => $e->getMessage()], 400);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
@@ -130,7 +131,7 @@ class QuadroController extends Controller
         } catch (\Exception $e) {
             \DB::rollBack();
 
-            return response()->json(['msg' => $e->getMessage()], 400);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
@@ -153,7 +154,7 @@ class QuadroController extends Controller
             \DB::rollBack();
 
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
                 'lista' => Quadro::query()
                     ->whereHas('QuadrosMembros', fn ($q) => $q->where('user_id', auth()->id()))
                     ->orderBy('titulo')
@@ -175,7 +176,7 @@ class QuadroController extends Controller
         }
 
         $userId = (int) auth()->id();
-        if (!$userId) {
+        if (! $userId) {
             return false;
         }
 

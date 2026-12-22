@@ -5,7 +5,6 @@ namespace App\Mail\ControleExames;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
 class FichaColaboradorMail extends Mailable
 {
@@ -26,7 +25,6 @@ class FichaColaboradorMail extends Mailable
         $this->subject = $dados['assunto'];
         $this->assunto = $this->subject;
     }
-
 
     /**
      * Build the message.

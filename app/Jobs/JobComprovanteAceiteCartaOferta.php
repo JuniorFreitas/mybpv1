@@ -6,9 +6,11 @@ use App\Mail\ComprovanteAceiteCartaOfertaMail;
 use App\Models\CartaOferta;
 use App\Models\CartaOfertaAceite;
 use App\Models\Cliente;
+use App\Services\AcessoPublico\AuditoriaAcessoService;
 use App\Services\AssinaturaDigital\PdfMarcaAssinaturaService;
 use App\Services\CartaOferta\CartaOfertaAceiteService;
 use App\Services\CartaOferta\CartaOfertaPdfService;
+use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -27,9 +29,7 @@ class JobComprovanteAceiteCartaOferta implements ShouldQueue
 
     public int $tries = 3;
 
-    public function __construct(public int $aceiteId)
-    {
-    }
+    public function __construct(public int $aceiteId) {}
 
     public function handle(
         CartaOfertaAceiteService $aceites,
@@ -37,7 +37,7 @@ class JobComprovanteAceiteCartaOferta implements ShouldQueue
         PdfMarcaAssinaturaService $marca,
     ): void {
         $aceite = CartaOfertaAceite::query()->find($this->aceiteId);
-        if (!$aceite) {
+        if (! $aceite) {
             return;
         }
 
@@ -47,12 +47,13 @@ class JobComprovanteAceiteCartaOferta implements ShouldQueue
         $urlVerificacao = $aceites->urlVerificacao($aceite, $empresa?->apelido);
 
         // Nova tentativa do job reaproveita o comprovante já gerado.
-        if (!$aceite->comprovante_arquivo_id) {
+        if (! $aceite->comprovante_arquivo_id) {
             $carta = CartaOferta::withoutGlobalScopes()->find($aceite->carta_oferta_id);
             $proposta = $carta ? $pdfs->propostaCongelada($carta) : null;
             $conteudo = $proposta ? $pdfs->conteudo($proposta) : null;
-            if (!$carta || !$conteudo) {
+            if (! $carta || ! $conteudo) {
                 Log::warning('JobComprovanteAceiteCartaOferta: proposta indisponível', ['aceite_id' => $aceite->id]);
+
                 return;
             }
 
@@ -74,7 +75,7 @@ class JobComprovanteAceiteCartaOferta implements ShouldQueue
 
             if ($comprovante === null) {
                 // Falha na montagem do PDF: tenta de novo pela fila.
-                throw new \RuntimeException('Não foi possível gerar o comprovante do aceite ' . $aceite->id);
+                throw new \RuntimeException('Não foi possível gerar o comprovante do aceite '.$aceite->id);
             }
 
             $arquivo = $pdfs->guardar($carta, $comprovante, 'comprovante', 'Carta Oferta - comprovante.pdf');
@@ -100,10 +101,10 @@ class JobComprovanteAceiteCartaOferta implements ShouldQueue
 
     protected function blocoDoCandidato(CartaOfertaAceite $aceite, string $urlVerificacao): array
     {
-        $data = \Carbon\Carbon::parse($aceite->getRawOriginal('data_decisao_utc'), 'UTC')->setTimezone('America/Sao_Paulo');
+        $data = Carbon::parse($aceite->getRawOriginal('data_decisao_utc'), 'UTC')->setTimezone('America/Sao_Paulo');
         // O comprovante circula (e-mail, RH, impressão): o CPF sai mascarado, como na página de
         // verificação. O número completo fica no registro do aceite e entra no hash das evidências.
-        $cpf = (string) app(\App\Services\AcessoPublico\AuditoriaAcessoService::class)->mascararCpf($aceite->cpf);
+        $cpf = (string) app(AuditoriaAcessoService::class)->mascararCpf($aceite->cpf);
 
         $geo = is_array($aceite->geolocalizacao) ? $aceite->geolocalizacao : [];
         $local = implode(', ', array_filter([$geo['city'] ?? null, $geo['regionName'] ?? null, $geo['country'] ?? null]));
@@ -117,7 +118,7 @@ class JobComprovanteAceiteCartaOferta implements ShouldQueue
             'data_formatada' => $data->format('d/m/Y H:i'),
             'hash_evidencia' => $aceite->hash_evidencia,
             'timestamp_brasilia_iso' => $data->format('Y-m-d\TH:i:sP'),
-            'data_local_br' => $data->format('Y.m.d H:i:s') . " -03'00' (Brasilia)",
+            'data_local_br' => $data->format('Y.m.d H:i:s')." -03'00' (Brasilia)",
             'ip' => $aceite->ip ?: '—',
             'user_agent' => $aceite->user_agent ?: '—',
             'local_assinatura' => $local,

@@ -1,8 +1,6 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
 
 class MigrateRequisicaoVagasDataToMovimentacao extends Migration
@@ -16,7 +14,7 @@ class MigrateRequisicaoVagasDataToMovimentacao extends Migration
     {
         // Copiar dados da tabela antiga para a nova
         // Preservando todos os dados e mapeando para a nova estrutura
-        DB::statement("
+        DB::statement('
             INSERT INTO requisicao_vagas_movimentacao (
                 id,
                 empresa_id,
@@ -80,12 +78,12 @@ class MigrateRequisicaoVagasDataToMovimentacao extends Migration
                 rv.updated_at
             FROM requisicao_vagas rv
             -- WHERE rv.deleted_at IS NULL
-        ");
+        ');
 
         // Restaurar a sequência do auto_increment para a nova tabela
         $maxId = DB::table('requisicao_vagas_movimentacao')->max('id');
         if ($maxId) {
-            DB::statement("ALTER TABLE requisicao_vagas_movimentacao AUTO_INCREMENT = " . ($maxId + 1));
+            DB::statement('ALTER TABLE requisicao_vagas_movimentacao AUTO_INCREMENT = '.($maxId + 1));
         }
     }
 

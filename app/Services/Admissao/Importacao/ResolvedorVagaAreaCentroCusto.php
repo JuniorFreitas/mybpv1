@@ -17,13 +17,13 @@ use Illuminate\Support\Facades\Log;
  */
 class ResolvedorVagaAreaCentroCusto
 {
-    /** @var callable|null (int $empresaId, string $valor): array{id: int|null, erro: string|null} */
+    /** @var callable|null (int, string): array{id: int|null, erro: string|null} */
     private $vagaResolver;
 
-    /** @var callable|null (int $empresaId, string $valor): array{id: int|null, erro: string|null} */
+    /** @var callable|null (int, string): array{id: int|null, erro: string|null} */
     private $areaResolver;
 
-    /** @var callable|null (int $empresaId, string $valor): array{id: int|null, erro: string|null} */
+    /** @var callable|null (int, string): array{id: int|null, erro: string|null} */
     private $centroCustoResolver;
 
     public function __construct(?callable $vagaResolver = null, ?callable $areaResolver = null, ?callable $centroCustoResolver = null)
@@ -45,12 +45,14 @@ class ResolvedorVagaAreaCentroCusto
         if ($valor === '') {
             $r = ['id' => null, 'erro' => 'Código ou nome da vaga é obrigatório.'];
             $this->debugResolucao('vaga', $empresaId, $valorOriginal, $valor, $r);
+
             return $r;
         }
 
         if ($this->vagaResolver !== null) {
             $r = ($this->vagaResolver)($empresaId, $valor);
             $this->debugResolucao('vaga', $empresaId, $valorOriginal, $valor, $r);
+
             return $r;
         }
 
@@ -62,10 +64,12 @@ class ResolvedorVagaAreaCentroCusto
             if ($vagaAberta) {
                 $r = ['id' => $vagaAberta->id, 'erro' => null];
                 $this->debugResolucao('vaga', $empresaId, $valorOriginal, $valor, $r, 'id');
+
                 return $r;
             }
-            $r = ['id' => null, 'erro' => 'Nenhuma vaga encontrada com o código informado. Valor: "' . $valor . '".'];
+            $r = ['id' => null, 'erro' => 'Nenhuma vaga encontrada com o código informado. Valor: "'.$valor.'".'];
             $this->debugResolucao('vaga', $empresaId, $valorOriginal, $valor, $r, 'id');
+
             return $r;
         }
 
@@ -79,10 +83,12 @@ class ResolvedorVagaAreaCentroCusto
         if ($vagaAberta) {
             $r = ['id' => $vagaAberta->id, 'erro' => null];
             $this->debugResolucao('vaga', $empresaId, $valorOriginal, $valor, $r, 'nome');
+
             return $r;
         }
-        $r = ['id' => null, 'erro' => 'Nenhuma vaga encontrada com o nome informado. Use o código numérico ou cadastre a vaga. Valor: "' . $valor . '".'];
+        $r = ['id' => null, 'erro' => 'Nenhuma vaga encontrada com o nome informado. Use o código numérico ou cadastre a vaga. Valor: "'.$valor.'".'];
         $this->debugResolucao('vaga', $empresaId, $valorOriginal, $valor, $r, 'nome');
+
         return $r;
     }
 
@@ -98,12 +104,14 @@ class ResolvedorVagaAreaCentroCusto
         if ($valor === '') {
             $r = ['id' => null, 'erro' => null];
             $this->debugResolucao('area', $empresaId, $valorOriginal, $valor, $r);
+
             return $r;
         }
 
         if ($this->areaResolver !== null) {
             $r = ($this->areaResolver)($empresaId, $valor);
             $this->debugResolucao('area', $empresaId, $valorOriginal, $valor, $r);
+
             return $r;
         }
 
@@ -115,10 +123,12 @@ class ResolvedorVagaAreaCentroCusto
             if ($area) {
                 $r = ['id' => $area->id, 'erro' => null];
                 $this->debugResolucao('area', $empresaId, $valorOriginal, $valor, $r, 'id');
+
                 return $r;
             }
-            $r = ['id' => null, 'erro' => 'Nenhuma área encontrada com o código informado. Valor: "' . $valor . '".'];
+            $r = ['id' => null, 'erro' => 'Nenhuma área encontrada com o código informado. Valor: "'.$valor.'".'];
             $this->debugResolucao('area', $empresaId, $valorOriginal, $valor, $r, 'id');
+
             return $r;
         }
 
@@ -130,10 +140,12 @@ class ResolvedorVagaAreaCentroCusto
         if ($area) {
             $r = ['id' => $area->id, 'erro' => null];
             $this->debugResolucao('area', $empresaId, $valorOriginal, $valor, $r, 'label');
+
             return $r;
         }
-        $r = ['id' => null, 'erro' => 'Nenhuma área encontrada com o nome informado. Valor: "' . $valor . '".'];
+        $r = ['id' => null, 'erro' => 'Nenhuma área encontrada com o nome informado. Valor: "'.$valor.'".'];
         $this->debugResolucao('area', $empresaId, $valorOriginal, $valor, $r, 'label');
+
         return $r;
     }
 
@@ -149,12 +161,14 @@ class ResolvedorVagaAreaCentroCusto
         if ($valor === '') {
             $r = ['id' => null, 'erro' => 'Centro de custo é obrigatório.'];
             $this->debugResolucao('centro_custo', $empresaId, $valorOriginal, $valor, $r);
+
             return $r;
         }
 
         if ($this->centroCustoResolver !== null) {
             $r = ($this->centroCustoResolver)($empresaId, $valor);
             $this->debugResolucao('centro_custo', $empresaId, $valorOriginal, $valor, $r);
+
             return $r;
         }
 
@@ -166,10 +180,12 @@ class ResolvedorVagaAreaCentroCusto
             if ($cc) {
                 $r = ['id' => $cc->id, 'erro' => null];
                 $this->debugResolucao('centro_custo', $empresaId, $valorOriginal, $valor, $r, 'id');
+
                 return $r;
             }
-            $r = ['id' => null, 'erro' => 'Nenhum centro de custo encontrado com o código informado. Valor: "' . $valor . '".'];
+            $r = ['id' => null, 'erro' => 'Nenhum centro de custo encontrado com o código informado. Valor: "'.$valor.'".'];
             $this->debugResolucao('centro_custo', $empresaId, $valorOriginal, $valor, $r, 'id');
+
             return $r;
         }
 
@@ -181,10 +197,12 @@ class ResolvedorVagaAreaCentroCusto
         if ($cc) {
             $r = ['id' => $cc->id, 'erro' => null];
             $this->debugResolucao('centro_custo', $empresaId, $valorOriginal, $valor, $r, 'label');
+
             return $r;
         }
-        $r = ['id' => null, 'erro' => 'Nenhum centro de custo encontrado com o nome informado. Use o código ou cadastre o centro de custo. Valor: "' . $valor . '".'];
+        $r = ['id' => null, 'erro' => 'Nenhum centro de custo encontrado com o nome informado. Use o código ou cadastre o centro de custo. Valor: "'.$valor.'".'];
         $this->debugResolucao('centro_custo', $empresaId, $valorOriginal, $valor, $r, 'label');
+
         return $r;
     }
 
@@ -201,31 +219,32 @@ class ResolvedorVagaAreaCentroCusto
             $partes = explode('|', $valor, 2);
             $valor = trim($partes[0]);
         }
+
         return $valor;
     }
 
     private function ehNumerico($valor): bool
     {
-        return is_numeric($valor) && (string)(int) $valor === (string) $valor;
+        return is_numeric($valor) && (string) (int) $valor === (string) $valor;
     }
 
     /**
      * Log de debug para cada resolução (empresa_id, valor original, valor normalizado, critério, resultado).
      * Aparece em storage/logs/laravel.log quando LOG_LEVEL=debug.
      *
-     * @param array{id: int|null, erro: string|null} $resultado
+     * @param  array{id: int|null, erro: string|null}  $resultado
      */
     private function debugResolucao(string $tipo, int $empresaId, $valorOriginal, string $valorNormalizado, array $resultado, ?string $criterio = null): void
     {
-        $valorOriginalStr = $valorOriginal === null ? 'null' : '"' . trim((string) $valorOriginal) . '"';
+        $valorOriginalStr = $valorOriginal === null ? 'null' : '"'.trim((string) $valorOriginal).'"';
         $resumo = $resultado['erro'] !== null
-            ? 'erro: ' . $resultado['erro']
-            : 'id: ' . (int) $resultado['id'];
+            ? 'erro: '.$resultado['erro']
+            : 'id: '.(int) $resultado['id'];
         $ctx = [
             'tipo' => $tipo,
             'empresa_id' => $empresaId,
             'valor_original' => $valorOriginalStr,
-            'valor_normalizado' => $valorNormalizado === '' ? '(vazio)' : '"' . $valorNormalizado . '"',
+            'valor_normalizado' => $valorNormalizado === '' ? '(vazio)' : '"'.$valorNormalizado.'"',
             'criterio' => $criterio ?? '-',
             'resultado' => $resumo,
         ];

@@ -3,9 +3,9 @@
 namespace App\Services\Whatsapp;
 
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
-use App\Domain\Whatsapp\Services\WhatsappConfigService;
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
-use App\Domain\Whatsapp\Services\WhatsappUsuarioTelefoneResolver;
+use App\Infrastructure\Whatsapp\WhatsappConfigService;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
+use App\Infrastructure\Whatsapp\WhatsappUsuarioTelefoneResolver;
 use App\Models\User;
 use App\Models\UsuarioWhatsappPreferencia;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -17,8 +17,7 @@ class WhatsappUsuarioNotificacaoService
         private readonly WhatsappConfigService $configService,
         private readonly WhatsappNotificationGateService $gate,
         private readonly WhatsappUsuarioTelefoneResolver $telefoneResolver,
-    ) {
-    }
+    ) {}
 
     public function listarUsuarios(int $empresaId, array $filtros = []): LengthAwarePaginator
     {
@@ -117,7 +116,7 @@ class WhatsappUsuarioNotificacaoService
             ->where('ativo', true)
             ->firstOrFail();
 
-        if (!in_array($modulo, TipoMensagemWhatsapp::modulosLista(), true)) {
+        if (! in_array($modulo, TipoMensagemWhatsapp::modulosLista(), true)) {
             abort(422, 'Módulo inválido.');
         }
 
@@ -154,7 +153,7 @@ class WhatsappUsuarioNotificacaoService
             ->groupBy('user_id');
     }
 
-  /** @param Collection<string, UsuarioWhatsappPreferencia> $preferenciasUsuario */
+    /** @param Collection<string, UsuarioWhatsappPreferencia> $preferenciasUsuario */
     private function montarItemUsuario(
         User $usuario,
         int $empresaId,

@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Services\Cih\CihAcessoService;
 use Tests\TestCase;
 
-
 class CihAcessoServiceTest extends TestCase
 {
     private CihAcessoService $service;
@@ -15,7 +14,7 @@ class CihAcessoServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new CihAcessoService();
+        $this->service = new CihAcessoService;
     }
 
     public function test_pode_ver_todas_com_privilegio_adm(): void
@@ -87,11 +86,12 @@ class CihAcessoServiceTest extends TestCase
     }
 
     /**
-     * @param list<string> $habilidades
+     * @param  list<string>  $habilidades
      */
     private function usuarioComHabilidades(array $habilidades, int $id = 1): User
     {
-        $user = new class extends User {
+        $user = new class extends User
+        {
             /** @var list<string> */
             public array $habilidadesPermitidas = [];
 

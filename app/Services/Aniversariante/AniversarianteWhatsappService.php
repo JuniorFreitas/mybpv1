@@ -3,8 +3,8 @@
 namespace App\Services\Aniversariante;
 
 use App\Classes\ZapNotificacao;
-use App\Domain\Whatsapp\Services\WhatsappCurriculoTelefoneResolver;
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
+use App\Infrastructure\Whatsapp\WhatsappCurriculoTelefoneResolver;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
 use App\Models\AniversarianteWhatsappMensagem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -24,8 +24,7 @@ class AniversarianteWhatsappService
     public function __construct(
         private readonly WhatsappNotificationGateService $gate,
         private readonly WhatsappCurriculoTelefoneResolver $telefones,
-    ) {
-    }
+    ) {}
 
     public function garantirPadroes(int $empresaId): void
     {
@@ -133,7 +132,7 @@ class AniversarianteWhatsappService
             (string) ($selecionado->nome ?? '')
         );
 
-        (new ZapNotificacao())->enviar([
+        (new ZapNotificacao)->enviar([
             'enviado_id' => $curriculoId,
             'telefone' => $telefone->sonumero,
             'mensagem' => $mensagem,

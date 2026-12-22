@@ -22,9 +22,9 @@ final class ApiExternaId
         }
 
         // 8 bytes HMAC + 8 bytes ID mascarado (XOR com máscara fixa) = UUID.
-        $mac = substr(hash_hmac('sha256', 'api-v3|' . $id, self::secret(), true), 0, 8);
+        $mac = substr(hash_hmac('sha256', 'api-v3|'.$id, self::secret(), true), 0, 8);
         $maskedId = pack('J', $id) ^ self::idMask();
-        $payload = $mac . $maskedId;
+        $payload = $mac.$maskedId;
 
         return self::binToUuid($payload);
     }
@@ -47,7 +47,7 @@ final class ApiExternaId
             return null;
         }
 
-        $expectedMac = substr(hash_hmac('sha256', 'api-v3|' . $id, self::secret(), true), 0, 8);
+        $expectedMac = substr(hash_hmac('sha256', 'api-v3|'.$id, self::secret(), true), 0, 8);
         if (! hash_equals($expectedMac, $mac)) {
             return null;
         }
@@ -141,8 +141,8 @@ final class ApiExternaId
                 $map[$from] = $from === 'id'
                     ? 'public_id'
                     : (str_ends_with($from, '_id')
-                        ? substr($from, 0, -3) . '_public_id'
-                        : $from . '_public_id');
+                        ? substr($from, 0, -3).'_public_id'
+                        : $from.'_public_id');
             }
 
             return $map;

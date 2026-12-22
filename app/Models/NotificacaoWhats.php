@@ -1,11 +1,14 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use MasterTag\ZapMEApi;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\NotificacaoWhats
@@ -17,8 +20,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $messageid
  * @property int $user_id
  * @property string|null $mensagem
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|NotificacaoWhats newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|NotificacaoWhats newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|NotificacaoWhats query()
@@ -31,16 +35,18 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|NotificacaoWhats whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|NotificacaoWhats whereUserId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|NotificacaoWhats whereVagaId($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class NotificacaoWhats extends Model
 {
-
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logName = 'NotificacaoWhats';
+
     protected $fillable = [
         'curriculo_id',
         'feedback_id',
@@ -73,7 +79,7 @@ class NotificacaoWhats extends Model
 
     public static function sendNotificacaoAptoAdmissao($dados = [], $msg = null)
     {
-        $whatsMsg = new \MasterTag\ZapMEApi();
+        $whatsMsg = new ZapMEApi;
         $whatsMsg->api = config('services.zapme.api');
         $whatsMsg->secret = config('services.zapme.secret');
         $whatsMsg->method = 'sendmessage';
@@ -98,10 +104,9 @@ class NotificacaoWhats extends Model
                 'mensagem' => $msg,
                 'user_id' => auth()->id(),
             ]);
-//            echo 'Mensagem enviada!';
+            //            echo 'Mensagem enviada!';
         } else {
-//            echo $return['message'];
+            //            echo $return['message'];
         }
     }
-
 }

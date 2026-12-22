@@ -3,7 +3,7 @@
 namespace Tests\Unit\Domain\Whatsapp;
 
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
-use App\Domain\Whatsapp\Services\WhatsappConfigService;
+use App\Infrastructure\Whatsapp\WhatsappConfigService;
 use App\Models\EmpresaWhatsappConfig;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Cache;
@@ -18,7 +18,7 @@ class WhatsappConfigServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new WhatsappConfigService();
+        $this->service = new WhatsappConfigService;
     }
 
     public function testInvalidateCacheRemoveChave(): void
@@ -78,7 +78,7 @@ class WhatsappConfigServiceTest extends TestCase
     /** @return array<string, array{0: string}> */
     public static function modulosWhatsappProvider(): array
     {
-        $tiposConfig = (require dirname(__DIR__, 4) . '/config/whatsapp_templates.php')['tipos'];
+        $tiposConfig = (require dirname(__DIR__, 4).'/config/whatsapp_templates.php')['tipos'];
         $casos = [];
 
         foreach (array_unique(array_column($tiposConfig, 'modulo')) as $modulo) {

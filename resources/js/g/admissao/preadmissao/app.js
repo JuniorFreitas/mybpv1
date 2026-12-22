@@ -23,9 +23,33 @@ import { posicionarMenuAcoes } from '../../../utils/posicionarMenuAcoes'
 const CAMPOS_FILTRO_URL = ['campoBusca', 'campoVaga', 'campoCliente', 'campoUf', 'status', 'statusDocumento']
 const PAGES_DEFAULT = 20
 const UFS = [
-    'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA',
-    'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN',
-    'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'
+    'AC',
+    'AL',
+    'AP',
+    'AM',
+    'BA',
+    'CE',
+    'DF',
+    'ES',
+    'GO',
+    'MA',
+    'MT',
+    'MS',
+    'MG',
+    'PA',
+    'PB',
+    'PR',
+    'PE',
+    'PI',
+    'RJ',
+    'RN',
+    'RS',
+    'RO',
+    'RR',
+    'SC',
+    'SP',
+    'SE',
+    'TO'
 ]
 
 const app = createApp({
@@ -169,21 +193,12 @@ const app = createApp({
     },
     computed: {
         clinicaSelecionadaEmail() {
-            const clinica = this.listaEmpresasExames.find(
-                (item) => item.id === this.formFinalizar.empresa_exame_id
-            )
+            const clinica = this.listaEmpresasExames.find((item) => item.id === this.formFinalizar.empresa_exame_id)
             return clinica?.email || ''
         },
         temFiltrosAtivos() {
             const d = this.controle.dados
-            return !!(
-                d.campoBusca ||
-                d.campoVaga ||
-                d.campoCliente ||
-                d.campoUf ||
-                (d.status && d.status !== 'em_processo') ||
-                d.statusDocumento
-            )
+            return !!(d.campoBusca || d.campoVaga || d.campoCliente || d.campoUf || (d.status && d.status !== 'em_processo') || d.statusDocumento)
         },
         filtroStatusOpcoes() {
             return [
@@ -325,11 +340,7 @@ const app = createApp({
             })
         },
         syncUrlFiltros() {
-            sincronizarFiltrosNaUrl(
-                this.controle.dados,
-                CAMPOS_FILTRO_URL,
-                montarExtrasPaginacao(this, { pagesDefault: PAGES_DEFAULT })
-            )
+            sincronizarFiltrosNaUrl(this.controle.dados, CAMPOS_FILTRO_URL, montarExtrasPaginacao(this, { pagesDefault: PAGES_DEFAULT }))
         },
         posicionarMenuAcoes,
         toggleDropdown(itemId) {
@@ -377,10 +388,7 @@ const app = createApp({
             }
         },
         resetaCampoCliente() {
-            if (
-                this.controle.dados.autocomplete_label_cliente_anterior !==
-                this.controle.dados.autocomplete_label_cliente
-            ) {
+            if (this.controle.dados.autocomplete_label_cliente_anterior !== this.controle.dados.autocomplete_label_cliente) {
                 this.controle.dados.autocomplete_label_cliente_anterior = ''
                 this.controle.dados.autocomplete_label_cliente = ''
                 this.controle.dados.campoCliente = ''
@@ -412,9 +420,7 @@ const app = createApp({
                 .then((response) => {
                     const data = response.data || {}
                     Object.assign(this.form, this.formDefault, data)
-                    this.form.docs_curriculo_pre_adm = Array.isArray(data.docs_curriculo_pre_adm)
-                        ? data.docs_curriculo_pre_adm
-                        : []
+                    this.form.docs_curriculo_pre_adm = Array.isArray(data.docs_curriculo_pre_adm) ? data.docs_curriculo_pre_adm : []
                     this.tituloJanela = `Pré-admissão - ${this.textoCampo(data.candidato_nome)}`
                     this.preload = false
                 })
@@ -560,9 +566,7 @@ const app = createApp({
             this.previewWhatsappAberto = true
         },
         previewWhatsappFinalizar() {
-            const empExame = this.listaEmpresasExames.find(
-                (item) => item.id === this.formFinalizar.empresa_exame_id
-            )
+            const empExame = this.listaEmpresasExames.find((item) => item.id === this.formFinalizar.empresa_exame_id)
             const pcmso = this.listaPcmsos.find((item) => item.id === this.formFinalizar.pcmso_id)
 
             this.previewWhatsappContexto = {

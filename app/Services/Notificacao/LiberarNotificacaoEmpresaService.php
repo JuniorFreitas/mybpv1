@@ -28,8 +28,7 @@ class LiberarNotificacaoEmpresaService
 
     public function __construct(
         private readonly NotificacaoEngine $engine
-    ) {
-    }
+    ) {}
 
     /**
      * @param  list<int>|null  $papelIds  Se null, detecta papéis da empresa com âncoras de config/RH.
@@ -57,7 +56,7 @@ class LiberarNotificacaoEmpresaService
                 ->where('papel_id', $papelId)
                 ->where('habilidade_id', $habilidadeId)
                 ->exists();
-            if (!$exists) {
+            if (! $exists) {
                 DB::table('papeis_habilidades')->insert([
                     'papel_id' => $papelId,
                     'habilidade_id' => $habilidadeId,
@@ -141,7 +140,7 @@ class LiberarNotificacaoEmpresaService
             ->where('codigo', NotificacaoTipo::APROVACAO_RH)
             ->where('ativo', true)
             ->exists();
-        if (!$tipoOk) {
+        if (! $tipoOk) {
             return [null, false, 0];
         }
 
@@ -155,7 +154,7 @@ class LiberarNotificacaoEmpresaService
             ->first();
 
         $criado = false;
-        if (!$grupo) {
+        if (! $grupo) {
             $grupo = NotificacaoGrupo::query()->withoutGlobalScopes()->create([
                 'empresa_id' => $empresaId,
                 'tipo_codigo' => NotificacaoTipo::APROVACAO_RH,

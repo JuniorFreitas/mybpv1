@@ -1,27 +1,31 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * Ciclo/campanha NPS: período com nome para exibir o modal e consolidar resultados.
  *
  * @property int $id
  * @property string $nome
- * @property \Carbon\Carbon $data_inicio
- * @property \Carbon\Carbon $data_fim
+ * @property Carbon $data_inicio
+ * @property Carbon $data_fim
  * @property bool $ativo
- * @property \Carbon\Carbon|null $created_at
- * @property \Carbon\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read string $label
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\NpsResposta> $respostas
+ * @property-read Collection<int, NpsResposta> $respostas
  * @property-read int|null $respostas_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|NpsCiclo newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|NpsCiclo newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|NpsCiclo query()
@@ -32,14 +36,15 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|NpsCiclo whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|NpsCiclo whereNome($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|NpsCiclo whereUpdatedAt($value)
+ *
  * @mixin \Eloquent
  */
 class NpsCiclo extends Model
 {
-
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logName = 'NpsCiclo';
+
     protected $table = 'nps_ciclos';
 
     public function getDescriptionForEvent(string $eventName): string
@@ -80,6 +85,7 @@ class NpsCiclo extends Model
             ->first();
     }
 
+    /** @return HasMany<NpsResposta, $this> */
     public function respostas()
     {
         return $this->hasMany(NpsResposta::class, 'nps_ciclo_id');
@@ -90,6 +96,6 @@ class NpsCiclo extends Model
      */
     public function getLabelAttribute(): string
     {
-        return $this->nome . ' (' . $this->data_inicio->format('d/m/Y') . ' a ' . $this->data_fim->format('d/m/Y') . ')';
+        return $this->nome.' ('.$this->data_inicio->format('d/m/Y').' a '.$this->data_fim->format('d/m/Y').')';
     }
 }

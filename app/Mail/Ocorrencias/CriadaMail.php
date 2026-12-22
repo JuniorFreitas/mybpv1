@@ -5,7 +5,6 @@ namespace App\Mail\Ocorrencias;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
 class CriadaMail extends Mailable
 {
@@ -22,11 +21,10 @@ class CriadaMail extends Mailable
     {
         $this->dados = $dados;
         $this->to($this->dados['email_para'], $this->dados['nome_para']);
-        $this->from('naoresponda@mybp.com.br', "MyBPIN - SISTEMA INTEGRADO DE SOLUÇÕES EM GESTÃO");
-        $this->subject = "OCORRÊNCIA - ". $this->dados['ocorrencia_id'];
+        $this->from('naoresponda@mybp.com.br', 'MyBPIN - SISTEMA INTEGRADO DE SOLUÇÕES EM GESTÃO');
+        $this->subject = 'OCORRÊNCIA - '.$this->dados['ocorrencia_id'];
         $this->assunto = $this->subject;
     }
-
 
     /**
      * Build the message.

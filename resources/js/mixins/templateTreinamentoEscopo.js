@@ -6,7 +6,7 @@ export default {
         return {
             empresasLista: [],
             formEscopo: 'global',
-            formEmpresaId: '',
+            formEmpresaId: ''
         }
     },
     computed: {
@@ -14,7 +14,7 @@ export default {
             return [
                 { value: '', label: 'Todos os escopos' },
                 { value: 'global', label: 'Apenas globais' },
-                { value: 'empresa', label: 'Apenas por empresa' },
+                { value: 'empresa', label: 'Apenas por empresa' }
             ]
         },
         filtroEmpresaOpcoes() {
@@ -24,14 +24,14 @@ export default {
                     value: String(e.id),
                     label: this.labelEmpresa(e),
                     meta: e.cnpj || '',
-                    raw: e,
-                })),
+                    raw: e
+                }))
             ]
         },
         formEscopoOpcoes() {
             return [
                 { value: 'global', label: 'Global (todas as empresas)' },
-                { value: 'empresa', label: 'Empresa específica (customizado)' },
+                { value: 'empresa', label: 'Empresa específica (customizado)' }
             ]
         },
         formEmpresaOpcoes() {
@@ -39,9 +39,9 @@ export default {
                 value: String(e.id),
                 label: this.labelEmpresa(e),
                 meta: e.cnpj || '',
-                raw: e,
+                raw: e
             }))
-        },
+        }
     },
     methods: {
         labelEmpresa(e) {
@@ -57,7 +57,8 @@ export default {
         },
         carregarEmpresasEscopo() {
             if (!this.isAdminGlobal) return Promise.resolve()
-            return axios.get(`${URL_ADMIN}/cadastro/carteirastreinamento/empresas`)
+            return axios
+                .get(`${URL_ADMIN}/cadastro/carteirastreinamento/empresas`)
                 .then((res) => {
                     this.empresasLista = res.data || []
                 })
@@ -87,7 +88,7 @@ export default {
             }
             return {
                 global: 0,
-                empresa_id: this.formEmpresaId ? Number(this.formEmpresaId) : null,
+                empresa_id: this.formEmpresaId ? Number(this.formEmpresaId) : null
             }
         },
         validarEscopoStore() {
@@ -99,6 +100,6 @@ export default {
                 return false
             }
             return true
-        },
-    },
+        }
+    }
 }

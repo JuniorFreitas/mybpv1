@@ -30,9 +30,7 @@ class JobComprovanteDocumentosPreAdmissao implements ShouldQueue
      * @param array{empresa_id: int, registro_id: int, curriculo_id: int, protocolo: string,
      *              ip: ?string, user_agent: ?string, termo_versao: string} $envio
      */
-    public function __construct(public array $envio)
-    {
-    }
+    public function __construct(public array $envio) {}
 
     public function handle(AuditoriaAcessoService $auditoria): void
     {
@@ -41,7 +39,7 @@ class JobComprovanteDocumentosPreAdmissao implements ShouldQueue
             ->whereNull('deleted_at')
             ->first(['id', 'nome', 'cpf', 'email']);
 
-        if (!$candidato) {
+        if (! $candidato) {
             return;
         }
 
@@ -51,7 +49,7 @@ class JobComprovanteDocumentosPreAdmissao implements ShouldQueue
             ->where('evento', AuditoriaAcessoService::EVENTO_COMPROVANTE_EMITIDO)
             ->first();
 
-        if (!$evidencia) {
+        if (! $evidencia) {
             $evidencia = $auditoria->registrar(
                 DocumentosPreAdmissaoAcessoService::CONTEXTO,
                 (int) $this->envio['empresa_id'],
@@ -118,7 +116,7 @@ class JobComprovanteDocumentosPreAdmissao implements ShouldQueue
     {
         try {
             $stream = Storage::disk($disco)->readStream($arquivo);
-            if (!is_resource($stream)) {
+            if (! is_resource($stream)) {
                 return null;
             }
             $contexto = hash_init('sha256');

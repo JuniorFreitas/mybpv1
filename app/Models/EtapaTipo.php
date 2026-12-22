@@ -1,12 +1,15 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\EtapaTipo
@@ -15,9 +18,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $cliente_id
  * @property string $nome
  * @property bool $ativo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \App\Models\Cliente|null $Cliente
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Cliente|null $Cliente
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|EtapaTipo newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|EtapaTipo newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|EtapaTipo query()
@@ -27,8 +31,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|EtapaTipo whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|EtapaTipo whereNome($value)
  * @method static \Illuminate\Database\Eloquent\Builder|EtapaTipo whereUpdatedAt($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class EtapaTipo extends Model
@@ -50,15 +56,16 @@ class EtapaTipo extends Model
     protected $fillable = [
         'nome',
         'cliente_id',
-        'ativo'
+        'ativo',
     ];
 
     protected $casts = [
         'nome' => 'string',
         'cliente_id' => 'int',
-        'ativo' => 'boolean'
+        'ativo' => 'boolean',
     ];
 
+    /** @return HasOne<Cliente, $this> */
     public function Cliente()
     {
         return $this->hasOne(Cliente::class, 'id', 'cliente_id');

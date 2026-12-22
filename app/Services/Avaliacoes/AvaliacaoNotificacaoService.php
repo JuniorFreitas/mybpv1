@@ -15,7 +15,9 @@ use Illuminate\Support\Facades\Cache;
 class AvaliacaoNotificacaoService
 {
     public const TIPO_PROXIMA_ETAPA = 'proxima_etapa';
+
     public const TIPO_LEMBRETE_MANUAL = 'lembrete_manual';
+
     public const TIPO_LEMBRETE_PRAZO = 'lembrete_prazo';
 
     public function notificarProximaEtapaPorConclusao(AvaliacaoFeedback $avaliacaoFeedback): int
@@ -35,7 +37,7 @@ class AvaliacaoNotificacaoService
         $feedbacks = $this->carregarFluxoDoFuncionario($avaliacaoFeedback);
         $pendente = $feedbacks->firstWhere('id', $avaliacaoFeedback->id);
 
-        if (!$pendente || !$this->isFeedbackPendenteAcionavel($pendente)) {
+        if (! $pendente || ! $this->isFeedbackPendenteAcionavel($pendente)) {
             return false;
         }
 
@@ -71,7 +73,7 @@ class AvaliacaoNotificacaoService
         $feedbacksDecorados = $this->decorarFeedbacks($feedbacks)->filter(function ($item) use ($diasRestantes, $dataBase) {
             $dataFimPrazo = $this->parseDataPrazo($item->Avaliacao?->getRawOriginal('data_fim_prazo') ?: $item->Avaliacao?->data_fim_prazo);
 
-            if (!$dataFimPrazo) {
+            if (! $dataFimPrazo) {
                 return false;
             }
 
@@ -90,26 +92,26 @@ class AvaliacaoNotificacaoService
 
     public function decorarFeedbacks(Collection $feedbacks): Collection
     {
-        return $feedbacks->groupBy(fn ($item) => $item->avaliacao_id . '-' . $item->funcionario_id)
+        return $feedbacks->groupBy(fn ($item) => $item->avaliacao_id.'-'.$item->funcionario_id)
             ->flatMap(function (Collection $grupo) {
                 $totalAvaliacoes = $grupo->count();
                 $concluidas = $grupo->filter(fn ($item) => in_array($item->status, [AvaliacaoFeedback::STATUS_CONCLUIDA, AvaliacaoFeedback::STATUS_FINAL], true))->count();
                 $autoAvaliacao = $grupo->first(fn ($item) => $item->origem_feedback === AvaliacaoFeedback::ORIGEM_FUNCIONARIO && $item->avaliador_id === $item->funcionario_id);
                 $fezAutoAvaliacao = $autoAvaliacao && in_array($autoAvaliacao->status, [AvaliacaoFeedback::STATUS_CONCLUIDA, AvaliacaoFeedback::STATUS_FINAL], true);
-                $pares = $grupo->filter(fn ($item) => $item->origem_feedback === AvaliacaoFeedback::ORIGEM_AVALIADOR && !$item->principal);
+                $pares = $grupo->filter(fn ($item) => $item->origem_feedback === AvaliacaoFeedback::ORIGEM_AVALIADOR && ! $item->principal);
                 $pendentePar = $pares->contains(fn ($item) => $item->status === AvaliacaoFeedback::STATUS_AGUARDANDO);
 
                 return $grupo->map(function ($item) use ($totalAvaliacoes, $concluidas, $fezAutoAvaliacao, $pendentePar) {
                     $item->total_avaliacoes = $totalAvaliacoes;
                     $item->total_avaliacoes_concluidas = $concluidas;
                     $item->fez_auto_avaliacao = $fezAutoAvaliacao;
-                    $item->pendente_autoavaliacao = $item->avaliador_id == $item->funcionario_id && !$fezAutoAvaliacao;
-                    $item->pendente_autoavaliacao_colaborador = $item->avaliador_id != $item->funcionario_id && $item->status === AvaliacaoFeedback::STATUS_AGUARDANDO && !$fezAutoAvaliacao;
+                    $item->pendente_autoavaliacao = $item->avaliador_id == $item->funcionario_id && ! $fezAutoAvaliacao;
+                    $item->pendente_autoavaliacao_colaborador = $item->avaliador_id != $item->funcionario_id && $item->status === AvaliacaoFeedback::STATUS_AGUARDANDO && ! $fezAutoAvaliacao;
                     $item->pendente_avaliacao_par = $pendentePar;
                     $item->pendente_avaliacao_gestor = $totalAvaliacoes - $concluidas;
                     $item->fazer_avaliacao_final = $item->principal && $concluidas === $totalAvaliacoes && $item->status !== AvaliacaoFeedback::STATUS_FINAL;
 
-                    if ($item->Avaliacao && !$item->Avaliacao->auto_avaliacao) {
+                    if ($item->Avaliacao && ! $item->Avaliacao->auto_avaliacao) {
                         $item->pendente_avaliacao_gestor = $totalAvaliacoes - $concluidas;
                         $item->fazer_avaliacao_final = $item->principal && $concluidas === $totalAvaliacoes && $item->status !== AvaliacaoFeedback::STATUS_FINAL;
                     }
@@ -134,11 +136,10 @@ class AvaliacaoNotificacaoService
         }
 
         if ($item->Avaliacao?->auto_avaliacao) {
-            return (
-                ($item->status === AvaliacaoFeedback::STATUS_AGUARDANDO && $item->fez_auto_avaliacao && !$item->principal) ||
-                ($item->status === AvaliacaoFeedback::STATUS_AGUARDANDO && $item->fez_auto_avaliacao && $item->principal && !$item->pendente_avaliacao_par) ||
-                ($item->status === AvaliacaoFeedback::STATUS_AGUARDANDO && !$item->fez_auto_avaliacao && $item->avaliador_id === $item->funcionario_id)
-            );
+            return
+                ($item->status === AvaliacaoFeedback::STATUS_AGUARDANDO && $item->fez_auto_avaliacao && ! $item->principal) ||
+                ($item->status === AvaliacaoFeedback::STATUS_AGUARDANDO && $item->fez_auto_avaliacao && $item->principal && ! $item->pendente_avaliacao_par) ||
+                ($item->status === AvaliacaoFeedback::STATUS_AGUARDANDO && ! $item->fez_auto_avaliacao && $item->avaliador_id === $item->funcionario_id);
         }
 
         return $item->status === AvaliacaoFeedback::STATUS_AGUARDANDO && $item->principal;
@@ -149,7 +150,7 @@ class AvaliacaoNotificacaoService
         $total = 0;
 
         foreach ($feedbacks as $feedback) {
-            if (!$this->isFeedbackPendenteAcionavel($feedback)) {
+            if (! $this->isFeedbackPendenteAcionavel($feedback)) {
                 continue;
             }
 
@@ -164,12 +165,12 @@ class AvaliacaoNotificacaoService
     private function dispararNotificacao(AvaliacaoFeedback $feedback, string $tipo, array $extra, bool $usarCache): bool
     {
         $email = $feedback->Avaliador?->login;
-        if (!$email || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (! $email || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return false;
         }
 
         $cacheKey = $this->getCacheKey($feedback, $tipo, $extra);
-        if ($usarCache && !Cache::add($cacheKey, true, now()->addDays(30))) {
+        if ($usarCache && ! Cache::add($cacheKey, true, now()->addDays(30))) {
             return false;
         }
 
@@ -201,13 +202,13 @@ class AvaliacaoNotificacaoService
     {
         $etapa = $this->resolverNomeEtapa($feedback);
         $prazo = $feedback->Avaliacao?->data_fim_prazo;
-        $isAutoavaliacao = $feedback->origem_feedback === AvaliacaoFeedback::ORIGEM_FUNCIONARIO && !$feedback->principal;
+        $isAutoavaliacao = $feedback->origem_feedback === AvaliacaoFeedback::ORIGEM_FUNCIONARIO && ! $feedback->principal;
 
         $subject = match ($tipo) {
             self::TIPO_PROXIMA_ETAPA => 'Nova etapa de avaliação disponível',
             self::TIPO_LEMBRETE_MANUAL => 'Lembrete de avaliação pendente',
             self::TIPO_LEMBRETE_PRAZO => ($extra['dias_restantes'] ?? 0) > 0
-                ? 'Prazo da avaliação encerrando em ' . $extra['dias_restantes'] . ' dia(s)'
+                ? 'Prazo da avaliação encerrando em '.$extra['dias_restantes'].' dia(s)'
                 : 'Prazo da avaliação encerra hoje',
             default => 'Notificação de avaliação',
         };
@@ -261,7 +262,7 @@ class AvaliacaoNotificacaoService
 
     private function resolverNomeEtapa(AvaliacaoFeedback $feedback): string
     {
-        if ($feedback->origem_feedback === AvaliacaoFeedback::ORIGEM_FUNCIONARIO && !$feedback->principal) {
+        if ($feedback->origem_feedback === AvaliacaoFeedback::ORIGEM_FUNCIONARIO && ! $feedback->principal) {
             return 'Autoavaliação';
         }
 
@@ -270,7 +271,7 @@ class AvaliacaoNotificacaoService
             return $feedback->principal ? 'Gestor (Avaliador Final)' : 'Avaliação';
         }
 
-        return $feedback->principal && !str_contains($label, '(Avaliador Final)') ? "{$label} (Avaliador Final)" : $label;
+        return $feedback->principal && ! str_contains($label, '(Avaliador Final)') ? "{$label} (Avaliador Final)" : $label;
     }
 
     private function getCacheKey(AvaliacaoFeedback $feedback, string $tipo, array $extra): string
@@ -278,7 +279,7 @@ class AvaliacaoNotificacaoService
         $suffix = $tipo;
 
         if ($tipo === self::TIPO_LEMBRETE_PRAZO) {
-            $suffix .= ':' . ($extra['dias_restantes'] ?? 'x') . ':' . ($feedback->Avaliacao?->data_fim_prazo ?? 'sem-prazo');
+            $suffix .= ':'.($extra['dias_restantes'] ?? 'x').':'.($feedback->Avaliacao?->data_fim_prazo ?? 'sem-prazo');
         }
 
         return "avaliacoes:notificacao:{$feedback->id}:{$suffix}";
@@ -302,7 +303,7 @@ class AvaliacaoNotificacaoService
                     $query->withoutGlobalScopes()->with([
                         'AvaliacaoTipo' => function ($subQuery) {
                             $subQuery->withoutGlobalScopes();
-                        }
+                        },
                     ]);
                 },
                 'TipoAvaliador' => function ($query) {
@@ -338,7 +339,7 @@ class AvaliacaoNotificacaoService
 
     private function parseDataPrazo(?string $data): ?Carbon
     {
-        if (!$data) {
+        if (! $data) {
             return null;
         }
 

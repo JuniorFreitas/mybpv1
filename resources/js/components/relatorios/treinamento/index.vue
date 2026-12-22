@@ -141,7 +141,7 @@
                                 :title="`Remover ${label}`"
                                 @click="removerTreinamentoFiltro(label)"
                             >
-                                <i class="fa fa-times" aria-hidden="true"></i>
+                                <i class="fa fa-times" aria-hidden="true"/>
                             </button>
                         </span>
                     </div>
@@ -150,7 +150,7 @@
 
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="preload">
-                    <i :class="preload ? 'fa fa-sync fa-spin' : 'fa fa-search'"></i>
+                    <i :class="preload ? 'fa fa-sync fa-spin' : 'fa fa-search'"/>
                     Buscar
                 </button>
                 <button
@@ -159,10 +159,10 @@
                     :disabled="preload || preloadExportacao || !dados.length"
                     @click.prevent="exportaExcel()"
                 >
-                    <i class="fas fa-file-excel"></i> Exportar Excel
+                    <i class="fas fa-file-excel"/> Exportar Excel
                 </button>
                 <span class="trn-filtro-alerta text-muted small">
-                    <i class="fas fa-bell"></i> Alerta: até {{ diasAlerta }} dias
+                    <i class="fas fa-bell"/> Alerta: até {{ diasAlerta }} dias
                 </span>
             </template>
         </FiltroListagem>
@@ -226,7 +226,7 @@
                     :class="{ 'trn-tab--active': abaAtiva === 'lista' }"
                     @click="abaAtiva = 'lista'"
                 >
-                    <span class="trn-tab__icon"><i class="fas fa-list"></i></span>
+                    <span class="trn-tab__icon"><i class="fas fa-list"/></span>
                     <span class="trn-tab__text">
                         <span class="trn-tab__title">Lista</span>
                         <span class="trn-tab__desc">Detalhes por colaborador</span>
@@ -241,7 +241,7 @@
                     :class="{ 'trn-tab--active': abaAtiva === 'graficos' }"
                     @click="abaAtiva = 'graficos'"
                 >
-                    <span class="trn-tab__icon"><i class="fas fa-chart-pie"></i></span>
+                    <span class="trn-tab__icon"><i class="fas fa-chart-pie"/></span>
                     <span class="trn-tab__text">
                         <span class="trn-tab__title">Gráficos</span>
                         <span class="trn-tab__desc">Visão por situação e lotação</span>
@@ -251,25 +251,25 @@
 
             <div class="trn-tab-panel">
                 <div class="alert alert-warning mt-3 mb-0" v-show="!dados.length">
-                    <i class="fa fa-exclamation-triangle"></i> Nenhum registro encontrado
+                    <i class="fa fa-exclamation-triangle"/> Nenhum registro encontrado
                 </div>
                 <div class="alert alert-info mt-3 mb-0" v-show="dados.length && !linhasBase.length">
-                    <i class="fa fa-info-circle"></i> Nenhum registro corresponde aos filtros de colaborador/treinamento
+                    <i class="fa fa-info-circle"/> Nenhum registro corresponde aos filtros de colaborador/treinamento
                 </div>
 
                 <div v-show="abaAtiva === 'lista' && linhasBase.length" class="trn-lista mt-3">
                     <div class="trn-lista-toolbar d-flex flex-wrap align-items-center justify-content-between mb-2">
                         <div class="trn-legenda">
                             <span class="trn-legenda__item">
-                                <span class="trn-legenda__swatch trn-legenda__swatch--vencido"></span>
+                                <span class="trn-legenda__swatch trn-legenda__swatch--vencido"/>
                                 Vencido
                             </span>
                             <span class="trn-legenda__item">
-                                <span class="trn-legenda__swatch trn-legenda__swatch--alerta"></span>
+                                <span class="trn-legenda__swatch trn-legenda__swatch--alerta"/>
                                 A vencer (≤ {{ diasAlerta }} dias)
                             </span>
                             <span class="trn-legenda__item">
-                                <span class="trn-legenda__swatch trn-legenda__swatch--ok"></span>
+                                <span class="trn-legenda__swatch trn-legenda__swatch--ok"/>
                                 Em dia
                             </span>
                             <span class="trn-legenda__sep">·</span>
@@ -309,31 +309,31 @@
                                     <th class="text-center" style="width: 44px">#</th>
                                     <th class="trn-col-sticky trn-th-sort" @click="ordenarPor('nome')">
                                         Colaborador
-                                        <i :class="iconeOrdenacao('nome')"></i>
+                                        <i :class="iconeOrdenacao('nome')"/>
                                     </th>
                                     <th class="trn-th-sort" @click="ordenarPor('emp_centro_custo')">
                                         Centro de Custo
-                                        <i :class="iconeOrdenacao('emp_centro_custo')"></i>
+                                        <i :class="iconeOrdenacao('emp_centro_custo')"/>
                                     </th>
                                     <th class="trn-th-sort" @click="ordenarPor('padrao')">
                                         Padrão
-                                        <i :class="iconeOrdenacao('padrao')"></i>
+                                        <i :class="iconeOrdenacao('padrao')"/>
                                     </th>
                                     <th class="trn-th-sort" @click="ordenarPor('label')">
                                         Treinamento
-                                        <i :class="iconeOrdenacao('label')"></i>
+                                        <i :class="iconeOrdenacao('label')"/>
                                     </th>
                                     <th class="text-center text-nowrap trn-th-sort" @click="ordenarPor('data_treinamento')">
                                         Data treino
-                                        <i :class="iconeOrdenacao('data_treinamento')"></i>
+                                        <i :class="iconeOrdenacao('data_treinamento')"/>
                                     </th>
                                     <th class="text-center text-nowrap trn-th-sort" @click="ordenarPor('data_vencimento')">
                                         Vencimento
-                                        <i :class="iconeOrdenacao('data_vencimento')"></i>
+                                        <i :class="iconeOrdenacao('data_vencimento')"/>
                                     </th>
                                     <th class="text-center trn-th-sort" @click="ordenarPor('dias_vencer')">
                                         Situação
-                                        <i :class="iconeOrdenacao('dias_vencer')"></i>
+                                        <i :class="iconeOrdenacao('dias_vencer')"/>
                                     </th>
                                 </tr>
                             </thead>

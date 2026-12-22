@@ -30,7 +30,7 @@
                         v-show="!enviado"
                         :disabled="aniversarioWhatsapp && !canalEnvio"
                     >
-                        <i class="fa fa-envelope"></i> Enviar
+                        <i class="fa fa-envelope"/> Enviar
                     </button>
                 </div>
             </template>
@@ -66,7 +66,7 @@
 
                 <div class="col-12 col-md-12">
                     <button type="button" class="btn btn-sm mr-1 btn-success" :disabled="controle.carregando" @click="atualizar">
-                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                         Atualizar
                     </button>
                     <button
@@ -76,10 +76,10 @@
                         :disabled="!selecionadosMassa.length"
                         @click="abrirModalParabens"
                     >
-                        <i class="fa fa-envelope"></i> Enviar Parabéns <span class="badge badge-light">{{ selecionadosMassa.length }}</span>
+                        <i class="fa fa-envelope"/> Enviar Parabéns <span class="badge badge-light">{{ selecionadosMassa.length }}</span>
                     </button>
                     <button type="button" class="btn btn-sm mr-1 btn-outline-secondary" :disabled="controle.carregando" @click="mostrarMensagem = !mostrarMensagem">
-                        <i class="fa fa-edit"></i> {{ mostrarMensagem ? 'Ocultar mensagem' : 'Mensagem de Aniversário' }}
+                        <i class="fa fa-edit"/> {{ mostrarMensagem ? 'Ocultar mensagem' : 'Mensagem de Aniversário' }}
                     </button>
                 </div>
             </form>
@@ -87,14 +87,14 @@
 
         <fieldset v-if="mostrarMensagem" class="mt-3">
             <legend>Mensagem de Aniversário</legend>
-            <aniversariante-mensagem></aniversariante-mensagem>
+            <aniversariante-mensagem/>
         </fieldset>
 
         <div id="conteudo">
-            <p class="mt-2 text-center" v-if="controle.carregando"><i class="fa fa-spinner fa-pulse"></i> Carregando...</p>
+            <p class="mt-2 text-center" v-if="controle.carregando"><i class="fa fa-spinner fa-pulse"/> Carregando...</p>
 
             <div class="alert alert-warning text-center" v-if="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="table-responsive" v-if="!controle.carregando && lista.length > 0">
@@ -131,7 +131,7 @@
                                     />
                                 </label>
                             </td>
-                            <td class="text-center"><i class="fa fa-birthday-cake mr-2" v-if="aniversariantes.hoje"></i>{{ aniversariantes.nome }}</td>
+                            <td class="text-center"><i class="fa fa-birthday-cake mr-2" v-if="aniversariantes.hoje"/>{{ aniversariantes.nome }}</td>
                             <td class="text-center">{{ aniversariantes.aniversario }}</td>
                             <td class="text-center">{{ aniversariantes.email }}</td>
                             <td class="text-center">{{ aniversariantes.whatsapp }}</td>

@@ -1,13 +1,15 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\CihTag
@@ -17,8 +19,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $label
  * @property bool $ativo
  * @property bool $anexo_obrigatorio
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|CihTag newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|CihTag newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|CihTag query()
@@ -29,8 +32,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|CihTag whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|CihTag whereLabel($value)
  * @method static \Illuminate\Database\Eloquent\Builder|CihTag whereUpdatedAt($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class CihTag extends Model
@@ -50,17 +55,19 @@ class CihTag extends Model
     }
 
     protected $table = 'cih_tags';
+
     protected $fillable = [
         'empresa_id',
         'label',
         'ativo',
-        'anexo_obrigatorio'
+        'anexo_obrigatorio',
     ];
+
     protected $casts = [
         'id' => 'int',
         'empresa_id' => 'int',
         'label' => 'string',
         'ativo' => 'boolean',
-        'anexo_obrigatorio' => 'boolean'
+        'anexo_obrigatorio' => 'boolean',
     ];
 }

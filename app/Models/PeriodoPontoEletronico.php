@@ -2,14 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\PeriodoPontoEletronico
@@ -17,31 +20,32 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int $id
  * @property int $ponto_id
  * @property string|null $autenticacao_entrada
- * @property \Illuminate\Support\Carbon $entrada
+ * @property Carbon $entrada
  * @property bool $facial_entrada
  * @property int|null $arquivo_id_entrada
  * @property float|null $lat_entrada
  * @property float|null $long_entrada
  * @property string|null $autenticacao_saida
- * @property \Illuminate\Support\Carbon|null $saida
+ * @property Carbon|null $saida
  * @property bool|null $facial_saida
  * @property int|null $arquivo_id_saida
  * @property float|null $lat_saida
  * @property float|null $long_saida
  * @property int $minutos
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
  * @property int|null $user_deletou_id
- * @property-read \App\Models\Arquivo|null $FotoEntrada
- * @property-read \App\Models\Arquivo|null $FotoSaida
- * @property-read \App\Models\PontoEletronico|null $Ponto
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Arquivo|null $FotoEntrada
+ * @property-read Arquivo|null $FotoSaida
+ * @property-read PontoEletronico|null $Ponto
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $hora_entrada
  * @property-read mixed $hora_saida
  * @property-read mixed $horas_trabalhadas
  * @property-read mixed $horas_trabalhadas_format
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|PeriodoPontoEletronico newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PeriodoPontoEletronico newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PeriodoPontoEletronico onlyTrashed()
@@ -67,6 +71,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|PeriodoPontoEletronico whereUserDeletouId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|PeriodoPontoEletronico withTrashed()
  * @method static \Illuminate\Database\Eloquent\Builder|PeriodoPontoEletronico withoutTrashed()
+ *
  * @mixin \Eloquent
  */
 class PeriodoPontoEletronico extends Model
@@ -74,24 +79,29 @@ class PeriodoPontoEletronico extends Model
     use HasFactory,LogsActivity, HasActivitylogOptions, SoftDeletes;
 
     protected static $logFillable = true;
+
     protected static $logName = 'periodo_ponto';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
+
     public $timestamps = true;
+
     protected $table = 'periodo_ponto_eletronicos';
 
     protected $fillable = [
-        //'id' ,
+        // 'id' ,
         'ponto_id',
 
-        //'autenticacao_entrada' ,
+        // 'autenticacao_entrada' ,
         'entrada',
         'facial_entrada',
         'arquivo_id_entrada',
         'lat_entrada',
         'long_entrada',
 
-        //'autenticacao_saida' ,
+        // 'autenticacao_saida' ,
         'saida',
         'facial_saida',
         'arquivo_id_saida',
@@ -100,6 +110,7 @@ class PeriodoPontoEletronico extends Model
 
         'minutos',
     ];
+
     protected $casts = [
         'id' => 'int',
         'ponto_id' => 'int',
@@ -127,65 +138,81 @@ class PeriodoPontoEletronico extends Model
 
     protected $appends = ['horaEntrada', 'horaSaida', 'horasTrabalhadas', 'horasTrabalhadasFormat'];
 
-    //protected $touches = ['Ponto'];
+    // protected $touches = ['Ponto'];
 
-    public function getDescriptionForEvent(string $eventName): string {
+    public function getDescriptionForEvent(string $eventName): string
+    {
         return $eventName;
     }
 
-    public function tapActivity(Activity $activity, string $eventName) {
-        $activity->descricao = "";
+    public function tapActivity(Activity $activity, string $eventName)
+    {
+        $activity->descricao = '';
     }
 
-    protected function serializeDate(DateTimeInterface $date) {
+    protected function serializeDate(DateTimeInterface $date)
+    {
         return $date->format('Y-m-d H:i:s');
     }
 
-    public function getHoraEntradaAttribute() {
+    public function getHoraEntradaAttribute()
+    {
         $data = new DataHora($this->entrada);
-        return $data->hora() . ':' . $data->minuto();
+
+        return $data->hora().':'.$data->minuto();
     }
 
-    public function getHoraSaidaAttribute() {
+    public function getHoraSaidaAttribute()
+    {
         $data = new DataHora($this->saida);
         if ($this->saida) {
-            return $data->hora() . ':' . $data->minuto();
+            return $data->hora().':'.$data->minuto();
         }
+
         return null;
 
     }
 
-    public function Ponto() {
+    /** @return HasOne<PontoEletronico, $this> */
+    public function Ponto()
+    {
         return $this->hasOne(PontoEletronico::class, 'id', 'ponto_id');
     }
 
-    public function FotoEntrada() {
+    /** @return HasOne<Arquivo, $this> */
+    public function FotoEntrada()
+    {
         return $this->hasOne(Arquivo::class, 'id', 'arquivo_id_entrada');
     }
 
-    public function FotoSaida() {
+    /** @return HasOne<Arquivo, $this> */
+    public function FotoSaida()
+    {
         return $this->hasOne(Arquivo::class, 'id', 'arquivo_id_saida');
     }
 
-    public function getHorasTrabalhadasAttribute() {
+    public function getHorasTrabalhadasAttribute()
+    {
         $inicio = new DataHora($this->entrada);
         if ($this->saida) {
             $fim = new DataHora($this->saida);
         } else {
-            $fim = new DataHora();
+            $fim = new DataHora;
         }
 
         return DataHora::distanciaTempo($inicio->dataHoraInsert(), $fim->dataHoraInsert());
     }
 
-    public function getHorasTrabalhadasFormatAttribute() {
+    public function getHorasTrabalhadasFormatAttribute()
+    {
         $dados = $this->horasTrabalhadas;
 
         $string = "$dados[hora]h:$dados[minuto]m";
 
         if (intval($dados['dia']) > 0) {
-            $string = intval($dados['dia']) . " dia(s) " . $string;
+            $string = intval($dados['dia']).' dia(s) '.$string;
         }
+
         return $string;
     }
 }

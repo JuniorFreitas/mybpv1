@@ -3,11 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Arquivo;
+use App\Models\User;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
-use Tests\TestCase;
 use MasterTag\CsvExporter;
-use App\Models\User;
+use Tests\TestCase;
 
 class CsvExporterTest extends TestCase
 {
@@ -22,7 +22,7 @@ class CsvExporterTest extends TestCase
         Event::fake();
 
         // Usuário em memória (objeto) — testes nunca usam base real
-        $user = new User();
+        $user = new User;
         $user->id = 1;
         $user->empresa_id = 100;
 

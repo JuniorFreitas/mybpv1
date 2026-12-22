@@ -17,8 +17,7 @@ final class VagaSpaListItem
         public readonly ?array $municipio,
         public readonly ?array $cargo,
         public readonly ?string $publicado_em,
-    ) {
-    }
+    ) {}
 
     /**
      * @param  array<string, mixed>  $data

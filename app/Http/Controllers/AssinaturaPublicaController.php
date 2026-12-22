@@ -7,6 +7,7 @@ use App\Models\DocumentoAssinaturaEvento;
 use App\Models\DocumentoAssinaturaSignatario;
 use App\Models\DocumentoParaAssinatura;
 use App\Models\Sistema;
+use App\Services\AcessoPublico\CodigoAcessoService;
 use App\Services\AssinaturaDigital\AssinaturaDigitalService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -27,14 +28,15 @@ class AssinaturaPublicaController extends Controller
     public function index(Request $request, string $apelido, string $token)
     {
         $signatario = $this->service->validarTokenParaEmpresa($token, $apelido);
-        if (!$signatario) {
+        if (! $signatario) {
             abort(404, 'Link inválido ou expirado.');
         }
         ['empresaNome' => $empresaNome, 'nomeDocumento' => $nomeDocumento] = $this->dadosOrigemDocumento($signatario);
 
-        if (!$this->isAcessoVerificado($request, $token, $signatario->id)) {
+        if (! $this->isAcessoVerificado($request, $token, $signatario->id)) {
             $validarCpfUrl = route('documentospreadmissao.assinatura.publica.validar-cpf', ['apelido' => $apelido, 'token' => $token]);
             $codigoUrl = route('documentospreadmissao.assinatura.publica.codigo', ['apelido' => $apelido, 'token' => $token]);
+
             return view('assinatura.validar_cpf', compact('signatario', 'validarCpfUrl', 'codigoUrl', 'empresaNome', 'nomeDocumento'));
         }
 
@@ -81,7 +83,7 @@ class AssinaturaPublicaController extends Controller
     public function validarCpf(Request $request, string $apelido, string $token)
     {
         $signatario = $this->service->validarTokenParaEmpresa($token, $apelido);
-        if (!$signatario) {
+        if (! $signatario) {
             return redirect()->back()->with('error', 'Link inválido ou expirado.');
         }
 
@@ -90,14 +92,14 @@ class AssinaturaPublicaController extends Controller
         ]);
 
         $cpf = (string) $request->input('cpf');
-        if (!$this->service->validarCpfSignatario($signatario, $cpf)) {
+        if (! $this->service->validarCpfSignatario($signatario, $cpf)) {
             return redirect()->back()->withInput()->with('error', 'CPF inválido para este signatário.');
         }
         $cooldown = $this->service->podeReenviarCodigoVerificacao($signatario);
-        if (!$cooldown['pode_enviar']) {
+        if (! $cooldown['pode_enviar']) {
             return redirect()->back()->withInput()->with(
                 'error',
-                'Aguarde ' . $this->formatarDuracao((int) $cooldown['segundos_restantes']) . ' para reenviar o código.'
+                'Aguarde '.$this->formatarDuracao((int) $cooldown['segundos_restantes']).' para reenviar o código.'
             );
         }
 
@@ -114,6 +116,7 @@ class AssinaturaPublicaController extends Controller
                 'signatario_id' => $signatario->id,
                 'erro' => $e->getMessage(),
             ]);
+
             return redirect()->back()->withInput()->with('error', 'Não foi possível enviar o código agora. Tente novamente.');
         }
     }
@@ -124,7 +127,7 @@ class AssinaturaPublicaController extends Controller
     public function codigo(Request $request, string $apelido, string $token)
     {
         $signatario = $this->service->validarTokenParaEmpresa($token, $apelido);
-        if (!$signatario) {
+        if (! $signatario) {
             abort(404, 'Link inválido ou expirado.');
         }
         ['empresaNome' => $empresaNome, 'nomeDocumento' => $nomeDocumento] = $this->dadosOrigemDocumento($signatario);
@@ -133,7 +136,7 @@ class AssinaturaPublicaController extends Controller
             return redirect()->route('documentospreadmissao.assinatura.publica.index', ['apelido' => $apelido, 'token' => $token]);
         }
 
-        if (!$this->isCodigoPendente($request, $token, $signatario->id)) {
+        if (! $this->isCodigoPendente($request, $token, $signatario->id)) {
             return redirect()->route('documentospreadmissao.assinatura.publica.index', ['apelido' => $apelido, 'token' => $token])
                 ->with('error', 'Primeiro valide seu CPF para receber o código.');
         }
@@ -144,7 +147,7 @@ class AssinaturaPublicaController extends Controller
         return view('assinatura.validar_codigo', [
             'signatario' => $signatario,
             // Antes do código validado, o e-mail só aparece mascarado.
-            'emailMascarado' => app(\App\Services\AcessoPublico\CodigoAcessoService::class)
+            'emailMascarado' => app(CodigoAcessoService::class)
                 ->mascararEmail((string) $signatario->email),
             'validarCodigoUrl' => $validarCodigoUrl,
             'voltarCpfUrl' => $voltarCpfUrl,
@@ -159,17 +162,17 @@ class AssinaturaPublicaController extends Controller
     public function validarCodigo(Request $request, string $apelido, string $token)
     {
         $signatario = $this->service->validarTokenParaEmpresa($token, $apelido);
-        if (!$signatario) {
+        if (! $signatario) {
             return redirect()->back()->with('error', 'Link inválido ou expirado.');
         }
 
-        if (!$this->isCodigoPendente($request, $token, $signatario->id)) {
+        if (! $this->isCodigoPendente($request, $token, $signatario->id)) {
             return redirect()->route('documentospreadmissao.assinatura.publica.index', ['apelido' => $apelido, 'token' => $token])
                 ->with('error', 'A validação de código expirou. Informe o CPF novamente.');
         }
         $statusTentativas = $this->service->statusTentativasCodigoVerificacao($signatario);
         if ($statusTentativas['bloqueado']) {
-            return redirect()->back()->with('error', 'Muitas tentativas inválidas. Tente novamente em ' . $this->formatarDuracao((int) $statusTentativas['segundos_restantes']) . '.');
+            return redirect()->back()->with('error', 'Muitas tentativas inválidas. Tente novamente em '.$this->formatarDuracao((int) $statusTentativas['segundos_restantes']).'.');
         }
 
         $request->validate([
@@ -177,12 +180,13 @@ class AssinaturaPublicaController extends Controller
         ]);
 
         $codigo = (string) $request->input('codigo');
-        if (!$this->service->validarCodigoVerificacao($signatario, $codigo)) {
+        if (! $this->service->validarCodigoVerificacao($signatario, $codigo)) {
             $status = $this->service->registrarFalhaCodigoVerificacao($signatario);
             if ($status['bloqueado']) {
-                return redirect()->back()->withInput()->with('error', 'Muitas tentativas inválidas. Tente novamente em ' . $this->formatarDuracao((int) $status['segundos_restantes']) . '.');
+                return redirect()->back()->withInput()->with('error', 'Muitas tentativas inválidas. Tente novamente em '.$this->formatarDuracao((int) $status['segundos_restantes']).'.');
             }
-            return redirect()->back()->withInput()->with('error', 'Código inválido ou expirado. Tentativas restantes: ' . (int) $status['tentativas_restantes'] . '.');
+
+            return redirect()->back()->withInput()->with('error', 'Código inválido ou expirado. Tentativas restantes: '.(int) $status['tentativas_restantes'].'.');
         }
 
         $this->service->invalidarCodigoVerificacao($signatario);
@@ -201,10 +205,10 @@ class AssinaturaPublicaController extends Controller
     public function pdf(Request $request, string $apelido, string $token)
     {
         $signatario = $this->service->validarTokenParaEmpresa($token, $apelido);
-        if (!$signatario) {
+        if (! $signatario) {
             abort(404);
         }
-        if (!$this->isAcessoVerificado($request, $token, $signatario->id)) {
+        if (! $this->isAcessoVerificado($request, $token, $signatario->id)) {
             abort(403, 'Validação de segurança pendente.');
         }
 
@@ -215,11 +219,11 @@ class AssinaturaPublicaController extends Controller
             ? $doc->arquivoAssinado
             : $doc->arquivo;
 
-        if (!$arquivo || $arquivo->disco !== Arquivo::DISCO_DOCUMENTO_ASSINATURA) {
+        if (! $arquivo || $arquivo->disco !== Arquivo::DISCO_DOCUMENTO_ASSINATURA) {
             abort(404);
         }
 
-        if (!Storage::disk($arquivo->disco)->exists($arquivo->file)) {
+        if (! Storage::disk($arquivo->disco)->exists($arquivo->file)) {
             abort(404);
         }
 
@@ -234,13 +238,14 @@ class AssinaturaPublicaController extends Controller
     public function assinar(Request $request, string $apelido, string $token)
     {
         $signatario = $this->service->validarTokenParaEmpresa($token, $apelido);
-        if (!$signatario) {
+        if (! $signatario) {
             return response()->json(['success' => false, 'message' => 'Link inválido ou expirado.'], 404);
         }
-        if (!$this->isAcessoVerificado($request, $token, $signatario->id)) {
+        if (! $this->isAcessoVerificado($request, $token, $signatario->id)) {
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'message' => 'Validação de segurança pendente.'], 403);
             }
+
             return redirect()->route('documentospreadmissao.assinatura.publica.index', ['apelido' => $apelido, 'token' => $token])
                 ->with('error', 'Valide CPF e código de segurança para continuar.');
         }
@@ -255,10 +260,11 @@ class AssinaturaPublicaController extends Controller
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'message' => 'CPF inválido.'], 422);
             }
+
             return redirect()->back()->withInput()->with('error', 'CPF inválido.');
         }
         if ($cpf !== null && strlen($cpf) === 11) {
-            $cpf = substr($cpf, 0, 3) . '.' . substr($cpf, 3, 3) . '.' . substr($cpf, 6, 3) . '-' . substr($cpf, 9, 2);
+            $cpf = substr($cpf, 0, 3).'.'.substr($cpf, 3, 3).'.'.substr($cpf, 6, 3).'-'.substr($cpf, 9, 2);
         }
 
         $result = $this->service->assinar($token, $request, $cpf);
@@ -267,9 +273,10 @@ class AssinaturaPublicaController extends Controller
             return response()->json($result);
         }
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return redirect()->back()->with('error', $result['message']);
         }
+
         return redirect()->route('documentospreadmissao.assinatura.publica.index', ['apelido' => $apelido, 'token' => $token])
             ->with('success', $result['message']);
     }
@@ -280,13 +287,14 @@ class AssinaturaPublicaController extends Controller
     public function recusar(Request $request, string $apelido, string $token)
     {
         $signatario = $this->service->validarTokenParaEmpresa($token, $apelido);
-        if (!$signatario) {
+        if (! $signatario) {
             return response()->json(['success' => false, 'message' => 'Link inválido ou expirado.'], 404);
         }
-        if (!$this->isAcessoVerificado($request, $token, $signatario->id)) {
+        if (! $this->isAcessoVerificado($request, $token, $signatario->id)) {
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'message' => 'Validação de segurança pendente.'], 403);
             }
+
             return redirect()->route('documentospreadmissao.assinatura.publica.index', ['apelido' => $apelido, 'token' => $token])
                 ->with('error', 'Valide CPF e código de segurança para continuar.');
         }
@@ -298,9 +306,10 @@ class AssinaturaPublicaController extends Controller
             return response()->json($result);
         }
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return redirect()->back()->with('error', $result['message']);
         }
+
         return redirect()->route('documentospreadmissao.assinatura.publica.index', ['apelido' => $apelido, 'token' => $token])
             ->with('success', $result['message']);
     }
@@ -308,6 +317,7 @@ class AssinaturaPublicaController extends Controller
     private function isAcessoVerificado(Request $request, string $token, int $signatarioId): bool
     {
         $dados = $request->session()->get($this->chaveSessaoVerificado($token));
+
         return is_array($dados) && (int) ($dados['signatario_id'] ?? 0) === $signatarioId;
     }
 
@@ -327,6 +337,7 @@ class AssinaturaPublicaController extends Controller
     private function isCodigoPendente(Request $request, string $token, int $signatarioId): bool
     {
         $dados = $request->session()->get($this->chaveSessaoCodigoPendente($token));
+
         return is_array($dados) && (int) ($dados['signatario_id'] ?? 0) === $signatarioId;
     }
 
@@ -345,28 +356,29 @@ class AssinaturaPublicaController extends Controller
 
     private function chaveSessaoVerificado(string $token): string
     {
-        return 'assinatura_publica_verificado.' . $token;
+        return 'assinatura_publica_verificado.'.$token;
     }
 
     private function chaveSessaoCodigoPendente(string $token): string
     {
-        return 'assinatura_publica_codigo_pendente.' . $token;
+        return 'assinatura_publica_codigo_pendente.'.$token;
     }
 
     private function formatarDuracao(int $segundos): string
     {
         if ($segundos < 60) {
-            return $segundos . 's';
+            return $segundos.'s';
         }
 
         $minutos = (int) ceil($segundos / 60);
-        return $minutos . ' min';
+
+        return $minutos.' min';
     }
 
     private function dadosOrigemDocumento(DocumentoAssinaturaSignatario $signatario): array
     {
         $doc = $signatario->documentoParaAssinatura;
-        if (!$doc) {
+        if (! $doc) {
             return [
                 'empresaNome' => 'Empresa',
                 'nomeDocumento' => 'Documento',

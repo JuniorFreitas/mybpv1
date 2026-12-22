@@ -37,9 +37,9 @@ class StoreDocumentoSsmaRequest extends FormRequest
                 }
             }],
             'documentos_ssma.tipo_id' => [function ($attribute, $value, $fail) use ($dados) {
-                $tipoSsma = !empty($dados['tipo_ssma']) ? 'ssma' : 'contrato';
+                $tipoSsma = ! empty($dados['tipo_ssma']) ? 'ssma' : 'contrato';
                 $tipoDocumento = TipoDocumento::whereTipo($tipoSsma)->first();
-                if (!$tipoDocumento) {
+                if (! $tipoDocumento) {
                     $fail('Verificar o tipo de documento');
                 }
             }],

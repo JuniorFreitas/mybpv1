@@ -1,12 +1,14 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\Exame
@@ -16,8 +18,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $exame_tipo_id
  * @property string $label
  * @property bool $ativo
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Exame newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Exame newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Exame query()
@@ -28,8 +31,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|Exame whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Exame whereLabel($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Exame whereUpdatedAt($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class Exame extends Model
@@ -52,15 +57,14 @@ class Exame extends Model
         'empresa_id',
         'exame_tipo_id',
         'label',
-        'ativo'
+        'ativo',
     ];
+
     protected $casts = [
         'id' => 'int',
         'empresa_id' => 'int',
         'exame_tipo_id' => 'int',
         'label' => 'string',
-        'ativo' => 'boolean'
+        'ativo' => 'boolean',
     ];
-
-
 }

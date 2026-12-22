@@ -2,24 +2,34 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ValidaAcessoAnexoTenant;
 use App\Http\Requests\Operacional\StoreItensCloudRequest;
 use App\Http\Requests\Operacional\UpdateItensCloudRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
+use App\Infrastructure\Shared\Log\SanitizadorDadosSensiveis;
 use App\Models\Arquivo;
 use App\Models\Cloud;
 use App\Models\GrupoCloud;
 use App\Models\ItensCloud;
+use App\Models\Sistema;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Mail;
 use MasterTag\DataHora;
 
 class ItensCloudController extends Controller
 {
+    use ValidaAcessoAnexoTenant;
+
     /**
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
-     * @throws \Illuminate\Auth\Access\AuthorizationException
+     * @param  Request  $request
+     * @return JsonResponse
+     *
+     * @throws AuthorizationException
      * @throws \Throwable
      */
     public function store(StoreItensCloudRequest $request)
@@ -28,12 +38,12 @@ class ItensCloudController extends Controller
         // cloud_id já é travado para o Cloud autorizado dentro do FormRequest (evita IDOR).
         $dados = $request->input();
 
-        if (!empty($dados['pertence'])) {
+        if (! empty($dados['pertence'])) {
             $pastaPai = ItensCloud::query()
                 ->where('cloud_id', $dados['cloud_id'])
                 ->whereKey($dados['pertence'])
                 ->first();
-            if (!$pastaPai) {
+            if (! $pastaPai) {
                 return response()->json(['msg' => 'Pasta pai não encontrada neste Cloud'], 404);
             }
         }
@@ -52,14 +62,16 @@ class ItensCloudController extends Controller
             $permissoes = ItensCloud::permissoesComAdministradores($dadosPermissao);
             $item->Permissoes()->sync($permissoes);
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            $msg = "error ITENS CLOUD: {$e->getFile()} , {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error ITENS CLOUD: {$e->getFile()} , {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
-            \Log::info("-------DADOS-------");
-            Sistema::telegram(print_r($dados, true));
-            \Log::info("-------FIM DE DADOS-------");
+            \Log::info('-------DADOS-------');
+            Sistema::telegram(print_r(SanitizadorDadosSensiveis::sanitizar($dados), true));
+            \Log::info('-------FIM DE DADOS-------');
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente, Caso persista entre em contato com o suporte!'], 400);
         }
     }
@@ -67,7 +79,6 @@ class ItensCloudController extends Controller
     /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\ItensCloud $itenscloud
      * @return ItensCloud
      */
     public function edit(ItensCloud $itenscloud)
@@ -77,21 +88,22 @@ class ItensCloudController extends Controller
         $iteCloud = $itenscloud;
         $iteCloud->permissoes = $itenscloud->Permissoes->transform(function ($i) {
             $i->permitido = true;
+
             return $i;
         });
+
         return $iteCloud;
     }
 
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\ItensCloud $itenscloud
+     * @param  Request  $request
      * @return ItensCloud
      */
     public function update(UpdateItensCloudRequest $request, ItensCloud $itenscloud)
     {
-        //UpdatePara Pasta
+        // UpdatePara Pasta
         $this->authorize('cloud_update');
         // Autorização do Cloud e trava de cloud_id (IDOR) já aplicadas no FormRequest.
         $dados = $request->input();
@@ -111,7 +123,7 @@ class ItensCloudController extends Controller
 
             $itenscloud->update($dados); // atualizo o item
 
-            //Permissão da pasta ou arquivo que está editando
+            // Permissão da pasta ou arquivo que está editando
             $itenscloud->Permissoes()->sync($permissoes); // Permissão Inicial
 
             // Permissões dos arquivos ou pastas que estão dentro da pasta que foi editada (permissão)
@@ -125,28 +137,29 @@ class ItensCloudController extends Controller
             }
 
             DB::commit();
+
             return response()->json(['successo'], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response($e->getMessage(), 400);
+
+            return response(MensagemErroSegura::paraUsuario($e), 400);
         }
     }
 
     public function Recursivo($modelAtual, $permissoes)
     {
-//        if ($modelAtual->pertence) {
-//            $modelRecursiva = ItensCloud::whereId($modelAtual->pertence)->select('id', 'pertence')->first();
-//            $modelRecursiva->Permissoes()->sync($permissoes);
-//            $this->Recursivo($modelRecursiva, $permissoes);
-//        }
+        //        if ($modelAtual->pertence) {
+        //            $modelRecursiva = ItensCloud::whereId($modelAtual->pertence)->select('id', 'pertence')->first();
+        //            $modelRecursiva->Permissoes()->sync($permissoes);
+        //            $this->Recursivo($modelRecursiva, $permissoes);
+        //        }
 
     }
 
     /**
      * Remove the specified resource from storage.
      *
-     * @param \App\Models\ItensCloud $itenscloud
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function destroy(ItensCloud $itenscloud)
     {
@@ -166,16 +179,18 @@ class ItensCloudController extends Controller
                 $itenscloud->update(['quem_excluiu' => auth()->id()]);
                 $itenscloud->delete();
             } else {
-                //Se for Pasta
+                // Se for Pasta
                 $itenscloud->update(['quem_excluiu' => auth()->id()]);
                 $itenscloud->delete();
                 $itenscloud->deleteRecursivo();
             }
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response($e->getMessage(), 400);
+
+            return response(MensagemErroSegura::paraUsuario($e), 400);
         }
     }
 
@@ -184,7 +199,7 @@ class ItensCloudController extends Controller
         Cloud::encontrarAutorizadoOuAbortar($item->cloud_id);
 
         try {
-            $agora = new DataHora();
+            $agora = new DataHora;
             DB::beginTransaction();
             if ($item->revisado) {
                 return response()->json(['msg' => "Não foi possível revisar o arquivo ({$item->label}), pois foi revisado por {$item->Revisou->nome} em {$item->data_revisao}"], 400);
@@ -194,15 +209,17 @@ class ItensCloudController extends Controller
                 'quem_aprovou' => null,
                 'revisado' => true,
                 'quem_revisou' => auth()->id(),
-                'data_revisao' => $agora->dataHoraInsert()
+                'data_revisao' => $agora->dataHoraInsert(),
             ];
 
             $item->update($dados);
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response($e->getMessage(), 400);
+
+            return response(MensagemErroSegura::paraUsuario($e), 400);
         }
     }
 
@@ -210,7 +227,7 @@ class ItensCloudController extends Controller
     {
 
         $dados = $request->input();
-        $dados['quem_enviou'] = User::find(auth()->id())->nome;
+        $dados['quem_enviou'] = User::findOrFail(auth()->id())->nome;
         $dados['texto_livre'] = isset($dados['texto_livre']) ? $dados['texto_livre'] : '';
         try {
             Mail::send('email.cloud.revisao', $dados, function ($m) use ($dados) {
@@ -218,9 +235,11 @@ class ItensCloudController extends Controller
                 $m->subject("CLOUD item Revisão - {$dados['quem_enviou']}");
                 $m->to(mb_strtolower($dados['email']));
             });
+
             return response()->json(['enviado' => true], 200);
         } catch (\Exception $e) {
             \Log::debug("Error ao enviar e-maill de Revisão no Cloud: {$e->getMessage()}, {$e->getFile()}, {$e->getLine()}, {$e->getCode()}, {$e->getTrace()} ");
+
             return response()->json(['enviado' => false], 400);
         }
     }
@@ -229,7 +248,7 @@ class ItensCloudController extends Controller
     {
 
         $dados = $request->input();
-        $dados['quem_enviou'] = User::find(auth()->id())->nome;
+        $dados['quem_enviou'] = User::findOrFail(auth()->id())->nome;
         $dados['texto_livre'] = isset($dados['texto_livre']) ? $dados['texto_livre'] : '';
         try {
             Mail::send('email.cloud.aprovacao', $dados, function ($m) use ($dados) {
@@ -237,9 +256,11 @@ class ItensCloudController extends Controller
                 $m->subject("CLOUD item Aprovação - {$dados['quem_enviou']}");
                 $m->to(mb_strtolower($dados['email']));
             });
+
             return response()->json(['enviado' => true], 200);
         } catch (\Exception $e) {
             \Log::debug("Error ao enviar e-maill de Aprovação no Cloud: {$e->getMessage()}, {$e->getFile()}, {$e->getLine()}, {$e->getCode()}, {$e->getTrace()} ");
+
             return response()->json(['enviado' => false], 400);
         }
     }
@@ -249,17 +270,17 @@ class ItensCloudController extends Controller
         Cloud::encontrarAutorizadoOuAbortar($item->cloud_id);
 
         try {
-            $agora = new DataHora();
+            $agora = new DataHora;
             DB::beginTransaction();
             if ($item->aprovado) {
                 return response()->json(['msg' => "Não foi possível aprovar o arquivo ({$item->label}), pois foi aprovado por {$item->Aprovou->nome} em {$item->data_aprovacao}"], 400);
             }
 
-            if (!$item->revisado) {
+            if (! $item->revisado) {
                 $dados = [
                     'quem_revisou' => auth()->id(),
                     'revisado' => true,
-                    'data_revisao' => $agora->dataHoraInsert()
+                    'data_revisao' => $agora->dataHoraInsert(),
                 ];
                 $item->update($dados);
             }
@@ -267,15 +288,17 @@ class ItensCloudController extends Controller
             $dados = [
                 'aprovado' => true,
                 'quem_aprovou' => auth()->id(),
-                'data_aprovacao' => $agora->dataHoraInsert()
+                'data_aprovacao' => $agora->dataHoraInsert(),
             ];
 
             $item->update($dados);
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response($e->getMessage(), 400);
+
+            return response(MensagemErroSegura::paraUsuario($e), 400);
         }
     }
 
@@ -292,6 +315,7 @@ class ItensCloudController extends Controller
             $resultado = $resultado->orderBy('label')->get();
             $resultado->transform(function (ItensCloud $item) {
                 $item->append('TemPermissao');
+
                 return $item;
             });
         } else {
@@ -300,7 +324,7 @@ class ItensCloudController extends Controller
                 ->whereKey($id)
                 ->first();
 
-            if (!$itemBusca) {
+            if (! $itemBusca) {
                 return response()->json(['msg' => 'Pasta não encontrada neste Cloud'], 404);
             }
 
@@ -319,6 +343,7 @@ class ItensCloudController extends Controller
             $resultado->transform(function (ItensCloud $item) {
                 $item->append('TemPermissao');
                 $item->pertence_id = $item->pertence;
+
                 return $item;
             });
         }
@@ -342,10 +367,12 @@ class ItensCloudController extends Controller
             DB::beginTransaction();
             $this->moverItem($item, $pastaDestino, $inicial !== null && $inicial !== '' ? (int) $inicial : null);
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['msg' => $e->getMessage()], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
@@ -382,15 +409,16 @@ class ItensCloudController extends Controller
                     ->whereKey($pastaDestino)
                     ->where('tipo', 'pasta')
                     ->first();
-                if (!$destino) {
+                if (! $destino) {
                     throw new \InvalidArgumentException('Pasta de destino inválida neste Cloud');
                 }
             }
 
             foreach ($ids as $id) {
                 $item = $itens->get($id);
-                if (!$item) {
+                if (! $item) {
                     $erros[] = ['id' => $id, 'msg' => 'Item não encontrado neste Cloud'];
+
                     continue;
                 }
 
@@ -404,6 +432,7 @@ class ItensCloudController extends Controller
 
             if (count($movidos) === 0) {
                 DB::rollBack();
+
                 return response()->json([
                     'msg' => 'Nenhum item foi movido',
                     'movidos' => [],
@@ -412,13 +441,15 @@ class ItensCloudController extends Controller
             }
 
             DB::commit();
+
             return response()->json([
                 'movidos' => $movidos,
                 'erros' => $erros,
             ], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['msg' => $e->getMessage(), 'movidos' => [], 'erros' => $erros], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e), 'movidos' => [], 'erros' => $erros], 400);
         }
     }
 
@@ -426,6 +457,7 @@ class ItensCloudController extends Controller
      * Move um item para a pasta destino (null = raiz).
      *
      * @param  int|null  $inicial  Parent esperado (optimistic lock); null = raiz
+     *
      * @throws \Exception
      */
     private function moverItem(ItensCloud $item, ?int $pastaDestino, $inicial = null): void
@@ -436,7 +468,7 @@ class ItensCloudController extends Controller
                 ->whereKey($pastaDestino)
                 ->where('tipo', 'pasta')
                 ->first();
-            if (!$destino) {
+            if (! $destino) {
                 throw new \InvalidArgumentException('Pasta de destino inválida neste Cloud');
             }
 
@@ -461,11 +493,11 @@ class ItensCloudController extends Controller
             $quem = optional($item->Moveu)->nome ?: 'outro usuário';
             $quando = $item->data_movido ?: '';
             throw new \RuntimeException(
-                "Não foi possível mover ({$item->label}), pois foi movido por {$quem}" . ($quando ? " em {$quando}" : '')
+                "Não foi possível mover ({$item->label}), pois foi movido por {$quem}".($quando ? " em {$quando}" : '')
             );
         }
 
-        $agora = new DataHora();
+        $agora = new DataHora;
         $item->update([
             'pertence' => $pastaDestino,
             'quem_moveu' => auth()->id(),
@@ -496,6 +528,7 @@ class ItensCloudController extends Controller
                 ->value('pertence');
             $atual = $pai !== null ? (int) $pai : 0;
         }
+
         return false;
     }
 
@@ -509,16 +542,18 @@ class ItensCloudController extends Controller
                 ->where('cloud_id', $cloud->id)
                 ->whereKey($request->pertence_id)
                 ->first();
-            if (!$pastaDestino) {
+            if (! $pastaDestino) {
                 return response()->json(['msg' => 'Pasta de destino não encontrada neste Cloud'], 404);
             }
         }
+
+        $request->validate(['arquivo' => 'required|file']);
 
         if ($request->file('arquivo')->isValid()) {
             $file = $request->file('arquivo');
             $nomeOriginal = $file->getClientOriginalName();
 
-            if (!Arquivo::permitidoNoCloud($file->getMimeType(), $nomeOriginal)) {
+            if (! Arquivo::permitidoNoCloud($file->getMimeType(), $nomeOriginal)) {
                 return response()->json([
                     'msg' => "O upload do arquivo \"{$nomeOriginal}\" falhou. Arquivos executáveis não são permitidos.",
                     'erros' => [],
@@ -528,7 +563,7 @@ class ItensCloudController extends Controller
             \DB::beginTransaction();
 
             $extensao = $file->extension();
-            $tmExt = strlen('.' . $extensao);
+            $tmExt = strlen('.'.$extensao);
 
             $nome = substr($nomeOriginal, 0, -$tmExt);
 
@@ -538,12 +573,13 @@ class ItensCloudController extends Controller
                 ->whereDeletedAt(null)
                 ->wherePertence($request->pertence_id)
                 ->whereHas('Arquivo', function ($q) use ($extensao) {
-                    $q->whereExtensao('.' . $extensao);
+                    $q->whereExtensao('.'.$extensao);
                 })
                 ->count();
 
             if ($item > 0) {
                 \DB::rollBack();
+
                 return response()->json(['msg' => 'Arquivo ja existe!'], 400);
             }
 
@@ -574,12 +610,13 @@ class ItensCloudController extends Controller
             $item->Permissoes()->sync($permissoes);
 
             \DB::commit();
+
             return response()->json($arquivo, 201);
         }
 
         return response()->json([
-            'msg' => "O upload do anexo falhou",
-            'erros' => []
+            'msg' => 'O upload do anexo falhou',
+            'erros' => [],
         ], 400);
     }
 
@@ -589,17 +626,19 @@ class ItensCloudController extends Controller
             ->where('arquivo_id', $request->anterior_id)
             ->first();
 
-        if (!$itemAtual) {
+        if (! $itemAtual) {
             return response()->json(['msg' => 'Arquivo não encontrado'], 404);
         }
 
         Cloud::encontrarAutorizadoOuAbortar($itemAtual->cloud_id);
 
+        $request->validate(['arquivo' => 'required|file']);
+
         if ($request->file('arquivo')->isValid()) {
             $file = $request->file('arquivo');
             $nomeOriginal = $file->getClientOriginalName();
 
-            if (!Arquivo::permitidoNoCloud($file->getMimeType(), $nomeOriginal)) {
+            if (! Arquivo::permitidoNoCloud($file->getMimeType(), $nomeOriginal)) {
                 return response()->json([
                     'msg' => "O upload do arquivo \"{$nomeOriginal}\" falhou. Arquivos executáveis não são permitidos.",
                     'erros' => [],
@@ -627,31 +666,39 @@ class ItensCloudController extends Controller
             ItensCloud::where('id', $itemAtual->id)
                 ->where('cloud_id', $itemAtual->cloud_id)
                 ->update($dadosUpload);
-            Arquivo::find($request->anterior_id)->excluir();
+            Arquivo::findOrFail($request->anterior_id)->excluir();
 
             \DB::commit();
+
             return response()->json($arquivo, 201);
         }
+
         return response()->json([
-            'msg' => "O upload do anexo falhou",
-            'erros' => []
+            'msg' => 'O upload do anexo falhou',
+            'erros' => [],
         ], 400);
 
     }
 
     public function anexoShow(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_CLOUD, $arquivo);
+
         return Arquivo::anexoShow(Arquivo::DISCO_CLOUD, $arquivo);
     }
 
     public function anexoDelete(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_CLOUD, $arquivo);
+
         return Arquivo::anexoDelete(Arquivo::DISCO_CLOUD, $arquivo);
     }
 
-    //anexo ou foto
+    // anexo ou foto
     public function download($arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_CLOUD, $arquivo);
+
         return Arquivo::anexoDownload(Arquivo::DISCO_CLOUD, $arquivo);
     }
 

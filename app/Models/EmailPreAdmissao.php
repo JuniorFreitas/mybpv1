@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\EmailPreAdmissao
@@ -19,10 +21,11 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string|null $observacao
  * @property int $email_atual
  * @property int $email_padrao
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|EmailPreAdmissao newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|EmailPreAdmissao newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|EmailPreAdmissao query()
@@ -35,6 +38,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|EmailPreAdmissao whereObservacao($value)
  * @method static \Illuminate\Database\Eloquent\Builder|EmailPreAdmissao whereQuemEnviouId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|EmailPreAdmissao whereUpdatedAt($value)
+ *
  * @mixin \Eloquent
  */
 class EmailPreAdmissao extends Model
@@ -42,8 +46,11 @@ class EmailPreAdmissao extends Model
     use HasFactory, TenantTrait, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'curriculo';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -53,7 +60,7 @@ class EmailPreAdmissao extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'emails_pre_admissao';
@@ -64,7 +71,7 @@ class EmailPreAdmissao extends Model
         'quem_enviou_id',
         'observacao',
         'email_atual',
-        'email_padrao'
+        'email_padrao',
     ];
 
     protected $cast = [
@@ -73,7 +80,7 @@ class EmailPreAdmissao extends Model
         'quem_enviou_id' => 'int',
         'observacao' => 'string',
         'email_atual' => 'boolean',
-        'email_padrao' => 'boolean'
+        'email_padrao' => 'boolean',
 
     ];
 

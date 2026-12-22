@@ -42,7 +42,7 @@
 
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="preload || !projeto_id">
-                    <i :class="preload ? 'fa fa-sync fa-spin' : 'fa fa-search'"></i>
+                    <i :class="preload ? 'fa fa-sync fa-spin' : 'fa fa-search'"/>
                     Buscar
                 </button>
                 <a
@@ -51,7 +51,7 @@
                     :href="`mobilizacao/pdf/${projeto_id}`"
                     v-if="temVagasProjeto"
                 >
-                    <i class="fas fa-file-pdf"></i> Gerar PDF
+                    <i class="fas fa-file-pdf"/> Gerar PDF
                 </a>
                 <button
                     type="button"
@@ -60,15 +60,15 @@
                     @click.prevent="exportaExcel()"
                     :disabled="preloadExportacao"
                 >
-                    <i class="fas fa-file-excel"></i> Exportar Excel
+                    <i class="fas fa-file-excel"/> Exportar Excel
                 </button>
             </template>
         </FiltroListagem>
 
-        <preload class="text-center" v-if="preload"></preload>
+        <preload class="text-center" v-if="preload"/>
 
         <div class="alert alert-warning mt-2" v-show="!preload && !projeto_id">
-            <i class="fa fa-exclamation-triangle"></i> Selecione um projeto
+            <i class="fa fa-exclamation-triangle"/> Selecione um projeto
         </div>
 
         <div id="conteudo" v-if="!preload && showRelatorio">
@@ -108,7 +108,7 @@
                             :aria-valuenow="pct(dados.projeto.preenchidas, dados.projeto.qnt_total)"
                             aria-valuemin="0"
                             aria-valuemax="100"
-                        ></div>
+                        />
                     </div>
                     <div class="mybp-projeto-card-progresso-rodape">
                         <span>{{ agregados.admitidos }} admitido(s)</span>
@@ -127,7 +127,7 @@
             </div>
 
             <div class="alert alert-warning" v-if="!temVagasProjeto">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum registro encontrado!
+                <i class="fa fa-exclamation-triangle"/> Nenhum registro encontrado!
             </div>
 
             <template v-if="temVagasProjeto">
@@ -140,7 +140,7 @@
                         :class="{ 'aso-tab--active': abaAtiva === 'lista' }"
                         @click="abaAtiva = 'lista'"
                     >
-                        <span class="aso-tab__icon"><i class="fas fa-th-large"></i></span>
+                        <span class="aso-tab__icon"><i class="fas fa-th-large"/></span>
                         <span class="aso-tab__text">
                             <span class="aso-tab__title">Lista</span>
                             <span class="aso-tab__desc">Cards por vaga</span>
@@ -155,7 +155,7 @@
                         :class="{ 'aso-tab--active': abaAtiva === 'graficos' }"
                         @click="abaAtiva = 'graficos'"
                     >
-                        <span class="aso-tab__icon"><i class="fas fa-chart-pie"></i></span>
+                        <span class="aso-tab__icon"><i class="fas fa-chart-pie"/></span>
                         <span class="aso-tab__text">
                             <span class="aso-tab__title">Gráficos</span>
                             <span class="aso-tab__desc">Pipeline e preenchimento</span>
@@ -198,7 +198,7 @@
                                                 :class="classeBarra(item.qnt_preenchida, item.qnt_total)"
                                                 role="progressbar"
                                                 :style="{ width: pct(item.qnt_preenchida, item.qnt_total) + '%' }"
-                                            ></div>
+                                            />
                                         </div>
                                     </div>
 
@@ -217,7 +217,7 @@
 
                                 <section class="mybp-card-secao">
                                     <div class="mybp-card-secao__titulo">
-                                        <i class="fas fa-stream" aria-hidden="true"></i> Pipeline
+                                        <i class="fas fa-stream" aria-hidden="true"/> Pipeline
                                         <span class="mobilizacao-secao-hint" v-if="totalPipelineVaga(item) === 0">sem movimento</span>
                                     </div>
                                     <div class="mobilizacao-chips">
@@ -241,7 +241,7 @@
                                         :aria-expanded="vagaExpandida(item.id) ? 'true' : 'false'"
                                         @click="toggleDetalhesVaga(item.id)"
                                     >
-                                        <i :class="vagaExpandida(item.id) ? 'fas fa-chevron-up' : 'fas fa-chevron-down'"></i>
+                                        <i :class="vagaExpandida(item.id) ? 'fas fa-chevron-up' : 'fas fa-chevron-down'"/>
                                         {{ vagaExpandida(item.id) ? 'Ocultar detalhes' : 'Ver resultado e tipos de admissão' }}
                                     </button>
                                 </section>
@@ -249,7 +249,7 @@
                                 <div v-show="vagaExpandida(item.id)">
                                     <section class="mybp-card-secao">
                                         <div class="mybp-card-secao__titulo">
-                                            <i class="fas fa-flag-checkered" aria-hidden="true"></i> Resultado
+                                            <i class="fas fa-flag-checkered" aria-hidden="true"/> Resultado
                                         </div>
                                         <div class="mobilizacao-chips">
                                             <span
@@ -266,7 +266,7 @@
 
                                     <section class="mybp-card-secao">
                                         <div class="mybp-card-secao__titulo">
-                                            <i class="fas fa-file-contract" aria-hidden="true"></i> Tipos de admissão
+                                            <i class="fas fa-file-contract" aria-hidden="true"/> Tipos de admissão
                                         </div>
                                         <div class="mobilizacao-chips">
                                             <span

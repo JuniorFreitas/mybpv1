@@ -4,18 +4,24 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Treinamentos\StoreEmpresaTreinamentoRequest;
 use App\Http\Requests\Treinamentos\UpdateEmpresaTreinamentoRequest;
-use App\Models\Departamento;
 use App\Models\EmpresaTreinamento;
 use App\Models\User;
 use DB;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class EmpresaTreinamentoController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View|\Illuminate\Http\Response
+     * @return Application|Factory|View|Response
      */
     public function index()
     {
@@ -25,7 +31,7 @@ class EmpresaTreinamentoController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -35,8 +41,8 @@ class EmpresaTreinamentoController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
     public function store(StoreEmpresaTreinamentoRequest $request)
     {
@@ -49,31 +55,22 @@ class EmpresaTreinamentoController extends Controller
             EmpresaTreinamento::create($dados);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error STORE Empresa Treinamento:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error STORE Empresa Treinamento:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param int $id
-     * @return EmpresaTreinamento|\Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Eloquent\Model|\Illuminate\Http\Response|object
+     * @param  int  $id
+     * @return EmpresaTreinamento|Builder|Model|Response|object
      */
     public function edit($id)
     {
@@ -83,9 +80,9 @@ class EmpresaTreinamentoController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param int $id
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @param  int  $id
+     * @return JsonResponse|Response
      */
     public function update(UpdateEmpresaTreinamentoRequest $request, $id)
     {
@@ -95,28 +92,28 @@ class EmpresaTreinamentoController extends Controller
         try {
             DB::beginTransaction();
 
-            $et = EmpresaTreinamento::whereId($id)->first();
+            $et = EmpresaTreinamento::whereId($id)->firstOrFail();
 
             $et->update($dados);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error UPDATE Empresa Treinamento:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error UPDATE Empresa Treinamento:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
-
 
     public function atualizar(Request $request)
     {
         $resultado = EmpresaTreinamento::whereNotNull('nome');
 
-
         if ($request->filled('campoBusca')) {
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('nome', 'like', '%'.$request->campoBusca.'%');
         }
 
         $resultado = $resultado->paginate($request->pages);
@@ -125,10 +122,9 @@ class EmpresaTreinamentoController extends Controller
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
-            'dados' =>
-                [
-                    'items' => $resultado->items()
-                ]
+            'dados' => [
+                'items' => $resultado->items(),
+            ],
         ]);
     }
 
@@ -136,11 +132,12 @@ class EmpresaTreinamentoController extends Controller
     {
         $this->authorize('cadastro_empresa_treinamento');
 
-        $treinamento = EmpresaTreinamento::find($request->id);
+        $treinamento = EmpresaTreinamento::findOrFail($request->id);
 
-        $treinamento->ativo = !$treinamento->ativo;
+        $treinamento->ativo = ! $treinamento->ativo;
         $treinamento->save();
         $treinamento->refresh();
+
         return response()->json(['ativo' => $treinamento->ativo], 201);
     }
 }

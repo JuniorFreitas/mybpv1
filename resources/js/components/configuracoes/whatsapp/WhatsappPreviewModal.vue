@@ -4,7 +4,7 @@
             v-if="modelValue"
             class="modal-backdrop fade show"
             @click="fechar"
-        ></div>
+        />
         <div
             class="modal fade"
             :class="{ show: modelValue }"
@@ -26,8 +26,8 @@
                             v-else
                             class="whatsapp-preview p-3 bg-light border rounded"
                             style="white-space: pre-wrap; font-family: inherit; line-height: 1.5;"
-                            v-html="mensagemHtml"
-                        ></div>
+                            v-html="htmlSeguro(mensagemHtml)"
+                        />
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary btn-sm" @click="fechar">Fechar</button>
@@ -39,11 +39,13 @@
 </template>
 
 <script>
+import { htmlSeguro } from '../../../utils/htmlSeguro'
 import { defineComponent, ref, watch, computed, onUnmounted } from 'vue'
 import axios from 'axios'
 import { whatsappFormatoParaHtml } from './whatsappFormato.js'
 
 export default defineComponent({
+    methods: { htmlSeguro },
     name: 'WhatsappPreviewModal',
     props: {
         modelValue: { type: Boolean, default: false },

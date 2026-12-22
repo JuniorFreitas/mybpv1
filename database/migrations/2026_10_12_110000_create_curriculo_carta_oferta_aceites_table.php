@@ -14,10 +14,10 @@ return new class extends Migration
     {
         Schema::table('curriculo_carta_oferta', function (Blueprint $table) {
             // PDF exatamente como foi exibido ao candidato (o template pode mudar depois).
-            if (!Schema::hasColumn('curriculo_carta_oferta', 'proposta_arquivo_id')) {
+            if (! Schema::hasColumn('curriculo_carta_oferta', 'proposta_arquivo_id')) {
                 $table->unsignedBigInteger('proposta_arquivo_id')->nullable()->after('arquivo_id');
             }
-            if (!Schema::hasColumn('curriculo_carta_oferta', 'proposta_hash')) {
+            if (! Schema::hasColumn('curriculo_carta_oferta', 'proposta_hash')) {
                 $table->string('proposta_hash', 64)->nullable()->after('proposta_arquivo_id');
             }
         });

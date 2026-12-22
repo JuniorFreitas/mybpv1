@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Operacional\StoreAtaReuniaoRequest;
 use App\Http\Requests\Operacional\UpdateAtaReuniaoRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\AtaReuniao;
 use App\Models\AtaReuniaoAcao;
 use App\Models\AtaReuniaoAssunto;
@@ -11,7 +12,9 @@ use App\Models\AtaReuniaoParticipante;
 use App\Models\AtaReuniaoTipo;
 use App\Models\User;
 use DB;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use MasterTag\DataHora;
 use PDF;
 
@@ -20,7 +23,7 @@ class AtaReuniaoController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -30,18 +33,15 @@ class AtaReuniaoController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @return JsonResponse|Response
      */
-    public function create()
-    {
-
-    }
+    public function create() {}
 
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
     public function store(StoreAtaReuniaoRequest $request)
     {
@@ -52,12 +52,12 @@ class AtaReuniaoController extends Controller
             DB::beginTransaction();
 
             $newTime = explode(' às ', $dados['data_inicio']);
-            $newDH = $newTime[0] . ' ' . $newTime[1];
+            $newDH = $newTime[0].' '.$newTime[1];
             $data = new DataHora($newDH);
             $dados['data_inicio'] = $data->dataHoraInsert();
 
             $newTime = explode(' às ', $dados['data_fim']);
-            $newDH = $newTime[0] . ' ' . $newTime[1];
+            $newDH = $newTime[0].' '.$newTime[1];
             $data = new DataHora($newDH);
             $dados['data_fim'] = $data->dataHoraInsert();
 
@@ -67,7 +67,7 @@ class AtaReuniaoController extends Controller
                 'quem_cadastrou' => auth()->user()->id,
                 'local' => $dados['local'],
                 'data_inicio' => $dados['data_inicio'],
-                'data_fim' => $dados['data_fim']
+                'data_fim' => $dados['data_fim'],
             ];
 
             $id = AtaReuniao::create($ata)->id;
@@ -113,31 +113,22 @@ class AtaReuniaoController extends Controller
             }
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error STORE ATA REUNIÃO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error STORE ATA REUNIÃO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
-            return response()->json(['msg' => $msg], 400);
-            //return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
-        }
-    }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        //
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
+            // return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
+        }
     }
 
     /**
      * Show the form for editing the specified resource.
      *
-     * @param AtaReuniao $ataReuniao
+     * @param  AtaReuniao  $ataReuniao
      * @return void
      */
     public function edit($id)
@@ -148,9 +139,9 @@ class AtaReuniaoController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param int $id
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @param  int  $id
+     * @return JsonResponse|Response
      */
     public function update(UpdateAtaReuniaoRequest $request, $id)
     {
@@ -172,32 +163,23 @@ class AtaReuniaoController extends Controller
 
             foreach ($dados['acoes'] as $a) {
 
-                $acao = AtaReuniaoAcao::where('id', $a['id'])->first();
+                $acao = AtaReuniaoAcao::where('id', $a['id'])->firstOrFail();
 
                 $acao->update(['status' => $a['status']]);
             }
 
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error UPDATE ATA REUNIÃO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error UPDATE ATA REUNIÃO:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
-            //return response()->json(['msg' => $msg], 400);
+
+            // return response()->json(['msg' => $msg], 400);
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
-    {
-        //
     }
 
     public function atualizar(Request $request)
@@ -205,30 +187,22 @@ class AtaReuniaoController extends Controller
         $this->authorize('administracao_atareuniao');
         $porPagina = $request->get('porPagina');
 
-        if(auth()->user()->can('administracao_atareuniao_privilegio_adm')) {
+        if (auth()->user()->can('administracao_atareuniao_privilegio_adm')) {
             $resultado = AtaReuniao::with('Assuntos', 'Tipos', 'Acoes', 'Participantes', 'QuemCadastrou');
-        }else{
+        } else {
             $resultado = AtaReuniao::vinculados()->with('Assuntos', 'Tipos', 'Acoes', 'Participantes', 'QuemCadastrou');
         }
 
-        // se tiver busca
+        // Cada model define em quais campos a busca procura.
         if ($request->filled('campoBusca')) {
-            $resultado->where(function ($q) use ($request) {
-                $q->where('assunto', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhereHas('Respostas', function ($q) use ($request) {
-                        $q->where('resposta', 'like', '%' . $request->campoBusca . '%');
-                    });
-            });
-        }
-        // se for um tipo Problema ou Anotação
-        if ($request->filled('campoTipo')) {
-            $resultado->where('tipo', $request->campoTipo);
+            $resultado->buscaTexto((string) $request->input('campoBusca'));
         }
 
-//      privilegio_gestor_area
-//      privilegio_gestor_centro_custo
+        //      privilegio_gestor_area
+        //      privilegio_gestor_centro_custo
 
         $resultado = $resultado->orderByDesc('updated_at')->paginate($porPagina);
+
         return response()->json([
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
@@ -236,7 +210,7 @@ class AtaReuniaoController extends Controller
             'dados' => [
                 'items' => $resultado->items(),
                 'empresa_id' => auth()->user()->empresa_id,
-            ]
+            ],
         ], 200);
 
     }
@@ -244,12 +218,13 @@ class AtaReuniaoController extends Controller
     public function pdf($item)
     {
 
-        $atareuniao = AtaReuniao::where('id', $item)->with('Assuntos', 'Tipos', 'Acoes', 'Participantes', 'QuemCadastrou')->first();
+        $atareuniao = AtaReuniao::with('Assuntos', 'Tipos', 'Acoes', 'Participantes', 'QuemCadastrou')->findOrFail($item);
 
-        //dd($atareuniao);
+        // dd($atareuniao);
 
         $pdf = PDF::loadView('pdf.administracao.atareuniao.atareuniao', compact('atareuniao'));
         $pdf->setPaper('A4', 'portrait');
-        return $pdf->stream('ata_de_reuniao_'.(new DataHora())->nomeUnico() . ".pdf");
+
+        return $pdf->stream('ata_de_reuniao_'.(new DataHora)->nomeUnico().'.pdf');
     }
 }

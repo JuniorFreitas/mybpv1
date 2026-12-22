@@ -1,13 +1,14 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use MasterTag\DataHora;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\DadosAdmissao
@@ -23,6 +24,7 @@ use MasterTag\DataHora;
  * @property string|null $titulo_eleitor_zona
  * @property string|null $cert_reservista_num
  * @property string|null $cert_reservista_categoria
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|DadosAdmissao newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|DadosAdmissao newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|DadosAdmissao query()
@@ -37,8 +39,10 @@ use MasterTag\DataHora;
  * @method static \Illuminate\Database\Eloquent\Builder|DadosAdmissao whereTituloEleitorNumero($value)
  * @method static \Illuminate\Database\Eloquent\Builder|DadosAdmissao whereTituloEleitorSessao($value)
  * @method static \Illuminate\Database\Eloquent\Builder|DadosAdmissao whereTituloEleitorZona($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class DadosAdmissao extends Model
@@ -85,16 +89,17 @@ class DadosAdmissao extends Model
 
     public $timestamps = false;
 
-    //Acessor ->ctps_data_emissao
+    // Acessor ->ctps_data_emissao
     public function getCtpsDataEmissaoAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['ctps_data_emissao']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->ctps_data_emissao
+    // Modificador ->ctps_data_emissao
     public function setCtpsDataEmissaoAttribute($value)
     {
         if ($value) {
@@ -103,9 +108,9 @@ class DadosAdmissao extends Model
         }
     }
 
-//    public function Admissao()
-//    {
-//        return $this->hasOne(Admissao::class, 'id','admissao_id');
-//    }
+    //    public function Admissao()
+    //    {
+    //        return $this->hasOne(Admissao::class, 'id','admissao_id');
+    //    }
 
 }

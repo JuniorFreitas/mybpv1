@@ -8,11 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('notificacao_grupos')) {
+        if (! Schema::hasTable('notificacao_grupos')) {
             return;
         }
 
-        if (!Schema::hasColumn('notificacao_grupos', 'deleted_at')) {
+        if (! Schema::hasColumn('notificacao_grupos', 'deleted_at')) {
             Schema::table('notificacao_grupos', function (Blueprint $table) {
                 $table->softDeletes();
                 $table->index(['empresa_id', 'tipo_codigo', 'deleted_at'], 'notificacao_grupos_empresa_tipo_deleted_idx');
@@ -22,7 +22,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (!Schema::hasTable('notificacao_grupos') || !Schema::hasColumn('notificacao_grupos', 'deleted_at')) {
+        if (! Schema::hasTable('notificacao_grupos') || ! Schema::hasColumn('notificacao_grupos', 'deleted_at')) {
             return;
         }
 

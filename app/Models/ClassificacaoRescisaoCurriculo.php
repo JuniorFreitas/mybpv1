@@ -1,12 +1,14 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\ClassificacaoRescisaoCurriculo
@@ -15,9 +17,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $feedback_id
  * @property string|null $observacoes
  * @property string|null $quem_classificou
- * @property \Illuminate\Support\Carbon|null $data_afastamento
+ * @property Carbon|null $data_afastamento
  * @property string|null $preenchido_por
  * @property int|null $user_id
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|ClassificacaoRescisaoCurriculo newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ClassificacaoRescisaoCurriculo newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ClassificacaoRescisaoCurriculo query()
@@ -28,8 +31,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|ClassificacaoRescisaoCurriculo wherePreenchidoPor($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ClassificacaoRescisaoCurriculo whereQuemClassificou($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ClassificacaoRescisaoCurriculo whereUserId($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class ClassificacaoRescisaoCurriculo extends Model
@@ -49,7 +54,9 @@ class ClassificacaoRescisaoCurriculo extends Model
     }
 
     protected $table = 'classificacao_rescisao_curriculo';
+
     public $timestamps = false;
+
     protected $primaryKey = 'curriculo_id';
 
     protected $fillable = [
@@ -59,7 +66,7 @@ class ClassificacaoRescisaoCurriculo extends Model
         'quem_classificou',
         'data_afastamento',
         'preenchido_por',
-        'user_id'
+        'user_id',
     ];
 
     protected $casts = [

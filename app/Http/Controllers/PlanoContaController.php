@@ -2,62 +2,53 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Financeiro\StorePlanoContaRequest;
+use App\Http\Requests\Financeiro\UpdatePlanoContaRequest;
 use App\Models\CategoriaPlanoConta;
 use App\Models\PlanoConta;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class PlanoContaController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
         $categorias = CategoriaPlanoConta::whereAtivo(true)->orderBy('descricao')->get(['id', 'descricao']);
+
         return view('g.financeiro.planos-conta.index', compact('categorias'));
     }
 
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
-    public function create(Request $request)
-    {
-
-    }
+    public function create(Request $request) {}
 
     /**
      * Store a newly created resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
-    public function store(\App\Http\Requests\Financeiro\StorePlanoContaRequest $request)
+    public function store(StorePlanoContaRequest $request)
     {
         $this->authorize('financeiro_plano-conta_insert');
         PlanoConta::create($request->validated());
-        return response()->json([], 201);
-    }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  \App\Models\PlanoConta  $planoConta
-     * @return \Illuminate\Http\Response
-     */
-    public function show(PlanoConta $planoConta)
-    {
-        //
+        return response()->json([], 201);
     }
 
     /**
      * Show the form for editing the specified resource.
      *
-     * @param  \App\Models\PlanoConta  $planoConta
-     * @return \Illuminate\Http\Response
+     * @param  PlanoConta  $planoConta
+     * @return Response
      */
     public function edit(PlanoConta $plano)
     {
@@ -67,28 +58,30 @@ class PlanoContaController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \App\Models\PlanoConta  $planoConta
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @param  PlanoConta  $planoConta
+     * @return Response
      */
-    public function update(\App\Http\Requests\Financeiro\UpdatePlanoContaRequest $request, PlanoConta $plano)
+    public function update(UpdatePlanoContaRequest $request, PlanoConta $plano)
     {
         $this->authorize('financeiro_plano-conta_update');
         $plano->update($request->validated());
+
         return response()->json([], 201);
     }
 
     /**
      * Remove the specified resource from storage.
      *
-     * @param  \App\Models\PlanoConta  $planoConta
-     * @return \Illuminate\Http\Response
+     * @param  PlanoConta  $planoConta
+     * @return Response
      */
     public function destroy(PlanoConta $plano)
     {
 
         $this->authorize('financeiro_plano-conta_delete');
         $plano->delete();
+
         return response()->json([], 200);
     }
 
@@ -103,7 +96,7 @@ class PlanoContaController extends Controller
             if (intval($busca) > 0) { // se encontrar um numero
                 $resultado = PlanoConta::where('id', '=', intval($busca))->orderBy('descricao');
             } else {
-                $resultado = PlanoConta::where('descricao', 'like', '%' . $busca . '%')->orderBy('descricao');
+                $resultado = PlanoConta::where('descricao', 'like', '%'.$busca.'%')->orderBy('descricao');
             }
         } else {
             $resultado = PlanoConta::orderBy('descricao'); // senao busca tudo
@@ -111,12 +104,13 @@ class PlanoContaController extends Controller
         $resultado->with('Categoria');
 
         $resultado = $resultado->paginate($porPagina);
+
         return response()->json([
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
             'dados' => $resultado->items(),
-            'categorias' => $categorias
+            'categorias' => $categorias,
         ]);
     }
 }

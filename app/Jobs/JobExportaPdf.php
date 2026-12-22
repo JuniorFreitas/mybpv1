@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Events\Notificacoes\NotificacaoEvent;
 use App\Models\Exportacao;
+use App\Support\LimiteDeMemoria;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -12,18 +13,24 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Event;
 use PDF;
 
-
 class JobExportaPdf implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $queue;
+
     public $nome_arquivo;
+
     public $view;
+
     public $local;
+
     public $usuario;
+
     public $model;
+
     public $timeout = 600;
 
     /**
@@ -48,11 +55,13 @@ class JobExportaPdf implements ShouldQueue
      */
     public function handle()
     {
+        LimiteDeMemoria::garantir('256M');
+
         $pdf = PDF::setOptions([
             'logOutputFile' => storage_path('logs/log.htm'),
-            'tempDir' => storage_path('logs/')
-        ])->loadView($this->view, [ 'dados' => $this->model, 'usuario' => $this->usuario])
-                    ->setPaper('A4', 'landscape');
+            'tempDir' => storage_path('logs/'),
+        ])->loadView($this->view, ['dados' => $this->model, 'usuario' => $this->usuario])
+            ->setPaper('A4', 'landscape');
 
         \Storage::disk('disco-exportacao')->put($this->nome_arquivo, $pdf->output());
 

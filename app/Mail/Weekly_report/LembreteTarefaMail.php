@@ -11,8 +11,11 @@ class LembreteTarefaMail extends Mailable
     use Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $para;
+
     public $tarefa;
+
     public $assunto;
 
     public function __construct($dados)
@@ -28,7 +31,7 @@ class LembreteTarefaMail extends Mailable
 
     public function build()
     {
-        if ($this->tarefa && !$this->tarefa->relationLoaded('Lista')) {
+        if ($this->tarefa && ! $this->tarefa->relationLoaded('Lista')) {
             $this->tarefa->load('Lista');
         }
 

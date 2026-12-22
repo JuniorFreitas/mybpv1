@@ -2,7 +2,7 @@
     <div>
         <modal id="janelaMensagemFinalizar" :fechar="false" titulo="ATENÇÃO!" ref="modal_janelaMensagemFinalizar">
             <template #conteudo>
-                <p v-if="finalizando"><i class="fa fa-spinner fa-pulse"></i> Finalizando Aguarde...</p>
+                <p v-if="finalizando"><i class="fa fa-spinner fa-pulse"/> Finalizando Aguarde...</p>
                 <div class="text-center" v-if="!finalizando">
                     <h5 class="text-danger">Você realmente deseja finalizar a prova?</h5>
                     <img :src="`${URL_SITE}/imagens/bepinhas/branca_2.png`" class="img-fluid mx-auto d-flex" alt="bepinha" />
@@ -15,7 +15,7 @@
         </modal>
 
         <div class="row">
-            <p class="col-12" v-show="carregando"><i class="fa fa-spinner fa-pulse"></i> Carregando...</p>
+            <p class="col-12" v-show="carregando"><i class="fa fa-spinner fa-pulse"/> Carregando...</p>
         </div>
 
         <div class="row" v-if="finalizado">
@@ -35,7 +35,7 @@
                         <h6>Questão {{ atual + 1 }}</h6>
 
                         <button @click="voltar" class="btn btn-outline-primary btn-circle" :disabled="(atual === 0 && atual < 4) || respondendo">
-                            <i class="fas fa-chevron-left"></i>
+                            <i class="fas fa-chevron-left"/>
                         </button>
 
                         <button
@@ -51,7 +51,7 @@
                         </button>
 
                         <button @click="avancar" class="btn btn-outline-primary btn-circle" :disabled="atual + 1 > fim || respondendo">
-                            <i class="fas fa-chevron-right"></i>
+                            <i class="fas fa-chevron-right"/>
                         </button>
                     </div>
 
@@ -59,7 +59,7 @@
 
                     <!-- Enunciado  -->
                     <div class="text-justify col-12 py-3 defaultText">
-                        <p class="text-justify defaultText" v-html="lista.simulado.perguntas[atual].enunciado"></p>
+                        <p class="text-justify defaultText" v-html="htmlSeguro(lista.simulado.perguntas[atual].enunciado)"/>
                     </div>
 
                     <!-- Alternativas  -->
@@ -87,7 +87,7 @@
                                 <div class="row">
                                     <div style="margin-top: -10px">
                                         <svg width="46" height="51">
-                                            <circle></circle>
+                                            <circle/>
                                             <text fill="#000000" font-size="25" font-family="Arial" x="15" y="31">
                                                 {{ alts[index] }}
                                             </text>
@@ -97,8 +97,8 @@
                                     <input type="radio" style="display: none" name="letracorreta" :checked="resp.correto" :value="alts[index]" />
 
                                     <div class="col">
-                                        <span v-html="resp.resposta" v-if="!finalizado"></span>
-                                        <span v-html="resp.resposta" v-if="finalizado"></span>
+                                        <span v-html="htmlSeguro(resp.resposta)" v-if="!finalizado"/>
+                                        <span v-html="htmlSeguro(resp.resposta)" v-if="finalizado"/>
                                     </div>
                                 </div>
                             </label>
@@ -108,16 +108,16 @@
                             <hr style="width: 98%" />
                             <div v-if="finalizado">
                                 <button @click="voltar" class="btn btn-outline-primary btn-circle" :disabled="atual === 0 && atual < 4">
-                                    <i class="fas fa-chevron-left"></i>
+                                    <i class="fas fa-chevron-left"/>
                                 </button>
 
                                 <button @click="avancar" class="btn btn-outline-primary btn-circle" :disabled="atual + 1 > fim">
-                                    <i class="fas fa-chevron-right"></i>
+                                    <i class="fas fa-chevron-right"/>
                                 </button>
                             </div>
 
                             <div v-show="!finalizado">
-                                <p v-show="respondendo"><i class="fa fa-spinner fa-pulse"></i> Salvando resposta...</p>
+                                <p v-show="respondendo"><i class="fa fa-spinner fa-pulse"/> Salvando resposta...</p>
 
                                 <button
                                     class="btn btn-primary"
@@ -148,8 +148,8 @@
                     <div>
                         <div class="count">{{ tempo }}</div>
                         <p class="minuto">Minutos<br />Restantes</p>
-                        <div class="l-half"></div>
-                        <div class="r-half"></div>
+                        <div class="l-half"/>
+                        <div class="r-half"/>
                     </div>
                 </div>
             </div>
@@ -171,6 +171,7 @@
 </template>
 
 <script>
+import { htmlSeguro } from '../utils/htmlSeguro'
 export default {
     props: {
         simulado_id: {
@@ -300,6 +301,7 @@ export default {
         }
     },
     methods: {
+        htmlSeguro,
         avancar() {
             this.atual++
         },

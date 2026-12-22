@@ -2,7 +2,7 @@
 
 namespace App\Jobs\Movimentacao\MudaIntermitenteFixoPrevista;
 
-use App\Mail\Movimentacao\IntermitenteFixoPrevista\NotificacaoAprovacaoMail;
+use App\Mail\Movimentacao\MudaIntermitenteFixoPrevista\NotificacaoAprovacaoMail;
 use App\Models\IntermitenteFixoPrevista;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
@@ -17,14 +17,21 @@ class JobNotificacaoAprovacaoExtra implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $timeout = 300;
 
     protected $intermitenteId;
+
     protected $emailsExtra; // Array de emails
+
     protected $usuarioDeId;
+
     protected $etapa;
+
     protected $tipo;
+
     protected $status;
+
     protected $empresaId;
 
     /**
@@ -59,7 +66,7 @@ class JobNotificacaoAprovacaoExtra implements ShouldQueue
             ->select('id', 'colaborador_id')
             ->find($this->intermitenteId);
 
-        if (!$intermitente) {
+        if (! $intermitente) {
             return;
         }
 
@@ -68,10 +75,9 @@ class JobNotificacaoAprovacaoExtra implements ShouldQueue
             ->select('id', 'nome')
             ->find($this->usuarioDeId);
 
-        if (!$usuarioDe) {
+        if (! $usuarioDe) {
             return;
         }
-
 
         // Busca empresa
         $empresa = DB::table('clientes')
@@ -85,7 +91,7 @@ class JobNotificacaoAprovacaoExtra implements ShouldQueue
 
         $dados = [
             'nome_de' => $usuarioDe->nome,
-            'nome_para' => 'Equipe ' . $this->etapa,
+            'nome_para' => 'Equipe '.$this->etapa,
             'email_para' => $emailPrincipal,
             'emails_bcc' => $this->emailsExtra, // Emails restantes vão como BCC
             'etapa' => $this->etapa,

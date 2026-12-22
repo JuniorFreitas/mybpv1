@@ -16,7 +16,7 @@ class AddSoftDeletesAndQuemDeletouToMedidaAdministrativasTable extends Migration
         Schema::table('medida_administrativas', function (Blueprint $table) {
             $table->unsignedBigInteger('quem_deletou_id')->nullable()->after('data_retorno');
             $table->softDeletes();
-            
+
             $table->foreign('quem_deletou_id')->references('id')->on('users')->onDelete('set null');
         });
     }
@@ -34,4 +34,3 @@ class AddSoftDeletesAndQuemDeletouToMedidaAdministrativasTable extends Migration
         });
     }
 }
-

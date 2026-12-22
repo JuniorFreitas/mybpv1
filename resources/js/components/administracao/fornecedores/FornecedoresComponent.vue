@@ -2,9 +2,9 @@
     <div>
         <modal ref="modalConfirmar" id="janelaConfirmar" titulo="Apagar">
             <template #conteudo>
-                <preload v-show="preloadAjax"></preload>
+                <preload v-show="preloadAjax"/>
                 <div class="alert alert-success alert-dismissible" v-show="apagado">
-                    <h4><i class="icon fa fa-check"></i>Registro apagado com sucesso!</h4>
+                    <h4><i class="icon fa fa-check"/>Registro apagado com sucesso!</h4>
                 </div>
                 <h4 v-show="!apagado">Tem certeza que deseja apagar este registro?</h4>
             </template>
@@ -15,12 +15,12 @@
 
         <modal ref="modalCadastrar" id="janelaCadastrar" :titulo="tituloJanela" :size="90">
             <template #conteudo>
-                <preload v-show="preloadAjax"></preload>
+                <preload v-show="preloadAjax"/>
                 <div class="alert alert-success alert-dismissible" v-show="cadastrado">
-                    <h4><i class="icon fa fa-check"></i>{{ form.tipo }} cadastrado com sucesso!</h4>
+                    <h4><i class="icon fa fa-check"/>{{ form.tipo }} cadastrado com sucesso!</h4>
                 </div>
                 <div class="alert alert-success alert-dismissible" v-show="atualizado">
-                    <h4><i class="icon fa fa-check"></i>{{ form.tipo }} alterado com sucesso!</h4>
+                    <h4><i class="icon fa fa-check"/>{{ form.tipo }} alterado com sucesso!</h4>
                 </div>
                 <form v-if="!preloadAjax && !cadastrado && !atualizado" id="form" @submit.prevent>
                     <fieldset>
@@ -127,7 +127,7 @@
 
                                 <fieldset>
                                     <legend class="text-uppercase">Endereço</legend>
-                                    <endereco :model="form"></endereco>
+                                    <endereco :model="form"/>
                                 </fieldset>
 
                                 <fieldset>
@@ -158,7 +158,7 @@
                                         <div class="col-12">
                                             <fieldset>
                                                 <legend class="text-uppercase">Telefones</legend>
-                                                <telefone :model="form.telefones" :ramal="false" :pais="false" :model-delete="form.telefonesDelete"></telefone>
+                                                <telefone :model="form.telefones" :ramal="false" :pais="false" :model-delete="form.telefonesDelete"/>
                                             </fieldset>
                                         </div>
                                     </div>
@@ -175,7 +175,7 @@
                                         label="Anexar ..."
                                         @onProgresso="anexoUploadAndamento = true"
                                         @onFinalizado="anexoUploadAndamento = false"
-                                    ></upload>
+                                    />
                                 </fieldset>
 
                                 <div class="custom-control custom-switch">
@@ -193,7 +193,7 @@
                                     <div class="row">
                                         <div class="col-12 col-sm-6 col-md-6 col-lg-6">
                                             <button class="btn btn-sm mr-1 btn-secondary mb-2" @click="addLIServicoFornecedor">
-                                                <span class="fas fa-plus" aria-hidden="true"></span>
+                                                <span class="fas fa-plus" aria-hidden="true"/>
                                                 Adicionar Serviço
                                             </button>
                                         </div>
@@ -217,14 +217,14 @@
                                                 <div class="col-12 col-sm-4" v-if="form.tipo !== 'fornecedor'">
                                                     <div class="form-group">
                                                         <label>Data Início</label>
-                                                        <datepicker posicao="up" v-model="obj.data_inicio"></datepicker>
+                                                        <datepicker posicao="up" v-model="obj.data_inicio"/>
                                                     </div>
                                                 </div>
 
                                                 <div class="col-12 col-sm-4" v-if="form.tipo !== 'fornecedor'">
                                                     <div class="form-group">
                                                         <label>Data Encerramento</label>
-                                                        <datepicker posicao="up" v-model="obj.data_encerramento"></datepicker>
+                                                        <datepicker posicao="up" v-model="obj.data_encerramento"/>
                                                     </div>
                                                 </div>
 
@@ -266,7 +266,7 @@
                                                 <div class="col-12">
                                                     <div class="form-group">
                                                         <label>Escopo</label>
-                                                        <textarea class="form-control" v-model="obj.escopo" rows="3"></textarea>
+                                                        <textarea class="form-control" v-model="obj.escopo" rows="3"/>
                                                     </div>
                                                 </div>
 
@@ -314,13 +314,13 @@
                                                             label="Anexar ..."
                                                             @onProgresso="anexoServicoUploadAndamento = true"
                                                             @onFinalizado="anexoServicoUploadAndamento = false"
-                                                        ></upload>
+                                                        />
                                                     </fieldset>
                                                 </div>
 
                                                 <div class="col-12 mb-3">
                                                     <button class="btn btn-sm mr-1 btn-danger" @click="removerLIServicoFornecedor(index)" v-show="obj.nova">
-                                                        <i class="fa fa-trash"></i> Remover
+                                                        <i class="fa fa-trash"/> Remover
                                                     </button>
                                                 </div>
 
@@ -382,7 +382,7 @@
 
                 <div class="col-12 col-md-9">
                     <button type="button" class="btn btn-sm mr-1 btn-success" :disabled="controle.carregando" @click="atualizar">
-                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                         Atualizar
                     </button>
 
@@ -393,11 +393,11 @@
 
         <!-- Lista -->
         <p class="text-center" v-if="controle.carregando">
-            <preload></preload>
+            <preload/>
         </p>
         <div id="conteudo">
             <div class="alert alert-warning" v-show="!controle.carregando && lista.length == 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
             <div class="table-responsive" v-show="!controle.carregando && lista.length > 0">
                 <table class="tabela">
@@ -423,15 +423,15 @@
                                 <span v-for="(tel, index) in fornecedor.telefones" :key="tel.id || index">{{ tel.numero }}</span>
                             </td>
                             <td data-label="Status">
-                                <bt-ativo :rota="`administracao/fornecedor/${fornecedor.id}/ativa-desativa`" :model="fornecedor"></bt-ativo>
+                                <bt-ativo :rota="`administracao/fornecedor/${fornecedor.id}/ativa-desativa`" :model="fornecedor"/>
                             </td>
                             <td data-label="Ações">
                                 <a href="javascript://" class="btn btn-sm mr-1 btn-primary" title="Editar" @click.prevent="formAlterar(fornecedor.id)">
-                                    <i class="fa fa-edit" aria-hidden="true"></i>
+                                    <i class="fa fa-edit" aria-hidden="true"/>
                                 </a>
 
                                 <a href="javascript://" class="btn btn-sm mr-1 btn-danger" title="Excluir" @click.prevent="janelaConfirmar(fornecedor.id)">
-                                    <i class="fa fa-trash" aria-hidden="true"></i>
+                                    <i class="fa fa-trash" aria-hidden="true"/>
                                 </a>
                             </td>
                         </tr>
@@ -448,7 +448,7 @@
                 :dados="controle.dados"
                 @carregou="carregou"
                 @carregando="carregando"
-            ></controle-paginacao>
+            />
         </div>
     </div>
 </template>

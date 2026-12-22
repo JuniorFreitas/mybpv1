@@ -22,7 +22,7 @@ class TermoDocumentosPreAdmissao
     {
         $controlador = trim((string) ($empresa->razao_social ?: $empresa->nome_fantasia));
         $cnpj = trim((string) ($empresa->cnpj ?? ''));
-        $controladorCompleto = $controlador . ($cnpj !== '' ? ' (CNPJ ' . $cnpj . ')' : '');
+        $controladorCompleto = $controlador.($cnpj !== '' ? ' (CNPJ '.$cnpj.')' : '');
 
         $termo = [
             'versao' => self::VERSAO,
@@ -37,7 +37,7 @@ class TermoDocumentosPreAdmissao
             'privacidade' => [
                 [
                     'titulo' => 'Quem trata seus dados',
-                    'texto' => $controladorCompleto . ' é a controladora dos dados. O MyBPIN é a plataforma (operadora) usada para receber e guardar os documentos.',
+                    'texto' => $controladorCompleto.' é a controladora dos dados. O MyBPIN é a plataforma (operadora) usada para receber e guardar os documentos.',
                 ],
                 [
                     'titulo' => 'Para que servem',
@@ -53,7 +53,7 @@ class TermoDocumentosPreAdmissao
                 ],
                 [
                     'titulo' => 'Seus direitos',
-                    'texto' => 'Você pode pedir confirmação, acesso, correção e eliminação dos seus dados (LGPD, art. 18) pelos canais de atendimento do RH de ' . $controlador . '.',
+                    'texto' => 'Você pode pedir confirmação, acesso, correção e eliminação dos seus dados (LGPD, art. 18) pelos canais de atendimento do RH de '.$controlador.'.',
                 ],
             ],
         ];

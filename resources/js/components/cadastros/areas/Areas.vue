@@ -2,7 +2,7 @@
     <div id="componente">
         <modal ref="modalForm" :modal-pai="modal" :titulo="titulo_janela_form" :fechar="!preload" id="janelaForm">
             <template #conteudo>
-                <p class="mt-2 text-center" v-if="preload"><i class="fa fa-spinner fa-pulse"></i>Carregando...</p>
+                <p class="mt-2 text-center" v-if="preload"><i class="fa fa-spinner fa-pulse"/>Carregando...</p>
                 <fieldset v-if="!preload">
                     <legend>Cadastro de Área</legend>
                     <p class="mybp-campo-obrigatorio-legenda mb-3">Campos com <span class="text-danger">*</span> são obrigatórios.</p>
@@ -32,7 +32,7 @@
                             />
                         </div>
 
-                        <gestor label="Gestor responsável" :model="form" :verifica="false" :hash="hash"></gestor>
+                        <gestor label="Gestor responsável" :model="form" :verifica="false" :hash="hash"/>
 
                         <div class="col-12">
                             <div class="form-group">
@@ -57,10 +57,10 @@
             </template>
             <template #rodape>
                 <button type="button" class="btn btn-sm mr-1 btn-primary" v-show="!cadastrado && !preload" @click="cadastra">
-                    <i class="fa fa-save"></i>Cadastrar
+                    <i class="fa fa-save"/>Cadastrar
                 </button>
 
-                <button v-show="cadastrado" type="button" class="btn btn-sm mr-1 btn-primary" @click="alterarForm"><i class="fa fa-save"></i> Alterar</button>
+                <button v-show="cadastrado" type="button" class="btn btn-sm mr-1 btn-primary" @click="alterarForm"><i class="fa fa-save"/> Alterar</button>
             </template>
         </modal>
 
@@ -103,7 +103,7 @@
                                 :max-results="10"
                                 @opening="fecharOutrosComboboxes('filtro-status')"
                                 @select="onSelectFiltro"
-                            ></combobox-auto-complete>
+                            />
                         </div>
                     </div>
                 </div>
@@ -111,24 +111,24 @@
 
             <template #acoes>
                 <button type="button" class="btn btn-sm btn-success" :disabled="controle.carregando" @click="atualizar">
-                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                     Atualizar
                 </button>
 
                 <button type="button" class="btn btn-sm btn-secondary" :disabled="controle.carregando" @click="formNovo">
-                    <i class="fa fa-plus"></i> Cadastrar Área
+                    <i class="fa fa-plus"/> Cadastrar Área
                 </button>
             </template>
         </filtro-listagem>
         <div class="d-flex justify-content-end my-2">
-            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-areas"></mybp-visualizacao-listagem>
+            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-areas"/>
         </div>
 
         <div id="conteudo">
-            <preload class="mt-2 text-center" v-if="controle.carregando"></preload>
+            <preload class="mt-2 text-center" v-if="controle.carregando"/>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="mybp-cards-lista" v-show="!controle.carregando && lista.length > 0 && visualizacao === 'lista'">
@@ -145,7 +145,7 @@
                                 :rota="`cadastro/areas/${area.id}/ativa-desativa`"
                                 :model="area"
                                 @atualizou="atualizar()"
-                            ></bt-ativo>
+                            />
                             <div class="dropdown" :class="{ show: isDropdownOpen(area.id) }">
                                 <a
                                     class="mybp-btn-acoes-compact"
@@ -155,7 +155,7 @@
                                     :aria-expanded="isDropdownOpen(area.id) ? 'true' : 'false'"
                                     @click.prevent.stop="toggleDropdown(area.id)"
                                 >
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div
                                     class="dropdown-menu mybp-dropdown-menu dropdown-menu-right"
@@ -168,7 +168,7 @@
                                         title="Editar"
                                         @click.prevent="abrirEdicaoArea(area.id)"
                                     >
-                                        <i class="fa fa-edit mr-1"></i> Editar
+                                        <i class="fa fa-edit mr-1"/> Editar
                                     </a>
                                 </div>
                             </div>
@@ -178,7 +178,7 @@
                     <div class="mybp-card-conteudo">
                         <div class="mybp-card-secoes-row">
                             <div class="mybp-card-destaque mybp-card-destaque--primary">
-                                <i class="fas fa-user-tie text-primary"></i>
+                                <i class="fas fa-user-tie text-primary"/>
                                 <div class="mybp-card-destaque-info">
                                     <small class="mybp-card-destaque-etapa">Gestor responsável</small>
                                     <strong class="mybp-card-destaque-valor mybp-card-destaque-valor--wrap">
@@ -188,7 +188,7 @@
                             </div>
 
                             <div class="mybp-card-destaque mybp-card-destaque--info">
-                                <i class="fas fa-building text-info"></i>
+                                <i class="fas fa-building text-info"/>
                                 <div class="mybp-card-destaque-info">
                                     <small class="mybp-card-destaque-etapa">Centro de Custo</small>
                                     <strong class="mybp-card-destaque-valor mybp-card-destaque-valor--wrap">
@@ -198,7 +198,7 @@
                             </div>
 
                             <div class="mybp-card-destaque">
-                                <i class="fas fa-phone text-muted"></i>
+                                <i class="fas fa-phone text-muted"/>
                                 <div class="mybp-card-destaque-info">
                                     <small class="mybp-card-destaque-etapa">Supervisor (etiqueta)</small>
                                     <strong class="mybp-card-destaque-valor mybp-card-destaque-valor--wrap">
@@ -235,15 +235,15 @@
                                 :rota="`cadastro/areas/${area.id}/ativa-desativa`"
                                 :model="area"
                                 @atualizou="atualizar()"
-                            ></bt-ativo>
+                            />
                         </td>
                         <td data-label="Ações">
                             <div class="dropdown d-inline-block" :class="{ show: isDropdownOpen(area.id) }">
                                 <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(area.id); posicionarMenuAcoes($event)">
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div class="dropdown-menu mybp-dropdown-menu dropdown-menu-right" :class="{ show: isDropdownOpen(area.id) }" @click="fecharDropdown">
-                                    <a class="dropdown-item" href="javascript://" @click.prevent="abrirEdicaoArea(area.id)"><i class="fa fa-edit mr-1"></i> Editar</a>
+                                    <a class="dropdown-item" href="javascript://" @click.prevent="abrirEdicaoArea(area.id)"><i class="fa fa-edit mr-1"/> Editar</a>
                                 </div>
                             </div>
                         </td>
@@ -259,9 +259,9 @@
                 :url="urlPaginacao"
                 :por-pagina="controle.dados.pages"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

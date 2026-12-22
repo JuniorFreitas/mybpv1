@@ -44,48 +44,48 @@ class SincronizandoFeriasCommand extends Command
             \DB::table('ferias')
                 ->where('status_aprovacao_gestor', Ferias::STATUS_APROVADO)
                 ->where('aprovado_via_script', true)
-                ->where('data_saida', '<=', (new DataHora())->dataInsert())
-                ->where('data_retorno', '>=', (new DataHora())->dataInsert())
+                ->where('data_saida', '<=', (new DataHora)->dataInsert())
+                ->where('data_retorno', '>=', (new DataHora)->dataInsert())
                 ->update([
                     'status_ferias' => Ferias::STATUS_GOZANDO,
-                    'data_status_ferias' => now()
+                    'data_status_ferias' => now(),
                 ]);
-            Log::info("Ferias gozando");
+            Log::info('Ferias gozando');
 
             \DB::table('ferias')
                 ->where('status_aprovacao_rh', Ferias::STATUS_APROVADO)
-                ->where('data_saida', '<=', (new DataHora())->dataInsert())
-                ->where('data_retorno', '>=', (new DataHora())->dataInsert())
+                ->where('data_saida', '<=', (new DataHora)->dataInsert())
+                ->where('data_retorno', '>=', (new DataHora)->dataInsert())
                 ->update([
                     'status_ferias' => Ferias::STATUS_GOZANDO,
-                    'data_status_ferias' => now()
+                    'data_status_ferias' => now(),
                 ]);
-            Log::info("Ferias gozando rh");
+            Log::info('Ferias gozando rh');
 
             \DB::table('ferias')
                 ->where('status_aprovacao_gestor', Ferias::STATUS_APROVADO)
                 ->where('aprovado_via_script', true)
-                ->where('data_retorno', '<', (new DataHora())->dataInsert())
+                ->where('data_retorno', '<', (new DataHora)->dataInsert())
                 ->update([
                     'status_ferias' => Ferias::STATUS_GOZADA,
-                    'data_status_ferias' => now()
+                    'data_status_ferias' => now(),
                 ]);
 
-            Log::info("Ferias gozadas");
+            Log::info('Ferias gozadas');
 
             \DB::table('ferias')
                 ->where('status_aprovacao_rh', Ferias::STATUS_APROVADO)
-                ->where('data_retorno', '<', (new DataHora())->dataInsert())
+                ->where('data_retorno', '<', (new DataHora)->dataInsert())
                 ->update([
                     'status_ferias' => Ferias::STATUS_GOZADA,
-                    'data_status_ferias' => now()
+                    'data_status_ferias' => now(),
                 ]);
 
-            Log::info("Ferias gozando rh");
+            Log::info('Ferias gozando rh');
 
             // NAO FAZER AGORA - AGUARDANDO DEFINICAO DE REGRAS DE NEGOCIO (DANY)
         } catch (\Exception $e) {
-            \Log::error($e->getMessage());
+            Log::error($e->getMessage());
         }
     }
 }

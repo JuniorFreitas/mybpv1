@@ -10,6 +10,4 @@ use RuntimeException;
  * provedor aqui compartilham a mesma chave/cota, insistir em outro modelo
  * imediatamente só sufoca ainda mais o provedor em vez de contornar o problema.
  */
-final class RateLimitedException extends RuntimeException
-{
-}
+final class RateLimitedException extends RuntimeException {}

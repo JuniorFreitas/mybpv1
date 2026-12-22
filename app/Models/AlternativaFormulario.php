@@ -1,12 +1,14 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\AlternativaFormulario
@@ -15,8 +17,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $empresa_id
  * @property string $nome
  * @property string $tipo
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\RespostaAlternativas> $Opcoes
+ * @property-read Collection<int, RespostaAlternativas> $Opcoes
  * @property-read int|null $opcoes_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|AlternativaFormulario newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AlternativaFormulario newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AlternativaFormulario query()
@@ -24,8 +27,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|AlternativaFormulario whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AlternativaFormulario whereNome($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AlternativaFormulario whereTipo($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class AlternativaFormulario extends Model
@@ -45,14 +50,17 @@ class AlternativaFormulario extends Model
     }
 
     protected $table = 'alternativa_formularios';
+
     protected $fillable = ['nome', 'tipo'];
+
     protected $casts = ['id' => 'int', 'nome' => 'string', 'tipo' => 'string'];
 
     public $timestamps = false;
 
+    /** @return HasMany<RespostaAlternativas, $this> */
     public function Opcoes()
     {
-        return $this->hasMany(RespostaAlternativas::class,'alternativa_id','id')->orderBy('ordem');
+        return $this->hasMany(RespostaAlternativas::class, 'alternativa_id', 'id')->orderBy('ordem');
     }
 }
-//\AlternativaFormulario::create(['nome' => 'teste', 'tipo' => 'text']);
+// \AlternativaFormulario::create(['nome' => 'teste', 'tipo' => 'text']);

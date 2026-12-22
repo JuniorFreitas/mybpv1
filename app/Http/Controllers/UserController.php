@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Domain\Whatsapp\Services\WhatsappConfigService;
 use App\Http\Requests\Cadastros\RecuperaSenhaRequest;
 use App\Http\Requests\Cadastros\StoreUserRequest;
 use App\Http\Requests\Cadastros\UpdatePerfilUsuarioRequest;
 use App\Http\Requests\Cadastros\UpdateUserRequest;
 use App\Http\Requests\WhatsappPreferenciasUsuarioRequest;
+use App\Infrastructure\Whatsapp\WhatsappConfigService;
 use App\Jobs\JobBoasVindas;
 use App\Jobs\JobRecuperaSenha;
 use App\Models\Arquivo;
@@ -19,11 +19,14 @@ use App\Models\GrupoCloud;
 use App\Models\Papel;
 use App\Models\RecrutamentoHistorico;
 use App\Models\RecuperacaoSenha;
+use App\Models\TelefoneCurriculo;
 use App\Models\TipoRecebeEmail;
 use App\Models\User;
-use App\Models\TelefoneCurriculo;
+use App\Services\Auth\MfaLoginService;
 use DB;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use MasterTag\DataHora;
 
 class UserController extends Controller
@@ -31,7 +34,7 @@ class UserController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -59,7 +62,7 @@ class UserController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -69,8 +72,8 @@ class UserController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @return JsonResponse
      */
     public function store(StoreUserRequest $request)
     {
@@ -114,13 +117,6 @@ class UserController extends Controller
 
     }
 
-
-    public function show(User $user)
-    {
-        //
-    }
-
-
     public function edit(User $usuario)
     {
         $this->authorize('usuario_usuarios_update');
@@ -131,7 +127,7 @@ class UserController extends Controller
             TelefoneCurriculo::where('curriculo_id', $usuario->id)->get()
         );
 
-        $ids_form = array();
+        $ids_form = [];
         foreach ($usuario->UserRecebeEmail as $f) {
             $ids_form[$f->pivot->tipo_email_id] = $f->pivot->ativo;
         }
@@ -154,7 +150,6 @@ class UserController extends Controller
         ], 200);
     }
 
-
     public function update(UpdateUserRequest $request, User $usuario)
     {
         $this->assertUsuarioGerenciavel($usuario);
@@ -164,47 +159,47 @@ class UserController extends Controller
             DB::beginTransaction();
 
             if (isset($dados['user_recebe_email'])) {
-                    if (count($usuario->UserRecebeEmail) == 0) {
-                        unset($dados['user_recebe_email'][0]);
-                        foreach ($dados['user_recebe_email'] as $index => $email) {
-                            $usuario->UserRecebeEmail()->attach($index, ['ativo' => $email == null ? false : true]);
-                        }
-                    } else if (count($usuario->UserRecebeEmail) < count($dados['user_recebe_email'])) {
-                        foreach ($dados['user_recebe_email'] as $index => $email) {
-                            $usuario->UserRecebeEmail()->detach($index);
-                            $usuario->UserRecebeEmail()->attach($index, ['ativo' => $email == null ? false : true]);
-                        }
-                    } else {
-                        foreach ($dados['user_recebe_email'] as $index => $email) {
-                            $usuario->UserRecebeEmail()->updateExistingPivot($index, ['ativo' => $email]);
-                        }
+                if (count($usuario->UserRecebeEmail) == 0) {
+                    unset($dados['user_recebe_email'][0]);
+                    foreach ($dados['user_recebe_email'] as $index => $email) {
+                        $usuario->UserRecebeEmail()->attach($index, ['ativo' => $email == null ? false : true]);
+                    }
+                } elseif (count($usuario->UserRecebeEmail) < count($dados['user_recebe_email'])) {
+                    foreach ($dados['user_recebe_email'] as $index => $email) {
+                        $usuario->UserRecebeEmail()->detach($index);
+                        $usuario->UserRecebeEmail()->attach($index, ['ativo' => $email == null ? false : true]);
+                    }
+                } else {
+                    foreach ($dados['user_recebe_email'] as $index => $email) {
+                        $usuario->UserRecebeEmail()->updateExistingPivot($index, ['ativo' => $email]);
                     }
                 }
-
-                $this->excluirTelefones($usuario, $dados['telefonesDelete'] ?? []);
-                $this->processarTelefones($usuario, $dados['telefones'] ?? []);
-                $this->salvarWhatsappPreferenciasAdmin($usuario, $dados['whatsapp_preferencias'] ?? null);
-
-                // Nunca mass-assign de password/api_token/empresa_id via request cru.
-                $usuario->update($dados);
-
-                DB::commit();
-            } catch (\Exception $e) {
-                DB::rollBack();
-
-                return response()->json([
-                    'msg' => 'Erro ao atualizar os dados do usuário',
-                ], 400);
             }
 
-            return response()->json([], 201);
+            $this->excluirTelefones($usuario, $dados['telefonesDelete'] ?? []);
+            $this->processarTelefones($usuario, $dados['telefones'] ?? []);
+            $this->salvarWhatsappPreferenciasAdmin($usuario, $dados['whatsapp_preferencias'] ?? null);
+
+            // Nunca mass-assign de password/api_token/empresa_id via request cru.
+            $usuario->update($dados);
+
+            DB::commit();
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'msg' => 'Erro ao atualizar os dados do usuário',
+            ], 400);
+        }
+
+        return response()->json([], 201);
     }
 
     /**
      * Remove the specified resource from storage.
      *
-     * @param \App\Models\User $user
-     * @return \Illuminate\Http\Response
+     * @param  User  $user
+     * @return Response
      */
     public function destroy(User $usuario)
     {
@@ -248,7 +243,7 @@ class UserController extends Controller
             'podeConfigurarPreferenciasWhatsapp' => $user->can('preferencias_notificacao_whatsapp'),
             'temFilial' => (bool) $temfilial,
             'apelido' => $apelido,
-            'cnpjs' => (new Cliente())->Cnpjs((int) $user->empresa_id),
+            'cnpjs' => (new Cliente)->Cnpjs((int) $user->empresa_id),
             'gestao_rh' => $user->can('privilegio_gestao_rh'),
         ];
 
@@ -261,9 +256,10 @@ class UserController extends Controller
         $this->authorize('usuario_usuarios_update');
         $user = User::select('id', 'ativo', 'empresa_id')->findOrFail($request->id);
         $this->assertUsuarioGerenciavel($user);
-        $user->ativo = !$user->ativo;
+        $user->ativo = ! $user->ativo;
         $user->save();
         $user->refresh();
+
         return response()->json(['ativo' => $user->ativo], 201);
     }
 
@@ -283,11 +279,11 @@ class UserController extends Controller
         }
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('nome', 'like', '%'.$request->campoBusca.'%');
         }
 
         if ($request->filled('campoLogin')) {
-            $resultado->where('login', 'like', '%' . $request->campoLogin . '%');
+            $resultado->where('login', 'like', '%'.$request->campoLogin.'%');
         }
 
         if ($request->filled('campoEmpresa')) {
@@ -306,13 +302,12 @@ class UserController extends Controller
             $resultado->whereAtivo($request->campoStatus);
         }
 
-
-//        dd($resultado->toSql(), $resultado->getBindings());
+        //        dd($resultado->toSql(), $resultado->getBindings());
         $empresa = auth()->user()->empresa_id;
 
         $tipo_email = TipoRecebeEmail::all();
 
-        $ids_form = array();
+        $ids_form = [];
         foreach ($tipo_email as $f) {
             $ids_form[$f->id] = false;
         }
@@ -330,7 +325,7 @@ class UserController extends Controller
         }
 
         $lista_grupos = collect();
-        if (!((int) $empresa === User::MYBP_EMPRESA_ID && !$request->filled('campoEmpresa'))) {
+        if (! ((int) $empresa === User::MYBP_EMPRESA_ID && ! $request->filled('campoEmpresa'))) {
             $lista_grupos = Papel::whereEmpresaId($empresaGrupos)
                 ->where('master', false)
                 ->where('nome', 'not like', '% - Clinica Exame')
@@ -447,14 +442,14 @@ class UserController extends Controller
         if ($usuario) {
             try {
                 DB::beginTransaction();
-                $exp = new DataHora();
+                $exp = new DataHora;
                 $exp->addHora(6);
                 $recSenha = $usuario->RecuperacaoSenha()->create([
                     'token' => \Str::random(64),
                     'expiracao' => $exp->dataHoraInsert(),
                     'ip_solicitacao' => $request->ip(),
-                    'solicitacao' => (new DataHora())->dataHoraInsert(),
-                    'recuperado' => false
+                    'solicitacao' => (new DataHora)->dataHoraInsert(),
+                    'recuperado' => false,
                 ]);
                 DB::commit();
                 JobRecuperaSenha::dispatch([
@@ -462,10 +457,11 @@ class UserController extends Controller
                     'email' => $usuario->login,
                     'token' => $recSenha->token,
                     'empresa_id' => $usuario->empresa_id,
-                    'expiracao' => $recSenha->expiracao
+                    'expiracao' => $recSenha->expiracao,
                 ]);
             } catch (\Exception $e) {
                 DB::rollBack();
+
                 return response()->json(['msg' => 'Erro ao enviar solicitação de recuperação de senha'], 400);
             }
         }
@@ -480,18 +476,18 @@ class UserController extends Controller
         DB::transaction(function () use ($request, &$usuario) {
             $recuperacao = RecuperacaoSenha::whereToken($request->token)
                 ->where('recuperado', false)
-                ->where('expiracao', '>=', (new DataHora())->dataHoraInsert())
+                ->where('expiracao', '>=', (new DataHora)->dataHoraInsert())
                 ->lockForUpdate()
                 ->first();
 
-            if (!$recuperacao) {
+            if (! $recuperacao) {
                 return;
             }
 
             $recuperacao->update([
                 'ip_recuperacao' => $request->ip(),
-                'recuperacao' => (new DataHora())->dataInsert(),
-                'recuperado' => true
+                'recuperacao' => (new DataHora)->dataInsert(),
+                'recuperado' => true,
             ]);
 
             // Invalida outros tokens de recuperação ainda abertos do mesmo usuário
@@ -512,8 +508,8 @@ class UserController extends Controller
         });
 
         if ($usuario) {
-            $mfa = app(\App\Services\Auth\MfaLoginService::class);
-            if ($mfa->empresaExigeMfa($usuario) && !$mfa->dispositivoConfiavel($usuario, $request)) {
+            $mfa = app(MfaLoginService::class);
+            if ($mfa->empresaExigeMfa($usuario) && ! $mfa->dispositivoConfiavel($usuario, $request)) {
                 try {
                     $mfa->iniciarChallenge($usuario, $request, false);
                 } catch (\RuntimeException $e) {
@@ -543,7 +539,7 @@ class UserController extends Controller
     public function recuperaSenha(Request $request, $token)
     {
         $recuperacao = RecuperacaoSenha::whereToken($token)->whereRecuperado(false)
-            ->where('expiracao', '>=', (new DataHora())->dataHoraInsert())
+            ->where('expiracao', '>=', (new DataHora)->dataHoraInsert())
             ->first();
 
         if ($recuperacao) {
@@ -562,7 +558,7 @@ class UserController extends Controller
 
         $alvoId = (int) $request->input('user_id');
         $alvo = User::find($alvoId);
-        if (!$alvo) {
+        if (! $alvo) {
             return response()->json(['simulacao' => false, 'msg' => 'Usuário não encontrado'], 404);
         }
 
@@ -605,6 +601,7 @@ class UserController extends Controller
         if ($data === null) {
             abort(404);
         }
+
         return response()->json([
             'base64' => base64_encode($data['content']),
             'mime' => $data['mime'],
@@ -618,7 +615,7 @@ class UserController extends Controller
         return Arquivo::anexoDelete(Arquivo::DISCO_PERFIL_USUARIO, $arquivo);
     }
 
-    //anexo ou foto
+    // anexo ou foto
     public function download(Request $request, $arquivo)
     {
         $this->assertAnexoPerfilProprio($arquivo);
@@ -630,13 +627,13 @@ class UserController extends Controller
     {
         $usuario = auth()->user();
 
-        if (!$usuario->termos) {
+        if (! $usuario->termos) {
             return response()->json(['mostrar' => false]);
         }
 
         $status = $this->statusTelefoneUsuario($usuario);
 
-        if (!$status['precisa']) {
+        if (! $status['precisa']) {
             return response()->json(['mostrar' => false]);
         }
 
@@ -671,7 +668,7 @@ class UserController extends Controller
             return filter_var($telefone['principal'] ?? false, FILTER_VALIDATE_BOOLEAN);
         });
 
-        if (!$temPrincipal) {
+        if (! $temPrincipal) {
             return response()->json(['msg' => 'Marque um telefone como principal'], 400);
         }
 
@@ -710,7 +707,7 @@ class UserController extends Controller
     {
         $user = auth()->user();
 
-        if (!$user->can('preferencias_notificacao_whatsapp')) {
+        if (! $user->can('preferencias_notificacao_whatsapp')) {
             abort(403, 'Sem permissão para configurar preferências de WhatsApp.');
         }
 
@@ -760,7 +757,7 @@ class UserController extends Controller
             return (bool) $telefone->principal;
         });
 
-        if (!$temPrincipal) {
+        if (! $temPrincipal) {
             return [
                 'precisa' => true,
                 'motivo' => 'sem_principal',
@@ -794,12 +791,12 @@ class UserController extends Controller
                 'curriculo_id' => $usuario->id,
             ];
 
-            if (!empty($telefone['id']) && (int) $telefone['id'] > 0) {
+            if (! empty($telefone['id']) && (int) $telefone['id'] > 0) {
                 $telefoneExistente = TelefoneCurriculo::where('id', $telefone['id'])
                     ->where('curriculo_id', $usuario->id)
                     ->first();
 
-                if (!$telefoneExistente) {
+                if (! $telefoneExistente) {
                     continue;
                 }
 
@@ -838,7 +835,7 @@ class UserController extends Controller
                 ->where('curriculo_id', $usuario->id)
                 ->first();
 
-            if (!$telefone) {
+            if (! $telefone) {
                 continue;
             }
 
@@ -911,7 +908,7 @@ class UserController extends Controller
 
     private function salvarWhatsappPreferenciasAdmin(User $usuario, mixed $preferencias): void
     {
-        if (!is_array($preferencias)) {
+        if (! is_array($preferencias)) {
             return;
         }
 
@@ -920,7 +917,7 @@ class UserController extends Controller
 
     private function cpfPlaceholderUsuario(int $userId): string
     {
-        return '9' . str_pad((string) $userId, 10, '0', STR_PAD_LEFT);
+        return '9'.str_pad((string) $userId, 10, '0', STR_PAD_LEFT);
     }
 
     /**
@@ -999,7 +996,7 @@ class UserController extends Controller
      * Garante que grupo_id (Papel) e grupo_cloud_id pertençam ao tenant alvo
      * e impede que usuários não-MyBP atribuam papéis master ou de outras empresas.
      *
-     * @param array<string, mixed> $dados
+     * @param  array<string, mixed>  $dados
      */
     private function validarGruposPermitidosParaEmpresa(array &$dados, int $empresaAlvoId): void
     {
@@ -1008,7 +1005,7 @@ class UserController extends Controller
         if (array_key_exists('grupo_id', $dados) && $dados['grupo_id'] !== null && $dados['grupo_id'] !== '') {
             $grupoId = (int) $dados['grupo_id'];
             $query = Papel::where('id', $grupoId)->where('empresa_id', $empresaAlvoId);
-            if (!$atorEhMybp) {
+            if (! $atorEhMybp) {
                 $query->where('master', false);
             }
             abort_unless($query->exists(), 403, 'Perfil de acesso não permitido para esta empresa.');
@@ -1017,7 +1014,7 @@ class UserController extends Controller
 
         if (array_key_exists('grupo_cloud_id', $dados) && $dados['grupo_cloud_id'] !== null && $dados['grupo_cloud_id'] !== '') {
             $grupoCloudId = (int) $dados['grupo_cloud_id'];
-            $existe = \App\Models\GrupoCloud::withoutGlobalScopes()
+            $existe = GrupoCloud::withoutGlobalScopes()
                 ->where('id', $grupoCloudId)
                 ->where('empresa_id', $empresaAlvoId)
                 ->exists();

@@ -6,7 +6,6 @@ use App\Jobs\Entrevista\JobEnvioDocumento;
 use App\Jobs\JobEnvioCartaOferta;
 use App\Models\CartaOferta;
 use App\Models\CartaOfertaTemplate;
-use App\Models\Curriculo;
 use App\Models\User;
 use App\Models\VagasAbertas;
 use App\Services\CartaOferta\CartaOfertaInternaService;

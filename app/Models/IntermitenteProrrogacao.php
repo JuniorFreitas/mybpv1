@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\IntermitenteProrrogacao
@@ -17,10 +19,11 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string $data_inicio
  * @property string $data_fim
  * @property string $solicitante
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|IntermitenteProrrogacao newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|IntermitenteProrrogacao newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|IntermitenteProrrogacao query()
@@ -31,16 +34,19 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|IntermitenteProrrogacao whereIntermitenteId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|IntermitenteProrrogacao whereSolicitante($value)
  * @method static \Illuminate\Database\Eloquent\Builder|IntermitenteProrrogacao whereUpdatedAt($value)
+ *
  * @mixin \Eloquent
  */
 class IntermitenteProrrogacao extends Model
 {
     use HasFactory, LogsActivity, HasActivitylogOptions;
 
-
     protected static $logFillable = true;
+
     protected static $logName = 'intermitente_prorrogacaos';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName)
@@ -50,7 +56,7 @@ class IntermitenteProrrogacao extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $fillable = [
@@ -72,6 +78,7 @@ class IntermitenteProrrogacao extends Model
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_inicio']);
+
             return $data->dataCompleta();
         }
     }
@@ -88,11 +95,12 @@ class IntermitenteProrrogacao extends Model
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_fim']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->data_fim
+    // Modificador ->data_fim
     public function setDataFimAttribute($value)
     {
         if ($value) {
@@ -100,5 +108,4 @@ class IntermitenteProrrogacao extends Model
             $this->attributes['data_fim'] = $data->dataInsert();
         }
     }
-
 }

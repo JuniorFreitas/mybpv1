@@ -14,28 +14,29 @@
             <label class="mybp-label" for="mensagem-aniversariante">
                 Mensagem <span class="text-danger">*</span>
             </label>
-            <tiny-mce-editor v-model="form.conteudo_html" preset="padrao" :init="{ height: 280 }"></tiny-mce-editor>
+            <tiny-mce-editor v-model="form.conteudo_html" preset="padrao" :init="{ height: 280 }"/>
         </div>
 
         <div class="mb-3">
             <button type="button" class="btn btn-sm mr-1 btn-primary" :disabled="salvando" @click.prevent="salvar">
-                <i class="fa" :class="salvando ? 'fa-spinner fa-spin' : 'fa-save'"></i>
+                <i class="fa" :class="salvando ? 'fa-spinner fa-spin' : 'fa-save'"/>
                 Salvar
             </button>
             <button type="button" class="btn btn-sm mr-1 btn-outline-secondary" :disabled="salvando" @click.prevent="preview">
-                <i class="fa fa-eye"></i>
+                <i class="fa fa-eye"/>
                 Preview
             </button>
         </div>
 
         <div v-if="previewHtml" class="alert alert-light border">
             <strong class="d-block mb-2">Preview com dados simulados</strong>
-            <div v-html="previewHtml"></div>
+            <div v-html="htmlSeguro(previewHtml)"/>
         </div>
     </div>
 </template>
 
 <script>
+import { htmlSeguro } from '../../../utils/htmlSeguro'
 export default {
     name: 'AniversarianteMensagem',
     data() {
@@ -58,6 +59,7 @@ export default {
         this.carregar()
     },
     methods: {
+        htmlSeguro,
         async carregar() {
             try {
                 const { data } = await axios.get(`${this.urlBase}/dados`)

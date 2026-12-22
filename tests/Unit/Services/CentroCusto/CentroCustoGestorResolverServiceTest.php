@@ -11,7 +11,7 @@ class CentroCustoGestorResolverServiceTest extends TestCase
 {
     public function test_usuario_ativo_retorna_false_para_inativo(): void
     {
-        $service = new CentroCustoGestorResolverService();
+        $service = new CentroCustoGestorResolverService;
         $user = new User(['id' => 1, 'ativo' => false]);
 
         $this->assertFalse($service->usuarioAtivo($user));
@@ -19,7 +19,7 @@ class CentroCustoGestorResolverServiceTest extends TestCase
 
     public function test_usuario_ativo_retorna_true_para_ativo(): void
     {
-        $service = new CentroCustoGestorResolverService();
+        $service = new CentroCustoGestorResolverService;
         $user = new User(['id' => 1, 'ativo' => true]);
 
         $this->assertTrue($service->usuarioAtivo($user));

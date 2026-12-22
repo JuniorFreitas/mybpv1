@@ -2,6 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Movimentacao\Enums\TipoMovimentacao;
+use App\Http\Controllers\Concerns\ExecutaAprovacaoMovimentacao;
+use App\Http\Controllers\Concerns\GaranteAprovacaoDoGestor;
+use App\Http\Requests\Movimentacao\StoreFeriasPrevistaRequest;
+use App\Http\Requests\Movimentacao\UpdateFeriasPrevistaRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Jobs\Movimentacao\FeriasPrevista\JobFeriasPrevistaExportaExcel;
 use App\Jobs\Movimentacao\FeriasPrevista\JobNotificacaoRecursiva;
 use App\Models\Admissao;
@@ -16,16 +22,22 @@ use App\Models\Sistema;
 use App\Services\FeriasPrevista\FeriasPrevistaEditPayloadMapper;
 use App\Services\FeriasPrevista\FeriasPrevistaFilterApplier;
 use App\Services\Planejamento\Movimentacao\LotacaoLabelResolver;
+use App\Support\MovimentacaoPayloadGuard;
 use DB;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use MasterTag\DataHora;
 
 class FeriasPrevistaController extends Controller
 {
+    use GaranteAprovacaoDoGestor;
+    use ExecutaAprovacaoMovimentacao;
+
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -35,7 +47,7 @@ class FeriasPrevistaController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -45,10 +57,10 @@ class FeriasPrevistaController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
-    public function store(\App\Http\Requests\Movimentacao\StoreFeriasPrevistaRequest $request)
+    public function store(StoreFeriasPrevistaRequest $request)
     {
         $dados = $request->validated() + $request->input();
         $dados['user_id'] = auth()->id();
@@ -67,7 +79,6 @@ class FeriasPrevistaController extends Controller
                 ->orderByDesc('id')
                 ->first();
 
-
             if ($ferias) {
                 $ferias_saldo = $ferias->dias_saldo ?? 0;
                 $dados['dias_saldo'] = $ferias_saldo - $dados['qnt_dias'];
@@ -75,13 +86,13 @@ class FeriasPrevistaController extends Controller
 
             if ($dados['dias_saldo'] < 0) {
                 return response()->json([
-                    'msg' => 'Tentando tirar mais dias do que tem de saldo o maximo que pode tirar é ' . $ferias_saldo . ' dias.'
+                    'msg' => 'Tentando tirar mais dias do que tem de saldo o maximo que pode tirar é '.$ferias_saldo.' dias.',
                 ], 400);
             }
 
-            if (!is_null($ferias) && $ferias->dias_saldo == 0) {
+            if (! is_null($ferias) && $ferias->dias_saldo == 0) {
                 return response()->json([
-                    'msg' => 'Colaborador sem saldo de férias para este período aquisitivo'
+                    'msg' => 'Colaborador sem saldo de férias para este período aquisitivo',
                 ], 400);
             }
 
@@ -90,12 +101,12 @@ class FeriasPrevistaController extends Controller
             $periodo = PeriodoAquisitivo::where('id', $dados['periodo_aquisitivo_id'])->first();
 
             $date = new DataHora($dataAdmissao);
-            $ultimoAnoPeriodoAquisitivo = $periodo->ano_final . '-' . $date->mes() . '-' . $date->dia();
+            $ultimoAnoPeriodoAquisitivo = $periodo->ano_final.'-'.$date->mes().'-'.$date->dia();
             $newDate = new DataHora($ultimoAnoPeriodoAquisitivo);
             $newDate->addDia(330);
             $dados['ultima_data'] = $newDate->dataInsert();
 
-            $dados['data_solicitacao'] = (new DataHora())->dataHoraInsert();
+            $dados['data_solicitacao'] = (new DataHora)->dataHoraInsert();
             $dados['solicitante_id'] = auth()->user()->id;
 
             $centroCustoId = $dados['centro_custo_id'] ?? null;
@@ -109,10 +120,10 @@ class FeriasPrevistaController extends Controller
                 ->firstOrFail();
 
             $admissao->update([
-                'centro_custo_id' => $centroCustoId
+                'centro_custo_id' => $centroCustoId,
             ]);
 
-            $feriasPrevista = Ferias::create(\App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($dados));
+            $feriasPrevista = Ferias::create(MovimentacaoPayloadGuard::filtrarParaCadastro($dados));
 
             if (isset($dados['anexos'])) {
                 foreach ($dados['anexos'] as $index => $anexo) {
@@ -135,40 +146,29 @@ class FeriasPrevistaController extends Controller
             return response()->json('', 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "erro ao salvar Solicitação de Férias:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "erro ao salvar Solicitação de Férias:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
             Sistema::LogFormatado($dados);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\FeriasPrevista $feriasPrevista
-     * @return \Illuminate\Http\Response
-     */
-    public function show(FeriasPrevista $feriasPrevista)
-    {
-        //
-    }
-
-    /**
-     * @param Ferias $ferias
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function edit(Ferias $ferias)
     {
-        $mapper = new FeriasPrevistaEditPayloadMapper();
+        $mapper = new FeriasPrevistaEditPayloadMapper;
 
         $item = Ferias::query()
             ->select(FeriasPrevistaEditPayloadMapper::FERIAS_COLUMNS)
             ->with([
-                'Gestor:' . implode(',', FeriasPrevistaEditPayloadMapper::USER_COLUMNS),
-                'GestorAprovacao:' . implode(',', FeriasPrevistaEditPayloadMapper::USER_COLUMNS),
-                'AprovacaoExtra:' . implode(',', FeriasPrevistaEditPayloadMapper::USER_COLUMNS),
-                'RhAprovacao:' . implode(',', FeriasPrevistaEditPayloadMapper::USER_COLUMNS),
-                'Solicitante:' . implode(',', FeriasPrevistaEditPayloadMapper::USER_COLUMNS),
+                'Gestor:'.implode(',', FeriasPrevistaEditPayloadMapper::USER_COLUMNS),
+                'GestorAprovacao:'.implode(',', FeriasPrevistaEditPayloadMapper::USER_COLUMNS),
+                'AprovacaoExtra:'.implode(',', FeriasPrevistaEditPayloadMapper::USER_COLUMNS),
+                'RhAprovacao:'.implode(',', FeriasPrevistaEditPayloadMapper::USER_COLUMNS),
+                'Solicitante:'.implode(',', FeriasPrevistaEditPayloadMapper::USER_COLUMNS),
                 'PeriodoAquisitivo:id,label',
                 'FeriasPrevista:id,centro_custo_id',
                 'Admissao:id,centro_custo_id,data_admissao,feedback_id,filial,centro_custo_filial_id',
@@ -187,11 +187,10 @@ class FeriasPrevistaController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\Ferias $ferias
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @return JsonResponse
      */
-    public function update(\App\Http\Requests\Movimentacao\UpdateFeriasPrevistaRequest $request, Ferias $ferias)
+    public function update(UpdateFeriasPrevistaRequest $request, Ferias $ferias)
     {
         $this->authorize('planejamento_movimentacao_ferias_editar');
         $dados = $request->only([
@@ -211,7 +210,7 @@ class FeriasPrevistaController extends Controller
             'adiantamento_decimo_terceiro',
             'obs_solicitante',
             'anexosDel',
-            'anexos'
+            'anexos',
         ]);
 
         // Converter as datas para o formato desejado
@@ -241,7 +240,7 @@ class FeriasPrevistaController extends Controller
                 ->firstOrFail();
 
             $admissao->update([
-                'centro_custo_id' => $centroCustoId
+                'centro_custo_id' => $centroCustoId,
             ]);
 
             // Atualizar informações da solicitação de férias
@@ -270,7 +269,7 @@ class FeriasPrevistaController extends Controller
 
             // Associar novos anexos
             foreach ($dados['anexos'] as $index => $anexo) {
-                Arquivo::find($anexo['id'])->update([
+                Arquivo::findOrFail($anexo['id'])->update([
                     'nome' => $anexo['nome'],
                 ]);
 
@@ -291,18 +290,18 @@ class FeriasPrevistaController extends Controller
             return response()->json('', 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "Erro ao atualizar Solicitação de Férias:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "Erro ao atualizar Solicitação de Férias:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro ao atualizar a solicitação de férias.'], 400);
         }
     }
 
-
     /**
      * Remove the specified resource from storage.
      *
-     * @param \App\Models\Ferias $ferias
-     * @return \Illuminate\Http\Response
+     * @return Response
+     *
      * @throws \Throwable
      */
     public function destroy(Ferias $ferias)
@@ -310,7 +309,7 @@ class FeriasPrevistaController extends Controller
         $this->authorize('planejamento_movimentacao_ferias_deletar');
 
         try {
-            \DB::beginTransaction();
+            DB::beginTransaction();
 
             if ($ferias->Anexos->count() > 0) {
                 foreach ($ferias->Anexos as $anexo) {
@@ -318,28 +317,31 @@ class FeriasPrevistaController extends Controller
                 }
             }
             $ferias->update([
-                'quem_deletou_id' => auth()->id()
+                'quem_deletou_id' => auth()->id(),
             ]);
 
             $ferias->delete();
 
-            \DB::commit();
+            DB::commit();
         } catch (\Exception $e) {
-            \DB::rollBack();
-            return response()->json(['msg' => $e->getMessage()], 400);
+            DB::rollBack();
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
-
     public function aprovarGestor(Request $request, ?Ferias $ferias = null)
     {
-        $this->authorize('privilegio_aprovar_por_gestor');
+        $this->exigirGestorOuRh();
+
         $dados = $request->input();
 
-        $status = \App\Support\MovimentacaoPayloadGuard::statusAprovacaoValido($dados['status_aprovacao_gestor'] ?? null);
+        $status = MovimentacaoPayloadGuard::statusAprovacaoValido($dados['status_aprovacao_gestor'] ?? null);
         if ($status === null) {
             return response()->json(['msg' => 'Status de aprovação inválido.'], 422);
         }
+
+        $this->garantirAprovacaoDoGestor([Ferias::findOrFail($ferias?->id ?? ($dados['id'] ?? null))]);
 
         try {
             DB::beginTransaction();
@@ -352,7 +354,7 @@ class FeriasPrevistaController extends Controller
 
             $ferias->update([
                 'gestor_aprovacao_id' => auth()->id(),
-                'data_aprovacao_gestor' => (new DataHora())->dataHoraInsert(),
+                'data_aprovacao_gestor' => (new DataHora)->dataHoraInsert(),
                 'obs_gestor' => $dados['obs_gestor'] ?? null,
                 'status_aprovacao_gestor' => $status,
             ]);
@@ -381,9 +383,10 @@ class FeriasPrevistaController extends Controller
             return response()->json(['tem_aprovacao_extra' => $config ? true : false], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error ao aprovar Solicitação de Férias - Gestor:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar Solicitação de Férias - Gestor:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
             Sistema::LogFormatado($dados);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -396,7 +399,7 @@ class FeriasPrevistaController extends Controller
             DB::beginTransaction();
 
             $dados = $request->input();
-            $hoje = (new DataHora())->dataInsert();
+            $hoje = (new DataHora)->dataInsert();
             $status = Ferias::STATUS_REPROVADO;
 
             if ($dados['status_aprovacao_rh'] == Ferias::STATUS_APROVADO) {
@@ -407,9 +410,9 @@ class FeriasPrevistaController extends Controller
                 'rh_aprovacao_id' => auth()->id(),
                 'status_aprovacao_rh' => $dados['status_aprovacao_rh'],
                 'obs_rh' => $dados['obs_rh'],
-                'data_aprovacao_rh' => (new DataHora())->dataHoraInsert(),
+                'data_aprovacao_rh' => (new DataHora)->dataHoraInsert(),
                 'status_ferias' => $status,
-                'data_status_ferias' => (new DataHora())->dataHoraInsert(),
+                'data_status_ferias' => (new DataHora)->dataHoraInsert(),
             ]);
 
             DB::commit();
@@ -419,8 +422,9 @@ class FeriasPrevistaController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "Erro ao aprovar solicitação - RH: {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "Erro ao aprovar solicitação - RH: {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro, por favor tente novamente!'], 400);
         }
     }
@@ -437,6 +441,7 @@ class FeriasPrevistaController extends Controller
         if ((new DataHora($ferias->data_saida))->dataInsert() > $hoje) {
             $status = Ferias::STATUS_AGUARDANDO;
         }
+
         return $status;
     }
 
@@ -477,7 +482,7 @@ class FeriasPrevistaController extends Controller
 
         $permissoes = [
             'update' => auth()->user()->can('planejamento_movimentacao_ferias_editar'),
-            'delete' => auth()->user()->can('planejamento_movimentacao_ferias_deletar')
+            'delete' => auth()->user()->can('planejamento_movimentacao_ferias_deletar'),
         ];
 
         // Busca configuração de aprovação extra ativa
@@ -530,8 +535,8 @@ class FeriasPrevistaController extends Controller
                 'tem_aprovacao_extra' => $config ? true : false,
                 'nome_aprovacao_extra' => $nomeAprovacaoExtra,
                 'mimes' => Arquivo::MIMEAPENASIMAGENSPDF,
-                'cc' => (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id),
-            ]
+                'cc' => (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id),
+            ],
         ]);
     }
 
@@ -584,12 +589,13 @@ class FeriasPrevistaController extends Controller
     public function buscaDataAdmissao(Request $request)
     {
         $dados = $request->input();
-        if (!is_null($request->ferias_id)) {
-            $ferias = Ferias::find($request->ferias_id);
+        if (! is_null($request->ferias_id)) {
+            $ferias = Ferias::findOrFail($request->ferias_id);
             $dataAdmissao = $ferias->Admissao->data_admissao;
             $colaboradorPeriodo = $ferias->PeriodoAquisitivo;
         } else {
-            $admissao = Admissao::whereFeedbackId($dados['colaborador_id'])->Admitidos()->first();
+            $request->validate(['colaborador_id' => ['required', 'integer']]);
+            $admissao = Admissao::whereFeedbackId($dados['colaborador_id'])->Admitidos()->firstOrFail();
 
             $admissaoId = $admissao->id;
             $dataAdmissao = $admissao->data_admissao;
@@ -604,18 +610,18 @@ class FeriasPrevistaController extends Controller
             }
         }
 
-        $dataHoje = new DataHora();
+        $dataHoje = new DataHora;
         $data_saida = $dataHoje->dataCompleta();
         $data_retorno = $dataHoje->dataCompleta();
 
-        if ($colaboradorPeriodo !== null && !$request->visualizar) {
+        if ($colaboradorPeriodo !== null && ! $request->visualizar) {
 
             $periodo = PeriodoAquisitivo::where('id', '>=', $colaboradorPeriodo->id)->first();
 
             $date = (new DataHora($dataAdmissao));
-            $ultimoAnoPeriodoAquisitivo = $periodo->ano_final . '-' . $date->mes() . '-' . $date->dia();
-            $data_saida = $date->dia() . '/' . $date->mes() . '/' . $periodo['ano_inicial'];
-            $data_retorno = $date->dia() . '/' . $date->mes() . '/' . $periodo['ano_inicial'];
+            $ultimoAnoPeriodoAquisitivo = $periodo->ano_final.'-'.$date->mes().'-'.$date->dia();
+            $data_saida = $date->dia().'/'.$date->mes().'/'.$periodo['ano_inicial'];
+            $data_retorno = $date->dia().'/'.$date->mes().'/'.$periodo['ano_inicial'];
             $newDate = new DataHora($ultimoAnoPeriodoAquisitivo);
             $ultimaData = $newDate->addDia(330);
         } elseif ($colaboradorPeriodo !== null && $request->visualizar) {
@@ -652,41 +658,10 @@ class FeriasPrevistaController extends Controller
 
     public function atualizacaoStatus(Request $request)
     {
-        $this->authorize('privilegio_aprovar_por_gestor');
-
-        $status = \App\Support\MovimentacaoPayloadGuard::statusAprovacaoValido($request->input('status_aprovacao'));
-        if ($status === null) {
-            return response()->json(['msg' => 'Status de aprovação inválido.'], 422);
-        }
-
-        try {
-            DB::beginTransaction();
-
-            foreach (($request->selecionados[0] ?? []) as $selecionado) {
-                $feriasPrevista = Ferias::lockForUpdate()->find($selecionado);
-                if (!$feriasPrevista) {
-                    continue;
-                }
-                $dados = [
-                    'user_aprovacao_id' => auth()->id(),
-                    'data_aprovacao' => (new DataHora())->dataHoraInsert(),
-                    'obs_gestor' => $request->obs_aprovacao,
-                    'status_aprovacao_gestor' => $status,
-                ];
-                $feriasPrevista->update($dados);
-            }
-            DB::commit();
-            return response()->json([], 201);
-        } catch (\Exception $e) {
-            DB::rollback();
-            $msg = "error ao Atualizar Status em Massa:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
-            \Log::debug($msg);
-            Sistema::LogFormatado($dados);
-            return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
-        }
+        return $this->executarAprovacaoEmLote($request, TipoMovimentacao::FERIAS);
     }
 
-    //Excel
+    // Excel
     public function export(Request $request)
     {
         $filtros = $request->all();
@@ -694,52 +669,27 @@ class FeriasPrevistaController extends Controller
             || auth()->user()->can('privilegio_aprovar_por_rh')
             || auth()->user()->can('privilegio_aprovar_rh');
 
-        $nomeArquivo = 'ferias_prevista_' . rand(1000, 9999) . '_' . date('YmdHis') . '.csv';
+        $nomeArquivo = 'ferias_prevista_'.rand(1000, 9999).'_'.date('YmdHis').'.csv';
         JobFeriasPrevistaExportaExcel::dispatch(auth()->id(), 'Planejamento - Movimentação - Férias', $nomeArquivo, $filtros);
+
         return response()->json(['msg' => 'Estamos gerando seu arquivo, assim que finalizado você será notificado.']);
     }
 
     /**
      * Aprovar ou reprovar aprovação extra
      *
-     * @param Request $request
-     * @param FeriasPrevista $feriasPrevista
-     * @return \Illuminate\Http\JsonResponse
+     * @param  FeriasPrevista  $feriasPrevista
+     * @return JsonResponse
      */
     public function aprovarExtra(Request $request, Ferias $ferias)
     {
-        $dados = $request->input();
-
-        // Busca configuração ativa de aprovação extra para férias
-        $config = AprovacaoExtraConfig::getConfigAtiva(auth()->user()->empresa_id, 'ferias');
-
-        if (!$config) {
-            return response()->json(['msg' => 'Não existe configuração de aprovação extra ativa'], 400);
-        }
-
-        // Verifica se o usuário pode aprovar
-        if (!$config->podeAprovar(auth()->id())) {
-            return response()->json(['msg' => 'Você não tem permissão para aprovar esta solicitação'], 403);
-        }
-
-        try {
-            DB::beginTransaction();
-            $ferias->update([
-                'aprovacao_extra_id' => auth()->id(),
-                'status_aprovacao_extra' => $dados['status_aprovacao_extra'],
-                'obs_aprovacao_extra' => $dados['obs_aprovacao_extra'] ?? null,
-                'data_aprovacao_extra' => (new DataHora())->dataHoraInsert()
-            ]);
-            DB::commit();
-
-            JobNotificacaoRecursiva::dispatch($ferias->id, $ferias->empresa_id);
-
-            return response()->json(['msg' => 'Aprovação extra registrada com sucesso!'], 200);
-        } catch (\Exception $e) {
-            DB::rollback();
-            $msg = "Erro ao aprovar extra férias prevista: {$e->getMessage()} | Usuario: " . auth()->user()->nome;
-            \Log::error($msg);
-            return response()->json(['msg' => 'Houve um erro, por favor tente novamente!'], 400);
-        }
+        return $this->executarAprovacaoExtra(
+            $request,
+            TipoMovimentacao::FERIAS,
+            (int) $ferias->id,
+            static fn () => JobNotificacaoRecursiva::dispatch($ferias->id, $ferias->empresa_id),
+            ['msg' => 'Aprovação extra registrada com sucesso!'],
+            200,
+        );
     }
 }

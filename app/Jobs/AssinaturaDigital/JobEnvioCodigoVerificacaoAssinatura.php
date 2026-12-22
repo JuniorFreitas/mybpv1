@@ -19,9 +19,13 @@ class JobEnvioCodigoVerificacaoAssinatura implements ShouldQueue
     public $tries = 3;
 
     protected int $signatarioId;
+
     protected string $codigo;
+
     protected int $ttlMinutos;
+
     protected string $empresaNome;
+
     protected ?int $empresaId;
 
     public function __construct(int $signatarioId, string $codigo, int $ttlMinutos, string $empresaNome = '', ?int $empresaId = null)
@@ -36,8 +40,9 @@ class JobEnvioCodigoVerificacaoAssinatura implements ShouldQueue
     public function handle(): void
     {
         $signatario = DocumentoAssinaturaSignatario::withoutGlobalScopes()->find($this->signatarioId);
-        if (!$signatario || empty($signatario->email)) {
+        if (! $signatario || empty($signatario->email)) {
             Log::warning('JobEnvioCodigoVerificacaoAssinatura: signatário inválido', ['signatario_id' => $this->signatarioId]);
+
             return;
         }
 
@@ -50,4 +55,3 @@ class JobEnvioCodigoVerificacaoAssinatura implements ShouldQueue
         ));
     }
 }
-

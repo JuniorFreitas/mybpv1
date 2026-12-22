@@ -4,10 +4,10 @@ namespace App\Jobs\Movimentacao\ValorExtraPrevista;
 
 use App\Mail\Movimentacao\ValorExtraPrevista\CriadaMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobValorExtraPrevistaStore implements ShouldQueue
 {
@@ -19,7 +19,9 @@ class JobValorExtraPrevistaStore implements ShouldQueue
      * @return void
      */
     public $mail;
+
     public $tries = 3;
+
     public $timeout = 300;
 
     public function __construct($valorExtraPrevista)
@@ -31,7 +33,7 @@ class JobValorExtraPrevistaStore implements ShouldQueue
             'email_para' => $valorExtraPrevista->GestorAprovacao->login,
             'id' => $valorExtraPrevista->id,
             'colaborador' => '',
-            'empresa_id' => auth()->user()->empresa_id
+            'empresa_id' => auth()->user()->empresa_id,
         ];
 
     }

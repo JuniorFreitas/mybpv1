@@ -36,10 +36,10 @@ class JobNotificacaoRecursivaGestorOrigemTest extends TestCase
     {
         $job = new JobNotificacaoRecursiva(1, 1);
 
-        $gestor = new User();
+        $gestor = new User;
         $gestor->login = 'gestor.origem@example.com';
 
-        $transferencia = new TransferenciaPrevista();
+        $transferencia = new TransferenciaPrevista;
         $transferencia->setRelation('GestorOrigem', $gestor);
 
         $refTransferencia = new \ReflectionProperty(JobNotificacaoRecursiva::class, 'transferencia');
@@ -61,10 +61,10 @@ class JobNotificacaoRecursivaGestorOrigemTest extends TestCase
     {
         $job = new JobNotificacaoRecursiva(1, 1);
 
-        $gestor = new User();
+        $gestor = new User;
         $gestor->login = 'gestor.origem@example.com';
 
-        $transferencia = new TransferenciaPrevista();
+        $transferencia = new TransferenciaPrevista;
         $transferencia->setRelation('GestorOrigem', $gestor);
 
         $refTransferencia = new \ReflectionProperty(JobNotificacaoRecursiva::class, 'transferencia');

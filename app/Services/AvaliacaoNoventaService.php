@@ -14,6 +14,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use MasterTag\DataHora;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
@@ -22,7 +23,9 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 class AvaliacaoNoventaService
 {
     public const DIAS_ANTECEDENCIA = 30;
+
     public const MAX_AVALIACOES_PERMITIDAS = 2;
+
     /** Exibir no relatório apenas colaboradores com menos de 180 dias de admissão */
     public const DIAS_LIMITE_EXIBICAO = 180;
 
@@ -49,7 +52,7 @@ class AvaliacaoNoventaService
                     ->where('data_admissao', '>=', $dataLimite180Dias);
             })
             ->withCount('qntFeedback')
-            ->having('qnt_feedback_count', $incluirCompletas ? '<=' : '<', self::MAX_AVALIACOES_PERMITIDAS)
+            ->has('qntFeedback', $incluirCompletas ? '<=' : '<', self::MAX_AVALIACOES_PERMITIDAS)
             ->where(function ($query) use ($dataLimite) {
                 $query->where('prazo_dia_inicial', '<=', $dataLimite)
                     ->orWhere('prazo_dia_final', '<=', $dataLimite);
@@ -77,18 +80,18 @@ class AvaliacaoNoventaService
 
         foreach ($avaliacoes as $avaliacao) {
             $resultado = $this->verificarVencimento($avaliacao, $dataAtual);
-            if (!$resultado || ($resultado['status'] ?? null) === 'COMPLETA') {
+            if (! $resultado || ($resultado['status'] ?? null) === 'COMPLETA') {
                 continue;
             }
 
             $admissao = $avaliacao->FeedbackCurriculo->Admissao ?? null;
             $centro = $admissao ? $admissao->CentroCusto : null;
             $gestor = $centro ? $centro->Gestor : null; // User com id,nome,login
-            if (!$gestor || !$elegiveis->has($gestor->id)) {
+            if (! $gestor || ! $elegiveis->has($gestor->id)) {
                 continue;
             }
 
-            $qntAvaliacoes = (int)($avaliacao->qnt_feedback_count ?? 0);
+            $qntAvaliacoes = (int) ($avaliacao->qnt_feedback_count ?? 0);
             $avaliacaoStatusLabel = $this->rotuloQuantidadeAvaliacoes($qntAvaliacoes);
 
             $centroLabel = $centro ? $centro->label : null;
@@ -108,7 +111,7 @@ class AvaliacaoNoventaService
             ];
 
             $key = $gestor->id ?? $gestor->login;
-            if (!isset($grupos[$key])) {
+            if (! isset($grupos[$key])) {
                 $grupos[$key] = [
                     'gestor' => $gestor,
                     'vencimentos' => [],
@@ -148,11 +151,11 @@ class AvaliacaoNoventaService
             ->map(function ($avaliacao) use ($dataAtual, $gerarTokens) {
                 $resultado = $this->verificarVencimento($avaliacao, $dataAtual);
 
-                if (!$resultado) {
+                if (! $resultado) {
                     return null;
                 }
 
-                $qntAvaliacoes = (int)($avaliacao->qnt_feedback_count ?? 0);
+                $qntAvaliacoes = (int) ($avaliacao->qnt_feedback_count ?? 0);
                 $avaliacaoStatusLabel = $this->rotuloQuantidadeAvaliacoes($qntAvaliacoes);
 
                 $centro = $avaliacao->FeedbackCurriculo->Admissao->CentroCusto ?? null;
@@ -166,7 +169,7 @@ class AvaliacaoNoventaService
                 // Token: opcionalmente gera/reutiliza em tempo de execução
                 // Para não custar o carregamento do relatório, permitimos não gerar tokens aqui (apenas reutilizar se já houver válido)
                 $tokenData = [];
-                if (!$avaliacaoCompleta) {
+                if (! $avaliacaoCompleta) {
                     if ($gerarTokens) {
                         $tokenData = $this->gerarOuRecuperarToken($avaliacao);
                     } else {
@@ -174,13 +177,13 @@ class AvaliacaoNoventaService
                         if (
                             $avaliacao->token_avaliacao &&
                             $avaliacao->token_expiracao &&
-                            \Carbon\Carbon::parse($avaliacao->token_expiracao)->isFuture() &&
-                            !$avaliacao->avaliacao_realizada
+                            Carbon::parse($avaliacao->token_expiracao)->isFuture() &&
+                            ! $avaliacao->avaliacao_realizada
                         ) {
                             $tokenData = [
                                 'token' => $avaliacao->token_avaliacao,
                                 'url' => url("/avaliacao-de-experiencia/{$avaliacao->token_avaliacao}"),
-                                'expiracao' => \Carbon\Carbon::parse($avaliacao->token_expiracao)
+                                'expiracao' => Carbon::parse($avaliacao->token_expiracao),
                             ];
                         }
                     }
@@ -240,12 +243,12 @@ class AvaliacaoNoventaService
             ->withCount('qntFeedback')
             ->first();
 
-        if (!$avaliacao) {
+        if (! $avaliacao) {
             // Sem registro de vencimento (ex.: ainda não criado, tipo de contrato sem prazo) — monta item "Fora do prazo" para o card aparecer
             return $this->montarItemForaDoPrazo($feedbackId, $empresaId);
         }
 
-        $dataAtual = (new \MasterTag\DataHora())->dataCompleta();
+        $dataAtual = (new DataHora)->dataCompleta();
         $resultado = $this->verificarVencimento($avaliacao, $dataAtual);
 
         $qntAvaliacoes = (int) ($avaliacao->qnt_feedback_count ?? 0);
@@ -259,11 +262,11 @@ class AvaliacaoNoventaService
             || $this->avaliacaoEstaCompleta($qntAvaliacoes, $avaliacao, $definicaoContrato);
 
         $tokenData = [];
-        if (!$avaliacaoCompleta &&
+        if (! $avaliacaoCompleta &&
             $avaliacao->token_avaliacao &&
             $avaliacao->token_expiracao &&
             Carbon::parse($avaliacao->token_expiracao)->isFuture() &&
-            !$avaliacao->avaliacao_realizada
+            ! $avaliacao->avaliacao_realizada
         ) {
             $tokenData = [
                 'token' => $avaliacao->token_avaliacao,
@@ -271,7 +274,7 @@ class AvaliacaoNoventaService
             ];
         }
 
-        if (!$resultado) {
+        if (! $resultado) {
             // Prazo não vigente: sem data cadastrada ou fora do acompanhamento
             $prazo = $this->prazoPendenteParaExibicao($avaliacao, $qntAvaliacoes) ?: '—';
             $status = $avaliacaoCompleta ? 'COMPLETA' : 'FORA DO PRAZO';
@@ -330,7 +333,7 @@ class AvaliacaoNoventaService
             ])
             ->first();
 
-        if (!$feedback || !$feedback->Admissao) {
+        if (! $feedback || ! $feedback->Admissao) {
             return null;
         }
 
@@ -374,27 +377,28 @@ class AvaliacaoNoventaService
     {
         Log::debug('gerarOuRecuperarToken chamado', [
             'feedback_id' => $avaliacao->feedback_id,
-            'tem_token' => !empty($avaliacao->token_avaliacao),
-            'token_expiracao' => $avaliacao->token_expiracao
+            'tem_token' => ! empty($avaliacao->token_avaliacao),
+            'token_expiracao' => $avaliacao->token_expiracao,
         ]);
 
         // Se já tem token válido e não expirado, reutiliza
         if ($avaliacao->token_avaliacao &&
             $avaliacao->token_expiracao &&
             Carbon::parse($avaliacao->token_expiracao)->isFuture() &&
-            !$avaliacao->avaliacao_realizada) {
+            ! $avaliacao->avaliacao_realizada) {
 
             Log::debug('Reutilizando token existente', ['feedback_id' => $avaliacao->feedback_id]);
 
             return [
                 'token' => $avaliacao->token_avaliacao,
                 'url' => url("/avaliacao-de-experiencia/{$avaliacao->token_avaliacao}"),
-                'expiracao' => Carbon::parse($avaliacao->token_expiracao)
+                'expiracao' => Carbon::parse($avaliacao->token_expiracao),
             ];
         }
 
         // Gera novo token
         Log::debug('Gerando novo token', ['feedback_id' => $avaliacao->feedback_id]);
+
         return $this->gerarTokenAvaliacao($avaliacao->feedback_id, 60);
     }
 
@@ -404,16 +408,17 @@ class AvaliacaoNoventaService
     public function obterLogoEmpresaUrl(int $empresaId): ?string
     {
         $cliente = Cliente::withoutGlobalScopes()->find($empresaId);
-        if (!$cliente) {
+        if (! $cliente) {
             return null;
         }
         $logo = $cliente->Logo()->first();
+
         return $logo ? $logo->urlThumb : null;
     }
 
     public function enviarEmailVencimentos(User $usuario, array $vencimentos, int $empresaId, ?array $arquivoS3 = null): bool
     {
-        if (!User::elegivelParaNotificacaoEmail((int) $usuario->id, TipoRecebeEmail::AVALIACAO_90_DIAS)) {
+        if (! User::elegivelParaNotificacaoEmail((int) $usuario->id, TipoRecebeEmail::AVALIACAO_90_DIAS)) {
             Log::info('E-mail de Avaliação de Experiência não enviado: usuário sem check, inativo ou bloqueado', [
                 'usuario_id' => $usuario->id,
                 'empresa_id' => $empresaId,
@@ -438,7 +443,7 @@ class AvaliacaoNoventaService
                 'usuario_nome' => $usuario->nome,
                 'usuario_email' => $usuario->login,
                 'empresa_id' => $empresaId,
-                'total_vencimentos' => count($vencimentos)
+                'total_vencimentos' => count($vencimentos),
             ]);
 
             return true;
@@ -448,8 +453,9 @@ class AvaliacaoNoventaService
                 'usuario_nome' => $usuario->nome,
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
-                'empresa_id' => $empresaId
+                'empresa_id' => $empresaId,
             ]);
+
             return false;
         }
     }
@@ -458,8 +464,7 @@ class AvaliacaoNoventaService
      * Retorna vencimentos ordenados para exportação (mesma lógica do relatório).
      * Se $filtros for informado, aplica os mesmos filtros da tela (sem filtro = total).
      *
-     * @param int $empresaId
-     * @param array $filtros opcional: status, nome, centroCusto, gestor, avaliacoes, cargo, funcao
+     * @param  array  $filtros  opcional: status, nome, centroCusto, gestor, avaliacoes, cargo, funcao
      */
     public function getVencimentosOrdenadosParaExportacao(int $empresaId, array $filtros = []): array
     {
@@ -468,7 +473,7 @@ class AvaliacaoNoventaService
             self::DIAS_ANTECEDENCIA,
             true
         );
-        $dataAtual = (new \MasterTag\DataHora())->dataCompleta();
+        $dataAtual = (new DataHora)->dataCompleta();
         $vencimentos = $this->montarVencimentos($avaliacoes, $dataAtual, false);
 
         $ordemStatus = [
@@ -486,10 +491,11 @@ class AvaliacaoNoventaService
             } elseif ($status === 'A VENCER') {
                 $dias = -($vencimento['dias_para_vencer'] ?? 0);
             }
+
             return [$prioridade, -$dias];
         })->values();
 
-        if (!empty($filtros)) {
+        if (! empty($filtros)) {
             $vencimentos = $this->aplicarFiltrosVencimentos($vencimentos, $filtros);
         }
 
@@ -499,9 +505,8 @@ class AvaliacaoNoventaService
     /**
      * Aplica filtros à coleção de vencimentos (mesma lógica do controller/relatório).
      *
-     * @param \Illuminate\Support\Collection $vencimentos
-     * @param array $filtros status, nome, centroCusto, gestor, avaliacoes, cargo, funcao, definicao_contrato
-     * @return \Illuminate\Support\Collection
+     * @param  Collection  $vencimentos
+     * @param  array  $filtros  status, nome, centroCusto, gestor, avaliacoes, cargo, funcao, definicao_contrato
      */
     public function aplicarFiltrosVencimentos($vencimentos, array $filtros): Collection
     {
@@ -533,7 +538,7 @@ class AvaliacaoNoventaService
                 }
             }
             if ($gestor !== '') {
-                if ($gestor === '__SEM_GESTOR__' && !empty(trim((string) ($v['gestor_id'] ?? '')))) {
+                if ($gestor === '__SEM_GESTOR__' && ! empty(trim((string) ($v['gestor_id'] ?? '')))) {
                     return false;
                 }
                 if ($gestor !== '__SEM_GESTOR__' && (string) ($v['gestor_id'] ?? '') !== $gestor) {
@@ -549,6 +554,7 @@ class AvaliacaoNoventaService
             if ($definicaoContrato !== '' && ($v['definicao_contrato'] ?? '') !== $definicaoContrato) {
                 return false;
             }
+
             return true;
         })->values();
     }
@@ -560,7 +566,7 @@ class AvaliacaoNoventaService
         try {
             // PhpSpreadsheet 5+ removeu Settings::setLibXmlLoaderOptions(); LIBXML_COMPACT não é mais configurável por essa API.
 
-            $spreadsheet = new Spreadsheet();
+            $spreadsheet = new Spreadsheet;
             $sheet = $spreadsheet->getActiveSheet();
             $sheet->setTitle('Avaliações 90 Dias');
 
@@ -574,7 +580,7 @@ class AvaliacaoNoventaService
             $cabecalhos = ['Colaborador', 'Cargo', 'Função', 'Centro de Custo', 'Gestor', 'Data de Vencimento', 'Status', 'Dias em Atraso', 'Observação', 'Avaliações Realizadas', 'Definição', 'Link Avaliação'];
             $coluna = 'A';
             foreach ($cabecalhos as $cabecalho) {
-                $sheet->setCellValue($coluna . '1', $cabecalho);
+                $sheet->setCellValue($coluna.'1', $cabecalho);
                 $coluna = str_increment($coluna);
             }
 
@@ -582,9 +588,9 @@ class AvaliacaoNoventaService
                 'font' => ['bold' => true, 'size' => 12, 'color' => ['rgb' => 'FFFFFF']],
                 'fill' => [
                     'fillType' => Fill::FILL_SOLID,
-                    'startColor' => ['rgb' => '4472C4']
+                    'startColor' => ['rgb' => '4472C4'],
                 ],
-                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER]
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
             ]);
 
             $linha = 2;
@@ -592,19 +598,19 @@ class AvaliacaoNoventaService
             $contador = 0;
 
             foreach ($vencimentos as $venc) {
-                $sheet->setCellValue('A' . $linha, $venc['colaborador']);
-                $sheet->setCellValue('B' . $linha, $venc['cargo'] ?? '-');
-                $sheet->setCellValue('C' . $linha, $venc['funcao'] ?? '-');
-                $sheet->setCellValue('D' . $linha, $venc['centro_custo'] ?? '-');
-                $sheet->setCellValue('E' . $linha, trim(($venc['gestor_nome'] ?? '-') . (!empty($venc['gestor_login']) ? ' ('.$venc['gestor_login'].')' : '')));
-                $sheet->setCellValue('F' . $linha, $venc['prazo_vencido']);
-                $sheet->setCellValue('G' . $linha, $venc['status']);
-                $sheet->setCellValue('H' . $linha, $venc['dias_atraso'] > 0 ? $venc['dias_atraso'] : '-');
-                $sheet->setCellValue('I' . $linha, $venc['observacao'] ?? '');
-                $sheet->setCellValue('J' . $linha, $venc['avaliacao_status'] ?? '');
+                $sheet->setCellValue('A'.$linha, $venc['colaborador']);
+                $sheet->setCellValue('B'.$linha, $venc['cargo'] ?? '-');
+                $sheet->setCellValue('C'.$linha, $venc['funcao'] ?? '-');
+                $sheet->setCellValue('D'.$linha, $venc['centro_custo'] ?? '-');
+                $sheet->setCellValue('E'.$linha, trim(($venc['gestor_nome'] ?? '-').(! empty($venc['gestor_login']) ? ' ('.$venc['gestor_login'].')' : '')));
+                $sheet->setCellValue('F'.$linha, $venc['prazo_vencido']);
+                $sheet->setCellValue('G'.$linha, $venc['status']);
+                $sheet->setCellValue('H'.$linha, $venc['dias_atraso'] > 0 ? $venc['dias_atraso'] : '-');
+                $sheet->setCellValue('I'.$linha, $venc['observacao'] ?? '');
+                $sheet->setCellValue('J'.$linha, $venc['avaliacao_status'] ?? '');
                 $definicao = $venc['definicao_contrato'] ?? null;
-                $sheet->setCellValue('K' . $linha, $definicao === 'prorroga' ? 'Prorroga o contrato' : ($definicao === 'finaliza' ? 'Finaliza o contrato' : '-'));
-                $sheet->setCellValue('L' . $linha, $venc['link_avaliacao'] ?? '-');
+                $sheet->setCellValue('K'.$linha, $definicao === 'prorroga' ? 'Prorroga o contrato' : ($definicao === 'finaliza' ? 'Finaliza o contrato' : '-'));
+                $sheet->setCellValue('L'.$linha, $venc['link_avaliacao'] ?? '-');
 
                 $linha++;
                 $contador++;
@@ -627,8 +633,8 @@ class AvaliacaoNoventaService
             $sheet->getColumnDimension('K')->setWidth(22); // Definição
             $sheet->getColumnDimension('L')->setWidth(60); // Link Avaliação
 
-            $nomeArquivo = 'avaliacao_experiencia_' . $empresaId . '_' . date('YmdHis') . '.xlsx';
-            $caminhoTempLocal = sys_get_temp_dir() . '/' . $nomeArquivo;
+            $nomeArquivo = 'avaliacao_experiencia_'.$empresaId.'_'.date('YmdHis').'.xlsx';
+            $caminhoTempLocal = sys_get_temp_dir().'/'.$nomeArquivo;
 
             $writer = new Xlsx($spreadsheet);
             $writer->save($caminhoTempLocal);
@@ -637,27 +643,27 @@ class AvaliacaoNoventaService
             unset($spreadsheet, $writer);
             gc_collect_cycles();
 
-            if (!file_exists($caminhoTempLocal)) {
+            if (! file_exists($caminhoTempLocal)) {
                 throw new \Exception('Arquivo Excel não foi criado');
             }
 
             $tamanhoArquivo = filesize($caminhoTempLocal);
 
-            $caminhoS3 = 'relatorios/avaliacoes-90-dias/' . $nomeArquivo;
+            $caminhoS3 = 'relatorios/avaliacoes-90-dias/'.$nomeArquivo;
             $conteudoArquivo = file_get_contents($caminhoTempLocal);
 
             $uploadSuccess = Storage::disk('s3')->put($caminhoS3, $conteudoArquivo, [
                 'visibility' => 'private',
                 'ContentType' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                'ContentDisposition' => 'attachment; filename="' . $nomeArquivo . '"',
+                'ContentDisposition' => 'attachment; filename="'.$nomeArquivo.'"',
                 'Metadata' => [
-                    'empresa_id' => (string)$empresaId,
+                    'empresa_id' => (string) $empresaId,
                     'data_geracao' => date('Y-m-d H:i:s'),
-                    'tipo' => 'avaliacoes_90_dias'
-                ]
+                    'tipo' => 'avaliacoes_90_dias',
+                ],
             ]);
 
-            if (!$uploadSuccess) {
+            if (! $uploadSuccess) {
                 throw new \Exception('Falha ao fazer upload para S3');
             }
 
@@ -665,7 +671,7 @@ class AvaliacaoNoventaService
             Storage::disk('disco-exportacao')->put($nomeArquivo, $conteudoArquivo, [
                 'visibility' => 'private',
                 'ContentType' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                'ContentDisposition' => 'attachment; filename="' . $nomeArquivo . '"',
+                'ContentDisposition' => 'attachment; filename="'.$nomeArquivo.'"',
             ]);
 
             $ttlMinutos = max(5, (int) config('filesystems.s3_temporary_url_ttl_minutes', 60));
@@ -716,7 +722,7 @@ class AvaliacaoNoventaService
         }
 
         // Sem avaliações: acompanha a 1ª; se não houver, usa a 2ª.
-        if (!empty($avaliacao->prazo_dia_inicial)) {
+        if (! empty($avaliacao->prazo_dia_inicial)) {
             return $this->montarResultadoPrazo(
                 $avaliacao->prazo_dia_inicial,
                 $dataAtualCarbon,
@@ -724,7 +730,7 @@ class AvaliacaoNoventaService
             );
         }
 
-        if (!empty($avaliacao->prazo_dia_final)) {
+        if (! empty($avaliacao->prazo_dia_final)) {
             return $this->montarResultadoPrazo(
                 $avaliacao->prazo_dia_final,
                 $dataAtualCarbon,
@@ -766,7 +772,7 @@ class AvaliacaoNoventaService
 
     private function resultadoAvaliacaoCompleta(AvaliacaoNoventaVencimento $avaliacao, int $qntAvaliacoes): array
     {
-        $prazo = $qntAvaliacoes >= 1 && !empty($avaliacao->prazo_dia_final)
+        $prazo = $qntAvaliacoes >= 1 && ! empty($avaliacao->prazo_dia_final)
             ? $avaliacao->prazo_dia_final
             : ($avaliacao->prazo_dia_inicial ?: $avaliacao->prazo_dia_final ?: '—');
 
@@ -809,7 +815,7 @@ class AvaliacaoNoventaService
 
     private function obterUltimaDefinicaoContrato(AvaliacaoNoventaVencimento $avaliacao): ?string
     {
-        if (!$avaliacao->relationLoaded('qntFeedback')) {
+        if (! $avaliacao->relationLoaded('qntFeedback')) {
             $avaliacao->load('qntFeedback');
         }
 
@@ -817,7 +823,7 @@ class AvaliacaoNoventaService
             ->sortByDesc('quantidade_avaliacao')
             ->first();
 
-        if (!$ultimaQuantidade || empty($ultimaQuantidade->definicao_contrato)) {
+        if (! $ultimaQuantidade || empty($ultimaQuantidade->definicao_contrato)) {
             return null;
         }
 
@@ -849,16 +855,16 @@ class AvaliacaoNoventaService
             ? "1ª avaliação ({$diasPrimeira} dias)"
             : '1ª avaliação';
         $labelSegunda = ($diasPrimeira && $diasSegunda)
-            ? '2ª avaliação (' . ($diasPrimeira + $diasSegunda) . ' dias)'
+            ? '2ª avaliação ('.($diasPrimeira + $diasSegunda).' dias)'
             : '2ª avaliação';
 
         $etapaPendente = null;
         $etapaLabel = null;
-        if (!$avaliacaoCompleta) {
+        if (! $avaliacaoCompleta) {
             if ($qntAvaliacoes <= 0) {
                 $etapaPendente = 'primeira';
                 $etapaLabel = $labelPrimeira;
-            } elseif (!empty($avaliacao->prazo_dia_final)) {
+            } elseif (! empty($avaliacao->prazo_dia_final)) {
                 $etapaPendente = 'segunda';
                 $etapaLabel = $labelSegunda;
             }
@@ -880,7 +886,7 @@ class AvaliacaoNoventaService
      */
     private function diasEtapasPrazoExperiencia(?string $prazoExperiencia): array
     {
-        if (!$prazoExperiencia || !str_contains($prazoExperiencia, '+')) {
+        if (! $prazoExperiencia || ! str_contains($prazoExperiencia, '+')) {
             return [null, null];
         }
 
@@ -911,6 +917,7 @@ class AvaliacaoNoventaService
             if ($diasAtraso <= 15) {
                 return "$avaliacao - Urgente: Atraso moderado";
             }
+
             return "$avaliacao - CRÍTICO: Atraso significativo";
         }
 
@@ -921,6 +928,7 @@ class AvaliacaoNoventaService
             if ($diasParaVencer <= 15) {
                 return "$avaliacao - Atenção: Vence em {$diasParaVencer} dias";
             }
+
             return "$avaliacao - Vence em {$diasParaVencer} dias";
         }
 
@@ -934,14 +942,14 @@ class AvaliacaoNoventaService
         $pow = floor(($bytes ? log($bytes) : 0) / log(1024));
         $pow = min($pow, count($units) - 1);
         $bytes /= (1 << (10 * $pow));
-        return round($bytes, $precision) . ' ' . $units[$pow];
+
+        return round($bytes, $precision).' '.$units[$pow];
     }
 
     /**
      * Gera token único para acesso público à avaliação
      *
-     * @param int $feedbackId
-     * @param int $diasValidade (padrão: 60 dias)
+     * @param  int  $diasValidade  (padrão: 60 dias)
      * @return array ['token' => string, 'expiracao' => Carbon]
      */
     public function gerarTokenAvaliacao(int $feedbackId, int $diasValidade = 60): ?array
@@ -949,12 +957,12 @@ class AvaliacaoNoventaService
         $token = bin2hex(random_bytes(32)); // 64 caracteres hexadecimais
         $expiracao = Carbon::now()->addDays($diasValidade);
 
-    // Em contextos fora de request (ex.: queue), escopos globais de empresa podem depender de auth(); desabilita-os
-    $vencimento = AvaliacaoNoventaVencimento::withoutGlobalScopes()
-        ->where('feedback_id', $feedbackId)
-        ->with('qntFeedback')
-        ->withCount('qntFeedback')
-        ->first();
+        // Em contextos fora de request (ex.: queue), escopos globais de empresa podem depender de auth(); desabilita-os
+        $vencimento = AvaliacaoNoventaVencimento::withoutGlobalScopes()
+            ->where('feedback_id', $feedbackId)
+            ->with('qntFeedback')
+            ->withCount('qntFeedback')
+            ->first();
 
         if ($vencimento) {
             $qntAvaliacoes = (int) ($vencimento->qnt_feedback_count ?? $vencimento->qntFeedback->count());
@@ -963,37 +971,39 @@ class AvaliacaoNoventaService
                     'feedback_id' => $feedbackId,
                     'qnt_avaliacoes' => $qntAvaliacoes,
                 ]);
+
                 return null;
             }
 
             $vencimento->update([
                 'token_avaliacao' => $token,
                 'token_expiracao' => $expiracao,
-                'avaliacao_realizada' => false
+                'avaliacao_realizada' => false,
             ]);
 
             Log::info('Token de avaliação gerado', [
                 'feedback_id' => $feedbackId,
-                'token' => substr($token, 0, 10) . '...',
-                'expiracao' => $expiracao->format('Y-m-d H:i:s')
+                'token' => substr($token, 0, 10).'...',
+                'expiracao' => $expiracao->format('Y-m-d H:i:s'),
             ]);
+
             return [
                 'token' => $token,
                 'expiracao' => $expiracao,
-                'url' => url("/avaliacao-de-experiencia/{$token}")
+                'url' => url("/avaliacao-de-experiencia/{$token}"),
             ];
         }
 
         Log::warning('gerarTokenAvaliacao: vencimento não encontrado para feedback', [
             'feedback_id' => $feedbackId,
         ]);
+
         return null;
     }
 
     /**
      * Valida token de avaliação e retorna dados se válido
      *
-     * @param string $token
      * @return array|null ['valid' => bool, 'vencimento' => AvaliacaoNoventaVencimento|null, 'mensagem' => string]
      */
     public function validarTokenAvaliacao(string $token, $empresaId = null): ?array
@@ -1006,7 +1016,7 @@ class AvaliacaoNoventaService
                 'FeedbackCurriculo.Curriculo:id,nome',
                 'FeedbackCurriculo.Admissao:id,feedback_id,status,centro_custo_id,cargo,funcao',
                 'FeedbackCurriculo.Admissao.CentroCusto:id,gestor_id,label',
-                'FeedbackCurriculo.Admissao.CentroCusto.Gestor:id,nome,login'
+                'FeedbackCurriculo.Admissao.CentroCusto.Gestor:id,nome,login',
             ])
             ->when($empresaId, function ($query) use ($empresaId) {
                 $query->whereHas('FeedbackCurriculo', function ($q) use ($empresaId) {
@@ -1015,11 +1025,11 @@ class AvaliacaoNoventaService
             })
             ->first();
 
-        if (!$vencimento) {
+        if (! $vencimento) {
             return [
                 'valid' => false,
                 'vencimento' => null,
-                'mensagem' => 'Token inválido ou não encontrado'
+                'mensagem' => 'Token inválido ou não encontrado',
             ];
         }
 
@@ -1028,7 +1038,7 @@ class AvaliacaoNoventaService
             return [
                 'valid' => false,
                 'vencimento' => $vencimento,
-                'mensagem' => 'Token expirado. Solicite um novo link ao RH.'
+                'mensagem' => 'Token expirado. Solicite um novo link ao RH.',
             ];
         }
 
@@ -1037,7 +1047,7 @@ class AvaliacaoNoventaService
             return [
                 'valid' => false,
                 'vencimento' => $vencimento,
-                'mensagem' => 'Esta avaliação já foi realizada anteriormente.'
+                'mensagem' => 'Esta avaliação já foi realizada anteriormente.',
             ];
         }
 
@@ -1046,22 +1056,19 @@ class AvaliacaoNoventaService
             return [
                 'valid' => false,
                 'vencimento' => $vencimento,
-                'mensagem' => 'Ciclo de avaliação já foi concluído para este colaborador.'
+                'mensagem' => 'Ciclo de avaliação já foi concluído para este colaborador.',
             ];
         }
 
         return [
             'valid' => true,
             'vencimento' => $vencimento,
-            'mensagem' => 'Token válido'
+            'mensagem' => 'Token válido',
         ];
     }
 
     /**
      * Marca avaliação como realizada via token
-     *
-     * @param string $token
-     * @return bool
      */
     public function marcarAvaliacaoRealizada(string $token): bool
     {
@@ -1071,7 +1078,7 @@ class AvaliacaoNoventaService
                 ->withCount('qntFeedback')
                 ->first();
 
-            if (!$vencimento) {
+            if (! $vencimento) {
                 return false;
             }
 
@@ -1093,7 +1100,7 @@ class AvaliacaoNoventaService
 
             Log::info('Avaliação marcada como realizada via token', [
                 'feedback_id' => $vencimento->feedback_id,
-                'token' => substr($token, 0, 10) . '...',
+                'token' => substr($token, 0, 10).'...',
                 'completa' => $completa,
                 'qnt_avaliacoes' => $qntAvaliacoes,
             ]);
@@ -1101,19 +1108,16 @@ class AvaliacaoNoventaService
             return true;
         } catch (\Exception $e) {
             Log::error('Erro ao marcar avaliação como realizada', [
-                'token' => substr($token, 0, 10) . '...',
-                'error' => $e->getMessage()
+                'token' => substr($token, 0, 10).'...',
+                'error' => $e->getMessage(),
             ]);
+
             return false;
         }
     }
 
     /**
      * Regenera token expirado
-     *
-     * @param int $feedbackId
-     * @param int $diasValidade
-     * @return array|null
      */
     public function regenerarToken(int $feedbackId, int $diasValidade = 60): ?array
     {
@@ -1122,7 +1126,7 @@ class AvaliacaoNoventaService
             ->withCount('qntFeedback')
             ->first();
 
-        if (!$vencimento) {
+        if (! $vencimento) {
             return null;
         }
 
@@ -1132,6 +1136,7 @@ class AvaliacaoNoventaService
                 'feedback_id' => $feedbackId,
                 'qnt_avaliacoes' => $qntAvaliacoes,
             ]);
+
             return null;
         }
 

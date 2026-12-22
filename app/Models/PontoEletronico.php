@@ -2,16 +2,18 @@
 
 namespace App\Models;
 
-use App\Scopes\ScopeEmpresa;
+use App\Models\Concerns\HasActivitylogOptions;
+use App\Tenant\Traits\TenantTrait;
 use Carbon\Carbon;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-
 
 /**
  * App\Models\PontoEletronico
@@ -33,14 +35,14 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property bool $verificado
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \App\Models\User|null $Funcionario
- * @property-read \App\Models\EscalaJornada|null $Jornada
- * @property-read \App\Models\OcorrenciaJornada|null $Ocorrencia
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\PeriodoPontoEletronico> $Periodos
+ * @property-read User|null $Funcionario
+ * @property-read EscalaJornada|null $Jornada
+ * @property-read OcorrenciaJornada|null $Ocorrencia
+ * @property-read Collection<int, PeriodoPontoEletronico> $Periodos
  * @property-read int|null $periodos_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\PeriodoPontoEletronico> $PeriodosEmAberto
+ * @property-read Collection<int, PeriodoPontoEletronico> $PeriodosEmAberto
  * @property-read int|null $periodos_em_aberto_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $dia
  * @property-read mixed $dia_sem
@@ -56,6 +58,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property-read mixed $horas_noturna
  * @property-read mixed $horas_noturna_format
  * @property-read mixed $total_minutos
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|PontoEletronico newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PontoEletronico newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|PontoEletronico query()
@@ -76,19 +79,27 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|PontoEletronico whereTipoFrequencia($value)
  * @method static \Illuminate\Database\Eloquent\Builder|PontoEletronico whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|PontoEletronico whereVerificado($value)
+ *
  * @mixin \Eloquent
  */
-class PontoEletronico extends Model {
-    use HasFactory, LogsActivity, HasActivitylogOptions;
+class PontoEletronico extends Model
+{
+    use HasFactory, LogsActivity, HasActivitylogOptions, TenantTrait;
 
     protected static $logFillable = true;
+
     protected static $logName = 'ponto_eletronico';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
+
     public $timestamps = true;
+
     protected $table = 'ponto_eletronicos';
+
     protected $fillable = [
-        //'id' ,
+        // 'id' ,
         'empresa_id',
         'funcionario_id',
         'jornada_id',
@@ -108,6 +119,7 @@ class PontoEletronico extends Model {
         'created_at',
         'updated_at',
     ];
+
     protected $casts = [
         'id' => 'int',
         'empresa_id' => 'int',
@@ -139,43 +151,55 @@ class PontoEletronico extends Model {
         'horasNoturna', 'horasNoturnaFormat',
         'dia', 'diaSemana', 'diaSem'];
 
-
-    public function getDescriptionForEvent(string $eventName): string {
+    public function getDescriptionForEvent(string $eventName): string
+    {
         return $eventName;
     }
 
-    public function tapActivity(Activity $activity, string $eventName) {
-        $activity->descricao = "";
+    public function tapActivity(Activity $activity, string $eventName)
+    {
+        $activity->descricao = '';
     }
 
-    protected function serializeDate(DateTimeInterface $date) {
+    protected function serializeDate(DateTimeInterface $date)
+    {
         return $date->format('Y-m-d H:i:s');
     }
 
-    //Relacionamentos --------------------------
-    public function Funcionario() {
+    // Relacionamentos --------------------------
+    /** @return HasOne<User, $this> */
+    public function Funcionario()
+    {
         return $this->hasOne(User::class, 'id', 'funcionario_id');
     }
 
-    public function Jornada() {
+    /** @return HasOne<EscalaJornada, $this> */
+    public function Jornada()
+    {
         return $this->hasOne(EscalaJornada::class, 'id', 'jornada_id');
     }
 
-    public function Ocorrencia() {
+    /** @return HasOne<OcorrenciaJornada, $this> */
+    public function Ocorrencia()
+    {
         return $this->hasOne(OcorrenciaJornada::class, 'id', 'ocorrencia_id')
             ->withoutGlobalScopes();
     }
 
-    public function Periodos() {
+    /** @return HasMany<PeriodoPontoEletronico, $this> */
+    public function Periodos()
+    {
         return $this->hasMany(PeriodoPontoEletronico::class, 'ponto_id', 'id');
     }
 
-    public function PeriodosEmAberto() {
+    /** @return HasMany<PeriodoPontoEletronico, $this> */
+    public function PeriodosEmAberto()
+    {
         return $this->hasMany(PeriodoPontoEletronico::class, 'ponto_id', 'id')->whereNull('saida');
     }
 
-
-    public static function periodoAberto($data = null, $ID_USUARIO = null) {
+    public static function periodoAberto($data = null, $ID_USUARIO = null)
+    {
         if ($ID_USUARIO == null) {
             $ID_USUARIO = auth()->id();
         }
@@ -189,11 +213,13 @@ class PontoEletronico extends Model {
         }
         $ponto->whereFuncionarioId($ID_USUARIO);
         $ponto = $ponto->first();
+
         return $ponto ? $ponto : null;
 
     }
 
-    public function recalcularDuracoes() {
+    public function recalcularDuracoes()
+    {
         if ($this->PeriodosEmAberto()->count() === 0) {
             $this->duracao_extra = $this->horas_extra;
             $this->duracao_normal = $this->horas_normal;
@@ -221,14 +247,15 @@ class PontoEletronico extends Model {
         }
     }*/
 
-    public static function getJornadaAtual($ID_ESCALA, $data_futura = null) {
+    public static function getJornadaAtual($ID_ESCALA, $data_futura = null)
+    {
         $escala = EmpresaEscala::find($ID_ESCALA);
         if ($escala) {
             $incio = new DataHora($escala->inicio);
             if ($data_futura) {
-                $hoje = new DataHora($data_futura . ' 23:59:59');
+                $hoje = new DataHora($data_futura.' 23:59:59');
             } else {
-                $hoje = new DataHora();
+                $hoje = new DataHora;
             }
             $jornadasBase = $escala->jornadas;
             $jornadas = [];
@@ -248,6 +275,7 @@ class PontoEletronico extends Model {
                     $jornadaIndex = 0;
                 }
             }
+
             /*if($data_alvo){ // mais alguns dias
                 $data_alvo = new DataHora($data_alvo.' 23:59:59');
                 while (DataHora::distanciaTempo($incio->dataHoraInsert(), $data_alvo->dataHoraInsert())['totalDias'] > 0) {
@@ -261,46 +289,53 @@ class PontoEletronico extends Model {
             }*/
             return $jornadas[$jornadaIndex];
         }
+
         return null;
 
     }
 
-    public function getDiaAttribute() {
+    public function getDiaAttribute()
+    {
         return $this->created_at->format('d/m/Y');
     }
 
-    public function getDiaSemanaAttribute() {
+    public function getDiaSemanaAttribute()
+    {
         $dia = new DataHora($this->created_at->format('d/m/Y'));
+
         return $dia->diaSemanaExtM();
     }
 
-    public function getDiaSemAttribute() {
+    public function getDiaSemAttribute()
+    {
         $dia = new DataHora($this->created_at->format('d/m/Y'));
+
         return mb_substr($dia->diaSemanaExtM(), 0, 3);
     }
 
-    //DuracaoJornada Original ------------------------------
-    public function getDuracaoJornadaOriginalAttribute() {
+    // DuracaoJornada Original ------------------------------
+    public function getDuracaoJornadaOriginalAttribute()
+    {
         $inicio = null;
         $fim = null;
         $total = 0;
         $dados = [
-            "ano" => 0,
-            "mes" => 0,
-            "dia" => 0,
-            "hora" => 0,
-            "minuto" => 0,
-            "segundo" => 0,
-            "totalDias" => 0,
-            'total_minutos' => 0
+            'ano' => 0,
+            'mes' => 0,
+            'dia' => 0,
+            'hora' => 0,
+            'minuto' => 0,
+            'segundo' => 0,
+            'totalDias' => 0,
+            'total_minutos' => 0,
         ];
 
-        if (!$this->Jornada || !$this->Jornada->Periodos) {
+        if (! $this->Jornada || ! $this->Jornada->Periodos) {
             return $dados;
         }
 
         foreach ($this->Jornada->Periodos as $index => $periodo) {
-            if (!$periodo->entrada || !$periodo->saida) {
+            if (! $periodo->entrada || ! $periodo->saida) {
                 continue;
             }
 
@@ -322,47 +357,50 @@ class PontoEletronico extends Model {
         return $dados;
     }
 
-    public function getHorasNormalOriginalAttribute() {
+    public function getHorasNormalOriginalAttribute()
+    {
         $total = 0;
         $total += $this->duracao_jornada_original['total_minutos'];
+
         return $total;
     }
 
-    public function getHorasNormalOriginalFormatAttribute() {
-        $data = new DataHora();
+    public function getHorasNormalOriginalFormatAttribute()
+    {
+        $data = new DataHora;
         $data->setMinuto(0);
         $data->setHora(0);
         $data->addMinuto(abs($this->horas_normal_original));
-        return "{$data->hora()}h:{$data->minuto()}m";
 
+        return "{$data->hora()}h:{$data->minuto()}m";
 
     }
 
-    //DuracaoJornada realizada------------------------------
-    public function getDuracaoJornadaAttribute() {
+    // DuracaoJornada realizada------------------------------
+    public function getDuracaoJornadaAttribute()
+    {
         $inicio = null;
         $fim = null;
         $total = 0;
         $dados = [
-            "ano" => 0,
-            "mes" => 0,
-            "dia" => 0,
-            "hora" => 0,
-            "minuto" => 0,
-            "segundo" => 0,
-            "totalDias" => 0,
+            'ano' => 0,
+            'mes' => 0,
+            'dia' => 0,
+            'hora' => 0,
+            'minuto' => 0,
+            'segundo' => 0,
+            'totalDias' => 0,
             'total_minutos' => 0,
             'total_minutos_extra' => 0,
             'total_minutos_noturno' => 0,
         ];
         foreach ($this->Periodos as $index => $periodo) {
-            if (!$periodo->entrada || !$periodo->saida) {
+            if (! $periodo->entrada || ! $periodo->saida) {
                 continue;
             }
             $inicio = new DataHora($periodo->entrada);
             $fim = new DataHora($periodo->saida);
             $duracao = DataHora::distanciaTempo($inicio->dataHoraInsert(), $fim->dataHoraInsert());
-
 
             $dados['ano'] += $duracao['ano'];
             $dados['mes'] += $duracao['mes'];
@@ -373,8 +411,8 @@ class PontoEletronico extends Model {
             $dados['totalDias'] += $duracao['totalDias'];
             $dados['total_minutos'] += DataHora::diferencaMinutos($inicio->dataHoraInsert(), $fim->dataHoraInsert());
 
-            //Verificando se tem horas noturnas ----------------------------------------------------------------------
-            $inicioNoturnoLei = Carbon::create($inicio->dataInsert() . ' 22:00:00');
+            // Verificando se tem horas noturnas ----------------------------------------------------------------------
+            $inicioNoturnoLei = Carbon::create($inicio->dataInsert().' 22:00:00');
             $inicio->setHora(23);
             $inicio->setMinuto(59);
             $inicio->setSegundo(59);
@@ -386,61 +424,64 @@ class PontoEletronico extends Model {
             $fim = new DataHora($periodo->saida);
             $inicioNoturno = Carbon::create($inicio->dataHoraInsert());
             $fimNoturno = Carbon::create($fim->dataHoraInsert());
-            //se o fim esta terminando dentro do intervalo noturno
+            // se o fim esta terminando dentro do intervalo noturno
 
             $inicioDentroNoturno = $inicioNoturno->between($inicioNoturnoLei, $fimNoturnoLei);
             $fimDentroNoturno = $fimNoturno->between($inicioNoturnoLei, $fimNoturnoLei);
-            //inicia normal, termina dentro do noturno
-            if (!$inicioDentroNoturno && $fimDentroNoturno) { // somente o fim dentro noturno
+            // inicia normal, termina dentro do noturno
+            if (! $inicioDentroNoturno && $fimDentroNoturno) { // somente o fim dentro noturno
                 $dados['total_minutos_noturno'] += DataHora::diferencaMinutos($inicioNoturnoLei->format('d/m/Y H:i:s'), $fim->dataHoraInsert());
             }
-            //inicia e termina no noturno
+            // inicia e termina no noturno
             if ($inicioDentroNoturno && $fimDentroNoturno) { // iniciou e termindou dentro do noturno
-                //dd($inicio->dataHoraInsert(),$fim->dataHoraInsert());
+                // dd($inicio->dataHoraInsert(),$fim->dataHoraInsert());
                 $dados['total_minutos_noturno'] += DataHora::diferencaMinutos($inicio->dataHoraInsert(), $fim->dataHoraInsert());
             }
-            //inicia noturno e termina normal
-            if ($inicioDentroNoturno && !$fimDentroNoturno) { // iniciou no noturno e termindou fora do noturno
-//                $dados['total_minutos_noturno'] += DataHora::diferencaMinutos($inicio->dataHoraInsert(), $fimDentroNoturno->format('d/m/Y H:i:s'));
+            // inicia noturno e termina normal
+            if ($inicioDentroNoturno && ! $fimDentroNoturno) { // iniciou no noturno e termindou fora do noturno
+                //                $dados['total_minutos_noturno'] += DataHora::diferencaMinutos($inicio->dataHoraInsert(), $fimDentroNoturno->format('d/m/Y H:i:s'));
             }
-            //inicio e o fim é muito maior que a duração noturna inteira
+            // inicio e o fim é muito maior que a duração noturna inteira
             if ($inicioNoturnoLei->between($periodo->entrada, $periodo->saida, false) && $fimNoturnoLei->between($periodo->entrada, $periodo->saida, false)) {
                 $dados['total_minutos_noturno'] += DataHora::diferencaMinutos($inicioNoturnoLei->format('d/m/Y H:i:s'), $fimNoturnoLei->format('d/m/Y H:i:s'));
             }
 
-
         }
 
-        //descontar horas noturnas
+        // descontar horas noturnas
         if ($dados['total_minutos_noturno'] > 0) {
             $dados['total_minutos'] -= $dados['total_minutos_noturno'];
         }
 
-
-        //descontar horas extras
+        // descontar horas extras
         $dados['total_minutos_extra'] = $dados['total_minutos'] - $this->duracao;
         if ($dados['total_minutos_extra'] > 0) {
             $dados['total_minutos'] -= $dados['total_minutos_extra'];
         }
-        //dd($dados);
+
+        // dd($dados);
         return $dados;
     }
 
-    public function getHorasNormalAttribute() {
+    public function getHorasNormalAttribute()
+    {
         $total = 0;
         $total += $this->duracao_jornada['total_minutos'];
+
         return $total;
     }
 
-    public function getHorasNormalFormatAttribute() {
-        $data = new DataHora();
-        $dataTeste = new DataHora();
+    public function getHorasNormalFormatAttribute()
+    {
+        $data = new DataHora;
+        $dataTeste = new DataHora;
         $data->setMinuto(0);
         $data->setHora(0);
         $data->setSegundo(0);
         $data->addMinuto(abs($this->horasNormal));
+
         return "{$data->hora()}h:{$data->minuto()}m";
-        //return DataHora::distanciaTempo($dataTeste->dataHoraInsert(), $data->dataHoraInsert());
+        // return DataHora::distanciaTempo($dataTeste->dataHoraInsert(), $data->dataHoraInsert());
         /*$dados = DataHora::distanciaTempo($dataTeste->dataHoraInsert(), $data->dataHoraInsert());
         $saida = '';
         $saida .= abs($dados['dia']) > 0 ? abs($dados['dia']).'d ':'';
@@ -461,27 +502,31 @@ class PontoEletronico extends Model {
         ],CarbonInterface::DIFF_ABSOLUTE);*/
     }
 
-    public function getTotalMinutosAttribute() {
+    public function getTotalMinutosAttribute()
+    {
         $total = 0; // em minutos
         foreach ($this->Periodos as $periodo) {
             $inicio = new DataHora($periodo->entrada);
             $fim = new DataHora($periodo->saida);
             $total += DataHora::diferencaMinutos($inicio->dataHoraInsert(), $fim->dataHoraInsert());
         }
+
         return $total;
     }
 
-
-    public function getHorasExtraAttribute() {
+    public function getHorasExtraAttribute()
+    {
         $total = 0;
-        //$total+=  $this->duracao_jornada['total_minutos'] - $this->duracao;
+        // $total+=  $this->duracao_jornada['total_minutos'] - $this->duracao;
         $total += $this->duracao_jornada['total_minutos_extra'];
+
         return $total;
     }
 
-    public function getHorasExtraFormatAttribute() {
-        $data = new DataHora();
-        $dataTeste = new DataHora();
+    public function getHorasExtraFormatAttribute()
+    {
+        $data = new DataHora;
+        $dataTeste = new DataHora;
         $data->setMinuto(0);
         $data->setHora(0);
         $data->setSegundo(0);
@@ -495,7 +540,7 @@ class PontoEletronico extends Model {
         return trim($saida);*/
         if ($this->horasExtra < 0) {
             return "{$data->hora()}h:{$data->minuto()}m";
-            //return "00h:00m";
+            // return "00h:00m";
         } else {
             return "{$data->hora()}h:{$data->minuto()}m";
         }
@@ -512,23 +557,25 @@ class PontoEletronico extends Model {
             //'aUnit' => true,
         ],CarbonInterface::DIFF_ABSOLUTE);*/
 
-
     }
 
-    public function getHorasNoturnaAttribute() {
+    public function getHorasNoturnaAttribute()
+    {
         $total = 0;
         $total += $this->duracao_jornada['total_minutos_noturno'];
+
         return $total;
     }
 
-    public function getHorasNoturnaFormatAttribute() {
-        $data = new DataHora();
+    public function getHorasNoturnaFormatAttribute()
+    {
+        $data = new DataHora;
         $data->setMinuto(0);
         $data->setHora(0);
         $data->addMinuto(abs($this->horasNoturna));
         if ($this->horasNoturna < 0) {
             return "{$data->hora()}h:{$data->minuto()}m";
-            //return "00h:00m";
+            // return "00h:00m";
         } else {
             return "{$data->hora()}h:{$data->minuto()}m";
         }
@@ -544,10 +591,9 @@ class PontoEletronico extends Model {
             //'aUnit' => true,
         ],CarbonInterface::DIFF_ABSOLUTE);*/
 
-
     }
 
-    //--------------------------------------------------------
+    // --------------------------------------------------------
 
     /*public static function getTotalHoras($array_periodos) {
         $total = 0; // em minutos
@@ -578,37 +624,41 @@ class PontoEletronico extends Model {
         }
         return $total;
     }*/
-    public static function formataTempo($quantidadeMinutos) {
+    public static function formataTempo($quantidadeMinutos)
+    {
 
         $data = Carbon::now();
         $data->setSecond(0);
         $dataComparar = $data->copy();
-        $data->addMinutes($quantidadeMinutos);
+        // sum() devolve texto e o Carbon só aceita número.
+        $data->addMinutes((int) $quantidadeMinutos);
         $dataComparar->setSecond(0);
 
         $objeto = $data->diffAsCarbonInterval($dataComparar);
         $horas = $objeto->d > 0 ? $objeto->d * 24 : 0;
         $horas += $objeto->h;
         $minutos = $objeto->i;
-        //$horas = $horas < 10 ? "0".$horas:$horas;
-        $minutos = $minutos < 10 ? "0" . $minutos : $minutos;
+        // $horas = $horas < 10 ? "0".$horas:$horas;
+        $minutos = $minutos < 10 ? '0'.$minutos : $minutos;
+
         return "{$horas}h:{$minutos}m";
 
     }
 
-    public static function duracaoJornada(EscalaJornada $jornada) {
+    public static function duracaoJornada(EscalaJornada $jornada)
+    {
         $inicio = null;
         $fim = null;
         $total = 0;
         $dados = [
-            "ano" => 0,
-            "mes" => 0,
-            "dia" => 0,
-            "hora" => 0,
-            "minuto" => 0,
-            "segundo" => 0,
-            "totalDias" => 0,
-            'total_minutos' => 0
+            'ano' => 0,
+            'mes' => 0,
+            'dia' => 0,
+            'hora' => 0,
+            'minuto' => 0,
+            'segundo' => 0,
+            'totalDias' => 0,
+            'total_minutos' => 0,
         ];
         foreach ($jornada->Periodos as $index => $periodo) {
             $inicio = new DataHora($periodo->entrada);
@@ -637,13 +687,12 @@ class PontoEletronico extends Model {
         return $this->hasOne(PeriodoJornada::class,'id','periodo_id');
     }*/
 
-    protected static function booted() {
+    protected static function booted()
+    {
         static::creating(function ($model) {
             if (auth()->user()) { // esta assim pro conta do CRON
-                $model->empresa_id = auth()->user()->empresa_id;
                 $model->funcionario_id = auth()->id(); // se apagar isso, verificar os cruds na tela de ponto (PontoEletronicoController)
             }
         });
-        static::addGlobalScope(new ScopeEmpresa());
     }
 }

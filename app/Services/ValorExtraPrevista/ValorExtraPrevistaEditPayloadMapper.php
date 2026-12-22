@@ -104,7 +104,7 @@ class ValorExtraPrevistaEditPayloadMapper
      */
     private function mapAnexos(ValorExtraPrevista $item): array
     {
-        if (!$item->relationLoaded('Anexos')) {
+        if (! $item->relationLoaded('Anexos')) {
             return [];
         }
 
@@ -133,7 +133,7 @@ class ValorExtraPrevistaEditPayloadMapper
      */
     private function mapUserResumo(?User $user): ?array
     {
-        if (!$user) {
+        if (! $user) {
             return null;
         }
 

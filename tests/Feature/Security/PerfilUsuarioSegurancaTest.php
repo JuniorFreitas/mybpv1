@@ -133,7 +133,7 @@ class PerfilUsuarioSegurancaTest extends TestCase
     {
         $id = DB::table('users')->insertGetId(array_merge([
             'nome' => 'Usuário Teste',
-            'login' => 'usuario.' . Str::random(8),
+            'login' => 'usuario.'.Str::random(8),
             'password' => bcrypt('senha-padrao'),
             'tipo' => User::FUNCIONARIO,
             'grupo_id' => 5,

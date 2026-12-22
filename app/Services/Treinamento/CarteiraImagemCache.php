@@ -16,8 +16,11 @@ use Intervention\Image\Facades\Image;
 class CarteiraImagemCache
 {
     private const PREFIX_PUBLIC = 'carteira_img_b64:';
+
     private const PREFIX_ASSINATURA = 'carteira_assinatura_b64:';
+
     private const PREFIX_FOTO_PRINT = 'carteira_foto_print_jpg:';
+
     private const TTL_DAYS = 30;
 
     /** TTL menor para miniatura de impressão: renova rápido se a foto for substituída. */
@@ -25,14 +28,16 @@ class CarteiraImagemCache
 
     /** Memo por request — evita N× Redis/file para o mesmo path na mesma geração. */
     private static array $memoPublic = [];
+
     private static array $memoAssinatura = [];
+
     private static array $memoFoto = [];
 
     /**
      * Converte imagem do diretório public para base64 (data:image/...;base64,...) com cache.
      * Chave de cache inclui filemtime: ao atualizar o arquivo, o cache é naturalmente renovado.
      *
-     * @param string $pathRelativo Caminho relativo ao public (ex: images/carteira/cabecalho_carteira_alumar.webp)
+     * @param  string  $pathRelativo  Caminho relativo ao public (ex: images/carteira/cabecalho_carteira_alumar.webp)
      * @return string|null String data:image/...;base64,... ou null se arquivo não existir
      */
     public static function imagemPublicaParaBase64(string $pathRelativo): ?string
@@ -50,21 +55,21 @@ class CarteiraImagemCache
             return null;
         }
 
-        if (!str_starts_with($fullPath, $baseDir . DIRECTORY_SEPARATOR)) {
+        if (! str_starts_with($fullPath, $baseDir.DIRECTORY_SEPARATOR)) {
             return null;
         }
 
         $ext = strtolower(pathinfo($fullPath, PATHINFO_EXTENSION));
-        if (!in_array($ext, ['png', 'jpg', 'jpeg', 'webp', 'gif'], true)) {
+        if (! in_array($ext, ['png', 'jpg', 'jpeg', 'webp', 'gif'], true)) {
             return null;
         }
 
-        if (!is_file($fullPath) || !is_readable($fullPath)) {
+        if (! is_file($fullPath) || ! is_readable($fullPath)) {
             return null;
         }
 
         $mtime = @filemtime($fullPath);
-        $cacheKey = self::PREFIX_PUBLIC . md5($pathRelativo) . ':' . ($mtime ?: 0);
+        $cacheKey = self::PREFIX_PUBLIC.md5($pathRelativo).':'.($mtime ?: 0);
         if (array_key_exists($cacheKey, self::$memoPublic)) {
             return self::$memoPublic[$cacheKey];
         }
@@ -76,7 +81,8 @@ class CarteiraImagemCache
             }
             $ext = strtolower(pathinfo($fullPath, PATHINFO_EXTENSION));
             $mime = ($ext === 'pdf') ? 'application' : 'image';
-            return "data:{$mime}/{$ext};base64," . base64_encode($data);
+
+            return "data:{$mime}/{$ext};base64,".base64_encode($data);
         });
 
         return self::$memoPublic[$cacheKey] = $result;
@@ -92,16 +98,16 @@ class CarteiraImagemCache
     {
         $a->loadMissing('Anexos');
         $anexo = $a->Anexos->first();
-        if (!$anexo) {
+        if (! $anexo) {
             return ['nome' => $a->nome, 'tipo' => $a->tipo, 'url_thumb' => null];
         }
 
-        if (!$embedBase64) {
+        if (! $embedBase64) {
             return ['nome' => $a->nome, 'tipo' => $a->tipo, 'url_thumb' => $anexo->urlThumb];
         }
 
         $updatedAt = $anexo->updated_at ? $anexo->updated_at->format('U') : '0';
-        $cacheKey = self::PREFIX_ASSINATURA . $a->id . ':' . $anexo->id . ':' . $updatedAt;
+        $cacheKey = self::PREFIX_ASSINATURA.$a->id.':'.$anexo->id.':'.$updatedAt;
         if (array_key_exists($cacheKey, self::$memoAssinatura)) {
             $urlThumb = self::$memoAssinatura[$cacheKey];
         } else {
@@ -158,13 +164,13 @@ class CarteiraImagemCache
     public static function normalizarFotoTresNoArrayCarteira(array &$treinamento): void
     {
         $fotos = $treinamento['feedback_curriculo']['curriculo']['foto_tres'] ?? null;
-        if (!is_array($fotos) || $fotos === []) {
+        if (! is_array($fotos) || $fotos === []) {
             return;
         }
 
         $fallback = asset('sem_foto.png');
         foreach ($fotos as $i => $foto) {
-            if (!is_array($foto)) {
+            if (! is_array($foto)) {
                 continue;
             }
             $file = isset($foto['file']) ? (string) $foto['file'] : '';
@@ -189,7 +195,7 @@ class CarteiraImagemCache
 
         $mtime = 0;
         try {
-            if (!$disk->exists($file)) {
+            if (! $disk->exists($file)) {
                 return null;
             }
             $mtime = (int) $disk->lastModified($file);
@@ -197,7 +203,7 @@ class CarteiraImagemCache
             // S3/private: exists pode falhar; tenta ler direto abaixo
         }
 
-        $cacheKey = self::PREFIX_FOTO_PRINT . md5($discoNome . ':' . $file) . ':' . $mtime;
+        $cacheKey = self::PREFIX_FOTO_PRINT.md5($discoNome.':'.$file).':'.$mtime;
         if (array_key_exists($cacheKey, self::$memoFoto)) {
             return self::$memoFoto[$cacheKey];
         }
@@ -238,9 +244,9 @@ class CarteiraImagemCache
             $img->fit(420, 560, function ($constraint) {
                 $constraint->upsize();
             });
-            $result = 'data:image/jpeg;base64,' . base64_encode((string) $img->encode('jpg', 82));
+            $result = 'data:image/jpeg;base64,'.base64_encode((string) $img->encode('jpg', 82));
         } catch (\Throwable) {
-            $result = 'data:' . $data['mime'] . ';base64,' . base64_encode($data['content']);
+            $result = 'data:'.$data['mime'].';base64,'.base64_encode($data['content']);
         }
 
         Cache::put($cacheKey, $result, now()->addDays(self::TTL_FOTO_PRINT_DAYS));

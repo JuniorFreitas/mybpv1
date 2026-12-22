@@ -18,13 +18,20 @@ class JobExcelCurriculos implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
-//    public $delay;
+
+    //    public $delay;
     public $queue;
+
     public $headdings;
+
     public $rows;
+
     public $nome_arquivo;
+
     public $local;
+
     public $dados;
+
     public $usuario;
 
     /**
@@ -34,32 +41,32 @@ class JobExcelCurriculos implements ShouldQueue
      */
     public function __construct($usuario, $dados)
     {
-        $headdings = ["Nome", "CPF", "Nascimento", "PCD", "Data Cadastro", "E-mail", "Endereço", "Bairro", "Municipio", "Estado", "Vaga"];
+        $headdings = ['Nome', 'CPF', 'Nascimento', 'PCD', 'Data Cadastro', 'E-mail', 'Endereço', 'Bairro', 'Municipio', 'Estado', 'Vaga'];
         $rows = [];
         foreach ($dados as $row) {
             $rows[] = [
                 $row->nome,
                 $row->cpf,
                 $row->nascimento,
-                !$row->pcd ? "Não" : "Sim",
-                (new DataHora($row->created_at))->dataCompleta() . ' ' . substr((new DataHora($row->created_at))->horaCompleta(), 0, 5),
+                ! $row->pcd ? 'Não' : 'Sim',
+                (new DataHora($row->created_at))->dataCompleta().' '.substr((new DataHora($row->created_at))->horaCompleta(), 0, 5),
                 $row->email,
                 $row->logradouro,
                 $row->bairro,
-                $row->VagaAberta->Municipio ? $row->VagaAberta->Municipio->nome : "",
-                $row->VagaAberta->Municipio ? $row->VagaAberta->Municipio->uf : "",
+                $row->VagaAberta->Municipio ? $row->VagaAberta->Municipio->nome : '',
+                $row->VagaAberta->Municipio ? $row->VagaAberta->Municipio->uf : '',
                 $row->VagaAberta->VagaSelecionada->nome,
             ];
         }
 
-        $nameArquivo = "recrutamento" . rand(1000, 9999) . "_" . date('YmdHis') . ".xlsx";
+        $nameArquivo = 'recrutamento'.rand(1000, 9999).'_'.date('YmdHis').'.xlsx';
 
         $this->headdings = $headdings;
         $this->rows = $rows;
         $this->nome_arquivo = $nameArquivo;
         $this->local = 'Recrutamento';
         $this->usuario = $usuario;
-//        $this->delay = now()->addSeconds(rand(5, 10));
+        //        $this->delay = now()->addSeconds(rand(5, 10));
     }
 
     /**

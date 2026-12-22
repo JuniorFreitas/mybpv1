@@ -16,8 +16,7 @@ final class EmpresaSpaData
         public readonly array $endereco,
         public readonly ?string $endereco_completo,
         public readonly ?LogoSpaData $logotipo,
-    ) {
-    }
+    ) {}
 
     /**
      * Reidrata a partir do array serializado no cache da listagem SPA.

@@ -25,7 +25,7 @@ class ApiExternaRelatorioTest extends TestCase
         $cred = $this->criarCredencialApiExterna($empresaId, [ApiExternaScopes::RELATORIOS_READ]);
         $seed = $this->seedEfetivo($empresaId);
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
-        $auth = ['Authorization' => 'Bearer ' . $token];
+        $auth = ['Authorization' => 'Bearer '.$token];
 
         $catalogo = $this->withHeaders($auth)
             ->getJson('/api/v3/relatorios')
@@ -58,7 +58,7 @@ class ApiExternaRelatorioTest extends TestCase
 
         $mes = (int) date('n', strtotime($seed['nascimento']));
         $aniversariantes = $this->withHeaders($auth)
-            ->getJson('/api/v3/relatorios/aniversariantes?mes=' . $mes)
+            ->getJson('/api/v3/relatorios/aniversariantes?mes='.$mes)
             ->assertOk();
         $this->assertSame($mes, $aniversariantes->json('context.mes'));
         $this->assertSame('Ana Relatorio', $aniversariantes->json('data.0.nome'));
@@ -74,7 +74,7 @@ class ApiExternaRelatorioTest extends TestCase
         $cred = $this->criarCredencialApiExterna($empresaId, [ApiExternaScopes::PROCESSOS_READ]);
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
 
-        $this->withHeader('Authorization', 'Bearer ' . $token)
+        $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v3/relatorios')
             ->assertForbidden();
     }
@@ -84,7 +84,7 @@ class ApiExternaRelatorioTest extends TestCase
      */
     private function seedEfetivo(int $empresaId): array
     {
-        $nascimento = date('Y') . '-' . date('m') . '-15';
+        $nascimento = date('Y').'-'.date('m').'-15';
 
         $clienteId = DB::table('clientes')->insertGetId([
             'razao_social' => 'Empresa Relatorio',

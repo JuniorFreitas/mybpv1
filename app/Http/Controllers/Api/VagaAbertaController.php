@@ -3,10 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\StoreCurriculoVagaAbertaRequest;
+use App\Infrastructure\Shared\Log\SanitizadorDadosSensiveis;
 use App\Jobs\JobRecrutamento;
-use App\Jobs\Recrutamento\JobRecrutamentoCadastro;
-use App\Mail\Recrutamento\CadastroMail;
-use App\Mail\RecrutamentoMail;
 use App\Models\Cliente;
 use App\Models\Curriculo;
 use App\Models\CurriculoExperiencia;
@@ -17,13 +16,15 @@ use App\Models\Sistema;
 use App\Models\TelefoneCurriculo;
 use App\Models\User;
 use App\Models\VagasAbertas;
-use App\Http\Requests\Api\StoreCurriculoVagaAbertaRequest;
 use DB;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Validation\Rule;
-use Mail;
 use MasterTag\DataHora;
 
 class VagaAbertaController extends Controller
@@ -31,7 +32,7 @@ class VagaAbertaController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View|\Illuminate\Http\JsonResponse
+     * @return Application|Factory|View|JsonResponse
      */
     public function index($empresa_id, $vaga_aberta_id)
     {
@@ -39,9 +40,7 @@ class VagaAbertaController extends Controller
     }
 
     /**
-     * @param $empresa_slug
-     * @param $vaga_aberta_id
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function getVagaAberta($empresa_slug, $vaga_aberta_id): object
     {
@@ -56,21 +55,21 @@ class VagaAbertaController extends Controller
             ->whereAtivo(true)
             ->first();
 
-        if (!$vaga) {
+        if (! $vaga) {
             return response()->json([
                 'msg' => 'Vaga não encontrada',
-                'success' => false
+                'success' => false,
             ], 404);
         }
+
         return response()->json([
             'dados' => $vaga,
-            'success' => true
+            'success' => true,
         ]);
     }
 
     /**
-     * @param $empresa_slug
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function getVagasAbertasByEmpresa($empresa_slug): object
     {
@@ -79,31 +78,32 @@ class VagaAbertaController extends Controller
             ->with(
                 ['VagasAbertas' => function ($query) {
                     $query->withoutGlobalScopes()
-                        ->with('Municipio','Cargo:id,nome')
+                        ->with('Municipio', 'Cargo:id,nome')
                         ->whereAtivo(true);
                 }, 'Logo'])
             ->withoutGlobalScopes()
             ->first();
-        if (!$vagas) {
+        if (! $vagas) {
             return response()->json([
                 'msg' => 'Empresa não encontrada',
-                'success' => false
+                'success' => false,
             ], 404);
         }
+
         return response()->json([
             'dados' => $vagas,
-            'success' => true
+            'success' => true,
         ]);
     }
 
     public function buscaCurriculo(Request $request)
     {
-        //BUSCA POR CPF
+        // BUSCA POR CPF
         $cpf = Sistema::transformCpfCnpj($request->cpf);
-        if (!Sistema::validaCPF($cpf)) {
+        if (! Sistema::validaCPF($cpf)) {
             return response()->json([
                 'msg' => 'CPF inválido',
-                'success' => false
+                'success' => false,
             ], 400);
         }
 
@@ -113,11 +113,11 @@ class VagaAbertaController extends Controller
 
         $escolaridades = Escolaridade::get();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'possuiCadastro' => false,
                 'escolaridades' => $escolaridades,
-                'success' => true
+                'success' => true,
             ]);
         }
 
@@ -131,7 +131,7 @@ class VagaAbertaController extends Controller
                 'nome', 'cnh', 'nascimento', 'logradouro', 'end_numero', 'complemento', 'bairro', 'municipio',
                 'uf', 'cep', 'email', 'formacao', 'formacao_instituicao', 'formacao_curso', 'formacao_status',
                 'vaga_pretendida', 'uf_vaga', 'municipio_id', 'pcd', 'cid', 'viajar', 'filiacao_pai', 'filiacao_mae',
-                'disponibilidade_sabado', 'disponibilidade_domingo', 'sexo'
+                'disponibilidade_sabado', 'disponibilidade_domingo', 'sexo',
             ])->first();
 
         if ($curriculo) {
@@ -147,25 +147,27 @@ class VagaAbertaController extends Controller
 
                 $municipio = Municipio::find($curriculo->municipio_id);
 
-                $curriculo->autocomplete_label_municipio_modal = $municipio->nome . ' - ' . $municipio->uf;
-                $curriculo->autocomplete_label_municipio_modal_anterior = $municipio->nome . ' - ' . $municipio->uf;
+                $curriculo->autocomplete_label_municipio_modal = $municipio->nome.' - '.$municipio->uf;
+                $curriculo->autocomplete_label_municipio_modal_anterior = $municipio->nome.' - '.$municipio->uf;
 
                 $curriculo->cpf = Sistema::maskCpf($curriculo->cpf);
+
                 return response()->json([
                     'curriculo' => $curriculo,
                     'possuiCadastro' => true,
-                    'escolaridades' => $escolaridades
+                    'escolaridades' => $escolaridades,
                 ]);
             }
+
             return response()->json(['msg' => 'CPF encontrado, porém data de nascimento não confere',
-                'success' => false
+                'success' => false,
             ], 400);
         }
 
         return response()->json([
             'possuiCadastro' => false,
             'escolaridades' => $escolaridades,
-            'success' => true
+            'success' => true,
         ]);
     }
 
@@ -178,7 +180,7 @@ class VagaAbertaController extends Controller
      *
      * Espera `cpf` e `empresa_id` no body (na integração v2 o controller injeta `empresa_id` pelo apelido).
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function buscaCpf(Request $request)
     {
@@ -248,13 +250,14 @@ class VagaAbertaController extends Controller
                 $q->withoutGlobalScopes();
             }, 'Municipio'])
             ->first();
+
         return response()->json(['dados' => $vaga], 200);
     }
 
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -264,8 +267,7 @@ class VagaAbertaController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param StoreCurriculoVagaAbertaRequest $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function store(StoreCurriculoVagaAbertaRequest $request)
     {
@@ -280,7 +282,7 @@ class VagaAbertaController extends Controller
         try {
             DB::beginTransaction();
 
-            if ($user->count() == 0 && !$editando) {
+            if ($user->count() == 0 && ! $editando) {
                 $userObj = [
                     'nome' => $dados['nome'],
                     'login' => $dados['email'],
@@ -289,7 +291,7 @@ class VagaAbertaController extends Controller
                     'ativo' => true,
                     'temp' => false,
                     'termos' => false,
-                    'empresa_id' => $dados['empresa_id']
+                    'empresa_id' => $dados['empresa_id'],
                 ];
 
                 $usuario = $user->create($userObj);
@@ -314,7 +316,7 @@ class VagaAbertaController extends Controller
                 if ($dados['temexperiencia'] == 'true') {
                     foreach ($dados['experiencias'] as $linha) {
                         $linha['curriculo_id'] = $usuario->id;
-                        $linha['data_fim'] = $linha['data_fim'] == "" ? null : $linha['data_fim'];
+                        $linha['data_fim'] = $linha['data_fim'] == '' ? null : $linha['data_fim'];
                         CurriculoExperiencia::create($linha);
                     }
                 }
@@ -324,7 +326,7 @@ class VagaAbertaController extends Controller
                 if (isset($dados['telefonesDelete'])) {
                     foreach ($dados['telefonesDelete'] as $index) {
                         if ($index > 0) {
-                            TelefoneCurriculo::find($index)->delete();
+                            TelefoneCurriculo::findOrFail($index)->delete();
                         }
                     }
                 }
@@ -380,10 +382,10 @@ class VagaAbertaController extends Controller
                     } else {
                         foreach ($dados['experiencias'] as $linha) {
                             if (isset($linha['id'])) {
-                                $linha['data_fim'] = $linha['data_fim'] == "" ? null : $linha['data_fim'];
+                                $linha['data_fim'] = $linha['data_fim'] == '' ? null : $linha['data_fim'];
                                 $curriculo->Experiencias()->find($linha['id'])->update($linha);
                             } else {
-                                $linha['data_fim'] = $linha['data_fim'] == "" ? null : $linha['data_fim'];
+                                $linha['data_fim'] = $linha['data_fim'] == '' ? null : $linha['data_fim'];
                                 $curriculo->Experiencias()->create($linha);
                             }
                         }
@@ -410,11 +412,13 @@ class VagaAbertaController extends Controller
             ];
 
             JobRecrutamento::dispatch($dadosEmail);
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "Erro ao tentar cadastrar o Curriculo: " . $e->getMessage() . " - Linha: " . $e->getLine() . " Empresa ID: " . $dados['empresa_id'] . " CPF:" . $dados['cpf_padrao'];
+            $msg = 'Erro ao tentar cadastrar o Curriculo: '.$e->getMessage().' - Linha: '.$e->getLine().' Empresa ID: '.$dados['empresa_id'].' CPF:'.SanitizadorDadosSensiveis::mascararDocumento($dados['cpf_padrao'] ?? null);
+            $msg = SanitizadorDadosSensiveis::mascararTexto($msg);
             \Log::debug($msg);
             \Log::debug($e->getTraceAsString());
             Sistema::LogFormatado($dados);
@@ -428,46 +432,12 @@ class VagaAbertaController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function edit($id)
-    {
-        //
-    }
-
-    /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param int $id
-     * @return \Illuminate\Http\Response
+     * @param  int  $id
+     * @return Response
      */
     public function update(Request $request, $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
     {
         //
     }

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Http\Requests;
 
+use App\Http\Requests\Concerns\ValidatesTenantOwned;
 use App\Http\Requests\Ponto\UpdateAjusteJornadaRequest;
 use App\Http\Requests\Treinamentos\StoreEmpresaExameRequest;
 use App\Models\User;
@@ -16,7 +17,7 @@ class CopilotPr62FormRequestsFixTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        \App\Http\Requests\Concerns\ValidatesTenantOwned::limparCacheSoftDeletes();
+        ValidatesTenantOwned::limparCacheSoftDeletes();
         $this->actingAs(new User(['empresa_id' => 10, 'id' => 1]));
     }
 
@@ -56,7 +57,7 @@ class CopilotPr62FormRequestsFixTest extends TestCase
             ['id' => 3, 'empresa_id' => 99, 'nome' => 'Outra', 'deleted_at' => null],
         ]);
 
-        $request = new UpdateAjusteJornadaRequest();
+        $request = new UpdateAjusteJornadaRequest;
         $request->setUserResolver(fn () => auth()->user());
 
         $okGlobal = Validator::make([

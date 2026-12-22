@@ -9,10 +9,12 @@ use App\Models\AvaliacaoNoventaFeedbackQuantidade;
 use App\Models\AvaliacaoNoventaVencimento;
 use App\Models\Sistema;
 use App\Services\AvaliacaoNoventaService;
+use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
 
 class AvaliacaoPublicaController extends Controller
 {
@@ -26,18 +28,16 @@ class AvaliacaoPublicaController extends Controller
     /**
      * Exibe formulário de avaliação via token (requer autenticação)
      *
-     * @param string $token
-     * @return \Illuminate\View\View|\Illuminate\Http\RedirectResponse
+     * @return View|RedirectResponse
      */
     public function mostrarFormulario(string $token)
     {
         $validacao = $this->avaliacaoService->validarTokenAvaliacao($token, auth()->user()->empresa_id);
-        
 
-        if (!$validacao['valid']) {
+        if (! $validacao['valid']) {
             return view('public.avaliacao90dias.erro', [
                 'mensagem' => $validacao['mensagem'],
-                'token' => $token
+                'token' => $token,
             ]);
         }
 
@@ -49,20 +49,21 @@ class AvaliacaoPublicaController extends Controller
         $ehGestorCentroCusto = $user && $gestorIdCentroCusto && ($user->id === $gestorIdCentroCusto);
 
         // Se não tem permissão RH e (não tem gestor definido OU não é o gestor), bloqueia
-        if (!$temPermissaoGestaoRh && (!$gestorIdCentroCusto || !$ehGestorCentroCusto)) {
-            $mensagemErro = !$gestorIdCentroCusto 
+        if (! $temPermissaoGestaoRh && (! $gestorIdCentroCusto || ! $ehGestorCentroCusto)) {
+            $mensagemErro = ! $gestorIdCentroCusto
                 ? 'Centro de custo sem gestor definido. Somente RH pode realizar esta avaliação.'
                 : 'Acesso não permitido. Apenas o gestor do Centro de Custo ou RH com privilégio podem realizar esta avaliação.';
-            
+
             Log::warning('Acesso negado ao formulário de Avaliação 90 dias', [
                 'user_id' => $user ? $user->id : null,
                 'feedback_id' => $vencimento->feedback_id,
                 'gestor_centro_custo' => $gestorIdCentroCusto,
-                'motivo' => !$gestorIdCentroCusto ? 'gestor_null' : 'nao_eh_gestor'
+                'motivo' => ! $gestorIdCentroCusto ? 'gestor_null' : 'nao_eh_gestor',
             ]);
+
             return view('public.avaliacao90dias.erro', [
                 'mensagem' => $mensagemErro,
-                'token' => $token
+                'token' => $token,
             ]);
         }
         $feedback = $vencimento->FeedbackCurriculo;
@@ -72,6 +73,7 @@ class AvaliacaoPublicaController extends Controller
         // Busca perguntas do formulário (mesma estrutura do HistoricoController)
         $perguntas = AvaliacaoNoventaDias::get()->transform(function ($item) {
             $item->nota = '';
+
             return $item;
         });
 
@@ -102,33 +104,32 @@ class AvaliacaoPublicaController extends Controller
     /**
      * Processa submissão do formulário de avaliação
      *
-     * @param Request $request
-     * @param string $token
-     * @return \Illuminate\Http\RedirectResponse
+     * @param  Request  $request
+     * @return RedirectResponse
      */
     public function salvarAvaliacao(SalvarAvaliacaoPublicaRequest $request, string $token)
     {
         $user = auth()->user();
         $validacao = $this->avaliacaoService->validarTokenAvaliacao($token, $user?->empresa_id);
 
-        if (!$validacao['valid']) {
+        if (! $validacao['valid']) {
             // Log detalhado para diagnosticar causa da invalidação
             try {
                 $raw = AvaliacaoNoventaVencimento::where('token_avaliacao', $token)
                     ->with(['FeedbackCurriculo:id,empresa_id'])
                     ->first();
                 Log::warning('Token inválido ao salvar Avaliação 90 dias', [
-                    'token_prefix' => substr($token, 0, 10) . '...',
+                    'token_prefix' => substr($token, 0, 10).'...',
                     'empresa_request' => auth()->user()->empresa_id ?? null,
                     'existe' => (bool) $raw,
                     'empresa_token' => $raw && $raw->FeedbackCurriculo ? $raw->FeedbackCurriculo->empresa_id : null,
-                    'expirado' => $raw && $raw->token_expiracao ? \Carbon\Carbon::parse($raw->token_expiracao)->isPast() : null,
+                    'expirado' => $raw && $raw->token_expiracao ? Carbon::parse($raw->token_expiracao)->isPast() : null,
                     'avaliacao_realizada' => $raw ? (bool) $raw->avaliacao_realizada : null,
                     'mensagem' => $validacao['mensagem'] ?? null,
                 ]);
             } catch (\Throwable $e) {
                 Log::error('Falha ao inspecionar token inválido', [
-                    'token_prefix' => substr($token, 0, 10) . '...',
+                    'token_prefix' => substr($token, 0, 10).'...',
                     'error' => $e->getMessage(),
                 ]);
             }
@@ -145,17 +146,18 @@ class AvaliacaoPublicaController extends Controller
         $ehGestorCentroCusto = $user && $gestorIdCentroCusto && ($user->id === $gestorIdCentroCusto);
 
         // Se não tem permissão RH e (não tem gestor definido OU não é o gestor), bloqueia
-        if (!$temPermissaoGestaoRh && (!$gestorIdCentroCusto || !$ehGestorCentroCusto)) {
-            $mensagemErro = !$gestorIdCentroCusto 
+        if (! $temPermissaoGestaoRh && (! $gestorIdCentroCusto || ! $ehGestorCentroCusto)) {
+            $mensagemErro = ! $gestorIdCentroCusto
                 ? 'Centro de custo sem gestor definido. Somente RH pode realizar esta avaliação.'
                 : 'Acesso não permitido. Apenas o gestor do Centro de Custo ou RH com privilégio podem realizar esta avaliação.';
-            
+
             Log::warning('Tentativa não autorizada de salvar Avaliação 90 dias', [
                 'user_id' => $user ? $user->id : null,
                 'feedback_id' => $vencimento->feedback_id,
                 'gestor_centro_custo' => $gestorIdCentroCusto,
-                'motivo' => !$gestorIdCentroCusto ? 'gestor_null' : 'nao_eh_gestor'
+                'motivo' => ! $gestorIdCentroCusto ? 'gestor_null' : 'nao_eh_gestor',
             ]);
+
             return redirect()->route('avaliacao.publica.erro', ['token' => $token])
                 ->with('error', $mensagemErro);
         }
@@ -172,7 +174,7 @@ class AvaliacaoPublicaController extends Controller
                 'definicao_contrato' => $request->input('definicao_contrato'),
                 'feedback_id' => $feedback->id,
                 'perguntas' => $request->input('perguntas'),
-                'gestor_id' => auth()->id()
+                'gestor_id' => auth()->id(),
             ];
 
             // Salva a avaliação (reutiliza lógica existente do sistema)
@@ -183,16 +185,16 @@ class AvaliacaoPublicaController extends Controller
                 $this->avaliacaoService->marcarAvaliacaoRealizada($token);
 
                 Log::info('Avaliação 90 dias realizada via token com autenticação', [
-                    'token' => substr($token, 0, 10) . '...',
+                    'token' => substr($token, 0, 10).'...',
                     'feedback_id' => $feedback->id,
                     'colaborador' => $feedback->Curriculo->nome ?? 'N/A',
                     'gestor' => $request->input('gestor_imediato'),
-                    'user_id' => auth()->id()
+                    'user_id' => auth()->id(),
                 ]);
 
                 return view('public.avaliacao90dias.sucesso', [
                     'colaborador' => $feedback->Curriculo,
-                    'numero_avaliacao' => $vencimento->qntFeedback()->count()
+                    'numero_avaliacao' => $vencimento->qntFeedback()->count(),
                 ]);
             } else {
                 throw new \Exception('Falha ao salvar avaliação');
@@ -200,9 +202,9 @@ class AvaliacaoPublicaController extends Controller
 
         } catch (\Exception $e) {
             Log::error('Erro ao processar avaliação pública', [
-                'token' => substr($token, 0, 10) . '...',
+                'token' => substr($token, 0, 10).'...',
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return redirect()->back()
@@ -213,9 +215,6 @@ class AvaliacaoPublicaController extends Controller
 
     /**
      * Salva avaliação de noventa dias no banco (mesma lógica do HistoricoController)
-     *
-     * @param array $dados
-     * @return bool
      */
     private function salvarAvaliacaoNoventa(array $dados): bool
     {
@@ -248,17 +247,18 @@ class AvaliacaoPublicaController extends Controller
             }
 
             DB::commit();
+
             return true;
 
         } catch (\Exception $e) {
             DB::rollBack();
-            
+
             Log::error('Erro ao salvar avaliação noventa dias via token público', [
                 'error' => $e->getMessage(),
                 'line' => $e->getLine(),
-                'dados' => $dados
+                'dados' => $dados,
             ]);
-            
+
             return false;
         }
     }
@@ -266,15 +266,15 @@ class AvaliacaoPublicaController extends Controller
     /**
      * Página de erro para token inválido
      *
-     * @param string $token
-     * @return \Illuminate\View\View
+     * @return View
      */
     public function exibirErro(string $token)
     {
         $mensagem = session('error') ?: 'Token inválido ou expirado';
+
         return view('public.avaliacao90dias.erro', [
             'mensagem' => $mensagem,
-            'token' => $token
+            'token' => $token,
         ]);
     }
 }

@@ -26,7 +26,7 @@ class StoreTarefaComentarioRequest extends FormRequest
     {
         return [
             'comentario' => ['required', 'string', 'min:1', 'max:20000'],
-            'tipo' => ['nullable', 'in:' . implode(',', TarefaComentario::TIPOS)],
+            'tipo' => ['nullable', 'in:'.implode(',', TarefaComentario::TIPOS)],
         ];
     }
 

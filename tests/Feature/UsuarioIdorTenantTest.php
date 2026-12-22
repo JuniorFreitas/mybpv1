@@ -52,7 +52,8 @@ class UsuarioIdorTenantTest extends TestCase
         $this->actingAs($ator);
 
         // Evita email:dns (indisponível no container de teste).
-        $request = new class extends UpdateUserRequest {
+        $request = new class extends UpdateUserRequest
+        {
             public function validated($key = null, $default = null)
             {
                 $dados = [
@@ -67,8 +68,10 @@ class UsuarioIdorTenantTest extends TestCase
 
             public function safe(?array $keys = null)
             {
-                return new class($this->validated()) {
+                return new class($this->validated())
+                {
                     public function __construct(private array $dados) {}
+
                     public function only(array $keys): array
                     {
                         return array_intersect_key($this->dados, array_flip($keys));

@@ -3,8 +3,8 @@
 namespace Tests\Unit\Http\Requests;
 
 use App\Http\Requests\Documentos\StoreCarteiraAssinaturaRequest;
-use App\Http\Requests\Documentos\StoreDossieTipoRequest;
 use App\Http\Requests\Documentos\StoreDocumentoPreadmissaoRequest;
+use App\Http\Requests\Documentos\StoreDossieTipoRequest;
 use App\Http\Requests\Documentos\UpdateDocumentosPreAdmissaoCandidatoRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\Validator;
@@ -20,7 +20,7 @@ class DocumentosWaveCFormRequestsTest extends TestCase
 
     public function test_documento_preadmissao_exige_label_e_ativo(): void
     {
-        $request = new StoreDocumentoPreadmissaoRequest();
+        $request = new StoreDocumentoPreadmissaoRequest;
         $validator = Validator::make([], $request->rules());
 
         $this->assertTrue($validator->fails());
@@ -31,7 +31,7 @@ class DocumentosWaveCFormRequestsTest extends TestCase
 
     public function test_dossie_tipo_exige_label_permite_assinatura_e_ativo(): void
     {
-        $request = new StoreDossieTipoRequest();
+        $request = new StoreDossieTipoRequest;
         $validator = Validator::make([], $request->rules());
 
         $this->assertTrue($validator->fails());
@@ -56,7 +56,7 @@ class DocumentosWaveCFormRequestsTest extends TestCase
 
     public function test_candidato_pre_admissao_exige_nome_e_filiacao_mae(): void
     {
-        $request = new UpdateDocumentosPreAdmissaoCandidatoRequest();
+        $request = new UpdateDocumentosPreAdmissaoCandidatoRequest;
         $validator = Validator::make([], $request->rules());
 
         $this->assertTrue($validator->fails());

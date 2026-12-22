@@ -37,7 +37,7 @@ class AddRhAprovacaoToRequisicaoVagasTable extends Migration
                 'rh_aprovacao_id',
                 'data_aprovacao_rh',
                 'obs_rh',
-                'status_aprovacao_rh'
+                'status_aprovacao_rh',
             ]);
         });
     }

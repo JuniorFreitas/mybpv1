@@ -2,12 +2,12 @@
     <div>
         <modal ref="modalCadastrar" id="janelaCadastrar" :titulo="tituloJanela" :size="90">
             <template #conteudo>
-                <div v-show="preloadAjax"><i class="fa fa-spinner fa-pulse"></i> Aguarde...</div>
+                <div v-show="preloadAjax"><i class="fa fa-spinner fa-pulse"/> Aguarde...</div>
                 <div class="alert alert-success alert-dismissible" v-show="cadastrado">
-                    <h4><i class="icon fa fa-check"></i>{{ form.tipo_documento }} cadastrado com sucesso!</h4>
+                    <h4><i class="icon fa fa-check"/>{{ form.tipo_documento }} cadastrado com sucesso!</h4>
                 </div>
                 <div class="alert alert-success alert-dismissible" v-show="atualizado">
-                    <h4><i class="icon fa fa-check"></i>{{ form.tipo_documento }} alterado com sucesso!</h4>
+                    <h4><i class="icon fa fa-check"/>{{ form.tipo_documento }} alterado com sucesso!</h4>
                 </div>
                 <form v-if="!preloadAjax && !cadastrado && !atualizado" id="form" onsubmit="return false">
                     <div>
@@ -91,7 +91,7 @@
                                                                 posicao="up"
                                                                 v-model="form.documentos_empresa.data_inicio"
                                                                 default=""
-                                                            ></datepicker>
+                                                            />
                                                         </div>
                                                     </div>
 
@@ -102,7 +102,7 @@
                                                                 posicao="up"
                                                                 v-model="form.documentos_empresa.data_encerramento"
                                                                 default=""
-                                                            ></datepicker>
+                                                            />
                                                         </div>
                                                     </div>
 
@@ -121,7 +121,7 @@
                                                                     :key="index"
                                                                     :value="item.id"
                                                                     v-text="item.nome"
-                                                                ></option>
+                                                                />
                                                             </select>
                                                         </div>
                                                     </div>
@@ -134,7 +134,7 @@
                                                                 v-model="form.documentos_empresa.observacao"
                                                                 rows="3"
                                                                 cols="3"
-                                                            ></textarea>
+                                                            />
                                                         </div>
                                                     </div>
 
@@ -150,7 +150,7 @@
                                                                         label="Selecionar Arquivo(s)"
                                                                         @onProgresso="anexoUploadAndamento = true"
                                                                         @onFinalizado="anexoUploadAndamento = false"
-                                                                    ></upload>
+                                                                    />
                                                                 </div>
                                                             </div>
                                                         </fieldset>
@@ -278,7 +278,7 @@
 
                 <div class="col-12 col-md-9">
                     <button type="button" class="btn btn-sm mr-1 btn-success" :disabled="controle.carregando" @click="atualizar">
-                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                         Atualizar
                     </button>
 
@@ -289,11 +289,11 @@
             </form>
         </fieldset>
         <p class="text-center" v-if="controle.carregando">
-            <preload></preload>
+            <preload/>
         </p>
         <div id="conteudo">
             <div class="alert alert-warning" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
             <div class="table-responsive" v-show="!controle.carregando && lista.length > 0">
                 <table class="tabela">
@@ -340,7 +340,7 @@
                                 <bt-ativo
                                     :rota="`administracao/documentoslegais/empresa/${item.id}/ativa-desativa`"
                                     :model="item.documentos_empresa"
-                                ></bt-ativo>
+                                />
                             </td>
 
                             <td data-label="Ações">
@@ -352,7 +352,7 @@
                                     content="PDF"
                                     target="_blank"
                                 >
-                                    <i class="fa fa-file-pdf"></i>
+                                    <i class="fa fa-file-pdf"/>
                                 </a>
 
                                 <a
@@ -363,7 +363,7 @@
                                     v-if="permissoes.update"
                                     @click.prevent="formAlterar(item.id)"
                                 >
-                                    <i class="fa fa-edit" aria-hidden="true"></i>
+                                    <i class="fa fa-edit" aria-hidden="true"/>
                                 </a>
                             </td>
                         </tr>
@@ -377,9 +377,9 @@
                 :url="rotapaginacao"
                 :por-pagina="controle.dados.pages"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

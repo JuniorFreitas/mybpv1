@@ -2,7 +2,7 @@
     <div id="componenteTreinamentoSgi">
         <modal id="janelaCadastrar" :titulo="titulo_janela" :fechar="!preload" :size="90" ref="modal_janelaCadastrar">
             <template #conteudo>
-                <preload v-show="preload"></preload>
+                <preload v-show="preload"/>
                 <div v-if="!preload && !cadastrado">
                     <fieldset>
                         <legend>Informações</legend>
@@ -22,13 +22,13 @@
                             <div class="col-12 col-md-12">
                                 <div class="form-group">
                                     <label>Conteúdo Abordado</label>
-                                    <textarea v-model="form.conteudo_abordado" cols="5" rows="5" class="form-control"></textarea>
+                                    <textarea v-model="form.conteudo_abordado" cols="5" rows="5" class="form-control"/>
                                 </div>
                             </div>
                             <div class="col-12 col-md-12">
                                 <div class="form-group">
                                     <label>Conteúdo Programático</label>
-                                    <textarea v-model="form.conteudo_programatico" cols="5" rows="5" class="form-control"></textarea>
+                                    <textarea v-model="form.conteudo_programatico" cols="5" rows="5" class="form-control"/>
                                 </div>
                             </div>
                             <div class="col-12 col-md-4">
@@ -78,25 +78,25 @@
             </template>
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="controle.carregando">
-                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                     Atualizar
                 </button>
                 <button type="button" class="btn btn-sm btn-secondary" :disabled="controle.carregando" @click="formNovo(); $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()">
-                    <i class="fa fa-plus"></i> Treinamento
+                    <i class="fa fa-plus"/> Treinamento
                 </button>
             </template>
         </FiltroListagem>
         <div class="d-flex justify-content-end my-2">
-            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-certificados"></mybp-visualizacao-listagem>
+            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-certificados"/>
         </div>
 
         <div id="conteudo">
             <p class="mt-2 text-center" v-if="controle.carregando">
-                <preload></preload>
+                <preload/>
             </p>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="mybp-cards-lista" v-show="!controle.carregando && lista.length > 0 && visualizacao === 'lista'">
@@ -108,9 +108,9 @@
                         </div>
                         <div class="mybp-card-right">
                             <div class="dropdown" :class="{ show: isDropdownOpen(item.id) }">
-                                <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(item.id)"><i class="fas fa-ellipsis-v"></i></a>
+                                <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(item.id)"><i class="fas fa-ellipsis-v"/></a>
                                 <div class="dropdown-menu mybp-dropdown-menu dropdown-menu-right" :class="{ show: isDropdownOpen(item.id) }">
-                                    <a class="dropdown-item" href="javascript://" @click.prevent="fecharDropdown(); alterarTreinamentoSgi(item.id); $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"><i class="fa fa-edit mr-1"></i> Editar</a>
+                                    <a class="dropdown-item" href="javascript://" @click.prevent="fecharDropdown(); alterarTreinamentoSgi(item.id); $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"><i class="fa fa-edit mr-1"/> Editar</a>
                                 </div>
                             </div>
                         </div>
@@ -145,9 +145,9 @@
                             <td class="text-center">{{ item.validade }}</td>
                             <td data-label="Ações">
                                 <div class="dropdown d-inline-block" :class="{ show: isDropdownOpen(item.id) }">
-                                    <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(item.id); posicionarMenuAcoes($event)"><i class="fas fa-ellipsis-v"></i></a>
+                                    <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(item.id); posicionarMenuAcoes($event)"><i class="fas fa-ellipsis-v"/></a>
                                     <div class="dropdown-menu mybp-dropdown-menu dropdown-menu-right" :class="{ show: isDropdownOpen(item.id) }">
-                                        <a class="dropdown-item" href="javascript://" @click.prevent="fecharDropdown(); alterarTreinamentoSgi(item.id); $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"><i class="fa fa-edit mr-1"></i> Editar</a>
+                                        <a class="dropdown-item" href="javascript://" @click.prevent="fecharDropdown(); alterarTreinamentoSgi(item.id); $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"><i class="fa fa-edit mr-1"/> Editar</a>
                                     </div>
                                 </div>
                             </td>
@@ -163,9 +163,9 @@
                 :url="urlPaginacao"
                 :por-pagina="qntPag"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

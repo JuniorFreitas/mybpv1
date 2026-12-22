@@ -37,4 +37,3 @@ class CreateAssinaturaCotaAlertaEnviosTable extends Migration
         Schema::dropIfExists('assinatura_cota_alerta_envios');
     }
 }
-

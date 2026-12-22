@@ -2,6 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Movimentacao\Enums\TipoMovimentacao;
+use App\Http\Controllers\Concerns\ExecutaAprovacaoMovimentacao;
+use App\Http\Controllers\Concerns\GaranteAprovacaoDoGestor;
+use App\Http\Requests\Movimentacao\StoreValorExtraPrevistaRequest;
+use App\Http\Requests\Movimentacao\UpdateValorExtraPrevistaRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Jobs\Movimentacao\ValorExtraPrevista\JobNotificacaoRecursiva;
 use App\Jobs\Movimentacao\ValorExtraPrevista\JobValorExtraPrevistaExportaExcel;
 use App\Models\Arquivo;
@@ -11,12 +17,19 @@ use App\Models\ValorExtraPrevista;
 use App\Services\Planejamento\Movimentacao\LotacaoCentroCustoNormalizer;
 use App\Services\Planejamento\Movimentacao\LotacaoLabelResolver;
 use App\Services\ValorExtraPrevista\ValorExtraPrevistaEditPayloadMapper;
+use App\Services\ValorExtraPrevista\ValorExtraPrevistaFilterApplier;
+use App\Support\MovimentacaoPayloadGuard;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use MasterTag\DataHora;
 
 class ValorExtraPrevistaController extends Controller
 {
+    use GaranteAprovacaoDoGestor;
+    use ExecutaAprovacaoMovimentacao;
+
     /** Listagem vive no hub de Movimentação (SPA). */
     public function index()
     {
@@ -26,12 +39,12 @@ class ValorExtraPrevistaController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @return JsonResponse
      */
-    public function store(\App\Http\Requests\Movimentacao\StoreValorExtraPrevistaRequest $request)
+    public function store(StoreValorExtraPrevistaRequest $request)
     {
-        $dados = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
+        $dados = MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
 
         $dados['user_id'] = auth()->user()->id;
         $dados = app(LotacaoCentroCustoNormalizer::class)->aplicar($dados);
@@ -58,11 +71,13 @@ class ValorExtraPrevistaController extends Controller
             }
             DB::commit();
             JobNotificacaoRecursiva::dispatch($valorExtraPrevista->id, $valorExtraPrevista->empresa_id);
+
             return response()->json('', 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "erro ao salvar Solicitação de Valor Extra:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "erro ao salvar Solicitação de Valor Extra:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -70,21 +85,20 @@ class ValorExtraPrevistaController extends Controller
     /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\ValorExtraPrevista $valorExtraPrevista
-     * @return ValorExtraPrevista|\Illuminate\Http\Response
+     * @return ValorExtraPrevista|Response
      */
     public function edit(ValorExtraPrevista $valorExtraPrevista)
     {
-        $mapper = new ValorExtraPrevistaEditPayloadMapper();
+        $mapper = new ValorExtraPrevistaEditPayloadMapper;
 
         $item = ValorExtraPrevista::query()
             ->select(ValorExtraPrevistaEditPayloadMapper::VALOR_EXTRA_COLUMNS)
             ->with([
-                'Colaborador:' . implode(',', ValorExtraPrevistaEditPayloadMapper::USER_COLUMNS),
-                'GestorAprovacao:' . implode(',', ValorExtraPrevistaEditPayloadMapper::USER_COLUMNS),
-                'UserAprovacao:' . implode(',', ValorExtraPrevistaEditPayloadMapper::USER_COLUMNS),
-                'RhAprovacao:' . implode(',', ValorExtraPrevistaEditPayloadMapper::USER_COLUMNS),
-                'AprovacaoExtra:' . implode(',', ValorExtraPrevistaEditPayloadMapper::USER_COLUMNS),
+                'Colaborador:'.implode(',', ValorExtraPrevistaEditPayloadMapper::USER_COLUMNS),
+                'GestorAprovacao:'.implode(',', ValorExtraPrevistaEditPayloadMapper::USER_COLUMNS),
+                'UserAprovacao:'.implode(',', ValorExtraPrevistaEditPayloadMapper::USER_COLUMNS),
+                'RhAprovacao:'.implode(',', ValorExtraPrevistaEditPayloadMapper::USER_COLUMNS),
+                'AprovacaoExtra:'.implode(',', ValorExtraPrevistaEditPayloadMapper::USER_COLUMNS),
                 'Anexos' => function ($query) {
                     $query->select(ValorExtraPrevistaEditPayloadMapper::ANEXO_COLUMNS);
                 },
@@ -98,13 +112,12 @@ class ValorExtraPrevistaController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\ValorExtraPrevista $valorExtraPrevista
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
-    public function update(\App\Http\Requests\Movimentacao\UpdateValorExtraPrevistaRequest $request, ValorExtraPrevista $valorExtraPrevista)
+    public function update(UpdateValorExtraPrevistaRequest $request, ValorExtraPrevista $valorExtraPrevista)
     {
-        $dados = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
+        $dados = MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
         $dados = app(LotacaoCentroCustoNormalizer::class)->aplicar($dados);
 
         try {
@@ -128,36 +141,42 @@ class ValorExtraPrevistaController extends Controller
                 }
             }
             DB::commit();
+
             return response()->json('', 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "erro ao salvar Solicitação de Valor Extra:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "erro ao salvar Solicitação de Valor Extra:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
-
     public function aprovar(Request $request, ValorExtraPrevista $valorExtraPrevista)
     {
-        $this->authorize('privilegio_aprovar_por_gestor');
+        $this->exigirGestorOuRh();
+
         $dados = $request->input();
+        $this->garantirAprovacaoDoGestor([$valorExtraPrevista]);
+
         try {
             DB::beginTransaction();
             $valorExtraPrevista->update([
                 'user_aprovacao_id' => auth()->id(),
-                'data_aprovacao' => (new DataHora())->dataHoraInsert(),
+                'data_aprovacao' => (new DataHora)->dataHoraInsert(),
                 'obs_aprovacao' => $dados['obs_aprovacao'],
                 'status_aprovacao' => $dados['status_aprovacao'],
             ]);
             DB::commit();
 
             JobNotificacaoRecursiva::dispatch($valorExtraPrevista->id, $valorExtraPrevista->empresa_id);
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error ao aprovar VALOR EXTRA:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar VALOR EXTRA:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             //            return response()->json(['msg' => $msg], 400);
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
@@ -165,41 +184,12 @@ class ValorExtraPrevistaController extends Controller
 
     public function aprovarExtra(Request $request, ValorExtraPrevista $valorExtraPrevista)
     {
-        $dados = $request->input();
-
-        // Busca configuração ativa de aprovação extra para valor extra
-        $config = \App\Models\AprovacaoExtraConfig::getConfigAtiva(auth()->user()->empresa_id, 'valor_extra');
-
-        if (!$config) {
-            return response()->json(['msg' => 'Não existe configuração de aprovação extra ativa'], 400);
-        }
-
-        // Verifica se o usuário pode aprovar
-        if (!$config->podeAprovar(auth()->id())) {
-            return response()->json(['msg' => 'Você não tem permissão para aprovar esta solicitação'], 403);
-        }
-
-        try {
-            DB::beginTransaction();
-
-            $valorExtraPrevista->update([
-                'aprovacao_extra_id' => auth()->id(),
-                'data_aprovacao_extra' => (new DataHora())->dataHoraInsert(),
-                'obs_aprovacao_extra' => $dados['obs_aprovacao_extra'] ?? null,
-                'status_aprovacao_extra' => $dados['status_aprovacao_extra'],
-            ]);
-
-            DB::commit();
-
-            JobNotificacaoRecursiva::dispatch($valorExtraPrevista->id, $valorExtraPrevista->empresa_id);
-
-            return response()->json([], 201);
-        } catch (\Exception $e) {
-            DB::rollback();
-            $msg = "erro ao aprovar Valor Extra - Aprovação Extra: {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
-            \Log::debug($msg);
-            return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
-        }
+        return $this->executarAprovacaoExtra(
+            $request,
+            TipoMovimentacao::VALOR_EXTRA,
+            (int) $valorExtraPrevista->id,
+            static fn () => JobNotificacaoRecursiva::dispatch($valorExtraPrevista->id, $valorExtraPrevista->empresa_id),
+        );
     }
 
     public function aprovarRH(Request $request, ValorExtraPrevista $valorExtraPrevista)
@@ -212,27 +202,28 @@ class ValorExtraPrevistaController extends Controller
                 'rh_aprovacao_id' => auth()->id(),
                 'status_aprovacao_rh' => $dados['status_aprovacao_rh'],
                 'obs_rh' => $dados['obs_rh'],
-                'data_aprovacao_rh' => (new DataHora())->dataHoraInsert()
+                'data_aprovacao_rh' => (new DataHora)->dataHoraInsert(),
             ]);
 
             LogHistorico::createLog(
                 $valorExtraPrevista->Colaborador->FeedBack->id,
-                'Solicitação foi ' . $dados['status_aprovacao_rh'] . ' pelo RH na solicitação de valor extra ' . $valorExtraPrevista->id
+                'Solicitação foi '.$dados['status_aprovacao_rh'].' pelo RH na solicitação de valor extra '.$valorExtraPrevista->id
             );
 
             DB::commit();
 
             JobNotificacaoRecursiva::dispatch($valorExtraPrevista->id, $valorExtraPrevista->empresa_id);
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error ao aprovar VALOR EXTRA por RH:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar VALOR EXTRA por RH:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
-            return response()->json(['msg' => $msg], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
             //            return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
-
 
     public function atualizar(Request $request)
     {
@@ -252,15 +243,7 @@ class ValorExtraPrevistaController extends Controller
             return $item;
         })->values();
 
-        // Busca configuração de aprovação extra ativa
-        $config = \App\Models\AprovacaoExtraConfig::getConfigAtiva(auth()->user()->empresa_id, 'valor_extra');
-        $podeAprovarExtra = false;
-        $nomeAprovacaoExtra = '';
-
-        if ($config) {
-            $podeAprovarExtra = $config->podeAprovar(auth()->id());
-            $nomeAprovacaoExtra = $config->nome_aprovacao;
-        }
+        $statusExtra = $this->consultarStatusAprovacaoExtra(TipoMovimentacao::VALOR_EXTRA);
 
         return response()->json([
             'atual' => $resultado->currentPage(),
@@ -270,12 +253,12 @@ class ValorExtraPrevistaController extends Controller
                 'itens' => $itens,
                 'aprovar_por_gestor' => auth()->user()->can('privilegio_aprovar_por_gestor'),
                 'aprovar_por_rh' => auth()->user()->can('privilegio_aprovar_por_rh'),
-                'pode_aprovar_extra' => $podeAprovarExtra,
-                'tem_aprovacao_extra' => $config ? true : false,
-                'nome_aprovacao_extra' => $nomeAprovacaoExtra,
+                'pode_aprovar_extra' => $statusExtra->podeAprovarExtra,
+                'tem_aprovacao_extra' => $statusExtra->temAprovacaoExtra,
+                'nome_aprovacao_extra' => $statusExtra->nomeAprovacaoExtra,
                 'mimes' => Arquivo::MIMEAPENASIMAGENSPDF,
-                'cc' => (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id),
-            ]
+                'cc' => (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id),
+            ],
         ]);
     }
 
@@ -318,7 +301,7 @@ class ValorExtraPrevistaController extends Controller
             ])
             ->where('empresa_id', $user->empresa_id);
 
-        $filterApplier = new \App\Services\ValorExtraPrevista\ValorExtraPrevistaFilterApplier($request->all(), $user);
+        $filterApplier = new ValorExtraPrevistaFilterApplier($request->all(), $user);
         $filterApplier->apply($resultado);
 
         return $resultado;
@@ -331,45 +314,14 @@ class ValorExtraPrevistaController extends Controller
             || auth()->user()->can('privilegio_aprovar_por_rh')
             || auth()->user()->can('privilegio_aprovar_rh');
 
-        $nomeArquivo = 'valor_extra_prevista_' . rand(1000, 9999) . '_' . date('YmdHis') . '.csv';
+        $nomeArquivo = 'valor_extra_prevista_'.rand(1000, 9999).'_'.date('YmdHis').'.csv';
         JobValorExtraPrevistaExportaExcel::dispatch(auth()->id(), 'Planejamento - Movimentação - Liderança de Pessoal e Valor Extra', $nomeArquivo, $filtros);
+
         return response()->json(['msg' => 'Estamos gerando seu arquivo, assim que finalizado você será notificado.']);
     }
 
     public function atualizacaoStatus(Request $request)
     {
-        $this->authorize('privilegio_aprovar_por_gestor');
-
-        $status = \App\Support\MovimentacaoPayloadGuard::statusAprovacaoValido($request->input('status_aprovacao'));
-        if ($status === null) {
-            return response()->json(['msg' => 'Status de aprovação inválido.'], 422);
-        }
-
-        try {
-            DB::beginTransaction();
-
-            foreach (($request->selecionados[0] ?? []) as $selecionado) {
-
-                $dados = ValorExtraPrevista::lockForUpdate()->find($selecionado);
-                if (!$dados) {
-                    continue;
-                }
-
-                $dados->update([
-                    'user_aprovacao_id' => auth()->id(),
-                    'data_aprovacao' => (new DataHora())->dataHoraInsert(),
-                    'obs_aprovacao' => $request->obs_aprovacao,
-                    'status_aprovacao' => $status,
-                ]);
-            }
-
-            DB::commit();
-            return response()->json([], 201);
-        } catch (\Exception $e) {
-            DB::rollback();
-            $msg = "error ao aprovar solicitação em massa:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
-            \Log::debug($msg);
-            return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
-        }
+        return $this->executarAprovacaoEmLote($request, TipoMovimentacao::VALOR_EXTRA);
     }
 }

@@ -46,7 +46,7 @@ class AdmissaoTabelaColunasService
 
         $colunasTabela = Cache::tags([self::CACHE_TAG])->get($cacheKey);
 
-        if (!$colunasTabela) {
+        if (! $colunasTabela) {
             $colunasTabela = $this->colunasPadrao();
             Cache::tags([self::CACHE_TAG])->put($cacheKey, $colunasTabela, self::CACHE_TTL_SECONDS);
         }

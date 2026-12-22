@@ -59,7 +59,7 @@ class ApiExternaAuthTest extends TestCase
         $cred = $this->criarCredencialApiExterna(91002, [ApiExternaScopes::FORNECEDORES_READ]);
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
 
-        $this->withHeader('Authorization', 'Bearer ' . $token)
+        $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v3/cloud')
             ->assertStatus(403)
             ->assertJsonPath('success', false);
@@ -91,7 +91,7 @@ class ApiExternaAuthTest extends TestCase
 
         $tokenA = $this->bearerToken($credA['client_id'], $credA['client_secret']);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $tokenA)
+        $response = $this->withHeader('Authorization', 'Bearer '.$tokenA)
             ->getJson('/api/v3/cloud');
 
         $response->assertOk();
@@ -120,7 +120,7 @@ class ApiExternaAuthTest extends TestCase
 
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v3/fornecedores');
 
         $response->assertOk()
@@ -183,7 +183,7 @@ class ApiExternaAuthTest extends TestCase
 
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
 
-        $lista = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $lista = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v3/cloud')
             ->assertOk();
 
@@ -194,8 +194,8 @@ class ApiExternaAuthTest extends TestCase
             $publicId
         );
 
-        $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->getJson('/api/v3/cloud/' . $publicId)
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/v3/cloud/'.$publicId)
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.nome', 'Cloud UUID')
@@ -204,8 +204,8 @@ class ApiExternaAuthTest extends TestCase
             ->assertJsonMissingPath('data.empresa_id');
 
         // ID numérico não casa com a rota UUID → 404 (fallback)
-        $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->getJson('/api/v3/cloud/' . $cloudId)
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/v3/cloud/'.$cloudId)
             ->assertStatus(404);
     }
 }

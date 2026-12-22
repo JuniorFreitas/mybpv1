@@ -1,14 +1,17 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
-use App\Scopes\ScopeEmpresa;
+use App\Models\Concerns\HasActivitylogOptions;
+use App\Tenant\Traits\TenantTrait;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\ExameFuncionario
@@ -21,19 +24,20 @@ use MasterTag\DataHora;
  * @property int $empresa_exame_id
  * @property int $user_encaminhou_id
  * @property string $token
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property bool|null $pcmso
  * @property int|null $pcmso_id
  * @property int|null $exame_tipo_id
- * @property \Illuminate\Support\Carbon|null $encaminhamento_data
- * @property-read \App\Models\EmpresaExame|null $EmpresaExame
- * @property-read \App\Models\ExameTipo|null $ExameTipo
- * @property-read \App\Models\FeedbackCurriculo|null $Feedback
- * @property-read \App\Models\Formulario|null $Formulario
- * @property-read \App\Models\Pcmso|null $PcmsoDados
- * @property-read \App\Models\User|null $QuemEncaminhou
- * @property-read \App\Models\Examesesmt|null $Sesmt
+ * @property Carbon|null $encaminhamento_data
+ * @property-read EmpresaExame|null $EmpresaExame
+ * @property-read ExameTipo|null $ExameTipo
+ * @property-read FeedbackCurriculo|null $Feedback
+ * @property-read Formulario|null $Formulario
+ * @property-read Pcmso|null $PcmsoDados
+ * @property-read User|null $QuemEncaminhou
+ * @property-read Examesesmt|null $Sesmt
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|ExameFuncionario newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ExameFuncionario newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ExameFuncionario query()
@@ -51,14 +55,15 @@ use MasterTag\DataHora;
  * @method static \Illuminate\Database\Eloquent\Builder|ExameFuncionario whereToken($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ExameFuncionario whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ExameFuncionario whereUserEncaminhouId($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class ExameFuncionario extends Model
 {
-
-    use LogsActivity, HasActivitylogOptions;
+    use LogsActivity, HasActivitylogOptions, TenantTrait;
 
     protected static $logName = 'ExameFuncionario';
 
@@ -77,33 +82,33 @@ class ExameFuncionario extends Model
     protected $table = self::TABELA;
 
     protected $fillable = [
-        "empresa_id",
-        "formulario_id",
-        "feedback_id",
-        "respostas",
-        "empresa_exame_id",
-        "user_encaminhou_id",
-        "token",
-        "pcmso",
-        "pcmso_id",
-        "exame_tipo_id",
-        "encaminhamento_data",
+        'empresa_id',
+        'formulario_id',
+        'feedback_id',
+        'respostas',
+        'empresa_exame_id',
+        'user_encaminhou_id',
+        'token',
+        'pcmso',
+        'pcmso_id',
+        'exame_tipo_id',
+        'encaminhamento_data',
     ];
 
     protected $casts = [
-        "id" => 'int',
-        "empresa_id" => 'int',
-        "formulario_id" => 'int',
-        "feedback_id" => 'int',
-        "respostas" => 'array',
-        "empresa_exame_id" => 'int',
-        "user_encaminhou_id" => 'int',
-        "token" => 'string',
+        'id' => 'int',
+        'empresa_id' => 'int',
+        'formulario_id' => 'int',
+        'feedback_id' => 'int',
+        'respostas' => 'array',
+        'empresa_exame_id' => 'int',
+        'user_encaminhou_id' => 'int',
+        'token' => 'string',
         'created_at' => 'datetime:d/m/Y à\s H:i\h',
         'updated_at' => 'datetime:d/m/Y à\s H:i\h',
-        "pcmso" => 'boolean',
-        "pcmso_id" => 'int',
-        "exame_tipo_id" => 'int',
+        'pcmso' => 'boolean',
+        'pcmso_id' => 'int',
+        'exame_tipo_id' => 'int',
         'encaminhamento_data' => 'date:d/m/Y',
     ];
 
@@ -111,11 +116,12 @@ class ExameFuncionario extends Model
     {
         if ($value) {
             $data = new DataHora($this->attributes['encaminhamento_data']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->encaminhamento_data
+    // Modificador ->encaminhamento_data
     public function setEncaminhamentoDataAttribute($value)
     {
         $this->attributes['encaminhamento_data'] = null;
@@ -130,59 +136,62 @@ class ExameFuncionario extends Model
         return $date->format('Y-m-d H:i:s');
     }
 
+    /** @return HasOne<Formulario, $this> */
     public function Formulario()
     {
         return $this->hasOne(Formulario::class, 'id', 'formulario_id');
     }
 
+    /** @return HasOne<EmpresaExame, $this> */
     public function EmpresaExame()
     {
         return $this->hasOne(EmpresaExame::class, 'id', 'empresa_exame_id');
     }
 
+    /** @return HasOne<Examesesmt, $this> */
     public function Sesmt()
     {
         return $this->hasOne(Examesesmt::class, 'exame_funcionario_id', 'id');
     }
 
+    /** @return HasOne<User, $this> */
     public function QuemEncaminhou()
     {
         return $this->hasOne(User::class, 'id', 'user_encaminhou_id');
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function Feedback()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
+    /** @return HasOne<Pcmso, $this> */
     public function PcmsoDados()
     {
         return $this->hasOne(Pcmso::class, 'id', 'pcmso_id');
     }
 
+    /** @return HasOne<ExameTipo, $this> */
     public function ExameTipo()
     {
         return $this->hasOne(ExameTipo::class, 'id', 'exame_tipo_id');
     }
 
+    //    public function Colaborador()
+    //    {
+    //        return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id')->with('Curriculo');
+    //    }
 
-//    public function Colaborador()
-//    {
-//        return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id')->with('Curriculo');
-//    }
-
-    //Scopo de ClienteID (Empresa)
+    // Scopo de ClienteID (Empresa)
     protected static function booted()
     {
         static::creating(function ($model) {
-            $model->empresa_id = auth()->user()->empresa_id ?? $model->empresa_id;
             $model->user_encaminhou_id = auth()->id() ?? $model->user_encaminhou_id;
         });
 
         static::updating(function ($model) {
             $model->user_encaminhou_id = $model->user_encaminhou_id ?? auth()->id();
         });
-
-        static::addGlobalScope(new ScopeEmpresa());
     }
 }

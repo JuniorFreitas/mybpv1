@@ -2,13 +2,12 @@
 
 namespace App\Jobs\Movimentacao\DemissaoPrevista;
 
-
 use App\Mail\Movimentacao\DemissaoPrevista\AprovacaoMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobDemissaoPrevistaAprovar implements ShouldQueue
 {
@@ -20,7 +19,9 @@ class JobDemissaoPrevistaAprovar implements ShouldQueue
      * @return void
      */
     public $mail;
+
     public $tries = 3;
+
     public $timeout = 300;
 
     public function __construct($demissaoPrevista)
@@ -32,7 +33,7 @@ class JobDemissaoPrevistaAprovar implements ShouldQueue
             'status_aprovacao' => $demissaoPrevista->status_aprovacao,
             'demissao_id' => $demissaoPrevista->id,
             'colaborador' => '',
-            'empresa_id' => auth()->user()->empresa_id
+            'empresa_id' => auth()->user()->empresa_id,
         ];
 
     }

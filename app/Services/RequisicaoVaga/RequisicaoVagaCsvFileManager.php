@@ -10,14 +10,15 @@ class RequisicaoVagaCsvFileManager
     private const CHUNK_SIZE = 500;
 
     private string $tempFilePath;
+
     private $fileHandle;
 
     public function createTempFile(array $headers): string
     {
-        $this->tempFilePath = tempnam(sys_get_temp_dir(), 'req_vaga_export_') . '.csv';
+        $this->tempFilePath = tempnam(sys_get_temp_dir(), 'req_vaga_export_').'.csv';
         $this->fileHandle = fopen($this->tempFilePath, 'w');
 
-        if (!$this->fileHandle) {
+        if (! $this->fileHandle) {
             throw new \RuntimeException("Não foi possível criar arquivo temporário: {$this->tempFilePath}");
         }
 
@@ -42,6 +43,7 @@ class RequisicaoVagaCsvFileManager
         });
 
         \Log::info("RequisicaoVaga export - Total de linhas escritas: {$rowsWritten}");
+
         return $rowsWritten;
     }
 
@@ -68,6 +70,6 @@ class RequisicaoVagaCsvFileManager
 
     private function isValidRow(array $row): bool
     {
-        return collect($row)->contains(fn($field) => $field !== null && trim((string) $field) !== '');
+        return collect($row)->contains(fn ($field) => $field !== null && trim((string) $field) !== '');
     }
 }

@@ -55,7 +55,7 @@ class PadraoTreinamentoMigracaoTest extends TestCase
             'segmento_treinamento_id' => $segmentoId,
         ]);
 
-        $stats = (new MigrarSegmentosParaPadroesTreinamento())->executar();
+        $stats = (new MigrarSegmentosParaPadroesTreinamento)->executar();
 
         $this->assertGreaterThanOrEqual(1, $stats['carteiras']);
         $this->assertGreaterThanOrEqual(1, $stats['etiquetas']);
@@ -121,7 +121,7 @@ class PadraoTreinamentoMigracaoTest extends TestCase
             'padrao_treinamento_id' => null,
         ]);
 
-        (new MigrarSegmentosParaPadroesTreinamento())->executar();
+        (new MigrarSegmentosParaPadroesTreinamento)->executar();
 
         $padraoId = DB::table('padroes_treinamento')
             ->where('empresa_id', 502)
@@ -187,7 +187,7 @@ class PadraoTreinamentoMigracaoTest extends TestCase
             'padrao_treinamento_id' => $padraoFilialId,
             'is_matriz' => 0,
             'cliente_filial_id' => $filialId,
-            'lotacao_key' => 'f:' . $filialId,
+            'lotacao_key' => 'f:'.$filialId,
             'created_at' => now(),
             'updated_at' => now(),
         ]);

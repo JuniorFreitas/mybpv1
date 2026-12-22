@@ -102,7 +102,7 @@ class MfaLoginWebTest extends TestCase
             'password' => 'senha-segura',
         ])->assertRedirect(route('login.mfa.show'));
 
-        Cache::forget('mfa_login:codigo:' . $user->id);
+        Cache::forget('mfa_login:codigo:'.$user->id);
 
         $this->post(route('login.mfa.verify'), ['codigo' => 'ABCDEFGH'])
             ->assertSessionHasErrors('codigo');

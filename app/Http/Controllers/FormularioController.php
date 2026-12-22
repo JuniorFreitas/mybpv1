@@ -15,7 +15,7 @@ class FormularioController extends Controller
 
     public function buscaFormulario($tipo)
     {
-        return Formulario::whereTitulo($tipo)->first()->load('Setores.Alternativas.Opcoes');
+        return Formulario::whereTitulo($tipo)->firstOrFail()->load('Setores.Alternativas.Opcoes');
     }
 
     public function carregaResposta(Request $request)
@@ -25,23 +25,24 @@ class FormularioController extends Controller
             if ($resposta->count() > 0) {
                 return [
                     'result' => $resposta->with('Formulario.Setores.Alternativas.Opcoes')->first(),
-                    'tipo' => 'update'
+                    'tipo' => 'update',
                 ];
             }
+
             return [
-                'tipo' => 'cadastrar'
+                'tipo' => 'cadastrar',
             ];
         } else {
-            return response()->json(['msg' => "Erro -> Faltando parametros"], 400);
+            return response()->json(['msg' => 'Erro -> Faltando parametros'], 400);
         }
     }
 
-//    public function carregaResposta(Request $request, FormularioResposta $resposta, $usuario_id = null)
-//    {
-//        if ($usuario_id){
-//        }
-//
-//        return $resposta->load('Formulario.Setores.Alternativas.Opcoes');
-//    }
+    //    public function carregaResposta(Request $request, FormularioResposta $resposta, $usuario_id = null)
+    //    {
+    //        if ($usuario_id){
+    //        }
+    //
+    //        return $resposta->load('Formulario.Setores.Alternativas.Opcoes');
+    //    }
 
 }

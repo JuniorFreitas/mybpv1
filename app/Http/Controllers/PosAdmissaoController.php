@@ -2,38 +2,42 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\PosAdmissao\DemitirPosAdmissaoRequest;
 use App\Http\Requests\PosAdmissao\StorePosAdmissaoRequest;
 use App\Jobs\JobExportaExcel;
 use App\Models\Admissao;
-use App\Models\Sistema;
-use App\Models\Arquivo;
 use App\Models\AuditoriaInterna;
 use App\Models\CentroCusto;
 use App\Models\ClassificacaoRescisao;
-use App\Models\DadosAdmissao;
 use App\Models\Demissao;
 use App\Models\EntrevistaDesligamento;
 use App\Models\FeedbackCurriculo;
 use App\Models\Formulario;
 use App\Models\MotivoRescisao;
+use App\Models\Sistema;
 use App\Models\TipoAviso;
 use App\Models\User;
 use App\Services\Demissao\ComunicadoDispensaSemJustaCausaPdfService;
 use App\Support\RuntimePublicId;
-use Aws\S3\S3Client;
+use Barryvdh\DomPDF\PDF;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use MasterTag\DataHora;
-use PDF;
 
 class PosAdmissaoController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View|\Illuminate\Http\Response
+     * @return Application|Factory|View|Response
      */
     public function index()
     {
@@ -43,7 +47,7 @@ class PosAdmissaoController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -53,8 +57,8 @@ class PosAdmissaoController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
     public function store(StorePosAdmissaoRequest $request)
     {
@@ -64,31 +68,30 @@ class PosAdmissaoController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @return JsonResponse
      */
-    public function demitir(\App\Http\Requests\PosAdmissao\DemitirPosAdmissaoRequest $request)
+    public function demitir(DemitirPosAdmissaoRequest $request)
     {
         $dados = $request->input();
         $dadosDemissao = $dados['demissao'];
 
         try {
             DB::beginTransaction();
-            $feedback = FeedbackCurriculo::find($dados['feedback_id']);
+            $feedback = FeedbackCurriculo::findOrFail($dados['feedback_id']);
             $feedback->Admissao()->update([
-                'status' => Admissao::STATUS_DEMITIDO
+                'status' => Admissao::STATUS_DEMITIDO,
             ]);
             $feedback->Demissao()->create($dadosDemissao);
-            User::find($feedback->curriculo_id)->update([
-                'ativo' => false
+            User::findOrFail($feedback->curriculo_id)->update([
+                'ativo' => false,
             ]);
             DB::commit();
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json([
-                'msg' => 'Erro ao demitir',
-                'erros' => $e->getTraceAsString()
-            ], 400);
+            \Log::error('Erro ao demitir na pós-admissão.', ['feedback_id' => $request->input('feedback_id'), 'exception' => $e->getMessage()]);
+
+            return response()->json(['msg' => 'Erro ao demitir'], 400);
         }
     }
 
@@ -128,7 +131,7 @@ class PosAdmissaoController extends Controller
 
         $datasVencimento = $dados->Feedback->AvaliacaoNoventaVencimento ?? null;
         if ($datasVencimento !== null) {
-            $data = new DataHora();
+            $data = new DataHora;
             $dataInicial = $data->diferencaDias($dados->data_desmobilizacao, $datasVencimento->prazo_dia_inicial);
             $dataFinal = $data->diferencaDias($dados->data_desmobilizacao, $datasVencimento->prazo_dia_final);
 
@@ -149,37 +152,26 @@ class PosAdmissaoController extends Controller
         if ($viewKey === 'demissao_sem_justa_causa') {
             $pdf = $service->makePdf($service->fromDemissao($dados, $solicitante));
         } else {
-            $view = 'pdf.admissao.posadmissao.' . $viewKey;
-            if ($viewKey === '' || !view()->exists($view)) {
+            $view = 'pdf.admissao.posadmissao.'.$viewKey;
+            if ($viewKey === '' || ! view()->exists($view)) {
                 abort(404, 'Modelo de PDF não encontrado para este motivo de rescisão.');
             }
 
             $dados_empresa = $service->dadosEmpresaFromDemissao($dados);
-            /** @var \Barryvdh\DomPDF\PDF $pdf */
+            /** @var PDF $pdf */
             $pdf = app('dompdf.wrapper');
             $pdf->loadView($view, compact('dados', 'dados_empresa'));
             $service->aplicarPadraoDocumento($pdf, $solicitante);
         }
 
-        return $pdf->stream(($viewKey !== '' ? $viewKey : 'demissao') . (new DataHora())->nomeUnico() . '.pdf');
-    }
-
-    /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\Admissao $admissao
-     * @return \Illuminate\Http\Response
-     */
-    public function show(Admissao $admissao)
-    {
-        //
+        return $pdf->stream(($viewKey !== '' ? $viewKey : 'demissao').(new DataHora)->nomeUnico().'.pdf');
     }
 
     /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\Admissao $admissao
-     * @return Admissao|\Illuminate\Http\Response
+     * @param  Admissao  $admissao
+     * @return Admissao|Response
      */
     public function edit($id)
     {
@@ -188,23 +180,22 @@ class PosAdmissaoController extends Controller
             ->firstOrFail();
 
         $admissao->load('Feedback.Curriculo', 'Demissao', 'Feedback.Empresa', 'Feedback.VagaSelecionada', 'Feedback.MotivoRescisao', 'Feedback.TipoAviso', 'Feedback.ClassificacaoRescisao', 'Feedback.EntrevistaDesligamento');
-        $admissao->motivo = !is_null($admissao->Feedback->MotivoRescisao) ? $admissao->Feedback->MotivoRescisao->motivo_id : "";
+        $admissao->motivo = ! is_null($admissao->Feedback->MotivoRescisao) ? $admissao->Feedback->MotivoRescisao->motivo_id : '';
         $admissao->outromotivo = null;
-        if (!is_null($admissao->Feedback->MotivoRescisao) && $admissao->Feedback->MotivoRescisao->motivo_id == 7) {
+        if (! is_null($admissao->Feedback->MotivoRescisao) && $admissao->Feedback->MotivoRescisao->motivo_id == 7) {
             $admissao->outromotivo = $admissao->Feedback->MotivoRescisao->outro;
-        };
-        $admissao->aviso = !is_null($admissao->Feedback->TipoAviso) ? $admissao->Feedback->TipoAviso->tipo_aviso_id : "";
+        }
+        $admissao->aviso = ! is_null($admissao->Feedback->TipoAviso) ? $admissao->Feedback->TipoAviso->tipo_aviso_id : '';
 
-        $admissao->classificacao = "";
-        $admissao->quem_classificou = "";
-        $admissao->observacoes = "";
-        $admissao->preenchido_por = "";
+        $admissao->classificacao = '';
+        $admissao->quem_classificou = '';
+        $admissao->observacoes = '';
+        $admissao->preenchido_por = '';
 
+        //        $admissao->deu_baixa_epi = !is_null($admissao->deu_baixa_epi) ? $admissao->deu_baixa_epi : "";
+        $admissao->cipa = ! is_null($admissao->cipa) ? $admissao->cipa : false;
 
-//        $admissao->deu_baixa_epi = !is_null($admissao->deu_baixa_epi) ? $admissao->deu_baixa_epi : "";
-        $admissao->cipa = !is_null($admissao->cipa) ? $admissao->cipa : false;
-
-        if (!is_null($admissao->Feedback->ClassificacaoRescisao)) {
+        if (! is_null($admissao->Feedback->ClassificacaoRescisao)) {
             $admissao->classificacao = $admissao->Feedback->ClassificacaoRescisao->classificacao_id;
             $admissao->quem_classificou = $admissao->Feedback->ClassificacaoRescisao->quem_classificou;
             $admissao->observacoes = $admissao->Feedback->ClassificacaoRescisao->observacoes;
@@ -217,9 +208,7 @@ class PosAdmissaoController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\Admissao $admissao
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function update(Request $request, Admissao $admissao)
     {
@@ -229,7 +218,7 @@ class PosAdmissaoController extends Controller
         );
         $dados = $request->input();
         $usuario_avaliando = auth()->id();
-        $data_avaliacao = (new DataHora())->dataHoraInsert();
+        $data_avaliacao = (new DataHora)->dataHoraInsert();
 
         try {
             DB::beginTransaction();
@@ -241,13 +230,13 @@ class PosAdmissaoController extends Controller
                 'user_avaliacao' => $usuario_avaliando,
                 'responsavel_feedback' => $dados['responsavel_feedback'],
                 'data_avaliacao' => $data_avaliacao,
-                'data_mob' => (new DataHora())->dataHoraInsert(),
-                'usuario_desmob' => auth()->id()
+                'data_mob' => (new DataHora)->dataHoraInsert(),
+                'usuario_desmob' => auth()->id(),
             ]);
 
             $motivo = [
                 'motivo_id' => $dados['motivo'],
-                'outro' => $dados['outromotivo']
+                'outro' => $dados['outromotivo'],
             ];
             if (is_null($admissao->MotivoRescisao)) {
                 $admissao->Feedback->MotivoRescisao()->create($motivo);
@@ -256,7 +245,7 @@ class PosAdmissaoController extends Controller
             }
 
             $aviso = [
-                'tipo_aviso_id' => $dados['aviso']
+                'tipo_aviso_id' => $dados['aviso'],
             ];
             if (is_null($admissao->Feedback->TipoAviso)) {
                 $admissao->Feedback->TipoAviso()->create($aviso);
@@ -278,12 +267,14 @@ class PosAdmissaoController extends Controller
             }
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error POS ADMISSÃO - AVALIAR : {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error POS ADMISSÃO - AVALIAR : {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
-//            return response()->json(['msg' => $msg], 400);
+
+            //            return response()->json(['msg' => $msg], 400);
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
 
@@ -291,6 +282,7 @@ class PosAdmissaoController extends Controller
 
     public function desmobilizar(Request $request)
     {
+        $request->validate(['id' => ['required', 'integer'], 'deu_baixa_epi' => ['required']]);
         $dados = $request->input();
         $deubaixa = $dados['deu_baixa_epi'] == 'true' ? true : false;
         $admissao = Admissao::whereKey($request->id)
@@ -313,11 +305,13 @@ class PosAdmissaoController extends Controller
             ]);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error POS ADMISSÃO - DESMOBILIZAR: {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error POS ADMISSÃO - DESMOBILIZAR: {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
         /*
@@ -370,17 +364,6 @@ class PosAdmissaoController extends Controller
 
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\Admissao $admissao
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(Admissao $admissao)
-    {
-        //
-    }
-
     public function filtro(Request $request)
     {
         $resultado = FeedbackCurriculo::whereHas('Admissao', function ($q) use ($request) {
@@ -389,7 +372,7 @@ class PosAdmissaoController extends Controller
                 $q->whereAreaEtiquetaId($request->campoArea);
             }
             if ($request->filled('campoCargo')) {
-                $q->where('cargo', 'like', '%' . $request->campoCargo . '%');
+                $q->where('cargo', 'like', '%'.$request->campoCargo.'%');
             }
         })->with(
             'Admissao:id,feedback_id,area_etiqueta_id,cargo,data_admissao',
@@ -402,7 +385,7 @@ class PosAdmissaoController extends Controller
 
         if ($request->filled('campoBusca')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->where('nome', 'like', '%' . $request->campoBusca . '%');
+                $query->where('nome', 'like', '%'.$request->campoBusca.'%');
             });
         }
 
@@ -425,7 +408,7 @@ class PosAdmissaoController extends Controller
         }
 
         if ($request->filled('campoFeedback')) {
-            if ($request->campoFeedback == "nao") {
+            if ($request->campoFeedback == 'nao') {
                 $resultado->whereDoesntHave('EntrevistaDesligamento');
             } else {
                 $resultado->whereHas('EntrevistaDesligamento');
@@ -463,7 +446,7 @@ class PosAdmissaoController extends Controller
 
         $resultado = $resultado->paginate($request->pages);
 
-        $cc = (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
+        $cc = (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
         $items = collect($resultado->items())->transform(function ($item) use ($cc) {
             if ($item->admissao) {
                 $cc_colaborador = collect($cc['centros_custos'])->collapse()->where('id', $item->admissao->centro_custo_id)->first();
@@ -479,6 +462,7 @@ class PosAdmissaoController extends Controller
                     $item->admissao->emp_tipo = $cc_colaborador['matriz'] ? 'Matriz' : 'Filial';
                 }
             }
+
             return $item;
         });
 
@@ -498,7 +482,7 @@ class PosAdmissaoController extends Controller
                 'posadmissao_form_adm' => auth()->user()->can('posadmissao_form_adm'),
                 'posadmissao_form_rh' => auth()->user()->can('posadmissao_form_rh'),
                 'posadmissao_form_ssma' => auth()->user()->can('posadmissao_form_ssma'),
-            ]
+            ],
         ]);
     }
 
@@ -508,7 +492,7 @@ class PosAdmissaoController extends Controller
 
         $query = FeedbackCurriculo::has('Demissao')
             ->select([
-                'id', 'curriculo_id', 'empresa_id', 'vagas_abertas_id', 'vaga_id'
+                'id', 'curriculo_id', 'empresa_id', 'vagas_abertas_id', 'vaga_id',
             ])->filtrarPorCnpjECentroCusto($request)
             ->with('Admissao:id,feedback_id,area_etiqueta_id,cargo,data_admissao,salario,centro_custo_id',
                 'Admissao.AreaEtiqueta',
@@ -523,13 +507,12 @@ class PosAdmissaoController extends Controller
             )->Has('Demissao')
             ->with('Demissao');
 
-
-        if (count($filtros['selecionados']) > 0) {
+        if (count($filtros['selecionados'] ?? []) > 0) {
             $resultado = $query->whereIn('id', $filtros['selecionados'])->get();
         } else {
 
             if ($request->filled('campoFeedback')) {
-                if ($request->campoFeedback == "nao") {
+                if ($request->campoFeedback == 'nao') {
                     $query->whereDoesntHave('EntrevistaDesligamento');
                 } else {
                     $query->whereHas('EntrevistaDesligamento');
@@ -539,14 +522,13 @@ class PosAdmissaoController extends Controller
             $resultado = $query->get();
         }
 
-
-        $cc = (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
+        $cc = (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
         $resultado = collect($resultado)->transform(function ($item) use ($cc) {
             $cc_colaborador = collect($cc['centros_custos'])->collapse()->where('id', $item->admissao->centro_custo_id)->first();
-            $item->admissao->emp_cnpj = "";
-            $item->admissao->emp_nome_fantasia = "";
-            $item->admissao->emp_centro_custo = "";
-            $item->admissao->emp_tipo = "";
+            $item->admissao->emp_cnpj = '';
+            $item->admissao->emp_nome_fantasia = '';
+            $item->admissao->emp_centro_custo = '';
+            $item->admissao->emp_tipo = '';
 
             if ($cc_colaborador) {
                 $item->admissao->emp_cnpj = $cc_colaborador['cnpj_format'];
@@ -559,40 +541,40 @@ class PosAdmissaoController extends Controller
         });
 
         $entrevista = [
-            "entrevista_superior_imediato",
-            "entrevista_motivo",
-            "entrevista_trabalharia_novamente",
-            "entrevista_contr_melhoria",
-            "entrevista_relacao_interpessoal",
-            "entrevista_recursos_fisicos",
-            "entrevista_valores_normas",
-            "entrevista_planejamento",
-            "entrevista_sob_superior_imediato",
-            "entrevista_direcao_empresa",
-            "entrevista_oportunidades",
-            "entrevista_salario_beneficio",
-            "entrevista_atividade",
-            "entrevista_comentarios",
-            "entrevista_parecer_entrevistador",
-            "entrevista_pode_voltar",
-            "entrevista_porque_pode_voltar",
-            "entrevista_quem_entrevistou",
-            "entrevista_user_entrevista",
-            "entrevista_data_entrevista",
-            "entrevista_preenchido_por",
+            'entrevista_superior_imediato',
+            'entrevista_motivo',
+            'entrevista_trabalharia_novamente',
+            'entrevista_contr_melhoria',
+            'entrevista_relacao_interpessoal',
+            'entrevista_recursos_fisicos',
+            'entrevista_valores_normas',
+            'entrevista_planejamento',
+            'entrevista_sob_superior_imediato',
+            'entrevista_direcao_empresa',
+            'entrevista_oportunidades',
+            'entrevista_salario_beneficio',
+            'entrevista_atividade',
+            'entrevista_comentarios',
+            'entrevista_parecer_entrevistador',
+            'entrevista_pode_voltar',
+            'entrevista_porque_pode_voltar',
+            'entrevista_quem_entrevistou',
+            'entrevista_user_entrevista',
+            'entrevista_data_entrevista',
+            'entrevista_preenchido_por',
         ];
 
         $head = [
-//            'ID',
+            //            'ID',
             'CNPJ',
             'Nome',
             'CPF',
-//            'Área',
+            //            'Área',
             'Cargo',
             'Salario',
             'Data Admissão',
             'Data Demissão',
-//            'Data Entrevista',
+            //            'Data Entrevista',
             'Centro de Custo',
         ];
 
@@ -606,52 +588,52 @@ class PosAdmissaoController extends Controller
                 $data_admissao = $row['admissao'] ? (new DataHora($row['admissao']['data_admissao']))->dataCompleta() : 'NÃO INFORMADA';
                 $data_desmobilizacao = $row['demissao'] ? (new DataHora($row['demissao']['data_desmobilizacao']))->dataCompleta() : 'NÃO INFORMADA';
                 $entrevista = [
-                    "superior_imediato" => "",
-                    "motivo" => "",
-                    "trabalharia_novamente" => "",
-                    "contr_melhoria" => "",
-                    "relacao_interpessoal" => "",
-                    "recursos_fisicos" => "",
-                    "valores_normas" => "",
-                    "planejamento" => "",
-                    "sob_superior_imediato" => "",
-                    "direcao_empresa" => "",
-                    "oportunidades" => "",
-                    "salario_beneficio" => "",
-                    "atividade" => "",
-                    "comentarios" => "",
-                    "parecer_entrevistador" => "",
-                    "pode_voltar" => "",
-                    "porque_pode_voltar" => "",
-                    "quem_entrevistou" => "",
-                    "user_entrevista" => "",
-                    "data_entrevista" => "",
-                    "preenchido_por" => "",
+                    'superior_imediato' => '',
+                    'motivo' => '',
+                    'trabalharia_novamente' => '',
+                    'contr_melhoria' => '',
+                    'relacao_interpessoal' => '',
+                    'recursos_fisicos' => '',
+                    'valores_normas' => '',
+                    'planejamento' => '',
+                    'sob_superior_imediato' => '',
+                    'direcao_empresa' => '',
+                    'oportunidades' => '',
+                    'salario_beneficio' => '',
+                    'atividade' => '',
+                    'comentarios' => '',
+                    'parecer_entrevistador' => '',
+                    'pode_voltar' => '',
+                    'porque_pode_voltar' => '',
+                    'quem_entrevistou' => '',
+                    'user_entrevista' => '',
+                    'data_entrevista' => '',
+                    'preenchido_por' => '',
                 ];
 
-                if (isset($row["entrevista_desligamento"]) && auth()->user()->can('privilegio_gestao_rh')) {
+                if (isset($row['entrevista_desligamento']) && auth()->user()->can('privilegio_gestao_rh')) {
                     $entrevista = [
-                        "superior_imediato" => $row['entrevista_desligamento']["superior_imediato"] ?? "",
-                        "motivo" => $row['entrevista_desligamento']["motivo"] ?? "",
-                        "trabalharia_novamente" => $row['entrevista_desligamento']["trabalharia_novamente"] ?? "",
-                        "contr_melhoria" => $row['entrevista_desligamento']["contr_melhoria"] ?? "",
-                        "relacao_interpessoal" => $row['entrevista_desligamento']["relacao_interpessoal"] ?? "",
-                        "recursos_fisicos" => $row['entrevista_desligamento']["recursos_fisicos"] ?? "",
-                        "valores_normas" => $row['entrevista_desligamento']["valores_normas"] ?? "",
-                        "planejamento" => $row['entrevista_desligamento']["planejamento"] ?? "",
-                        "sob_superior_imediato" => $row['entrevista_desligamento']["sob_superior_imediato"] ?? "",
-                        "direcao_empresa" => $row['entrevista_desligamento']["direcao_empresa"] ?? "",
-                        "oportunidades" => $row['entrevista_desligamento']["oportunidades"] ?? "",
-                        "salario_beneficio" => $row['entrevista_desligamento']["salario_beneficio"] ?? "",
-                        "atividade" => $row['entrevista_desligamento']["atividade"] ?? "",
-                        "comentarios" => $row['entrevista_desligamento']["comentarios"] ?? "",
-                        "parecer_entrevistador" => $row['entrevista_desligamento']["parecer_entrevistador"] ?? "",
-                        "pode_voltar" => $row['entrevista_desligamento']["pode_voltar"] ? "Sim" : "Não",
-                        "porque_pode_voltar" => $row['entrevista_desligamento']["porque_pode_voltar"] ?? "",
-                        "quem_entrevistou" => $row['entrevista_desligamento']["quem_entrevistou"] ?? "",
-                        "user_entrevista" => User::select('nome')->find($row['entrevista_desligamento']["user_entrevista"])->nome,
-                        "data_entrevista" => $row['entrevista_desligamento']["data_entrevista"] ?? "",
-                        "preenchido_por" => $row['entrevista_desligamento']["preenchido_por"] ?? "",
+                        'superior_imediato' => $row['entrevista_desligamento']['superior_imediato'] ?? '',
+                        'motivo' => $row['entrevista_desligamento']['motivo'] ?? '',
+                        'trabalharia_novamente' => $row['entrevista_desligamento']['trabalharia_novamente'] ?? '',
+                        'contr_melhoria' => $row['entrevista_desligamento']['contr_melhoria'] ?? '',
+                        'relacao_interpessoal' => $row['entrevista_desligamento']['relacao_interpessoal'] ?? '',
+                        'recursos_fisicos' => $row['entrevista_desligamento']['recursos_fisicos'] ?? '',
+                        'valores_normas' => $row['entrevista_desligamento']['valores_normas'] ?? '',
+                        'planejamento' => $row['entrevista_desligamento']['planejamento'] ?? '',
+                        'sob_superior_imediato' => $row['entrevista_desligamento']['sob_superior_imediato'] ?? '',
+                        'direcao_empresa' => $row['entrevista_desligamento']['direcao_empresa'] ?? '',
+                        'oportunidades' => $row['entrevista_desligamento']['oportunidades'] ?? '',
+                        'salario_beneficio' => $row['entrevista_desligamento']['salario_beneficio'] ?? '',
+                        'atividade' => $row['entrevista_desligamento']['atividade'] ?? '',
+                        'comentarios' => $row['entrevista_desligamento']['comentarios'] ?? '',
+                        'parecer_entrevistador' => $row['entrevista_desligamento']['parecer_entrevistador'] ?? '',
+                        'pode_voltar' => $row['entrevista_desligamento']['pode_voltar'] ? 'Sim' : 'Não',
+                        'porque_pode_voltar' => $row['entrevista_desligamento']['porque_pode_voltar'] ?? '',
+                        'quem_entrevistou' => $row['entrevista_desligamento']['quem_entrevistou'] ?? '',
+                        'user_entrevista' => User::select('nome')->findOrFail($row['entrevista_desligamento']['user_entrevista'])->nome,
+                        'data_entrevista' => $row['entrevista_desligamento']['data_entrevista'] ?? '',
+                        'preenchido_por' => $row['entrevista_desligamento']['preenchido_por'] ?? '',
                     ];
                 }
 
@@ -690,7 +672,7 @@ class PosAdmissaoController extends Controller
             }
         }
 
-        $nameArquivo = 'pos_admissao_' . \Str::slug('Pos Admissao') . rand(1000, 9999) . '_' . date('YmdHis') . '.xlsx';
+        $nameArquivo = 'pos_admissao_'.\Str::slug('Pos Admissao').rand(1000, 9999).'_'.date('YmdHis').'.xlsx';
         JobExportaExcel::dispatch(auth()->id(), 'Pós-admissão', $head, $rows, $nameArquivo);
 
         return response()->json([
@@ -702,21 +684,24 @@ class PosAdmissaoController extends Controller
     public function entrevistar(Request $request)
     {
         $this->authorize('posadmissao_avaliar_insert');
+        $request->validate(['feedback_id' => ['required', 'integer'], 'entrevista_desligamento' => ['required', 'array']]);
         $dados = $request->input();
 
         $dados['entrevista_desligamento']['feedback_id'] = $dados['feedback_id'];
         $dados['entrevista_desligamento']['user_entrevista'] = auth()->id();
-        $dados['entrevista_desligamento']['data_entrevista'] = (new DataHora())->dataHoraInsert();
+        $dados['entrevista_desligamento']['data_entrevista'] = (new DataHora)->dataHoraInsert();
 
         try {
             DB::beginTransaction();
             EntrevistaDesligamento::create($dados['entrevista_desligamento']);
             DB::commit();
+
             return response()->json(['msg' => 'Entrevista realizada com sucesso!'], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error POS ADMISSÃO - ENTREVISTAR : {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error POS ADMISSÃO - ENTREVISTAR : {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -726,17 +711,19 @@ class PosAdmissaoController extends Controller
         $this->authorize('posadmissao_avaliar_update');
         $dados = $request->input();
         $dados['user_entrevista'] = auth()->id();
-        $dados['data_entrevista'] = (new DataHora())->dataHoraInsert();
+        $dados['data_entrevista'] = (new DataHora)->dataHoraInsert();
 
         try {
             DB::beginTransaction();
             $entrevista->update($dados);
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error POS ADMISSÃO - ENTREVISTAR UPDATE : {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error POS ADMISSÃO - ENTREVISTAR UPDATE : {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -749,26 +736,28 @@ class PosAdmissaoController extends Controller
             DB::beginTransaction();
             $admissao = Admissao::whereFeedbackId($dados['feedback_id'])
                 ->whereHas('Demissao')
-                ->first();
+                ->firstOrFail();
             $admissao->update(['status' => Admissao::STATUS_ADMISSAO_ADMITIDO]);
-            $demissao = Demissao::whereFeedbackId($admissao->feedback_id)->first();
+            $demissao = Demissao::whereFeedbackId($admissao->feedback_id)->firstOrFail();
             $demissao->delete();
-            User::find($dados['colaborador_id'])->update([
-                'ativo' => true
+            User::findOrFail($dados['colaborador_id'])->update([
+                'ativo' => true,
             ]);
             AuditoriaInterna::create($dados);
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error POS ADMISSÃO - REMOVER DEMISSÃO : {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error POS ADMISSÃO - REMOVER DEMISSÃO : {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
 
     }
 
-    private function montarFormularioChecklistVazio(?Formulario $formulario): \Illuminate\Support\Collection
+    private function montarFormularioChecklistVazio(?Formulario $formulario): Collection
     {
         $idsForm = [];
         foreach ($formulario?->Setores ?? [] as $setor) {

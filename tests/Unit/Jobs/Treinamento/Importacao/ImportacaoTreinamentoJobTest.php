@@ -7,6 +7,7 @@ use App\Jobs\Treinamento\Importacao\ImportacaoTreinamentoJob;
 use App\Models\Exportacao;
 use App\Models\Treinamento\ImportacaoTreinamento;
 use App\Services\Treinamento\Importacao\DivisorRelatorioImportacaoTreinamento;
+use App\Services\Treinamento\Importacao\LeitorPlanilhaImportacaoTreinamento;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
@@ -45,7 +46,7 @@ class ImportacaoTreinamentoJobTest extends TestCase
             'uuid-falha-arquivo'
         );
         $job->handle(
-            app(\App\Services\Treinamento\Importacao\LeitorPlanilhaImportacaoTreinamento::class),
+            app(LeitorPlanilhaImportacaoTreinamento::class),
             app(DivisorRelatorioImportacaoTreinamento::class)
         );
     }
@@ -65,12 +66,12 @@ class ImportacaoTreinamentoJobTest extends TestCase
         ]);
 
         $csvPath = storage_path('app/importacao_treinamentos/relatorios/77/teste_resultado.csv');
-        if (!is_dir(dirname($csvPath))) {
+        if (! is_dir(dirname($csvPath))) {
             mkdir(dirname($csvPath), 0755, true);
         }
         file_put_contents($csvPath, "\xEF\xBB\xBFNome;CPF;Treinamento;Data Treinamento;Data Vencimento;Status;Mensagem;ID Treinamento\n"
-            . "Fulano;123;NR-10;01/01/2026;01/01/2027;SUCESSO;ok;1\n"
-            . "Ciclano;456;NR-35;01/01/2026;01/01/2027;ERRO;falhou;\n");
+            ."Fulano;123;NR-10;01/01/2026;01/01/2027;SUCESSO;ok;1\n"
+            ."Ciclano;456;NR-35;01/01/2026;01/01/2027;ERRO;falhou;\n");
 
         $job = new ImportacaoTreinamentoJob(
             'importacao_treinamentos/arquivo.xlsx',

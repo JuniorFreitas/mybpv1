@@ -20,8 +20,8 @@ class AdmissaoImportUploadService
     public function enfileirar(UploadedFile $file, int $empresaId, ?int $userId): array
     {
         $uuid = Str::uuid()->toString();
-        $dir = 'importacao_admissoes/' . $empresaId;
-        $path = $file->storeAs($dir, $uuid . '.xlsx', 'local');
+        $dir = 'importacao_admissoes/'.$empresaId;
+        $path = $file->storeAs($dir, $uuid.'.xlsx', 'local');
 
         if ($path === false) {
             return [
@@ -30,10 +30,10 @@ class AdmissaoImportUploadService
             ];
         }
 
-        $caminhoS3 = $dir . '/' . $uuid . '.xlsx';
+        $caminhoS3 = $dir.'/'.$uuid.'.xlsx';
 
         try {
-            $conteudo = file_get_contents(storage_path('app/' . $path));
+            $conteudo = file_get_contents(storage_path('app/'.$path));
             Storage::disk(Arquivo::DISCO_EXPORTACAO)->put($caminhoS3, $conteudo);
         } catch (\Throwable $e) {
             Log::warning('Importação admissões: falha ao enviar planilha para S3 no upload', [

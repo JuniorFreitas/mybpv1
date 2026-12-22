@@ -1,12 +1,14 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * @property int $id
@@ -15,10 +17,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $percentual
  * @property int $usadas
  * @property int $limite
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AssinaturaCotaAlertaEnvio newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AssinaturaCotaAlertaEnvio newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AssinaturaCotaAlertaEnvio query()
@@ -30,6 +33,7 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AssinaturaCotaAlertaEnvio wherePercentual($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AssinaturaCotaAlertaEnvio whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AssinaturaCotaAlertaEnvio whereUsadas($value)
+ *
  * @mixin \Eloquent
  */
 class AssinaturaCotaAlertaEnvio extends Model

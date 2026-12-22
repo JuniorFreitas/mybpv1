@@ -14,7 +14,7 @@
                             </select>
                         </div>
                     </div>
-                    <button class="btn btn-primary" @click="buscar(form.cliente_id)"><i class="fa fa-save"></i> Buscar</button>
+                    <button class="btn btn-primary" @click="buscar(form.cliente_id)"><i class="fa fa-save"/> Buscar</button>
                 </div>
             </form>
         </fieldset>

@@ -14,7 +14,7 @@ class RecaptchaFailClosedTest extends TestCase
     {
         config(['services.recaptcha.secret_key' => '']);
 
-        $this->assertFalse((new Recaptcha())->passes('g-recaptcha-response', 'token'));
+        $this->assertFalse((new Recaptcha)->passes('g-recaptcha-response', 'token'));
     }
 
     #[Test]
@@ -26,7 +26,7 @@ class RecaptchaFailClosedTest extends TestCase
             'www.google.com/recaptcha/api/siteverify' => Http::response(['success' => false], 200),
         ]);
 
-        $this->assertFalse((new Recaptcha())->passes('g-recaptcha-response', 'token'));
+        $this->assertFalse((new Recaptcha)->passes('g-recaptcha-response', 'token'));
     }
 
     #[Test]
@@ -38,7 +38,7 @@ class RecaptchaFailClosedTest extends TestCase
             'www.google.com/recaptcha/api/siteverify' => Http::response('erro', 500),
         ]);
 
-        $this->assertFalse((new Recaptcha())->passes('g-recaptcha-response', 'token'));
+        $this->assertFalse((new Recaptcha)->passes('g-recaptcha-response', 'token'));
     }
 
     #[Test]
@@ -50,6 +50,6 @@ class RecaptchaFailClosedTest extends TestCase
             'www.google.com/recaptcha/api/siteverify' => Http::response(['success' => true], 200),
         ]);
 
-        $this->assertTrue((new Recaptcha())->passes('g-recaptcha-response', 'token'));
+        $this->assertTrue((new Recaptcha)->passes('g-recaptcha-response', 'token'));
     }
 }

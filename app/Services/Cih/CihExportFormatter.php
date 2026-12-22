@@ -11,8 +11,7 @@ class CihExportFormatter
         private string|int $configModel,
         private bool $temFilial = false,
         private ?CihLotacaoResolver $lotacaoResolver = null,
-    ) {
-    }
+    ) {}
 
     public function getHeaders(): array
     {
@@ -100,7 +99,7 @@ class CihExportFormatter
         if (is_numeric($this->configModel)) {
             $configValue = (int) $this->configModel;
             if (defined('\App\Models\Cih::CONFIG_CENTRO_DE_CUSTO')) {
-                return $configValue === \App\Models\Cih::CONFIG_CENTRO_DE_CUSTO;
+                return $configValue === Cih::CONFIG_CENTRO_DE_CUSTO;
             }
 
             return in_array($configValue, [1, 2], true);
@@ -177,7 +176,7 @@ class CihExportFormatter
 
     private function resolverLotacao($colaborador, Cih $cih): string
     {
-        if (!$this->lotacaoResolver) {
+        if (! $this->lotacaoResolver) {
             return '';
         }
 

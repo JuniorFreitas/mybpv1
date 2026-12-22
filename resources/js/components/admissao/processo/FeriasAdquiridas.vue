@@ -5,7 +5,7 @@
 
             <div class="mb-2" v-if="!visualizar">
                 <button class="btn btn-sm btn-secondary" type="button" @click.prevent="add">
-                    <span class="fas fa-plus" aria-hidden="true"></span>
+                    <span class="fas fa-plus" aria-hidden="true"/>
                     Adicionar período
                 </button>
             </div>
@@ -30,7 +30,7 @@
                         type="button"
                         @click.prevent="remove(index)"
                     >
-                        <span class="fas fa-times" aria-hidden="true"></span>
+                        <span class="fas fa-times" aria-hidden="true"/>
                         Remover
                     </button>
                 </div>
@@ -71,7 +71,7 @@
                                     :max-results="30"
                                     @opening="fecharOutrosComboboxes(`fer-dias-${hash}-${index}`)"
                                     @select="onSelectDias(item, index)"
-                                ></combobox-auto-complete>
+                                />
                             </div>
                         </div>
                     </div>
@@ -87,7 +87,7 @@
                                 v-model="item.data_saida"
                                 :disabled="itemBloqueado(item)"
                                 @onselect="dataRetorno(item, index)"
-                            ></datepicker>
+                            />
                         </div>
                     </div>
 
@@ -134,7 +134,7 @@
                                 class="corrigiDatepicker"
                                 v-model="item.data_limite"
                                 :disabled="itemBloqueado(item)"
-                            ></datepicker>
+                            />
                         </div>
                     </div>
                 </div>

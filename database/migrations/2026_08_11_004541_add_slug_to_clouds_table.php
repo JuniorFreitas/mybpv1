@@ -28,7 +28,7 @@ return new class extends Migration
             $chaveEmpresa = (string) $cloud->empresa_id;
 
             while (isset($usados[$chaveEmpresa][$slug])) {
-                $slug = $base . '-' . $sufixo;
+                $slug = $base.'-'.$sufixo;
                 $sufixo++;
             }
 

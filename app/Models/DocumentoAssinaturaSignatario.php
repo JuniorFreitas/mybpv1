@@ -1,13 +1,17 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use App\Tenant\Scopes\ScopeEmpresa;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * @property int $id
@@ -21,18 +25,19 @@ use Illuminate\Support\Str;
  * @property string $status
  * @property string|null $ip
  * @property string|null $user_agent
- * @property \Illuminate\Support\Carbon|null $data_assinatura_utc
+ * @property Carbon|null $data_assinatura_utc
  * @property array<array-key, mixed>|null $geolocalizacao
  * @property string|null $hash_evidencia
  * @property string|null $recusa_motivo
  * @property bool $consentimento_assinatura
- * @property \Illuminate\Support\Carbon|null $consentimento_em
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $consentimento_em
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
- * @property-read \App\Models\DocumentoParaAssinatura $documentoParaAssinatura
- * @property-read \App\Models\User|null $user
+ * @property-read DocumentoParaAssinatura $documentoParaAssinatura
+ * @property-read User|null $user
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentoAssinaturaSignatario newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentoAssinaturaSignatario newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentoAssinaturaSignatario query()
@@ -55,6 +60,7 @@ use Illuminate\Support\Str;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentoAssinaturaSignatario whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentoAssinaturaSignatario whereUserAgent($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentoAssinaturaSignatario whereUserId($value)
+ *
  * @mixin \Eloquent
  */
 class DocumentoAssinaturaSignatario extends Model
@@ -106,8 +112,11 @@ class DocumentoAssinaturaSignatario extends Model
     ];
 
     const STATUS_PENDENTE = 'pendente';
+
     const STATUS_ASSINADO = 'assinado';
+
     const STATUS_RECUSADO = 'recusado';
+
     const STATUS_EXPIRADO = 'expirado';
 
     public static function gerarToken(): string
@@ -115,11 +124,15 @@ class DocumentoAssinaturaSignatario extends Model
         return Str::random(64);
     }
 
+    /** @return BelongsTo<DocumentoParaAssinatura, $this> */
     public function documentoParaAssinatura()
     {
-        return $this->belongsTo(DocumentoParaAssinatura::class);
+        // Sem escopo de empresa de propósito: a página pública (sem login) acha o documento só por aqui,
+        // depois de validar o token do signatário e o apelido da empresa.
+        return $this->belongsTo(DocumentoParaAssinatura::class)->withoutGlobalScope(ScopeEmpresa::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user()
     {
         return $this->belongsTo(User::class);

@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Exports\Entrevistas;
 
 use Illuminate\Contracts\View\View;
@@ -21,5 +20,4 @@ class admissaoExport implements FromView
 
         return view('excel.entrevista.admissao', compact('data'));
     }
-
 }

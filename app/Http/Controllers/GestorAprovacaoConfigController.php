@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\GestorAprovacaoConfig;
 use App\Models\User;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -38,7 +40,7 @@ class GestorAprovacaoConfigController extends Controller
     public function buscarPorTipo(Request $request)
     {
         $request->validate([
-            'tipo_processo' => 'required|string'
+            'tipo_processo' => 'required|string',
         ]);
 
         $empresaId = auth()->user()->empresa_id;
@@ -46,7 +48,7 @@ class GestorAprovacaoConfigController extends Controller
 
         return response()->json([
             'config' => $config,
-            'tem_gestor_aprovacao' => !is_null($config)
+            'tem_gestor_aprovacao' => ! is_null($config),
         ]);
     }
 
@@ -58,7 +60,7 @@ class GestorAprovacaoConfigController extends Controller
         $request->validate([
             'tipo_processo' => 'required|in:demissao,ferias,mudanca_cargo,transferencia,intermitente_fixo,valor_extra,requisicao_vaga,admissao',
             'gestor_aprovacao_id' => 'required|exists:users,id',
-            'ativo' => 'required|boolean'
+            'ativo' => 'required|boolean',
         ]);
 
         try {
@@ -73,7 +75,7 @@ class GestorAprovacaoConfigController extends Controller
             if ($configExistente) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Já existe uma configuração para este tipo de processo'
+                    'message' => 'Já existe uma configuração para este tipo de processo',
                 ], 422);
             }
 
@@ -81,7 +83,7 @@ class GestorAprovacaoConfigController extends Controller
                 'empresa_id' => $empresaId,
                 'tipo_processo' => $request->tipo_processo,
                 'gestor_aprovacao_id' => $request->gestor_aprovacao_id,
-                'ativo' => $request->ativo
+                'ativo' => $request->ativo,
             ]);
 
             DB::commit();
@@ -89,13 +91,14 @@ class GestorAprovacaoConfigController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Configuração criada com sucesso!',
-                'data' => $config
+                'data' => $config,
             ], 201);
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
                 'success' => false,
-                'message' => 'Erro ao criar configuração: ' . $e->getMessage()
+                'message' => 'Erro ao criar configuração: '.MensagemErroSegura::paraUsuario($e),
             ], 500);
         }
     }
@@ -107,7 +110,7 @@ class GestorAprovacaoConfigController extends Controller
     {
         $request->validate([
             'gestor_aprovacao_id' => 'required|exists:users,id',
-            'ativo' => 'required|boolean'
+            'ativo' => 'required|boolean',
         ]);
 
         try {
@@ -119,7 +122,7 @@ class GestorAprovacaoConfigController extends Controller
 
             $config->update([
                 'gestor_aprovacao_id' => $request->gestor_aprovacao_id,
-                'ativo' => $request->ativo
+                'ativo' => $request->ativo,
             ]);
 
             DB::commit();
@@ -127,13 +130,14 @@ class GestorAprovacaoConfigController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Configuração atualizada com sucesso!',
-                'data' => $config
+                'data' => $config,
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
                 'success' => false,
-                'message' => 'Erro ao atualizar configuração: ' . $e->getMessage()
+                'message' => 'Erro ao atualizar configuração: '.MensagemErroSegura::paraUsuario($e),
             ], 500);
         }
     }
@@ -152,12 +156,15 @@ class GestorAprovacaoConfigController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Configuração removida com sucesso!'
+                'message' => 'Configuração removida com sucesso!',
             ]);
+        } catch (ModelNotFoundException $e) {
+
+            throw $e;
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Erro ao remover configuração: ' . $e->getMessage()
+                'message' => 'Erro ao remover configuração: '.MensagemErroSegura::paraUsuario($e),
             ], 500);
         }
     }
@@ -174,16 +181,21 @@ class GestorAprovacaoConfigController extends Controller
             $config = GestorAprovacaoConfig::where('empresa_id', $empresaId)
                 ->findOrFail($id);
 
-            $config->update(['ativo' => !$config->ativo]);
+            $config->update(['ativo' => ! $config->ativo]);
 
             DB::commit();
 
             return response()->json(['ativo' => $config->fresh()->ativo]);
+        } catch (ModelNotFoundException $e) {
+            DB::rollBack();
+
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
                 'success' => false,
-                'message' => 'Erro ao alterar status: ' . $e->getMessage()
+                'message' => 'Erro ao alterar status: '.MensagemErroSegura::paraUsuario($e),
             ], 500);
         }
     }
@@ -194,7 +206,7 @@ class GestorAprovacaoConfigController extends Controller
     public function tiposProcesso()
     {
         return response()->json([
-            'tipos' => GestorAprovacaoConfig::TIPOS_PROCESSO
+            'tipos' => GestorAprovacaoConfig::TIPOS_PROCESSO,
         ]);
     }
 

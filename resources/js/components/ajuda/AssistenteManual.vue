@@ -9,7 +9,7 @@
                 @keydown.esc="fechar"
             >
                 <header class="mybp-assistente-cabecalho">
-                    <div class="mybp-assistente-cabecalho-icone" aria-hidden="true"><i class="bx bx-bot"></i></div>
+                    <div class="mybp-assistente-cabecalho-icone" aria-hidden="true"><i class="bx bx-bot"/></div>
                     <div class="mybp-assistente-cabecalho-titulos">
                         <strong>Assistente MyBPIN</strong>
                         <span>Tire suas dúvidas sobre o sistema</span>
@@ -23,10 +23,10 @@
                         :disabled="enviando"
                         @click="novaConversa"
                     >
-                        <i class="bx bx-trash"></i>
+                        <i class="bx bx-trash"/>
                     </button>
                     <button type="button" class="mybp-assistente-acao" title="Fechar" aria-label="Fechar" @click="fechar">
-                        <i class="bx bx-x"></i>
+                        <i class="bx bx-x"/>
                     </button>
                 </header>
 
@@ -56,9 +56,9 @@
                     />
 
                     <div v-if="enviando" class="mybp-assistente-msg mybp-assistente-msg--assistente">
-                        <div class="mybp-assistente-avatar" aria-hidden="true"><i class="bx bx-bot"></i></div>
+                        <div class="mybp-assistente-avatar" aria-hidden="true"><i class="bx bx-bot"/></div>
                         <div class="mybp-assistente-balao mybp-assistente-digitando" aria-label="Preparando a resposta">
-                            <span></span><span></span><span></span>
+                            <span/><span/><span/>
                         </div>
                     </div>
                 </div>
@@ -74,7 +74,7 @@
                         aria-label="Sua dúvida"
                         @keydown.enter.exact.prevent="enviar()"
                         @input="ajustarAltura"
-                    ></textarea>
+                    />
                     <button
                         type="submit"
                         class="mybp-assistente-enviar"
@@ -82,7 +82,7 @@
                         title="Enviar"
                         aria-label="Enviar"
                     >
-                        <i class="bx bx-send"></i>
+                        <i class="bx bx-send"/>
                     </button>
                 </form>
 
@@ -100,7 +100,7 @@
             :aria-label="aberto ? 'Fechar assistente' : 'Abrir assistente'"
             @click="alternar"
         >
-            <i class="bx" :class="aberto ? 'bx-x' : 'bx-bot'"></i>
+            <i class="bx" :class="aberto ? 'bx-x' : 'bx-bot'"/>
         </button>
 
         <!-- No body: dentro do widget (position fixed) a modal ficaria atrás do backdrop do Bootstrap. -->
@@ -121,7 +121,7 @@
                         :src="urlDaSecao(fonteAberta)"
                         :title="fonteAberta.titulo"
                         class="mybp-assistente-secao-frame"
-                    ></iframe>
+                    />
                 </template>
             </modal-component>
         </teleport>

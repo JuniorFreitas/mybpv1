@@ -16,7 +16,7 @@ class CreateAvaliacaoNoventaVencimentosTable extends Migration
         Schema::create('avaliacao_noventa_vencimentos', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('feedback_id');
-            $table->foreign('feedback_id')->references('id')->on('feedback_curriculos')->onUpdate('CASCADE')->onDelete('CASCADE');;
+            $table->foreign('feedback_id')->references('id')->on('feedback_curriculos')->onUpdate('CASCADE')->onDelete('CASCADE');
             $table->date('prazo_dez_inicial')->nullable();
             $table->date('prazo_cinco_inicial')->nullable();
             $table->date('prazo_dia_inicial')->nullable();

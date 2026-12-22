@@ -2,9 +2,33 @@ import { posicionarMenuAcoes } from '../utils/posicionarMenuAcoes'
 import { periodoBrDeIso } from '../utils/periodoEntrevista'
 
 const UFS = [
-    'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA',
-    'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN',
-    'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'
+    'AC',
+    'AL',
+    'AP',
+    'AM',
+    'BA',
+    'CE',
+    'DF',
+    'ES',
+    'GO',
+    'MA',
+    'MT',
+    'MS',
+    'MG',
+    'PA',
+    'PB',
+    'PR',
+    'PE',
+    'PI',
+    'RJ',
+    'RN',
+    'RS',
+    'RO',
+    'RR',
+    'SC',
+    'SP',
+    'SE',
+    'TO'
 ]
 
 function preenchido(valor) {
@@ -105,8 +129,17 @@ export default {
         temFiltrosEntrevista() {
             const d = this.controle?.dados || {}
             const chaves = [
-                'campoBusca', 'campoCPF', 'campoVaga', 'campoUf', 'campoRh', 'campoFinalRh',
-                'campoTecnica', 'campoTeste', 'parecer_individual', 'entrevista_rh', 'entrevista_rh_nota'
+                'campoBusca',
+                'campoCPF',
+                'campoVaga',
+                'campoUf',
+                'campoRh',
+                'campoFinalRh',
+                'campoTecnica',
+                'campoTeste',
+                'parecer_individual',
+                'entrevista_rh',
+                'entrevista_rh_nota'
             ]
             if (chaves.some((chave) => preenchido(d[chave]))) {
                 return true
@@ -118,10 +151,7 @@ export default {
         },
         totalFiltrosAvancadosEntrevista() {
             const d = this.controle?.dados || {}
-            const chaves = [
-                'campoUf', 'campoRh', 'campoFinalRh', 'campoTecnica', 'campoTeste',
-                'parecer_individual', 'entrevista_rh', 'entrevista_rh_nota'
-            ]
+            const chaves = ['campoUf', 'campoRh', 'campoFinalRh', 'campoTecnica', 'campoTeste', 'parecer_individual', 'entrevista_rh', 'entrevista_rh_nota']
             let total = chaves.filter((chave) => preenchido(d[chave])).length
             if (d.campoRota === true || d.campoRota === false || (typeof d.campoRota === 'string' && d.campoRota !== '')) {
                 total += 1

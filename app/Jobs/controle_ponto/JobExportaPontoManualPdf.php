@@ -17,16 +17,18 @@ use Illuminate\Queue\SerializesModels;
 use MasterTag\DataHora;
 use PDF;
 
-
 class JobExportaPontoManualPdf implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $queue;
 
     public $usuario;
+
     public $model;
+
     public $timeout = 600;
 
     /**
@@ -72,10 +74,10 @@ class JobExportaPontoManualPdf implements ShouldQueue
             ->orderBy('nome', 'ASC')->get()
             ->transform(function ($item) {
                 $item->empresa = Sistema::getEmpresaFilialMatriz($item->centro_custo_filial_id, $this->usuario->empresa_id);
+
                 return $item;
             })
             ->toArray();
-
 
         $dataInicio = new DataHora($request['data_inicio']);
         $dataFim = new DataHora($request['data_fim']);
@@ -92,12 +94,12 @@ class JobExportaPontoManualPdf implements ShouldQueue
         })->toArray();
 
         $dias_normais = collect($request['dias'])->filter(function ($item) {
-            return !$item['repouso'];
+            return ! $item['repouso'];
         });
 
         foreach (range(0, $qntDias) as $d) {
             $dia = $dataInicio->addDia(1);
-            $isFeriado = (bool)Feriado::select('id')->where('data', (new DataHora($dia))->dataInsert())->select(['id'])->where('ativo', true)->first();
+            $isFeriado = (bool) Feriado::select('id')->where('data', (new DataHora($dia))->dataInsert())->select(['id'])->where('ativo', true)->first();
             $calendario[] = [
                 'feriado' => $isFeriado,
                 'dia' => substr($dia, 0, 2),
@@ -113,21 +115,20 @@ class JobExportaPontoManualPdf implements ShouldQueue
         $labeldia = '';
 
         foreach ($dias_normais as $dia) {
-            $labeldia .= mb_strtoupper(substr($dia['label'], 0, $dia['label'] == 'Sábado' ? 4 : 3)) . ' - ' . $dia['entrada'] . ' às ' . $dia['saida'] . ' | ';
+            $labeldia .= mb_strtoupper(substr($dia['label'], 0, $dia['label'] == 'Sábado' ? 4 : 3)).' - '.$dia['entrada'].' às '.$dia['saida'].' | ';
         }
 
         $dados = [
-            'periodo' => DataHora::dataFormatada($request['data_inicio']) . ' à ' . DataHora::dataFormatada($request['data_fim']),
+            'periodo' => DataHora::dataFormatada($request['data_inicio']).' à '.DataHora::dataFormatada($request['data_fim']),
             'calendario' => $calendario,
             'selecionados' => $resultado,
             'repouso' => mb_strtoupper(implode('/', $repouso)),
             'dias_normais' => $dias_normais,
             'quem_gerou' => $request['quem_gerou'],
             'labeldia' => substr($labeldia, 0, strlen($labeldia) - 3),
-            'data_geracao' => (new DataHora())->dataHoraCompleta(),
-            'nome_arquivo' => "folhadepontomanual_" . $this->usuario->empresa_id . "_" . (new DataHora())->nomeUnico() . ".pdf"
+            'data_geracao' => (new DataHora)->dataHoraCompleta(),
+            'nome_arquivo' => 'folhadepontomanual_'.$this->usuario->empresa_id.'_'.(new DataHora)->nomeUnico().'.pdf',
         ];
-
 
         $this->model = json_decode(json_encode($dados), true);
     }
@@ -144,13 +145,13 @@ class JobExportaPontoManualPdf implements ShouldQueue
         ini_set('memory_limit', '256M');
         ini_set('max_execution_time', '0');
 
-        $nome_arquivo = "folhadepontomanual_" . (new DataHora())->nomeUnico() . ".pdf";
+        $nome_arquivo = 'folhadepontomanual_'.(new DataHora)->nomeUnico().'.pdf';
 
         $pdf = PDF::setOptions([
             'logOutputFile' => storage_path('logs/log.htm'),
-            'tempDir' => storage_path('logs/')
+            'tempDir' => storage_path('logs/'),
         ])->loadView('pdf.controle-ponto.ponto-manual.manual', [
-                'dados' => $this->model]
+            'dados' => $this->model]
         )
             ->setPaper('A4', 'landscape');
 

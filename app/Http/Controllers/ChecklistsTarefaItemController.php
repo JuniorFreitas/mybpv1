@@ -7,6 +7,7 @@ use App\Http\Controllers\Concerns\GuardsWeeklyReportTenant;
 use App\Http\Requests\Operacional\StoreChecklistsTarefaItemRequest;
 use App\Http\Requests\Operacional\UpdateChecklistsTarefaItemMembroRequest;
 use App\Http\Requests\Operacional\UpdateChecklistsTarefaItemRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\ChecklistsTarefa;
 use App\Models\ChecklistsTarefaItem;
 use App\Models\ListaTarefa;
@@ -48,7 +49,7 @@ class ChecklistsTarefaItemController extends Controller
         } catch (\Exception $e) {
             \DB::rollBack();
 
-            return response()->json(['msg' => $e->getMessage()], 400);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
@@ -64,7 +65,7 @@ class ChecklistsTarefaItemController extends Controller
                 $dados['datahora_entrega'] = null;
             } elseif ($request->filled('datahora_entrega') || $request->input('acao') === 'add') {
                 $convertida = DataHora::converterDatePicker($request->input('datahora_entrega'));
-                if (!$convertida) {
+                if (! $convertida) {
                     \DB::rollBack();
 
                     return response()->json(['msg' => 'Data/hora de entrega inválida'], 422);
@@ -79,7 +80,7 @@ class ChecklistsTarefaItemController extends Controller
             $item = $item->fresh();
 
             if ($request->has('concluido')) {
-                if (!empty($dados['concluido'])) {
+                if (! empty($dados['concluido'])) {
                     LogWeekly::create([
                         'quadro_id' => $quadro->id,
                         'tarefa_id' => $tarefa->id,
@@ -117,7 +118,7 @@ class ChecklistsTarefaItemController extends Controller
         } catch (\Exception $e) {
             \DB::rollBack();
 
-            return response()->json(['msg' => $e->getMessage()], 400);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
@@ -131,11 +132,11 @@ class ChecklistsTarefaItemController extends Controller
             ->whereAtivo(true)
             ->first();
 
-        if (!$membro) {
+        if (! $membro) {
             return response()->json(['msg' => 'Membro inválido para este tenant.'], 400);
         }
 
-        if ($request->acao === 'add' && !$quadro->temMembro($membro)) {
+        if ($request->acao === 'add' && ! $quadro->temMembro($membro)) {
             return response()->json(['msg' => 'Só é possível adicionar membros do quadro ao item.'], 400);
         }
 
@@ -188,7 +189,7 @@ class ChecklistsTarefaItemController extends Controller
             \DB::rollBack();
 
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }

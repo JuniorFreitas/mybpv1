@@ -3,8 +3,6 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\PortalVagasBffController;
-use App\Models\Cliente;
-use App\Models\Curriculo;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;

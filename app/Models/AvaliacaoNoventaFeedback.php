@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
-use App\Models\User;
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\AvaliacaoNoventaFeedback
@@ -20,15 +23,16 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int $quantidade_avaliacao
  * @property string $gestor_imediato
  * @property string|null $observacao
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\AvaliacaoNoventaFeedbackQuantidade> $AvaliacaoQuantidade
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, AvaliacaoNoventaFeedbackQuantidade> $AvaliacaoQuantidade
  * @property-read int|null $avaliacao_quantidade_count
- * @property-read \App\Models\FeedbackCurriculo|null $Feedback
- * @property-read \App\Models\AvaliacaoNoventaDias|null $Pergunta
+ * @property-read FeedbackCurriculo|null $Feedback
+ * @property-read AvaliacaoNoventaDias|null $Pergunta
  * @property-read User|null $Usuario
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoNoventaFeedback newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoNoventaFeedback newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoNoventaFeedback query()
@@ -42,6 +46,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoNoventaFeedback wherePerguntaId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoNoventaFeedback whereQuantidadeAvaliacao($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoNoventaFeedback whereUpdatedAt($value)
+ *
  * @mixin \Eloquent
  */
 class AvaliacaoNoventaFeedback extends Model
@@ -49,8 +54,11 @@ class AvaliacaoNoventaFeedback extends Model
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'AvaliacaoNoventaFeedback';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName)
@@ -60,9 +68,8 @@ class AvaliacaoNoventaFeedback extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
-
 
     protected $fillable = [
         'feedback_id',
@@ -71,29 +78,31 @@ class AvaliacaoNoventaFeedback extends Model
         'nota',
         'quantidade_avaliacao',
         'observacao',
-        'gestor_imediato'
+        'gestor_imediato',
     ];
+
     protected $casts = [
         'feedback_id' => 'int',
         'pergunta_id' => 'int',
         'gestor_id' => 'int',
         'nota' => 'int',
         'quantidade_avaliacao' => 'int',
-        'gestor_imediato' => 'string'
+        'gestor_imediato' => 'string',
     ];
+
     protected $table = 'avaliacao_noventa_feedbacks';
 
-
-    //Acessor ->created_at
+    // Acessor ->created_at
     public function getCreatedAtAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['created_at']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->created_at
+    // Modificador ->created_at
     public function setCreatedAtAttribute($value)
     {
         if ($value) {
@@ -102,21 +111,25 @@ class AvaliacaoNoventaFeedback extends Model
         }
     }
 
+    /** @return HasOne<AvaliacaoNoventaDias, $this> */
     public function Pergunta()
     {
         return $this->hasOne(AvaliacaoNoventaDias::class, 'id', 'pergunta_id');
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function Feedback()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
+    /** @return HasMany<AvaliacaoNoventaFeedbackQuantidade, $this> */
     public function AvaliacaoQuantidade()
     {
         return $this->hasMany(AvaliacaoNoventaFeedbackQuantidade::class, 'feedback_id', 'feedback_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function Usuario()
     {
         return $this->hasOne(User::class, 'id', 'gestor_id');

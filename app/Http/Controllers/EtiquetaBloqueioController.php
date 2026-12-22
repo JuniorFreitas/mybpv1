@@ -7,6 +7,7 @@ use App\Models\EtiquetaBloqueio;
 use App\Services\Treinamento\CarteiraMontagem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+
 class EtiquetaBloqueioController extends Controller
 {
     use AutorizaTemplateTreinamentoGlobal;
@@ -30,7 +31,7 @@ class EtiquetaBloqueioController extends Controller
         $comInativos = $request->boolean('com_inativos');
 
         $query = EtiquetaBloqueio::query()->orderBy('nome');
-        if (!$comInativos) {
+        if (! $comInativos) {
             $query->ativos();
         }
 
@@ -141,7 +142,7 @@ class EtiquetaBloqueioController extends Controller
             'bloqueio_texto_demissao' => 'nullable|string|max:500',
             'bloqueio_texto_cuidado' => 'nullable|string|max:255',
             'bloqueio_texto_homens_trabalhando' => 'nullable|string|max:500',
-            'identificador' => 'nullable|string|in:' . implode(',', CarteiraMontagem::identificadores()),
+            'identificador' => 'nullable|string|in:'.implode(',', CarteiraMontagem::identificadores()),
             'blade' => 'nullable|string|max:80',
         ]);
         $validated['identificador'] = CarteiraMontagem::normalizarIdentificador($validated['identificador'] ?? null);

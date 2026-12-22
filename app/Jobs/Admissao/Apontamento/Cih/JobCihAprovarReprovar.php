@@ -2,12 +2,12 @@
 
 namespace App\Jobs\Admissao\Apontamento\Cih;
 
-use App\Mail\Movimentacao\AdmissaoPrevista\AprovacaoMail;
+use App\Mail\Admissao\Apontamento\Cih\AprovaReprovaMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobCihAprovarReprovar implements ShouldQueue
 {
@@ -34,6 +34,6 @@ class JobCihAprovarReprovar implements ShouldQueue
      */
     public function handle()
     {
-        \Mail::send(new \App\Mail\Admissao\Apontamento\Cih\AprovaReprovaMail($this->mail));
+        \Mail::send(new AprovaReprovaMail($this->mail));
     }
 }

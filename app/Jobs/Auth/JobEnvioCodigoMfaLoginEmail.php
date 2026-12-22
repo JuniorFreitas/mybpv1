@@ -19,9 +19,13 @@ class JobEnvioCodigoMfaLoginEmail implements ShouldQueue
     public $tries = 3;
 
     protected int $userId;
+
     protected string $codigo;
+
     protected int $ttlMinutos;
+
     protected string $empresaNome;
+
     protected ?int $empresaId;
 
     public function __construct(
@@ -41,7 +45,7 @@ class JobEnvioCodigoMfaLoginEmail implements ShouldQueue
     public function handle(): void
     {
         $user = User::withoutGlobalScopes()->find($this->userId);
-        if (!$user || empty($user->login) || !filter_var($user->login, FILTER_VALIDATE_EMAIL)) {
+        if (! $user || empty($user->login) || ! filter_var($user->login, FILTER_VALIDATE_EMAIL)) {
             Log::warning('JobEnvioCodigoMfaLoginEmail: usuário inválido ou sem e-mail', [
                 'user_id' => $this->userId,
             ]);

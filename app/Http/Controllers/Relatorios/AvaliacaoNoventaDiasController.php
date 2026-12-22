@@ -7,8 +7,10 @@ use App\Jobs\GerarTokenAvaliacaoNoventaDiasJob;
 use App\Jobs\JobExportaAvaliacaoExperienciaExcel;
 use App\Models\AvaliacaoNoventaVencimento;
 use App\Services\AvaliacaoNoventaService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use MasterTag\DataHora;
 
 class AvaliacaoNoventaDiasController extends Controller
 {
@@ -21,6 +23,7 @@ class AvaliacaoNoventaDiasController extends Controller
 
     /**
      * Retorna dados do relatório em JSON (para o componente Vue / front separado).
+     *
      * @deprecated Use atualizar() com paginação e filtros no servidor.
      */
     public function dados(Request $request)
@@ -28,7 +31,7 @@ class AvaliacaoNoventaDiasController extends Controller
         $payload = $this->construirDadosRelatorio();
         $userId = auth()->id();
         $temPermissaoGestaoRh = in_array('privilegio_gestao_rh', auth()->user()->listaDeHabilidades());
-        $ehGestorGlobal = collect($payload['vencimentos'])->contains(fn($v) => ($v['gestor_id'] ?? null) == $userId);
+        $ehGestorGlobal = collect($payload['vencimentos'])->contains(fn ($v) => ($v['gestor_id'] ?? null) == $userId);
 
         return response()->json([
             'resumo' => $payload['resumo'],
@@ -67,16 +70,16 @@ class AvaliacaoNoventaDiasController extends Controller
             'a_vencer' => $vencimentos->where('status', 'A VENCER')->count(),
             'sem_avaliacao' => $vencimentos->where('qnt_avaliacoes', 0)->count(),
             'uma_avaliacao' => $vencimentos->where('qnt_avaliacoes', 1)->count(),
-            'completas' => $vencimentos->filter(fn($v) => ($v['status'] ?? '') === 'COMPLETA' || ($v['qnt_avaliacoes'] ?? 0) >= 2)->count(),
+            'completas' => $vencimentos->filter(fn ($v) => ($v['status'] ?? '') === 'COMPLETA' || ($v['qnt_avaliacoes'] ?? 0) >= 2)->count(),
             'gestores_unicos' => $vencimentos->pluck('gestor_id')->filter()->unique()->count(),
-            'sem_gestor' => $vencimentos->filter(fn($v) => empty($v['gestor_id']))->count(),
+            'sem_gestor' => $vencimentos->filter(fn ($v) => empty($v['gestor_id']))->count(),
         ];
 
         $itens = $vencimentos->slice(($page - 1) * $perPage, $perPage)->values()->toArray();
 
         $userId = auth()->id();
         $temPermissaoGestaoRh = in_array('privilegio_gestao_rh', auth()->user()->listaDeHabilidades());
-        $ehGestorGlobal = collect($itens)->contains(fn($v) => ($v['gestor_id'] ?? null) == $userId);
+        $ehGestorGlobal = collect($itens)->contains(fn ($v) => ($v['gestor_id'] ?? null) == $userId);
 
         return response()->json([
             'atual' => $page,
@@ -117,7 +120,7 @@ class AvaliacaoNoventaDiasController extends Controller
             if ($nome !== '' && stripos($v['colaborador'] ?? '', $nome) === false) {
                 return false;
             }
-            if ($avaliacoes !== '' && $avaliacoes !== null && (string)($v['qnt_avaliacoes'] ?? '') !== (string) $avaliacoes) {
+            if ($avaliacoes !== '' && $avaliacoes !== null && (string) ($v['qnt_avaliacoes'] ?? '') !== (string) $avaliacoes) {
                 return false;
             }
             if ($centroCusto !== '') {
@@ -129,10 +132,10 @@ class AvaliacaoNoventaDiasController extends Controller
                 }
             }
             if ($gestor !== '') {
-                if ($gestor === '__SEM_GESTOR__' && !empty(trim((string)($v['gestor_id'] ?? '')))) {
+                if ($gestor === '__SEM_GESTOR__' && ! empty(trim((string) ($v['gestor_id'] ?? '')))) {
                     return false;
                 }
-                if ($gestor !== '__SEM_GESTOR__' && (string)($v['gestor_id'] ?? '') !== $gestor) {
+                if ($gestor !== '__SEM_GESTOR__' && (string) ($v['gestor_id'] ?? '') !== $gestor) {
                     return false;
                 }
             }
@@ -145,6 +148,7 @@ class AvaliacaoNoventaDiasController extends Controller
             if ($definicaoContrato !== '' && ($v['definicao_contrato'] ?? '') !== $definicaoContrato) {
                 return false;
             }
+
             return true;
         })->values();
     }
@@ -170,7 +174,7 @@ class AvaliacaoNoventaDiasController extends Controller
             true
         );
 
-        $dataAtual = (new \MasterTag\DataHora())->dataCompleta();
+        $dataAtual = (new DataHora)->dataCompleta();
         $vencimentos = $this->avaliacaoService->montarVencimentos($avaliacoes, $dataAtual, false);
 
         $ordemStatus = [
@@ -189,6 +193,7 @@ class AvaliacaoNoventaDiasController extends Controller
             } elseif ($status === 'A VENCER') {
                 $dias = -($vencimento['dias_para_vencer'] ?? 0);
             }
+
             return [$prioridade, -$dias];
         })->values();
 
@@ -205,15 +210,19 @@ class AvaliacaoNoventaDiasController extends Controller
             'a_vencer' => $vencimentosPorStatus['A VENCER']->count(),
             'sem_avaliacao' => $vencimentos->where('qnt_avaliacoes', 0)->count(),
             'uma_avaliacao' => $vencimentos->where('qnt_avaliacoes', 1)->count(),
-            'completas' => $vencimentos->filter(fn($v) => ($v['status'] ?? '') === 'COMPLETA' || ($v['qnt_avaliacoes'] ?? 0) >= 2)->count(),
+            'completas' => $vencimentos->filter(fn ($v) => ($v['status'] ?? '') === 'COMPLETA' || ($v['qnt_avaliacoes'] ?? 0) >= 2)->count(),
             'gestores_unicos' => $vencimentos->pluck('gestor_id')->filter()->unique()->count(),
-            'sem_gestor' => $vencimentos->filter(fn($v) => empty($v['gestor_id']))->count(),
+            'sem_gestor' => $vencimentos->filter(fn ($v) => empty($v['gestor_id']))->count(),
         ];
 
         $centrosCusto = $vencimentos->pluck('centro_custo')->unique()->filter()->sort()->values();
         $gestores = $vencimentos
-            ->filter(function ($v) { return !empty($v['gestor_nome']); })
-            ->map(function ($v) { return ['id' => $v['gestor_id'], 'nome' => $v['gestor_nome']]; })
+            ->filter(function ($v) {
+                return ! empty($v['gestor_nome']);
+            })
+            ->map(function ($v) {
+                return ['id' => $v['gestor_id'], 'nome' => $v['gestor_nome']];
+            })
             ->unique('id')
             ->sortBy('nome')
             ->values();
@@ -222,13 +231,15 @@ class AvaliacaoNoventaDiasController extends Controller
 
         $pendentes = $vencimentos->filter(function ($v) {
             $status = $v['status'] ?? '';
-            return in_array($status, ['VENCIDO', 'VENCE HOJE', 'A VENCER']) && !empty($v['gestor_id']);
+
+            return in_array($status, ['VENCIDO', 'VENCE HOJE', 'A VENCER']) && ! empty($v['gestor_id']);
         });
 
         $topGestores = $pendentes
             ->groupBy('gestor_id')
             ->map(function ($itens, $gestorId) {
                 $first = $itens->first();
+
                 return [
                     'gestor_id' => $gestorId,
                     'gestor_nome' => $first['gestor_nome'] ?? '—',
@@ -283,7 +294,7 @@ class AvaliacaoNoventaDiasController extends Controller
         JobExportaAvaliacaoExperienciaExcel::dispatch(auth()->id(), $filtros);
 
         return response()->json([
-            'msg' => 'Estamos gerando seu arquivo excel, assim que finalizado você será notificado.'
+            'msg' => 'Estamos gerando seu arquivo excel, assim que finalizado você será notificado.',
         ]);
     }
 
@@ -297,20 +308,22 @@ class AvaliacaoNoventaDiasController extends Controller
 
         // Verifica se o lock está ativo
         $lock = \Cache::lock($lockKey, 0);
-        $emProcessamento = !$lock->get();
+        $emProcessamento = ! $lock->get();
 
         if ($emProcessamento) {
             // Lock ativo, busca metadata
             $data = \Cache::get("avaliacao90dias_meta_{$usuario->id}", []);
+
             return response()->json([
                 'em_processamento' => true,
-                'iniciado_em' => $data['iniciado_em'] ?? null
+                'iniciado_em' => $data['iniciado_em'] ?? null,
             ]);
         } else {
             // Não está processando, libera o lock de teste
             $lock->release();
+
             return response()->json([
-                'em_processamento' => false
+                'em_processamento' => false,
             ]);
         }
     }
@@ -333,15 +346,16 @@ class AvaliacaoNoventaDiasController extends Controller
             ->withCount('qntFeedback')
             ->first();
 
-        if (!$vencimento) {
+        if (! $vencimento) {
             \Log::warning('gerarLink: registro não encontrado para feedback', [
                 'feedback_id' => $feedbackId,
                 'empresa_id' => $empresaId,
                 'usuario_id' => $usuario->id,
             ]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Registro não encontrado'
+                'message' => 'Registro não encontrado',
             ], 404);
         }
 
@@ -349,7 +363,7 @@ class AvaliacaoNoventaDiasController extends Controller
         if ($this->avaliacaoService->cicloEstaCompleto($vencimento, $qntAvaliacoes)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Avaliação já completa. Não é possível gerar novo link.'
+                'message' => 'Avaliação já completa. Não é possível gerar novo link.',
             ], 422);
         }
 
@@ -362,7 +376,7 @@ class AvaliacaoNoventaDiasController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Geração de link enfileirada'
+            'message' => 'Geração de link enfileirada',
         ], 202);
     }
 
@@ -375,10 +389,10 @@ class AvaliacaoNoventaDiasController extends Controller
         $empresaId = $usuario->empresa_id;
 
         $feedbackIds = $request->input('feedback_ids', []);
-        if (empty($feedbackIds) || !is_array($feedbackIds)) {
+        if (empty($feedbackIds) || ! is_array($feedbackIds)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Nenhum ID fornecido'
+                'message' => 'Nenhum ID fornecido',
             ], 400);
         }
 
@@ -393,7 +407,8 @@ class AvaliacaoNoventaDiasController extends Controller
             ->get()
             ->filter(function ($v) {
                 $qntAvaliacoes = (int) ($v->qnt_feedback_count ?? $v->qntFeedback->count());
-                return !$this->avaliacaoService->cicloEstaCompleto($v, $qntAvaliacoes);
+
+                return ! $this->avaliacaoService->cicloEstaCompleto($v, $qntAvaliacoes);
             })
             ->pluck('feedback_id')
             ->values()
@@ -402,7 +417,7 @@ class AvaliacaoNoventaDiasController extends Controller
         if (empty($validos)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Nenhum registro válido encontrado'
+                'message' => 'Nenhum registro válido encontrado',
             ], 404);
         }
 
@@ -420,8 +435,8 @@ class AvaliacaoNoventaDiasController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => count($validos) . ' link(s) enfileirado(s) para geração',
-            'total' => count($validos)
+            'message' => count($validos).' link(s) enfileirado(s) para geração',
+            'total' => count($validos),
         ], 202);
     }
 
@@ -440,16 +455,16 @@ class AvaliacaoNoventaDiasController extends Controller
             })
             ->first(['token_avaliacao', 'token_expiracao', 'avaliacao_realizada']);
 
-        if (!$vencimento) {
+        if (! $vencimento) {
             return response()->json([
                 'success' => false,
-                'message' => 'Registro não encontrado'
+                'message' => 'Registro não encontrado',
             ], 404);
         }
 
         $link = null;
-        if (!empty($vencimento->token_avaliacao) && !empty($vencimento->token_expiracao) && \Carbon\Carbon::parse($vencimento->token_expiracao)->isFuture() && !$vencimento->avaliacao_realizada) {
-            $link = url('/avaliacao-de-experiencia/' . $vencimento->token_avaliacao);
+        if (! empty($vencimento->token_avaliacao) && ! empty($vencimento->token_expiracao) && Carbon::parse($vencimento->token_expiracao)->isFuture() && ! $vencimento->avaliacao_realizada) {
+            $link = url('/avaliacao-de-experiencia/'.$vencimento->token_avaliacao);
         }
 
         return response()->json([

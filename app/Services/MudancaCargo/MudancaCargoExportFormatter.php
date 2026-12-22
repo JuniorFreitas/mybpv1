@@ -58,12 +58,12 @@ class MudancaCargoExportFormatter
                 : (new DataHora($row->data_solicitacao))->dataCompleta())
             : '';
         $dataAprovacaoGestor = $row->status_aprovacao_gestor && $row->data_aprovacao_gestor
-            ? (new DataHora($row->data_aprovacao_gestor))->dataCompleta() . ' ' . substr((new DataHora($row->data_aprovacao_gestor))->horaCompleta(), 0, 5) : '';
+            ? (new DataHora($row->data_aprovacao_gestor))->dataCompleta().' '.substr((new DataHora($row->data_aprovacao_gestor))->horaCompleta(), 0, 5) : '';
         $dataAprovacaoRh = $row->status_aprovacao_rh && $row->data_aprovacao_rh
-            ? (new DataHora($row->data_aprovacao_rh))->dataCompleta() . ' ' . substr((new DataHora($row->data_aprovacao_rh))->horaCompleta(), 0, 5) : '';
+            ? (new DataHora($row->data_aprovacao_rh))->dataCompleta().' '.substr((new DataHora($row->data_aprovacao_rh))->horaCompleta(), 0, 5) : '';
         $dataHoraAprovacaoExtra = '';
-        if (!empty($row->data_aprovacao_extra)) {
-            $dataHoraAprovacaoExtra = (new DataHora($row->data_aprovacao_extra))->dataCompleta() . ' ' . substr((new DataHora($row->data_aprovacao_extra))->horaCompleta(), 0, 5);
+        if (! empty($row->data_aprovacao_extra)) {
+            $dataHoraAprovacaoExtra = (new DataHora($row->data_aprovacao_extra))->dataCompleta().' '.substr((new DataHora($row->data_aprovacao_extra))->horaCompleta(), 0, 5);
         }
 
         return [
@@ -98,10 +98,11 @@ class MudancaCargoExportFormatter
 
     private function filialLabel($condicao, $centroCustoFilial): string
     {
-        if (!$condicao || !$centroCustoFilial || !$centroCustoFilial->relationLoaded('Filial') || !$centroCustoFilial->Filial) {
+        if (! $condicao || ! $centroCustoFilial || ! $centroCustoFilial->relationLoaded('Filial') || ! $centroCustoFilial->Filial) {
             return '';
         }
         $dados = $centroCustoFilial->Filial->dados ?? null;
+
         return is_object($dados) && isset($dados->razao_social) ? $dados->razao_social : (is_array($dados) ? ($dados['razao_social'] ?? '') : '');
     }
 
@@ -118,6 +119,7 @@ class MudancaCargoExportFormatter
             '√†' => 'ã', '√°' => 'á', '√≥' => 'ó', '√≠' => 'í',
             '√ß' => 'ç', '√£' => 'ã', '√µ' => 'õ', '√∫' => 'ú',
         ];
+
         return str_replace(array_keys($replacements), array_values($replacements), $text);
     }
 }

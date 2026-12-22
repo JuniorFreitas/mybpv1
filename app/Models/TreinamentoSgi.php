@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
-use App\Scopes\ScopeEmpresa;
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\TreinamentoSgi
@@ -20,11 +21,12 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string|null $conteudo_programatico
  * @property int $carga_horaria
  * @property int|null $validade
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $empresa_id
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|TreinamentoSgi newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|TreinamentoSgi newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|TreinamentoSgi query()
@@ -38,16 +40,19 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|TreinamentoSgi whereTituloCertificado($value)
  * @method static \Illuminate\Database\Eloquent\Builder|TreinamentoSgi whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|TreinamentoSgi whereValidade($value)
+ *
  * @mixin \Eloquent
  */
 class TreinamentoSgi extends Model
 {
     use HasFactory, LogsActivity, HasActivitylogOptions, TenantTrait;
 
-
     protected static $logFillable = true;
+
     protected static $logName = 'TreinamentoSgi';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -57,7 +62,7 @@ class TreinamentoSgi extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'treinamento_sgi';
@@ -69,7 +74,7 @@ class TreinamentoSgi extends Model
         'conteudo_programatico',
         'carga_horaria',
         'validade',
-        'empresa_id'
+        'empresa_id',
     ];
 
     protected $casts = [
@@ -80,7 +85,6 @@ class TreinamentoSgi extends Model
         'conteudo_programatico' => 'string',
         'carga_horaria' => 'int',
         'validade' => 'int',
-        'empresa_id' => 'int'
+        'empresa_id' => 'int',
     ];
-
 }

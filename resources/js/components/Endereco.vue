@@ -27,7 +27,7 @@
                                 :disabled="preload || disabled"
                                 @click.prevent="onClick"
                             >
-                                <i class="fa fa-search"></i>
+                                <i class="fa fa-search"/>
                             </button>
                         </div>
                     </div>
@@ -132,7 +132,7 @@
                             :max-results="30"
                             @opening="fecharOutrosComboboxes(`end-uf-${hash}`)"
                             @select="limparComboboxInvalido(`end-uf-${hash}`)"
-                        ></combobox-auto-complete>
+                        />
                     </div>
                 </div>
             </div>

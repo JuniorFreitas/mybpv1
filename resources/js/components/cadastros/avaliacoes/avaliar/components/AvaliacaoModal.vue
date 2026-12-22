@@ -1,7 +1,7 @@
 <template>
     <modal id="janelaCadastrar" :titulo="titulo_janela" :fechar="!preload" :size="90" ref="modal_janelaCadastrar">
         <template #conteudo>
-            <preload v-show="preload"></preload>
+            <preload v-show="preload"/>
             <div v-if="!preload">
                 <!-- Dados do Funcionário -->
                 <FuncionarioDados :dados="formAvaliar.dados_do_funcionario" />
@@ -29,7 +29,7 @@
         </template>
         <template #rodape>
             <button type="button" class="btn btn-sm mr-1 btn-primary" v-show="editando && !preload && !visualizando" :disabled="salvando" @click="salvar">
-                <i class="fa fa-save"></i>
+                <i class="fa fa-save"/>
                 {{ salvando ? 'Salvando...' : 'Salvar' }}
             </button>
         </template>

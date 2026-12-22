@@ -16,7 +16,7 @@ class CreateFeedbackHistoricosTable extends Migration
         Schema::create('feedback_historicos', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('feedback_id');
-            $table->string('situacao',255);
+            $table->string('situacao', 255);
             $table->longText('descricao');
             $table->longText('compromisso');
             $table->date('data');

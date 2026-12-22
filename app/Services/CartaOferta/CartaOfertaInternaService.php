@@ -2,11 +2,11 @@
 
 namespace App\Services\CartaOferta;
 
-use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
-use App\Domain\Whatsapp\Services\WhatsappCurriculoTelefoneResolver;
-use App\Domain\Whatsapp\Services\WhatsappMessageFactory;
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
 use App\Classes\ZapNotificacao;
+use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
+use App\Domain\Whatsapp\Services\WhatsappMessageFactory;
+use App\Infrastructure\Whatsapp\WhatsappCurriculoTelefoneResolver;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
 use App\Jobs\AssinaturaDigital\JobProcessarEnvioAssinatura;
 use App\Jobs\JobEnvioCartaOferta;
 use App\Models\CartaOferta;
@@ -16,6 +16,7 @@ use App\Models\Curriculo;
 use App\Models\Sistema;
 use App\Models\VagaProjeto;
 use App\Models\VagasAbertas;
+use App\Services\AssinaturaDigital\AssinaturaCotaService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use MasterTag\DataHora;
@@ -31,7 +32,7 @@ class CartaOfertaInternaService
             ->orderByDesc('versao')
             ->first();
 
-        if (!$template) {
+        if (! $template) {
             throw new RuntimeException('Publique um template de Carta Oferta antes de criar uma carta.');
         }
 
@@ -43,7 +44,7 @@ class CartaOfertaInternaService
             })
             ->first();
 
-        if (!$curriculo) {
+        if (! $curriculo) {
             throw new RuntimeException('Currículo não encontrado nesta empresa.');
         }
 
@@ -56,7 +57,7 @@ class CartaOfertaInternaService
             ->where('empresa_id', $empresaId)
             ->first();
 
-        if (!$vagaAberta) {
+        if (! $vagaAberta) {
             throw new RuntimeException('Vaga aberta não encontrada nesta empresa.');
         }
 
@@ -74,11 +75,11 @@ class CartaOfertaInternaService
         }
 
         $dataInicio = null;
-        if (!empty($dados['data_inicio'])) {
+        if (! empty($dados['data_inicio'])) {
             $dataInicio = (new DataHora($dados['data_inicio']))->dataInsert();
         }
 
-        $salario = (new CartaOfertaContextoBuilder())
+        $salario = (new CartaOfertaContextoBuilder)
             ->normalizarSalarioParaPersistencia($dados['salario'] ?? null);
 
         $vagaProjetoId = $this->resolverVagaProjetoId(
@@ -106,10 +107,10 @@ class CartaOfertaInternaService
                 'salario' => $salario,
                 'data_inicio' => $dataInicio,
                 'logs' => [[
-                    'data' => (new DataHora())->dataHoraInsert(),
+                    'data' => (new DataHora)->dataHoraInsert(),
                     'mensagem' => 'Carta oferta criada internamente no MyBPIN',
                     'status' => CartaOferta::STATUS_PENDENTE_ANEXO,
-                    'usuario' => auth()->user()->nome ?? ('user:' . $usuarioId),
+                    'usuario' => auth()->user()->nome ?? ('user:'.$usuarioId),
                     'usuario_id' => $usuarioId,
                 ]],
             ]);
@@ -134,11 +135,11 @@ class CartaOfertaInternaService
     {
         $apelido = $carta->empresa->apelido ?? '';
         $publicId = $carta->public_id ?: $carta->token;
-        $link = rtrim((string) config('app.url'), '/') . "/{$apelido}/carta-oferta/{$publicId}";
+        $link = rtrim((string) config('app.url'), '/')."/{$apelido}/carta-oferta/{$publicId}";
 
         if (Sistema::assinaturaDigitalHabilitada($empresaId)) {
             try {
-                app(\App\Services\AssinaturaDigital\AssinaturaCotaService::class)
+                app(AssinaturaCotaService::class)
                     ->validarDisponibilidadeOrFail($empresaId);
             } catch (RuntimeException $e) {
                 throw $e;
@@ -189,7 +190,7 @@ class CartaOfertaInternaService
                 ]
             );
 
-            (new ZapNotificacao())->enviar([
+            (new ZapNotificacao)->enviar([
                 'enviado_id' => $usuarioId,
                 'telefone' => preg_replace('/[^0-9]/', '', $tel),
                 'mensagem' => $mensagemWhats,
@@ -206,7 +207,7 @@ class CartaOfertaInternaService
      */
     protected function resolverVagaProjetoId(int $vagaAbertaId, int $empresaId, ?int $vagaProjetoId): ?int
     {
-        if (!$vagaProjetoId) {
+        if (! $vagaProjetoId) {
             return null;
         }
 
@@ -216,7 +217,7 @@ class CartaOfertaInternaService
             ->where('empresa_id', $empresaId)
             ->exists();
 
-        if (!$ok) {
+        if (! $ok) {
             throw new RuntimeException('Projeto inválido para a vaga selecionada.');
         }
 

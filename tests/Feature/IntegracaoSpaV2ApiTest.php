@@ -25,7 +25,7 @@ class IntegracaoSpaV2ApiTest extends TestCase
     {
         parent::setUp();
 
-        putenv('X_API_TOKEN=' . self::TOKEN);
+        putenv('X_API_TOKEN='.self::TOKEN);
         $_SERVER['X_API_TOKEN'] = self::TOKEN;
         $_ENV['X_API_TOKEN'] = self::TOKEN;
     }
@@ -246,7 +246,7 @@ class IntegracaoSpaV2ApiTest extends TestCase
         $id = $this->seedVagaAbertaIntegracaoSpaV2('Título Real');
 
         $this->withHeader('X-API-TOKEN', self::TOKEN)
-            ->getJson('/api/v2/integracao/acme-api-spa/vagas-abertas/' . $id . '/slug-errado')
+            ->getJson('/api/v2/integracao/acme-api-spa/vagas-abertas/'.$id.'/slug-errado')
             ->assertStatus(404);
     }
 
@@ -258,7 +258,7 @@ class IntegracaoSpaV2ApiTest extends TestCase
         $id = $this->seedVagaAbertaIntegracaoSpaV2('Título Real');
 
         $this->withHeader('X-API-TOKEN', self::TOKEN)
-            ->getJson('/api/v2/integracao/acme-api-spa/vagas-abertas/' . $id . '/titulo-real')
+            ->getJson('/api/v2/integracao/acme-api-spa/vagas-abertas/'.$id.'/titulo-real')
             ->assertOk()
             ->assertJsonPath('dados.vaga_aberta.titulo', 'Título Real');
     }

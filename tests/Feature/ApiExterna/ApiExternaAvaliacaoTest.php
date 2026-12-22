@@ -26,7 +26,7 @@ class ApiExternaAvaliacaoTest extends TestCase
 
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
 
-        $item = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $item = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v3/avaliacoes')
             ->assertOk()
             ->assertJsonPath('success', true)
@@ -50,10 +50,10 @@ class ApiExternaAvaliacaoTest extends TestCase
         $seed = $this->seedAvaliacao($empresaId);
         $avaliacaoPid = ApiExternaId::encode($seed['avaliacao_id']);
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
-        $auth = ['Authorization' => 'Bearer ' . $token];
+        $auth = ['Authorization' => 'Bearer '.$token];
 
         $detalhe = $this->withHeaders($auth)
-            ->getJson('/api/v3/avaliacoes/' . $avaliacaoPid)
+            ->getJson('/api/v3/avaliacoes/'.$avaliacaoPid)
             ->assertOk()
             ->json('data');
 
@@ -74,7 +74,7 @@ class ApiExternaAvaliacaoTest extends TestCase
         $this->assertSame('Gestor', $tiposAval[0]['label']);
 
         $topicos = $this->withHeaders($auth)
-            ->getJson('/api/v3/avaliacoes/tipos/' . ApiExternaId::encode($seed['tipo_id']) . '/topicos')
+            ->getJson('/api/v3/avaliacoes/tipos/'.ApiExternaId::encode($seed['tipo_id']).'/topicos')
             ->assertOk()
             ->json('data');
         $this->assertCount(1, $topicos['topicos']);
@@ -82,7 +82,7 @@ class ApiExternaAvaliacaoTest extends TestCase
         $this->assertSame('Clareza', $topicos['topicos'][0]['subtopicos'][0]['topico']);
 
         $feedbacks = $this->withHeaders($auth)
-            ->getJson('/api/v3/avaliacoes/' . $avaliacaoPid . '/feedbacks')
+            ->getJson('/api/v3/avaliacoes/'.$avaliacaoPid.'/feedbacks')
             ->assertOk()
             ->json('data');
         $this->assertCount(2, $feedbacks);
@@ -94,7 +94,7 @@ class ApiExternaAvaliacaoTest extends TestCase
             ?? $feedbacks[0]['public_id'];
 
         $feedback = $this->withHeaders($auth)
-            ->getJson('/api/v3/avaliacoes/' . $avaliacaoPid . '/feedbacks/' . $feedbackPid)
+            ->getJson('/api/v3/avaliacoes/'.$avaliacaoPid.'/feedbacks/'.$feedbackPid)
             ->assertOk()
             ->json('data');
         $this->assertSame('Bom desempenho', $feedback['comentario']);
@@ -103,7 +103,7 @@ class ApiExternaAvaliacaoTest extends TestCase
         $this->assertTrue($feedback['pdi_cadastrado']);
 
         $resultado = $this->withHeaders($auth)
-            ->getJson('/api/v3/avaliacoes/' . $avaliacaoPid . '/feedbacks/' . $feedbackPid . '/resultado')
+            ->getJson('/api/v3/avaliacoes/'.$avaliacaoPid.'/feedbacks/'.$feedbackPid.'/resultado')
             ->assertOk()
             ->json('data');
         $this->assertSame(2, $resultado['total_etapas']);
@@ -112,9 +112,9 @@ class ApiExternaAvaliacaoTest extends TestCase
 
         $fluxo = $this->withHeaders($auth)
             ->getJson(
-                '/api/v3/avaliacoes/' . $avaliacaoPid
-                . '/colaboradores/' . ApiExternaId::encode($seed['funcionario_id'])
-                . '/feedbacks'
+                '/api/v3/avaliacoes/'.$avaliacaoPid
+                .'/colaboradores/'.ApiExternaId::encode($seed['funcionario_id'])
+                .'/feedbacks'
             )
             ->assertOk()
             ->json('data');
@@ -134,7 +134,7 @@ class ApiExternaAvaliacaoTest extends TestCase
     {
         $funcionarioId = DB::table('users')->insertGetId([
             'nome' => 'Colaborador Teste',
-            'login' => 'colab_' . $empresaId,
+            'login' => 'colab_'.$empresaId,
             'password' => 'x',
             'empresa_id' => $empresaId,
             'ativo' => true,
@@ -144,7 +144,7 @@ class ApiExternaAvaliacaoTest extends TestCase
 
         $gestorId = DB::table('users')->insertGetId([
             'nome' => 'Gestor Teste',
-            'login' => 'gestor_' . $empresaId,
+            'login' => 'gestor_'.$empresaId,
             'password' => 'x',
             'empresa_id' => $empresaId,
             'ativo' => true,

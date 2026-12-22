@@ -2,6 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Movimentacao\Enums\TipoMovimentacao;
+use App\Http\Controllers\Concerns\ExecutaAprovacaoMovimentacao;
+use App\Http\Controllers\Concerns\GaranteAprovacaoDoGestor;
+use App\Http\Requests\Movimentacao\StoreIntermitenteFixoPrevistaRequest;
+use App\Http\Requests\Movimentacao\UpdateIntermitenteFixoPrevistaRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Jobs\Movimentacao\MudaIntermitenteFixoPrevista\JobMudaIntermitenteFixoPrevistaExportaExcel;
 use App\Jobs\Movimentacao\MudaIntermitenteFixoPrevista\JobNotificacaoRecursiva;
 use App\Models\Admissao;
@@ -10,18 +16,24 @@ use App\Models\Arquivo;
 use App\Models\CentroCusto;
 use App\Models\Cliente;
 use App\Models\IntermitenteFixoPrevista;
-use App\Services\Planejamento\Movimentacao\LotacaoCentroCustoNormalizer;
-use App\Services\Planejamento\Movimentacao\LotacaoLabelResolver;
 use App\Models\LogHistorico;
 use App\Models\VagasAbertas;
 use App\Services\IntermitenteFixoPrevista\IntermitenteFixoPrevistaEditPayloadMapper;
 use App\Services\IntermitenteFixoPrevista\IntermitenteFixoPrevistaFilterApplier;
+use App\Services\Planejamento\Movimentacao\LotacaoCentroCustoNormalizer;
+use App\Services\Planejamento\Movimentacao\LotacaoLabelResolver;
+use App\Support\MovimentacaoPayloadGuard;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use MasterTag\DataHora;
 
 class IntermitenteFixoPrevistaController extends Controller
 {
+    use GaranteAprovacaoDoGestor;
+    use ExecutaAprovacaoMovimentacao;
+
     /** Listagem vive no hub de Movimentação (SPA). */
     public function index()
     {
@@ -31,11 +43,11 @@ class IntermitenteFixoPrevistaController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @return JsonResponse|Response
      */
-    public function store(\App\Http\Requests\Movimentacao\StoreIntermitenteFixoPrevistaRequest $request)
+    public function store(StoreIntermitenteFixoPrevistaRequest $request)
     {
-        $dados = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
+        $dados = MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
         $dados['salario_anterior'] = $dados['salario_anterior_format'];
         $dados['novo_salario'] = $dados['novo_salario_format'];
         $dados['user_id'] = auth()->user()->id;
@@ -63,34 +75,34 @@ class IntermitenteFixoPrevistaController extends Controller
             return response()->json('', 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "erro ao salvar  Mudança Intermitente Fixo:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "erro ao salvar  Mudança Intermitente Fixo:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
-            return response()->json(['msg' => $msg], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
     /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\IntermitenteFixoPrevista $intermitenteFixoPrevista
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function edit(IntermitenteFixoPrevista $intermitenteFixoPrevista)
     {
-        $mapper = new IntermitenteFixoPrevistaEditPayloadMapper();
+        $mapper = new IntermitenteFixoPrevistaEditPayloadMapper;
 
         $item = IntermitenteFixoPrevista::query()
             ->select(IntermitenteFixoPrevistaEditPayloadMapper::INTERMITENTE_COLUMNS)
             ->with([
-                'Colaborador:' . implode(',', IntermitenteFixoPrevistaEditPayloadMapper::USER_COLUMNS),
-                'CargoAnterior:' . implode(',', IntermitenteFixoPrevistaEditPayloadMapper::VAGA_COLUMNS),
-                'NovoCargo:' . implode(',', IntermitenteFixoPrevistaEditPayloadMapper::VAGA_COLUMNS),
-                'VagaAbertaAnterior:' . implode(',', IntermitenteFixoPrevistaEditPayloadMapper::VAGA_ABERTA_COLUMNS),
-                'VagaAbertaNova:' . implode(',', IntermitenteFixoPrevistaEditPayloadMapper::VAGA_ABERTA_COLUMNS),
-                'GestorAprovacao:' . implode(',', IntermitenteFixoPrevistaEditPayloadMapper::USER_COLUMNS),
-                'UserAprovacao:' . implode(',', IntermitenteFixoPrevistaEditPayloadMapper::USER_COLUMNS),
-                'RhAprovacao:' . implode(',', IntermitenteFixoPrevistaEditPayloadMapper::USER_COLUMNS),
-                'UserAprovacaoExtra:' . implode(',', IntermitenteFixoPrevistaEditPayloadMapper::USER_COLUMNS),
+                'Colaborador:'.implode(',', IntermitenteFixoPrevistaEditPayloadMapper::USER_COLUMNS),
+                'CargoAnterior:'.implode(',', IntermitenteFixoPrevistaEditPayloadMapper::VAGA_COLUMNS),
+                'NovoCargo:'.implode(',', IntermitenteFixoPrevistaEditPayloadMapper::VAGA_COLUMNS),
+                'VagaAbertaAnterior:'.implode(',', IntermitenteFixoPrevistaEditPayloadMapper::VAGA_ABERTA_COLUMNS),
+                'VagaAbertaNova:'.implode(',', IntermitenteFixoPrevistaEditPayloadMapper::VAGA_ABERTA_COLUMNS),
+                'GestorAprovacao:'.implode(',', IntermitenteFixoPrevistaEditPayloadMapper::USER_COLUMNS),
+                'UserAprovacao:'.implode(',', IntermitenteFixoPrevistaEditPayloadMapper::USER_COLUMNS),
+                'RhAprovacao:'.implode(',', IntermitenteFixoPrevistaEditPayloadMapper::USER_COLUMNS),
+                'UserAprovacaoExtra:'.implode(',', IntermitenteFixoPrevistaEditPayloadMapper::USER_COLUMNS),
                 'Anexos' => function ($query) {
                     $query->select(IntermitenteFixoPrevistaEditPayloadMapper::ANEXO_COLUMNS);
                 },
@@ -104,12 +116,11 @@ class IntermitenteFixoPrevistaController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \App\Models\IntermitenteFixoPrevista $intermitenteFixoPrevista
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @return JsonResponse|Response
      */
-    public function update(\App\Http\Requests\Movimentacao\UpdateIntermitenteFixoPrevistaRequest $request, IntermitenteFixoPrevista $intermitenteFixoPrevista)
+    public function update(UpdateIntermitenteFixoPrevistaRequest $request, IntermitenteFixoPrevista $intermitenteFixoPrevista)
     {
-        $dados = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
+        $dados = MovimentacaoPayloadGuard::filtrarParaCadastro($request->all());
         $dados['salario_anterior'] = $dados['salario_anterior_format'];
         $dados['novo_salario'] = $dados['novo_salario_format'];
         $dados['user_id'] = auth()->user()->id;
@@ -136,30 +147,35 @@ class IntermitenteFixoPrevistaController extends Controller
                 }
             }
             DB::commit();
+
             return response()->json('', 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "erro ao salvar  Mudança Intermitente Fixo:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "erro ao salvar  Mudança Intermitente Fixo:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
     public function aprovar(Request $request, IntermitenteFixoPrevista $intermitenteFixoPrevista)
     {
-        $this->authorize('privilegio_aprovar_por_gestor');
+        $this->exigirGestorOuRh();
+
         $dados = $request->input();
+        $this->garantirAprovacaoDoGestor([$intermitenteFixoPrevista]);
+
         try {
             DB::beginTransaction();
             $intermitenteFixoPrevista->update([
                 'user_aprovacao_id' => auth()->id(),
-                'data_aprovacao' => (new DataHora())->dataHoraInsert(),
+                'data_aprovacao' => (new DataHora)->dataHoraInsert(),
                 'obs_aprovacao' => $dados['obs_aprovacao'],
                 'status_aprovacao' => $dados['status_aprovacao'],
             ]);
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
+                    $arquivo = Arquivo::findOrFail($id_anexo);
                     $arquivo->excluir();
                 }
             }
@@ -181,9 +197,11 @@ class IntermitenteFixoPrevistaController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error ao aprovar Intermitente Fixo Prevista:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar Intermitente Fixo Prevista:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
-            return response()->json(['msg' => $msg], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -193,12 +211,12 @@ class IntermitenteFixoPrevistaController extends Controller
         // Verifica se tem configuração ativa
         $config = AprovacaoExtraConfig::getConfigAtiva(auth()->user()->empresa_id, 'intermitente_fixo');
 
-        if (!$config) {
+        if (! $config) {
             return response()->json(['msg' => 'Aprovação extra não configurada para esta empresa'], 400);
         }
 
         // Verifica se usuário pode aprovar
-        if (!$config->podeAprovar(auth()->id())) {
+        if (! $config->podeAprovar(auth()->id())) {
             return response()->json(['msg' => 'Você não tem permissão para aprovar'], 403);
         }
 
@@ -207,14 +225,14 @@ class IntermitenteFixoPrevistaController extends Controller
             DB::beginTransaction();
             $intermitenteFixoPrevista->update([
                 'aprovacao_extra_id' => auth()->id(),
-                'data_aprovacao_extra' => (new DataHora())->dataHoraInsert(),
+                'data_aprovacao_extra' => (new DataHora)->dataHoraInsert(),
                 'obs_aprovacao_extra' => $dados['obs_aprovacao_extra'],
                 'status_aprovacao_extra' => $dados['status_aprovacao_extra'],
             ]);
 
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
+                    $arquivo = Arquivo::findOrFail($id_anexo);
                     $arquivo->excluir();
                 }
             }
@@ -236,9 +254,10 @@ class IntermitenteFixoPrevistaController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error ao aprovar extra Intermitente Fixo Prevista:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar extra Intermitente Fixo Prevista:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
-            return response()->json(['msg' => $msg], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
@@ -252,19 +271,18 @@ class IntermitenteFixoPrevistaController extends Controller
                 'rh_aprovacao_id' => auth()->id(),
                 'status_aprovacao_rh' => $dados['status_aprovacao_rh'],
                 'obs_rh' => $dados['obs_rh'],
-                'data_aprovacao_rh' => (new DataHora())->dataHoraInsert(),
+                'data_aprovacao_rh' => (new DataHora)->dataHoraInsert(),
             ]);
 
             $intermitenteFixoPrevista->load([
                 'CentroCusto',
                 'VagaAbertaAnterior.Vaga',
-                'VagaAbertaNova.Vaga'
+                'VagaAbertaNova.Vaga',
             ]);
-
 
             if ($dados['status_aprovacao_rh'] === 'aprovado') {
                 $admissao_id = $intermitenteFixoPrevista->Colaborador->Curriculo->FeedBack->Admissao->id;
-                $admissao = Admissao::find($admissao_id);
+                $admissao = Admissao::findOrFail($admissao_id);
                 $admissao->load('CentroCusto');
                 $dados = app(LotacaoCentroCustoNormalizer::class)->aplicar($dados);
 
@@ -273,15 +291,14 @@ class IntermitenteFixoPrevistaController extends Controller
                     'filial' => $dados['filial'],
                     'centro_custo_filial_id' => $dados['centro_custo_filial_id'],
                     'cargo' => $intermitenteFixoPrevista->VagaAbertaNova->Vaga->nome,
-                    'salario' => $dados['novo_salario']
+                    'salario' => $dados['novo_salario'],
                 ]);
             }
-
 
             // Log de mudança de centro de custo
             LogHistorico::createLog(
                 $intermitenteFixoPrevista->Colaborador->Curriculo->FeedBack->id,
-                'Solicitação foi ' . $dados['status_aprovacao_rh'] . ' pelo RH na solicitação de intermitente fixo #' . $intermitenteFixoPrevista->id
+                'Solicitação foi '.$dados['status_aprovacao_rh'].' pelo RH na solicitação de intermitente fixo #'.$intermitenteFixoPrevista->id
             );
 
             DB::commit();
@@ -291,9 +308,10 @@ class IntermitenteFixoPrevistaController extends Controller
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error ao aprovar solicitação RH:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error ao aprovar solicitação RH:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
-            return response()->json(['msg' => $msg], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
@@ -301,15 +319,7 @@ class IntermitenteFixoPrevistaController extends Controller
     {
         $resultado = $this->filtro($request)->paginate($request->pages);
 
-        // Busca configuração de aprovação extra ativa
-        $config = AprovacaoExtraConfig::getConfigAtiva(auth()->user()->empresa_id, 'intermitente_fixo');
-        $podeAprovarExtra = false;
-        $nomeAprovacaoExtra = '';
-
-        if ($config) {
-            $podeAprovarExtra = $config->podeAprovar(auth()->id());
-            $nomeAprovacaoExtra = $config->nome_aprovacao;
-        }
+        $statusExtra = $this->consultarStatusAprovacaoExtra(TipoMovimentacao::INTERMITENTE_FIXO);
 
         $empresa = Cliente::query()
             ->select(['id', 'nome_fantasia', 'razao_social', 'cnpj'])
@@ -341,12 +351,12 @@ class IntermitenteFixoPrevistaController extends Controller
                 'itens' => $itens,
                 'aprovar_por_gestor' => auth()->user()->can('privilegio_aprovar_por_gestor'),
                 'aprovar_por_rh' => auth()->user()->can('privilegio_aprovar_por_rh'),
-                'pode_aprovar_extra' => $podeAprovarExtra,
-                'tem_aprovacao_extra' => $config ? true : false,
-                'nome_aprovacao_extra' => $nomeAprovacaoExtra,
+                'pode_aprovar_extra' => $statusExtra->podeAprovarExtra,
+                'tem_aprovacao_extra' => $statusExtra->temAprovacaoExtra,
+                'nome_aprovacao_extra' => $statusExtra->nomeAprovacaoExtra,
                 'mimes' => Arquivo::MIMEAPENASIMAGENSPDF,
-                'cc' => (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id),
-            ]
+                'cc' => (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id),
+            ],
         ]);
     }
 
@@ -404,49 +414,18 @@ class IntermitenteFixoPrevistaController extends Controller
             || auth()->user()->can('privilegio_aprovar_por_rh')
             || auth()->user()->can('privilegio_aprovar_rh');
 
-        $nomeArquivo = 'intermitente_fixo_prevista_' . rand(1000, 9999) . '_' . date('YmdHis') . '.csv';
+        $nomeArquivo = 'intermitente_fixo_prevista_'.rand(1000, 9999).'_'.date('YmdHis').'.csv';
         JobMudaIntermitenteFixoPrevistaExportaExcel::dispatch(auth()->id(), 'Planejamento - Movimentação - Mudança de Intermitente para Fixo', $nomeArquivo, $filtros);
+
         return response()->json(['msg' => 'Estamos gerando seu arquivo, assim que finalizado você será notificado.']);
     }
 
     public function atualizacaoStatus(Request $request)
     {
-        $this->authorize('privilegio_aprovar_por_gestor');
-
-        $status = \App\Support\MovimentacaoPayloadGuard::statusAprovacaoValido($request->input('status_aprovacao'));
-        if ($status === null) {
-            return response()->json(['msg' => 'Status de aprovação inválido.'], 422);
-        }
-
-        try {
-            DB::beginTransaction();
-
-            foreach (($request->selecionados[0] ?? []) as $selecionado) {
-
-                $dados = IntermitenteFixoPrevista::lockForUpdate()->find($selecionado);
-                if (!$dados) {
-                    continue;
-                }
-
-                $dados->update([
-                    'user_aprovacao_id' => auth()->id(),
-                    'data_aprovacao' => (new DataHora())->dataHoraInsert(),
-                    'obs_aprovacao' => $request->obs_aprovacao,
-                    'status_aprovacao' => $status,
-                ]);
-            }
-
-            DB::commit();
-            return response()->json([], 201);
-        } catch (\Exception $e) {
-            DB::rollback();
-            $msg = "error ao aprovar solicitação em massa:  {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
-            \Log::debug($msg);
-            return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
-        }
+        return $this->executarAprovacaoEmLote($request, TipoMovimentacao::INTERMITENTE_FIXO);
     }
 
-    function firstOrCreateVagaAberta($vaga_id, $municipio_id, $empresa_id, $titulo, $descricao = '', $ativo_sistema = true, $ativo = true)
+    public function firstOrCreateVagaAberta($vaga_id, $municipio_id, $empresa_id, $titulo, $descricao = '', $ativo_sistema = true, $ativo = true)
     {
         $vaga = VagasAbertas::withoutGlobalScopes()->firstOrCreate([
             'vaga_id' => $vaga_id,
@@ -455,7 +434,7 @@ class IntermitenteFixoPrevistaController extends Controller
             'titulo' => $titulo,
             'descricao' => $descricao,
             'ativo_sistema' => $ativo_sistema,
-            'ativo' => $ativo
+            'ativo' => $ativo,
         ]);
 
         return $vaga;

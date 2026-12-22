@@ -51,7 +51,7 @@
                         <div class="form-group">
                             <label class="mybp-label">Conteúdo da Carta Oferta <span class="text-danger">*</span></label>
                             <div v-if="carregando" class="text-muted small py-4 text-center">
-                                <i class="fa fa-spinner fa-spin"></i> Carregando editor…
+                                <i class="fa fa-spinner fa-spin"/> Carregando editor…
                             </div>
                             <!-- Monta TinyMCE só depois do conteúdo carregado (evita editor vazio) -->
                             <tiny-mce-editor
@@ -65,15 +65,15 @@
 
                         <div class="d-flex flex-wrap gap-2">
                             <button class="btn btn-sm btn-primary" :disabled="salvando || carregando" @click.prevent="salvar">
-                                <i class="fa" :class="salvando ? 'fa-spinner fa-spin' : 'fa-save'"></i>
+                                <i class="fa" :class="salvando ? 'fa-spinner fa-spin' : 'fa-save'"/>
                                 Salvar
                             </button>
                             <button class="btn btn-sm btn-outline-secondary" :disabled="salvando || carregando" @click.prevent="preview">
-                                <i class="fa fa-eye"></i>
+                                <i class="fa fa-eye"/>
                                 Preview
                             </button>
                             <button class="btn btn-sm btn-outline-primary" :disabled="salvando || carregando" @click.prevent="restaurarPadrao">
-                                <i class="fa fa-undo"></i>
+                                <i class="fa fa-undo"/>
                                 Restaurar padrão
                             </button>
                         </div>
@@ -141,14 +141,14 @@
                                     v-model="previewForm.autocomplete_curriculo_label"
                                     placeholder="Buscar por nome ou CPF"
                                     @onselect="selecionaCurriculoPreview"
-                                ></autocomplete>
+                                />
                                 <label class="mybp-label mt-2">Vaga (opcional)</label>
                                 <autocomplete
                                     caminho="autocomplete/todas-vagas-ativas"
                                     v-model="previewForm.autocomplete_vaga_label"
                                     placeholder="Buscar vaga"
                                     @onselect="selecionaVagaPreview"
-                                ></autocomplete>
+                                />
                                 <div class="row mt-2">
                                     <div class="col-6">
                                         <label class="mybp-label">Setor</label>
@@ -173,7 +173,7 @@
                                                 class="corrigiDatepicker"
                                                 v-model="previewForm.data_inicio"
                                                 placeholder="dd/mm/aaaa"
-                                            ></datepicker>
+                                            />
                                         </div>
                                     </div>
                                 </div>
@@ -183,7 +183,7 @@
                                 <div class="alert alert-info py-2 small mb-2">
                                     Preview com dados {{ previewModo === 'reais' ? 'reais' : 'simulados' }}.
                                 </div>
-                                <div class="carta-oferta-preview" v-html="previewHtml"></div>
+                                <div class="carta-oferta-preview" v-html="htmlSeguro(previewHtml)"/>
                             </div>
                             <p v-else class="text-muted small mb-0">Clique em Preview para visualizar o HTML renderizado.</p>
                         </div>
@@ -219,7 +219,7 @@
                                             :disabled="carregandoVersao === item.id || salvando"
                                             @click.prevent="usarVersao(item)"
                                         >
-                                            <i class="fa" :class="carregandoVersao === item.id ? 'fa-spinner fa-spin' : 'fa-history'"></i>
+                                            <i class="fa" :class="carregandoVersao === item.id ? 'fa-spinner fa-spin' : 'fa-history'"/>
                                             Usar
                                         </button>
                                     </div>
@@ -234,6 +234,7 @@
 </template>
 
 <script>
+import { htmlSeguro } from '../../../utils/htmlSeguro'
 import tinymceSelfhost from '../../../utils/tinymceSelfhost'
 
 export default {
@@ -317,6 +318,7 @@ export default {
         this.carregar()
     },
     methods: {
+        htmlSeguro,
         aplicarConteudoNoEditor(html) {
             this.form.conteudo_html = html || ''
             this.$nextTick(() => {

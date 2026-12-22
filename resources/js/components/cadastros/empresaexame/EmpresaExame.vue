@@ -2,13 +2,13 @@
     <div :id="hash">
         <modal :modal-pai="modal" :titulo="titulo_janela_pcmso" :size="90" id="janelaPcmso" ref="modal_janelaPcmso">
             <template #conteudo>
-                <pcmso v-if="pcmsoOpen" modal="janelaPcmso"></pcmso>
+                <pcmso v-if="pcmsoOpen" modal="janelaPcmso"/>
             </template>
         </modal>
 
         <modal id="janelaCadastrar" :titulo="titulo_janela" :fechar="!preload" :size="90" :modal-pai="modal" ref="modal_janelaCadastrar">
             <template #conteudo>
-                <preload v-show="preload"></preload>
+                <preload v-show="preload"/>
                 <div v-if="!preload && !cadastrado">
                     <fieldset>
                         <legend>Informações</legend>
@@ -27,7 +27,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-12"></div>
+                            <div class="col-12"/>
 
                             <div class="col-12 col-md-6">
                                 <div class="form-group">
@@ -50,7 +50,7 @@
                             </div>
 
                             <div class="col-12 col-md-12">
-                                <endereco :model="form.dados.endereco"></endereco>
+                                <endereco :model="form.dados.endereco"/>
                             </div>
 
                             <div class="col-12 col-md-3">
@@ -80,7 +80,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-12"></div>
+                            <div class="col-12"/>
 
                             <div class="col-12 mt-2">
                                 <div class="custom-control custom-switch">
@@ -156,27 +156,27 @@
 
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="controle.carregando">
-                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i> Atualizar
+                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/> Atualizar
                 </button>
                 <button type="button" class="btn btn-sm btn-secondary" :disabled="controle.carregando" @click="abrirModalNovo">
-                    <i class="fa fa-plus"></i> Cadastrar
+                    <i class="fa fa-plus"/> Cadastrar
                 </button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" v-if="pcmsoOpen" @click="$refs.modal_janelaPcmso && $refs.modal_janelaPcmso.abrirModal()">
-                    <i class="fa fa-plus"></i> PCMSO
+                    <i class="fa fa-plus"/> PCMSO
                 </button>
             </template>
         </FiltroListagem>
         <div class="d-flex justify-content-end my-2">
-            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-exames"></mybp-visualizacao-listagem>
+            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-exames"/>
         </div>
 
         <div id="conteudo">
             <p class="mt-2 text-center" v-if="controle.carregando">
-                <preload></preload>
+                <preload/>
             </p>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="mybp-cards-lista" v-show="!controle.carregando && lista.length > 0 && visualizacao === 'lista'">
@@ -193,7 +193,7 @@
                                 :rota="`cadastro/empresa-exame/${item.id}/ativa-desativa`"
                                 :model="item"
                                 @atualizou="atualizar()"
-                            ></bt-ativo>
+                            />
                             <div class="dropdown" :class="{ show: isDropdownOpen(item.id) }">
                                 <a
                                     class="mybp-btn-acoes-compact"
@@ -203,7 +203,7 @@
                                     :aria-expanded="isDropdownOpen(item.id) ? 'true' : 'false'"
                                     @click.prevent.stop="toggleDropdown(item.id)"
                                 >
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div
                                     class="dropdown-menu mybp-dropdown-menu dropdown-menu-right"
@@ -211,7 +211,7 @@
                                     @click="fecharDropdown"
                                 >
                                     <a class="dropdown-item" href="javascript://" title="Editar" @click.prevent="abrirModalAlterar(item.id)">
-                                        <i class="fa fa-edit mr-1"></i> Editar
+                                        <i class="fa fa-edit mr-1"/> Editar
                                     </a>
                                 </div>
                             </div>
@@ -220,27 +220,27 @@
 
                     <div class="mybp-card-details-row">
                         <div class="mybp-detail-item">
-                            <i class="fas fa-id-card text-muted"></i>
+                            <i class="fas fa-id-card text-muted"/>
                             <span class="mybp-detail-label">CNPJ</span>
                             <span class="mybp-detail-value">{{ cnpjEmpresa(item) }}</span>
                         </div>
                         <div class="mybp-detail-item">
-                            <i class="fas fa-building text-muted"></i>
+                            <i class="fas fa-building text-muted"/>
                             <span class="mybp-detail-label">Fantasia</span>
                             <span class="mybp-detail-value">{{ nomeFantasiaEmpresa(item) }}</span>
                         </div>
                         <div class="mybp-detail-item">
-                            <i class="fas fa-envelope text-muted"></i>
+                            <i class="fas fa-envelope text-muted"/>
                             <span class="mybp-detail-label">E-mail</span>
                             <span class="mybp-detail-value">{{ emailEmpresa(item) }}</span>
                         </div>
                         <div class="mybp-detail-item">
-                            <i class="fas fa-phone text-muted"></i>
+                            <i class="fas fa-phone text-muted"/>
                             <span class="mybp-detail-label">Telefone</span>
                             <span class="mybp-detail-value">{{ telefoneEmpresa(item) }}</span>
                         </div>
                         <div class="mybp-detail-item mybp-detail-item--full">
-                            <i class="fas fa-map-marker-alt text-muted"></i>
+                            <i class="fas fa-map-marker-alt text-muted"/>
                             <span class="mybp-detail-label">Endereço</span>
                             <span class="mybp-detail-value">{{ enderecoEmpresa(item) }}</span>
                         </div>
@@ -272,15 +272,15 @@
                         <td data-label="Telefone">{{ telefoneEmpresa(item) }}</td>
                         <td class="mybp-col-texto" data-label="Endereço">{{ enderecoEmpresa(item) }}</td>
                         <td data-label="Status">
-                            <bt-ativo :rota="`cadastro/empresa-exame/${item.id}/ativa-desativa`" :model="item" @atualizou="atualizar()"></bt-ativo>
+                            <bt-ativo :rota="`cadastro/empresa-exame/${item.id}/ativa-desativa`" :model="item" @atualizou="atualizar()"/>
                         </td>
                         <td data-label="Ações">
                             <div class="dropdown d-inline-block" :class="{ show: isDropdownOpen(item.id) }">
                                 <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(item.id); posicionarMenuAcoes($event)">
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div class="dropdown-menu mybp-dropdown-menu dropdown-menu-right" :class="{ show: isDropdownOpen(item.id) }" @click="fecharDropdown">
-                                    <a class="dropdown-item" href="javascript://" @click.prevent="abrirModalAlterar(item.id)"><i class="fa fa-edit mr-1"></i> Editar</a>
+                                    <a class="dropdown-item" href="javascript://" @click.prevent="abrirModalAlterar(item.id)"><i class="fa fa-edit mr-1"/> Editar</a>
                                 </div>
                             </div>
                         </td>
@@ -296,9 +296,9 @@
                 :url="urlPaginacao"
                 :por-pagina="controle.dados.pages"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

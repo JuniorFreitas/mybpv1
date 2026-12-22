@@ -12,7 +12,7 @@ class SecureHeadersTest extends TestCase
     #[Test]
     public function adiciona_headers_basicos(): void
     {
-        $middleware = new SecureHeaders();
+        $middleware = new SecureHeaders;
         $request = Request::create('/g/login', 'GET');
 
         $response = $middleware->handle($request, function () {

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -53,6 +54,7 @@ class EmpresaExameTipoPeriodicidade extends Model
         $activity->descricao = '';
     }
 
+    /** @return BelongsTo<ExameTipo, $this> */
     public function ExameTipo()
     {
         return $this->belongsTo(ExameTipo::class, 'exame_tipo_id', 'id');

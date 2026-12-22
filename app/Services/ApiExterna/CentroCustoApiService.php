@@ -20,7 +20,7 @@ class CentroCustoApiService
             ->orderBy('cc.label');
 
         if (! empty($filtros['q'])) {
-            $query->where('cc.label', 'like', '%' . trim((string) $filtros['q']) . '%');
+            $query->where('cc.label', 'like', '%'.trim((string) $filtros['q']).'%');
         }
 
         if (array_key_exists('ativo', $filtros) && $filtros['ativo'] !== null) {
@@ -106,8 +106,8 @@ class CentroCustoApiService
             'public_id' => $pid,
             'filiais' => $itens,
             'links' => [
-                'self' => url('/api/v3/centros-custo/' . $pid . '/filiais'),
-                'centro_custo' => url('/api/v3/centros-custo/' . $pid),
+                'self' => url('/api/v3/centros-custo/'.$pid.'/filiais'),
+                'centro_custo' => url('/api/v3/centros-custo/'.$pid),
             ],
         ];
     }
@@ -146,8 +146,8 @@ class CentroCustoApiService
             'public_id' => $pid,
             'gestores' => $itens,
             'links' => [
-                'self' => url('/api/v3/centros-custo/' . $pid . '/gestores'),
-                'centro_custo' => url('/api/v3/centros-custo/' . $pid),
+                'self' => url('/api/v3/centros-custo/'.$pid.'/gestores'),
+                'centro_custo' => url('/api/v3/centros-custo/'.$pid),
             ],
         ];
     }
@@ -184,9 +184,9 @@ class CentroCustoApiService
             'ativo' => (bool) $row->ativo,
             'gestor_public_id' => ApiExternaId::encode($row->gestor_id ?? null),
             'links' => [
-                'self' => url('/api/v3/centros-custo/' . $pid),
-                'filiais' => url('/api/v3/centros-custo/' . $pid . '/filiais'),
-                'gestores' => url('/api/v3/centros-custo/' . $pid . '/gestores'),
+                'self' => url('/api/v3/centros-custo/'.$pid),
+                'filiais' => url('/api/v3/centros-custo/'.$pid.'/filiais'),
+                'gestores' => url('/api/v3/centros-custo/'.$pid.'/gestores'),
             ],
         ];
 

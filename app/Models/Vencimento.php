@@ -2,14 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Models\Pivot\TreinamentoVencimento;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Facades\Cache;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\Vencimento
@@ -24,8 +27,9 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int|null $empresa_id
  * @property string|null $label_reduzida
  * @property bool|null $exibir_na_carteira
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Vencimento newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Vencimento newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Vencimento query()
@@ -39,18 +43,22 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|Vencimento whereOrdem($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Vencimento wherePrazoFixo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Vencimento wherePrazoParada($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $arquivosVencimentos
+ *
+ * @property-read Collection<int, Arquivo> $arquivosVencimentos
  * @property-read int|null $arquivos_vencimentos_count
+ *
  * @mixin \Eloquent
  */
 class Vencimento extends Model
 {
     use HasFactory, LogsActivity, HasActivitylogOptions, TenantTrait;
 
-
     protected static $logFillable = true;
+
     protected static $logName = 'vencimento';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -60,10 +68,11 @@ class Vencimento extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     public $timestamps = false;
+
     protected $fillable = [
         'label',
         'label_reduzida',
@@ -94,6 +103,7 @@ class Vencimento extends Model
     public static function cacheKey($empresaId): string
     {
         $empresaId = $empresaId ?: 'global';
+
         return "vencimentos_ativos_empresa_{$empresaId}";
     }
 
@@ -108,6 +118,7 @@ class Vencimento extends Model
         });
     }
 
+    /** @return BelongsToMany<PadraoTreinamento, $this> */
     public function PadroesTreinamento()
     {
         return $this->belongsToMany(
@@ -118,6 +129,7 @@ class Vencimento extends Model
         );
     }
 
+    /** @return HasManyThrough<Arquivo, TreinamentoVencimento, $this> */
     public function arquivosVencimentos()
     {
         return $this->hasManyThrough(
@@ -130,6 +142,7 @@ class Vencimento extends Model
         );
     }
 
+    /** @return BelongsToMany<Vaga, $this> */
     public function Vagas()
     {
         return $this->belongsToMany(Vaga::class, 'vagas_vencimentos', 'vencimento_id', 'vaga_id')->withTimestamps();

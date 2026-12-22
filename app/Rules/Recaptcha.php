@@ -12,7 +12,7 @@ class Recaptcha implements Rule
     {
         $secret = (string) config('services.recaptcha.secret_key', '');
 
-        if ($secret === '' || !is_string($value) || $value === '') {
+        if ($secret === '' || ! is_string($value) || $value === '') {
             return false;
         }
 
@@ -24,7 +24,7 @@ class Recaptcha implements Rule
                     'response' => $value,
                 ]);
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 return false;
             }
 

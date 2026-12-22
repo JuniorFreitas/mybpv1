@@ -37,9 +37,9 @@ class StoreDocumentoEmpresaRequest extends FormRequest
                 }
             }],
             'documentos_empresa.tipo_id' => [function ($attribute, $value, $fail) use ($dados) {
-                $tipoEmpresa = !empty($dados['tipo_empresa']) ? 'empresa' : 'contrato';
+                $tipoEmpresa = ! empty($dados['tipo_empresa']) ? 'empresa' : 'contrato';
                 $tipoDocumento = TipoDocumento::whereTipo($tipoEmpresa)->first();
-                if (!$tipoDocumento) {
+                if (! $tipoDocumento) {
                     $fail('Verificar o tipo de documento');
                 }
             }],

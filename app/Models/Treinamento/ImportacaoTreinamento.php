@@ -8,7 +8,9 @@ use MasterTag\DataHora;
 class ImportacaoTreinamento extends Model
 {
     public const STATUS_PROCESSANDO = 'processando';
+
     public const STATUS_CONCLUIDA = 'concluida';
+
     public const STATUS_FALHA = 'falha';
 
     protected $table = 'importacao_treinamentos';
@@ -51,6 +53,6 @@ class ImportacaoTreinamento extends Model
         }
         $data = new DataHora($this->attributes['created_at']);
 
-        return $data->dataCompleta() . ' ' . $data->hora() . ':' . $data->minuto();
+        return $data->dataCompleta().' '.$data->hora().':'.$data->minuto();
     }
 }

@@ -20,7 +20,7 @@ class AddIndicesToDocumentoAssinaturaTables extends Migration
             Schema::table('documento_assinatura_signatarios', function (Blueprint $table) {
                 $table->dropIndex('documento_assinatura_signatarios_token_index');
             });
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             // Mantem compatibilidade com ambientes onde o indice nao exista.
         }
     }

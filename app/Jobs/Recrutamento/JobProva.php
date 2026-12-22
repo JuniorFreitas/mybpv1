@@ -3,13 +3,12 @@
 namespace App\Jobs\Recrutamento;
 
 use App\Mail\ProvaMail;
-use App\Mail\ProximaEtapaMail;
 use App\Models\Sistema;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobProva implements ShouldQueue
 {

@@ -2,12 +2,13 @@
 
 namespace Tests\Feature\Ai;
 
-use App\Application\UseCases\ResponderDuvidaManual;
+use App\Application\Ajuda\UseCases\ResponderDuvidaManual;
 use App\Models\User;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
 class AssistenteManualTest extends TestCase
@@ -290,7 +291,7 @@ class AssistenteManualTest extends TestCase
             'services.assistente_manual.limite_diario_global' => 9,
         ]);
 
-        $limites = \Illuminate\Support\Facades\RateLimiter::limiter('assistente-manual')(request());
+        $limites = RateLimiter::limiter('assistente-manual')(request());
 
         $this->assertCount(3, $limites);
         $this->assertSame([8, 7, 9], array_map(static fn ($limite) => $limite->maxAttempts, $limites));

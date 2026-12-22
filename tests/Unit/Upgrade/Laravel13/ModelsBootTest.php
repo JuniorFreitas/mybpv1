@@ -26,9 +26,9 @@ class ModelsBootTest extends TestCase
         foreach ($this->classesDeModel() as $classe) {
             $total++;
             try {
-                (new $classe())->getTable();
+                (new $classe)->getTable();
             } catch (Throwable $e) {
-                $falhas[] = $classe . ': ' . get_class($e) . ' - ' . $e->getMessage();
+                $falhas[] = $classe.': '.get_class($e).' - '.$e->getMessage();
             }
         }
 
@@ -43,9 +43,9 @@ class ModelsBootTest extends TestCase
 
         foreach (File::allFiles(app_path('Models')) as $arquivo) {
             $relativo = str_replace(['/', '.php'], ['\\', ''], $arquivo->getRelativePathname());
-            $classe = 'App\\Models\\' . $relativo;
+            $classe = 'App\\Models\\'.$relativo;
 
-            if (!class_exists($classe)) {
+            if (! class_exists($classe)) {
                 continue;
             }
 
@@ -54,7 +54,7 @@ class ModelsBootTest extends TestCase
 
             if (
                 $reflexao->isAbstract()
-                || !$reflexao->isSubclassOf(Model::class)
+                || ! $reflexao->isSubclassOf(Model::class)
                 || ($construtor && $construtor->getNumberOfRequiredParameters() > 0)
             ) {
                 continue;

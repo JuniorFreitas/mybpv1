@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
+use App\Models\Arquivo;
 use App\Models\CartaOferta;
+use App\Models\CartaOfertaAceite;
 use App\Models\Cliente;
 use App\Services\AcessoPublico\AuditoriaAcessoService;
-use App\Models\CartaOfertaAceite;
 use App\Services\CartaOferta\CartaOfertaAceiteService;
 use App\Services\CartaOferta\CartaOfertaAcessoPublicoService;
 use App\Services\CartaOferta\CartaOfertaPdfService;
@@ -13,6 +15,7 @@ use App\Services\Marca\MarcaClienteService;
 use App\Services\Preadmissao\AnexoPreAdmissaoAcessoService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use MasterTag\DataHora;
 use RuntimeException;
 
@@ -24,7 +27,7 @@ class CartaOfertaController extends Controller
         $publicId = $request->segment(3);
 
         $carta = $acesso->encontrarPorPublicId($apelido, $publicId);
-        if (!$carta) {
+        if (! $carta) {
             return abort(404);
         }
 
@@ -57,7 +60,7 @@ class CartaOfertaController extends Controller
 
         $publicId = $request->segment(3);
         $carta = $acesso->encontrarPorPublicId($request->segment(1), $publicId);
-        if (!$carta) {
+        if (! $carta) {
             return response()->json(['message' => 'Carta oferta não encontrada.'], 404);
         }
 
@@ -88,7 +91,7 @@ class CartaOfertaController extends Controller
             ]);
 
             return response()->json([
-                'message' => $e->getMessage(),
+                'message' => MensagemErroSegura::paraUsuario($e),
                 'acesso' => session($cpfKey) ? $acesso->statusAcesso($carta) : null,
             ], 422);
         }
@@ -101,12 +104,12 @@ class CartaOfertaController extends Controller
         ]);
 
         $publicId = $request->segment(3);
-        if (!session($acesso->sessionKeyCpfConfirmado($publicId))) {
+        if (! session($acesso->sessionKeyCpfConfirmado($publicId))) {
             return response()->json(['message' => 'Informe seu CPF para receber o código.'], 422);
         }
 
         $carta = $acesso->encontrarPorPublicId($request->segment(1), $publicId);
-        if (!$carta) {
+        if (! $carta) {
             return response()->json(['message' => 'Carta oferta não encontrada.'], 404);
         }
 
@@ -124,7 +127,7 @@ class CartaOfertaController extends Controller
             ]);
 
             return response()->json([
-                'message' => $e->getMessage(),
+                'message' => MensagemErroSegura::paraUsuario($e),
                 'acesso' => $acesso->statusAcesso($carta),
             ], 422);
         }
@@ -136,7 +139,7 @@ class CartaOfertaController extends Controller
     protected function cartaAutenticada(Request $request, CartaOfertaAcessoPublicoService $acesso): ?CartaOferta
     {
         $publicId = (string) $request->segment(3);
-        if (!session($acesso->sessionKey($publicId))) {
+        if (! session($acesso->sessionKey($publicId))) {
             return null;
         }
 
@@ -182,7 +185,7 @@ class CartaOfertaController extends Controller
     public function aceitar(Request $request, CartaOfertaAcessoPublicoService $acesso, CartaOfertaAceiteService $aceites)
     {
         return $this->decidir($request, $acesso, function (CartaOferta $carta) use ($request, $aceites) {
-            if (!$request->boolean('consentimento')) {
+            if (! $request->boolean('consentimento')) {
                 throw new RuntimeException('Marque a declaração de aceite para continuar.');
             }
 
@@ -200,7 +203,7 @@ class CartaOfertaController extends Controller
     protected function decidir(Request $request, CartaOfertaAcessoPublicoService $acesso, \Closure $acao)
     {
         $carta = $this->cartaAutenticada($request, $acesso);
-        if (!$carta) {
+        if (! $carta) {
             return response()->json(['message' => 'Autentique-se com CPF e código para continuar.'], 401);
         }
 
@@ -209,7 +212,7 @@ class CartaOfertaController extends Controller
 
             return response()->json($acesso->payloadAutenticado($carta->fresh()), 200);
         } catch (RuntimeException $e) {
-            return response()->json(['message' => $e->getMessage()], 422);
+            return response()->json(['message' => MensagemErroSegura::paraUsuario($e)], 422);
         }
     }
 
@@ -220,12 +223,12 @@ class CartaOfertaController extends Controller
     {
         $codigo = (string) $request->query('c', '');
         $hash = (string) $request->query('h', '');
-        $empresa = \App\Models\Cliente::withoutGlobalScopes()
+        $empresa = Cliente::withoutGlobalScopes()
             ->select(['id', 'apelido', 'nome_fantasia', 'razao_social'])
             ->where('apelido', (string) $request->segment(1))
             ->first();
 
-        $aceite = ($empresa && \Illuminate\Support\Str::isUuid($codigo))
+        $aceite = ($empresa && Str::isUuid($codigo))
             ? CartaOfertaAceite::query()
                 ->where('codigo_verificacao', $codigo)
                 ->where('empresa_id', $empresa->id)
@@ -259,12 +262,12 @@ class CartaOfertaController extends Controller
     public function salvarCartaOferta(Request $request, CartaOfertaAcessoPublicoService $acesso)
     {
         $Empresa = Cliente::select(['id', 'apelido'])->withoutGlobalScopes()->whereApelido($request->segment(1))->first();
-        if (!$Empresa) {
+        if (! $Empresa) {
             return abort(404);
         }
 
         $publicId = $request->segment(3);
-        if (!session($acesso->sessionKey($publicId))) {
+        if (! session($acesso->sessionKey($publicId))) {
             return response()->json(['message' => 'Autentique-se com CPF e código para continuar.'], 401);
         }
 
@@ -275,7 +278,7 @@ class CartaOfertaController extends Controller
             });
 
         $row = $cartaOferta->first();
-        if (!$row) {
+        if (! $row) {
             return response()->json(['message' => 'Nao encontrado'], 404);
         }
 
@@ -293,7 +296,7 @@ class CartaOfertaController extends Controller
                 ->where('carta_oferta_id', $row->id)
                 ->where('decisao', CartaOfertaAceite::DECISAO_ACEITO)
                 ->exists();
-            if (!$aceitou && app(CartaOfertaAceiteService::class)->habilitado((int) $row->empresa_id)) {
+            if (! $aceitou && app(CartaOfertaAceiteService::class)->habilitado((int) $row->empresa_id)) {
                 return response()->json(['message' => 'Leia a carta oferta e registre o seu aceite antes de anexar.'], 422);
             }
 
@@ -304,17 +307,17 @@ class CartaOfertaController extends Controller
             // Só aceita o arquivo que o próprio candidato acabou de enviar (a chave vem do upload).
             $arquivoEnviado = \DB::table('arquivos')
                 ->where('id', $request->input('arquivo.id'))
-                ->where('disco', \App\Models\Arquivo::DISCO_DOCUMENTOS_PRE_ADMISSAO)
+                ->where('disco', Arquivo::DISCO_DOCUMENTOS_PRE_ADMISSAO)
                 ->where('chave', (string) $request->input('arquivo.chave'))
                 ->where('chave', '!=', '')
                 ->exists();
-            if (!$arquivoEnviado) {
+            if (! $arquivoEnviado) {
                 return response()->json(['message' => 'Arquivo inválido. Anexe a carta novamente.'], 422);
             }
 
             $logsAntigo = json_decode($row->logs, true) ?: [];
             $logsAntigo[] = [
-                'data' => (new DataHora())->dataHoraInsert(),
+                'data' => (new DataHora)->dataHoraInsert(),
                 'mensagem' => 'Carta de oferta enviada pelo candidato',
                 'status' => 'Enviado pelo candidato',
                 'usuario' => \DB::table('users')->where('id', $row->curriculo_id)->value('nome'),
@@ -356,13 +359,13 @@ class CartaOfertaController extends Controller
         $key = CartaOferta::checklistStorageKey($empresa);
         $disk = Storage::disk(config('filesystems.default'));
 
-        if (!$disk->exists($key)) {
+        if (! $disk->exists($key)) {
             abort(404, 'Checklist não encontrado para esta empresa.');
         }
 
         $apelido = pathinfo($key, PATHINFO_FILENAME);
 
-        return $disk->download($key, $apelido . '.pdf', [
+        return $disk->download($key, $apelido.'.pdf', [
             'Content-Type' => 'application/pdf',
         ]);
     }

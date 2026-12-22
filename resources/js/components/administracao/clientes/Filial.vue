@@ -2,7 +2,7 @@
     <div>
         <modal ref="modalFilial" id="janelaFilialCadastrar" :titulo="titulo_janela" :size="80" :fechar="!preload" :modal-pai="modal">
             <template #conteudo>
-                <preload v-if="preload"></preload>
+                <preload v-if="preload"/>
                 <div v-if="form.dados && !preload">
                     <fieldset>
                         <legend class="text-uppercase">Dados da Filial</legend>
@@ -67,7 +67,7 @@
 
                     <fieldset>
                         <legend class="text-uppercase">Endereço</legend>
-                        <endereco :model="form.dados"></endereco>
+                        <endereco :model="form.dados"/>
                     </fieldset>
 
                     <fieldset>
@@ -128,21 +128,21 @@
         <div class="row">
             <div class="col-12 col-md-12">
                 <button type="button" class="btn btn-sm mr-1 btn-success" :disabled="controle.carregando" @click="atualizar()">
-                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                     Atualizar
                 </button>
 
                 <button type="button" class="btn btn-sm mr-1 btn-primary" :disabled="controle.carregando" @click="formNovo()">
-                    <i class="fa fa-plus"></i> Cadastrar
+                    <i class="fa fa-plus"/> Cadastrar
                 </button>
             </div>
         </div>
 
         <div id="conteudo">
-            <preload v-if="controle.carregando"></preload>
+            <preload v-if="controle.carregando"/>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="table-responsive" v-show="!controle.carregando && lista.length > 0">
@@ -162,11 +162,11 @@
                             <td class="text-center">{{ item.dados.cnpj }}</td>
                             <td class="text-center">{{ item.dados.razao_social }}</td>
                             <td class="text-center">
-                                <bt-ativo :rota="`administracao/clientes/filial/${item.id}/ativa-desativa`" :model="item"></bt-ativo>
+                                <bt-ativo :rota="`administracao/clientes/filial/${item.id}/ativa-desativa`" :model="item"/>
                             </td>
                             <td class="text-center">
                                 <button type="button" class="btn btn-sm mr-1 btn-primary mb-1" @click="alterarFilial(item.id)">
-                                    <i class="fa fa-edit"></i>
+                                    <i class="fa fa-edit"/>
                                 </button>
                             </td>
                         </tr>
@@ -180,9 +180,9 @@
                 :url="urlPaginacao"
                 :por-pagina="qntPag"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

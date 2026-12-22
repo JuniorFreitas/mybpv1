@@ -1,13 +1,15 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\Notificacao
@@ -17,8 +19,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $user_id
  * @property array $payload
  * @property bool $visto
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Notificacao newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Notificacao newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Notificacao query()
@@ -29,8 +32,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|Notificacao whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Notificacao whereUserId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Notificacao whereVisto($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class Notificacao extends Model
@@ -50,12 +55,14 @@ class Notificacao extends Model
     }
 
     protected $table = 'notificacoes';
+
     protected $fillable = [
         'tipo',
         'payload',
         'user_id',
         'visto',
     ];
+
     protected $casts = [
         'id' => 'int',
         'tipo' => 'string',
@@ -66,7 +73,8 @@ class Notificacao extends Model
         'updated_at' => 'datetime:d/m/Y à\s H:i',
     ];
 
-    protected function serializeDate(DateTimeInterface $date) {
+    protected function serializeDate(DateTimeInterface $date)
+    {
         return $date->format('Y-m-d H:i:s');
     }
 

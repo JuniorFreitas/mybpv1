@@ -150,6 +150,7 @@ const app = createApp({
             this.formPerimetroFuncionarios.preload = false
         },
         atualizarListaPeriemetros() {
+            if (!this.$refs.paginacaoPerimetros) return // sem permissão de perímetros a aba não existe
             this.$refs.paginacaoPerimetros.atual = 1
             this.$refs.paginacaoPerimetros.buscar()
         },

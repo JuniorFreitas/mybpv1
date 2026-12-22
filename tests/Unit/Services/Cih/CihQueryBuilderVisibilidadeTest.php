@@ -109,11 +109,12 @@ class CihQueryBuilderVisibilidadeTest extends TestCase
     }
 
     /**
-     * @param list<string> $habilidades
+     * @param  list<string>  $habilidades
      */
     private function usuarioComHabilidades(array $habilidades, int $id = 1): User
     {
-        $user = new class extends User {
+        $user = new class extends User
+        {
             /** @var list<string> */
             public array $habilidadesPermitidas = [];
 

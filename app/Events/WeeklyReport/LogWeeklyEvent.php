@@ -3,9 +3,9 @@
 namespace App\Events\WeeklyReport;
 
 use App\Models\LogWeekly;
+use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PresenceChannel;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
@@ -14,11 +14,14 @@ class LogWeeklyEvent implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-
     public $obj;
+
     public $idDelete;
+
     public $afterCommit = true; // só dispara se for comitado
+
     public $acao = null;
+
     /**
      * Create a new event instance.
      *
@@ -33,21 +36,24 @@ class LogWeeklyEvent implements ShouldBroadcastNow
     /**
      * Get the channels the event should broadcast on.
      *
-     * @return \Illuminate\Broadcasting\Channel|array
+     * @return Channel|array
      */
     public function broadcastOn()
     {
         $empresa_id = auth()->user()->empresa_id;
+
         return new PresenceChannel('weekly-report.log.'.$empresa_id);
     }
 
-    public function broadcastAs(){
+    public function broadcastAs()
+    {
         return 'log';
     }
 
-    public function broadcastWith(){
+    public function broadcastWith()
+    {
         return [
-            'log'=>$this->obj
+            'log' => $this->obj,
         ];
     }
 }

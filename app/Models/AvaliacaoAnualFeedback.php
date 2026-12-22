@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
-use App\Models\User;
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\AvaliacaoAnualFeedback
@@ -16,16 +19,17 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int $pergunta_id
  * @property int $nota
  * @property int $quantidade_avaliacao
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, AvaliacaoAnualFeedback> $AvaliacaoQuantidade
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, AvaliacaoAnualFeedback> $AvaliacaoQuantidade
  * @property-read int|null $avaliacao_quantidade_count
- * @property-read \App\Models\FeedbackCurriculo|null $Feedback
- * @property-read \App\Models\FormularioAvaliacaoAnual|null $Pergunta
- * @property-read \App\Models\Topicos|null $Topicos
+ * @property-read FeedbackCurriculo|null $Feedback
+ * @property-read FormularioAvaliacaoAnual|null $Pergunta
+ * @property-read Topicos|null $Topicos
  * @property-read User|null $Usuario
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoAnualFeedback newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoAnualFeedback newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoAnualFeedback query()
@@ -36,6 +40,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoAnualFeedback wherePerguntaId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoAnualFeedback whereQuantidadeAvaliacao($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoAnualFeedback whereUpdatedAt($value)
+ *
  * @mixin \Eloquent
  */
 class AvaliacaoAnualFeedback extends Model
@@ -43,8 +48,11 @@ class AvaliacaoAnualFeedback extends Model
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'area';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -54,45 +62,50 @@ class AvaliacaoAnualFeedback extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $fillable = [
         'feedback_id',
         'pergunta_id',
         'nota',
-        'quantidade_avaliacao'
+        'quantidade_avaliacao',
     ];
 
     protected $casts = [
         'feedback_id' => 'int',
         'pergunta_id' => 'int',
         'nota' => 'int',
-        'quantidade_avaliacao' => 'int'
+        'quantidade_avaliacao' => 'int',
     ];
 
     protected $table = 'avaliacao_anual_feedbacks';
 
+    /** @return HasOne<FormularioAvaliacaoAnual, $this> */
     public function Pergunta()
     {
-        return $this->hasOne(FormularioAvaliacaoAnual::class,'id','pergunta_id');
+        return $this->hasOne(FormularioAvaliacaoAnual::class, 'id', 'pergunta_id');
     }
 
+    /** @return HasOne<Topicos, $this> */
     public function Topicos()
     {
         return $this->hasOne(Topicos::class, 'id', 'topicos_id');
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function Feedback()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
+    /** @return HasMany<AvaliacaoAnualFeedback, $this> */
     public function AvaliacaoQuantidade()
     {
         return $this->hasMany(AvaliacaoAnualFeedback::class, 'feedback_id', 'feedback_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function Usuario()
     {
         return $this->hasOne(User::class, 'id', 'gestor_id');

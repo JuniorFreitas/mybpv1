@@ -32,8 +32,8 @@ class CreateMudancaCargoTable extends Migration
             $table->string('anterior_funcao')->nullable();
             $table->string('nova_funcao')->nullable();
             $table->boolean('mantem_salario')->default(false);
-            $table->decimal('anterior_salario', 11,2);
-            $table->decimal('novo_salario', 11,2);
+            $table->decimal('anterior_salario', 11, 2);
+            $table->decimal('novo_salario', 11, 2);
             $table->unsignedBigInteger('solicitante_id');
             $table->text('obs_solicitante')->nullable();
             $table->dateTime('data_solicitacao');

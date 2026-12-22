@@ -1,12 +1,13 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\UsuarioConta
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $pix
  * @property string|null $tipochavepix
  * @property string|null $chavepix
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|UsuarioConta newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|UsuarioConta newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|UsuarioConta query()
@@ -30,8 +32,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|UsuarioConta wherePix($value)
  * @method static \Illuminate\Database\Eloquent\Builder|UsuarioConta whereTipochavepix($value)
  * @method static \Illuminate\Database\Eloquent\Builder|UsuarioConta whereUserId($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class UsuarioConta extends Model
@@ -74,9 +78,13 @@ class UsuarioConta extends Model
     ];
 
     const TIPO_CPF = 'cpf';
+
     const TIPO_CNPJ = 'cnpj';
+
     const TIPO_EMAIL = 'email';
+
     const TIPO_TELEFONE = 'telefone';
+
     const TIPO_ALEATORIA = 'aleatoria';
 
     const TIPOS_CHAVES = [

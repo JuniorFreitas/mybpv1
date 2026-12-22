@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ValidaAcessoAnexoTenant;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Jobs\AssinaturaDigital\JobProcessarEnvioAssinatura;
 use App\Models\Arquivo;
 use App\Models\Sistema;
@@ -9,16 +11,18 @@ use App\Services\AssinaturaDigital\AssinaturaCotaService;
 use App\Services\Demissao\ComunicadoDispensaSemJustaCausaPdfService;
 use App\Services\Historico\MedidaAdministrativaService;
 use App\Support\RuntimePublicId;
+use Barryvdh\DomPDF\PDF;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use MasterTag\DataHora;
 
 class MedidasAdministrativasController extends Controller
 {
+    use ValidaAcessoAnexoTenant;
+
     public function __construct(
         protected MedidaAdministrativaService $medidaAdministrativaService
-    ) {
-    }
+    ) {}
 
     public function medidasAdministrativasPDF(string $publicId)
     {
@@ -30,7 +34,7 @@ class MedidasAdministrativasController extends Controller
 
         $medida = $this->medidaAdministrativaService->buscarParaPDF($medidaId);
 
-        if (!$medida) {
+        if (! $medida) {
             return abort(404);
         }
 
@@ -43,13 +47,13 @@ class MedidasAdministrativasController extends Controller
 
         $solicitante = (string) (auth()->user()?->nome ?? '');
 
-        /** @var \Barryvdh\DomPDF\PDF $pdf */
+        /** @var PDF $pdf */
         $pdf = app('dompdf.wrapper');
         $pdf->loadView('pdf.admissao.historico.medidasadministrativas.carta-advertencia', compact('medida', 'dados'));
         app(ComunicadoDispensaSemJustaCausaPdfService::class)
             ->aplicarPadraoDocumento($pdf, $solicitante);
 
-        return $pdf->stream('carta_' . Str::slug($medida->tipo) . (new DataHora())->nomeUnico() . '.pdf');
+        return $pdf->stream('carta_'.Str::slug($medida->tipo).(new DataHora)->nomeUnico().'.pdf');
     }
 
     /**
@@ -67,7 +71,7 @@ class MedidasAdministrativasController extends Controller
         ]);
 
         $medida = $this->medidaAdministrativaService->buscarParaPDF($request->medida_id);
-        if (!$medida || $medida->Feedback->empresa_id != auth()->user()->empresa_id) {
+        if (! $medida || $medida->Feedback->empresa_id != auth()->user()->empresa_id) {
             return response()->json(['success' => false, 'message' => 'Medida não encontrada.'], 404);
         }
 
@@ -75,7 +79,7 @@ class MedidasAdministrativasController extends Controller
         try {
             app(AssinaturaCotaService::class)->validarDisponibilidadeOrFail($empresaId);
         } catch (\RuntimeException $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            return response()->json(['success' => false, 'message' => MensagemErroSegura::paraUsuario($e)], 422);
         }
         JobProcessarEnvioAssinatura::dispatch(
             JobProcessarEnvioAssinatura::TIPO_MEDIDA,
@@ -98,16 +102,22 @@ class MedidasAdministrativasController extends Controller
 
     public function anexoShow(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_MEDIDAS, $arquivo);
+
         return Arquivo::anexoShow(Arquivo::DISCO_MEDIDAS, $arquivo);
     }
 
     public function anexoDelete(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_MEDIDAS, $arquivo);
+
         return Arquivo::anexoDelete(Arquivo::DISCO_MEDIDAS, $arquivo);
     }
 
     public function download(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_MEDIDAS, $arquivo);
+
         return Arquivo::anexoDownload(Arquivo::DISCO_MEDIDAS, $arquivo);
     }
 
@@ -124,8 +134,9 @@ class MedidasAdministrativasController extends Controller
 
             return response()->json([], 201);
         } catch (\Exception $e) {
-            $msg = "error HISTÓRICO - REMOVER MEDIDA ADMINISTRATIVA: {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error HISTÓRICO - REMOVER MEDIDA ADMINISTRATIVA: {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => $e->getMessage() === 'Medida administrativa não encontrada!' ? $e->getMessage() : 'Houve um erro por favor tente novamente!'], 400);
         }
     }

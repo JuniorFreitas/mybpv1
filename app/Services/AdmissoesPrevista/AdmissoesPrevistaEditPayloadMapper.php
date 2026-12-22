@@ -157,7 +157,7 @@ class AdmissoesPrevistaEditPayloadMapper
 
         $data = new DataHora($texto);
 
-        return $data->dataCompleta() . ' às ' . $data->hora() . ':' . $data->minuto() . ':' . $data->segundo();
+        return $data->dataCompleta().' às '.$data->hora().':'.$data->minuto().':'.$data->segundo();
     }
 
     private function normalizeTipoContrato(?string $tipo): string
@@ -186,7 +186,7 @@ class AdmissoesPrevistaEditPayloadMapper
      */
     private function mapAnexos(AdmissoesPrevista $item): array
     {
-        if (!$item->relationLoaded('Anexos')) {
+        if (! $item->relationLoaded('Anexos')) {
             return [];
         }
 
@@ -215,7 +215,7 @@ class AdmissoesPrevistaEditPayloadMapper
      */
     private function mapUserResumo(?User $user): ?array
     {
-        if (!$user) {
+        if (! $user) {
             return null;
         }
 

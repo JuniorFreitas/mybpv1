@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
-use App\Scopes\ScopeEmpresa;
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\Papel
@@ -19,10 +20,11 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int|null $empresa_id
  * @property bool $ativo
  * @property bool|null $master
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Habilidade> $habilidades
+ * @property-read Collection<int, Habilidade> $habilidades
  * @property-read int|null $habilidades_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Papel clinica()
  * @method static \Illuminate\Database\Eloquent\Builder|Papel newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Papel newQuery()
@@ -35,6 +37,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|Papel whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Papel whereMaster($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Papel whereNome($value)
+ *
  * @mixin \Eloquent
  */
 class Papel extends Model
@@ -42,8 +45,11 @@ class Papel extends Model
     use HasFactory, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'papel';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -53,13 +59,15 @@ class Papel extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'papeis';
+
     protected $fillable = [
-        'id', 'nome', 'email', 'descricao', 'ativo', 'master', 'empresa_id'
+        'id', 'nome', 'email', 'descricao', 'ativo', 'master', 'empresa_id',
     ];
+
     protected $casts = [
         'id' => 'int',
         'nome' => 'string',
@@ -75,6 +83,7 @@ class Papel extends Model
         return false;
     }
 
+    /** @return BelongsToMany<Habilidade, $this> */
     public function habilidades()
     {
         return $this->belongsToMany(Habilidade::class, 'papeis_habilidades');
@@ -90,11 +99,11 @@ class Papel extends Model
         return $query->where('nome', 'LIKE', '%Clinica Exame');
     }
 
-    //Scopo de ClienteID (Empresa)
-//    protected static function booted() {
-//        static::creating(function ($model) {
-//            $model->empresa_id = auth()->user()->empresa_id;
-//        });
-//        static::addGlobalScope(new ScopeEmpresa);
-//    }
+    // Scopo de ClienteID (Empresa)
+    //    protected static function booted() {
+    //        static::creating(function ($model) {
+    //            $model->empresa_id = auth()->user()->empresa_id;
+    //        });
+    //        static::addGlobalScope(new ScopeEmpresa);
+    //    }
 }

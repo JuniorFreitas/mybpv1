@@ -2,7 +2,7 @@
     <div class="wr-boards">
         <header class="wr-boards__header">
             <div class="wr-boards__heading">
-                <i class="fas fa-user wr-boards__heading-icon" aria-hidden="true"></i>
+                <i class="fas fa-user wr-boards__heading-icon" aria-hidden="true"/>
                 <h5 class="wr-boards__title mb-0">Seus quadros</h5>
             </div>
             <span v-if="lista.length" class="wr-boards__count">
@@ -11,7 +11,7 @@
         </header>
 
         <div v-if="preload" class="wr-boards__loading text-muted">
-            <i class="fa fa-spinner fa-pulse fa-2x mb-2 d-block"></i>
+            <i class="fa fa-spinner fa-pulse fa-2x mb-2 d-block"/>
             Carregando quadros...
         </div>
 
@@ -39,7 +39,7 @@
                     class="wr-board-tile__create-trigger"
                     @click="abrirCriar"
                 >
-                    <i class="fas fa-plus"></i>
+                    <i class="fas fa-plus"/>
                     <span>Criar novo quadro</span>
                 </button>
 
@@ -66,7 +66,7 @@
                             type="submit"
                             :disabled="!tituloValido || saving || tituloDuplicado"
                         >
-                            <i v-if="saving" class="fa fa-spinner fa-pulse"></i>
+                            <i v-if="saving" class="fa fa-spinner fa-pulse"/>
                             <template v-else>Criar quadro</template>
                         </button>
                         <button
@@ -76,7 +76,7 @@
                             aria-label="Cancelar"
                             @click="fecharCriar"
                         >
-                            <i class="fas fa-times"></i>
+                            <i class="fas fa-times"/>
                         </button>
                     </div>
                 </form>

@@ -1,15 +1,16 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use MasterTag\DataHora;
-use function PHPUnit\Framework\isNull;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\AvaliacaoNoventaVencimento
@@ -22,7 +23,8 @@ use function PHPUnit\Framework\isNull;
  * @property string|null $prazo_dez_final
  * @property string|null $prazo_cinco_final
  * @property string|null $prazo_dia_final
- * @property-read \App\Models\FeedbackCurriculo|null $FeedbackCurriculo
+ * @property-read FeedbackCurriculo|null $FeedbackCurriculo
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoNoventaVencimento newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoNoventaVencimento newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoNoventaVencimento query()
@@ -34,16 +36,19 @@ use function PHPUnit\Framework\isNull;
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoNoventaVencimento wherePrazoDezInicial($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoNoventaVencimento wherePrazoDiaFinal($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoNoventaVencimento wherePrazoDiaInicial($value)
+ *
  * @property string|null $token_avaliacao Token único para acesso público à avaliação
  * @property string|null $token_expiracao Data de expiração do token
  * @property int $avaliacao_realizada Indica se a avaliação já foi realizada via token
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\AvaliacaoNoventaFeedbackQuantidade> $qntFeedback
+ * @property-read Collection<int, AvaliacaoNoventaFeedbackQuantidade> $qntFeedback
  * @property-read int|null $qnt_feedback_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AvaliacaoNoventaVencimento whereAvaliacaoRealizada($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AvaliacaoNoventaVencimento whereTokenAvaliacao($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AvaliacaoNoventaVencimento whereTokenExpiracao($value)
+ *
  * @mixin \Eloquent
  */
 class AvaliacaoNoventaVencimento extends Model
@@ -70,9 +75,9 @@ class AvaliacaoNoventaVencimento extends Model
         'prazo_dez_final',
         'prazo_cinco_final',
         'prazo_dia_final',
-            'token_avaliacao',
-            'token_expiracao',
-            'avaliacao_realizada',
+        'token_avaliacao',
+        'token_expiracao',
+        'avaliacao_realizada',
     ];
 
     protected $casts = [
@@ -96,6 +101,7 @@ class AvaliacaoNoventaVencimento extends Model
     public function getPrazoDezInicialAttribute($value)
     {
         $data = new DataHora($this->attributes['prazo_dez_inicial']);
+
         return $data->dataCompleta();
     }
 
@@ -108,6 +114,7 @@ class AvaliacaoNoventaVencimento extends Model
     public function getPrazoCincoInicialAttribute($value)
     {
         $data = new DataHora($this->attributes['prazo_cinco_inicial']);
+
         return $data->dataCompleta();
     }
 
@@ -120,6 +127,7 @@ class AvaliacaoNoventaVencimento extends Model
     public function getPrazoDiaInicialAttribute($value)
     {
         $data = new DataHora($this->attributes['prazo_dia_inicial']);
+
         return $data->dataCompleta();
     }
 
@@ -137,6 +145,7 @@ class AvaliacaoNoventaVencimento extends Model
     {
         if ($value != null) {
             $data = new DataHora($this->attributes['prazo_dez_final']);
+
             return $data->dataCompleta();
         } else {
             $this->attributes['prazo_dez_final'] = null;
@@ -157,6 +166,7 @@ class AvaliacaoNoventaVencimento extends Model
     {
         if ($value != null) {
             $data = new DataHora($this->attributes['prazo_cinco_final']);
+
             return $data->dataCompleta();
         } else {
             $this->attributes['prazo_cinco_final'] = null;
@@ -177,17 +187,20 @@ class AvaliacaoNoventaVencimento extends Model
     {
         if ($value != null) {
             $data = new DataHora($this->attributes['prazo_dia_final']);
+
             return $data->dataCompleta();
         } else {
             $this->attributes['prazo_dia_final'] = null;
         }
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function FeedbackCurriculo()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
+    /** @return HasMany<AvaliacaoNoventaFeedbackQuantidade, $this> */
     public function qntFeedback()
     {
         return $this->hasMany(AvaliacaoNoventaFeedbackQuantidade::class, 'feedback_id', 'feedback_id');

@@ -1,8 +1,8 @@
 <template>
     <div id="componenteTreinamentoIndustria">
-        <modal :modal-pai="modal" :titulo="titulo_janela_assinatura" :size="90" id="janelaAssinatura" ref="modal_janelaAssinatura">
+        <modal v-if="podeAssinatura" :modal-pai="modal" :titulo="titulo_janela_assinatura" :size="90" id="janelaAssinatura" ref="modal_janelaAssinatura">
             <template #conteudo>
-                <assinatura-carteira modal="janelaAssinatura"></assinatura-carteira>
+                <assinatura-carteira modal="janelaAssinatura"/>
             </template>
         </modal>
 
@@ -15,7 +15,7 @@
             ref="modal_janelaCadastrar"
         >
             <template #conteudo>
-                <preload class="text-center" v-if="preload"></preload>
+                <preload class="text-center" v-if="preload"/>
                 <div class="mybp-modal-form mybp-filtros-compactos" v-if="!preload">
                     <p class="mybp-campo-obrigatorio-legenda mb-2">
                         Campos com <span class="text-danger">*</span> são obrigatórios.
@@ -138,12 +138,12 @@
                                     :disabled="preload"
                                     @click="removerPadrao(idx)"
                                 >
-                                    <i class="fa fa-times"></i>
+                                    <i class="fa fa-times"/>
                                 </button>
                             </div>
                         </div>
                         <div class="ti-empty-hint" v-else>
-                            <i class="fas fa-layer-group text-muted mr-1"></i>
+                            <i class="fas fa-layer-group text-muted mr-1"/>
                             Nenhum padrão vinculado. Busque e selecione para adicionar.
                         </div>
                         <div class="mt-2 d-flex flex-wrap" style="gap: 0.75rem;" v-if="padroesDisponiveisForm.length || form.padroes.length">
@@ -196,7 +196,7 @@
                                     placeholder="Digite o nome do cargo"
                                     :id="`cargo_${hash}`"
                                     @onselect="selecionaCargo"
-                                ></autocomplete>
+                                />
                             </div>
 
                             <div v-if="form.cargos.length > 0" class="mybp-cargos-vinculados-lista">
@@ -212,7 +212,7 @@
                                         title="Remover cargo"
                                         @click.prevent="removerCargo(index)"
                                     >
-                                        <i class="fa fa-times" aria-hidden="true"></i>
+                                        <i class="fa fa-times" aria-hidden="true"/>
                                     </button>
                                 </div>
                             </div>
@@ -225,7 +225,7 @@
             </template>
             <template #rodape>
                 <button type="button" class="btn btn-sm mr-1 btn-secondary" :disabled="preload" @click="fecharModal">
-                    <i class="fa fa-times"></i> Cancelar
+                    <i class="fa fa-times"/> Cancelar
                 </button>
                 <button
                     type="button"
@@ -235,10 +235,10 @@
                     @click="cadastrar()"
                 >
                     <span v-if="salvando">
-                        <span class="spinner-border spinner-border-sm mr-1" role="status"></span>
+                        <span class="spinner-border spinner-border-sm mr-1" role="status"/>
                         Salvando...
                     </span>
-                    <span v-else><i class="fa fa-save"></i> Cadastrar</span>
+                    <span v-else><i class="fa fa-save"/> Cadastrar</span>
                 </button>
                 <button
                     type="button"
@@ -248,10 +248,10 @@
                     @click="alterarformTreinamentoIndustria()"
                 >
                     <span v-if="salvando">
-                        <span class="spinner-border spinner-border-sm mr-1" role="status"></span>
+                        <span class="spinner-border spinner-border-sm mr-1" role="status"/>
                         Salvando...
                     </span>
-                    <span v-else><i class="fa fa-save"></i> Salvar</span>
+                    <span v-else><i class="fa fa-save"/> Salvar</span>
                 </button>
             </template>
         </modal>
@@ -324,27 +324,27 @@
 
             <template #acoes>
                 <button type="submit" class="btn btn-sm btn-success" :disabled="controle.carregando">
-                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i> Atualizar
+                    <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/> Atualizar
                 </button>
                 <button type="button" class="btn btn-sm btn-secondary" :disabled="controle.carregando" @click="abrirModalNovo">
-                    <i class="fa fa-plus"></i> Treinamento Indústria
+                    <i class="fa fa-plus"/> Treinamento Indústria
                 </button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" @click="$refs.modal_janelaAssinatura && $refs.modal_janelaAssinatura.abrirModal()">
-                    <i class="fa fa-plus"></i> Assinatura Carteira
+                <button v-if="podeAssinatura" type="button" class="btn btn-sm btn-outline-secondary" @click="$refs.modal_janelaAssinatura && $refs.modal_janelaAssinatura.abrirModal()">
+                    <i class="fa fa-plus"/> Assinatura Carteira
                 </button>
             </template>
         </FiltroListagem>
         <div class="d-flex justify-content-end my-2">
-            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-treinamentos"></mybp-visualizacao-listagem>
+            <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-treinamentos"/>
         </div>
 
         <div id="conteudo">
             <p class="mt-2 text-center" v-if="controle.carregando">
-                <preload></preload>
+                <preload/>
             </p>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="mybp-cards-lista" v-show="!controle.carregando && lista.length > 0 && visualizacao === 'lista'">
@@ -361,7 +361,7 @@
                                 :rota="`cadastro/treinamentoindustria/${item.id}/ativa-desativa`"
                                 :model="item"
                                 @atualizou="atualizar()"
-                            ></bt-ativo>
+                            />
                             <div class="dropdown" :class="{ show: isDropdownOpen(item.id) }">
                                 <a
                                     class="mybp-btn-acoes-compact"
@@ -371,7 +371,7 @@
                                     :aria-expanded="isDropdownOpen(item.id) ? 'true' : 'false'"
                                     @click.prevent.stop="toggleDropdown(item.id)"
                                 >
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div
                                     class="dropdown-menu mybp-dropdown-menu dropdown-menu-right"
@@ -379,7 +379,7 @@
                                     @click="fecharDropdown"
                                 >
                                     <a class="dropdown-item" href="javascript://" title="Editar" @click.prevent="abrirModalAlterar(item.id)">
-                                        <i class="fa fa-edit mr-1"></i> Editar
+                                        <i class="fa fa-edit mr-1"/> Editar
                                     </a>
                                 </div>
                             </div>
@@ -388,27 +388,27 @@
 
                     <div class="mybp-card-details-row">
                         <div class="mybp-detail-item">
-                            <i class="fas fa-briefcase text-muted"></i>
+                            <i class="fas fa-briefcase text-muted"/>
                             <span class="mybp-detail-label">Cargos</span>
                             <span class="mybp-detail-value">{{ resumoCargos(item) }}</span>
                         </div>
                         <div class="mybp-detail-item">
-                            <i class="fas fa-calendar-alt text-muted"></i>
+                            <i class="fas fa-calendar-alt text-muted"/>
                             <span class="mybp-detail-label">Prazo fixo</span>
                             <span class="mybp-detail-value">{{ prazoFixoTreinamento(item) }}</span>
                         </div>
                         <div class="mybp-detail-item">
-                            <i class="fas fa-sort-numeric-up text-muted"></i>
+                            <i class="fas fa-sort-numeric-up text-muted"/>
                             <span class="mybp-detail-label">Ordem</span>
                             <span class="mybp-detail-value">{{ valorOuNaoInformado(item.ordem) }}</span>
                         </div>
                         <div class="mybp-detail-item mybp-detail-item--full">
-                            <i class="fas fa-info-circle text-muted"></i>
+                            <i class="fas fa-info-circle text-muted"/>
                             <span class="mybp-detail-label">A quem se destina</span>
                             <span class="mybp-detail-value">{{ valorOuNaoInformado(item.descricao) }}</span>
                         </div>
                         <div class="mybp-detail-item mybp-detail-item--full">
-                            <i class="fas fa-layer-group text-muted"></i>
+                            <i class="fas fa-layer-group text-muted"/>
                             <span class="mybp-detail-label">Padrões</span>
                             <span class="mybp-detail-value">
                                 <span class="ti-card-padroes" v-if="padroesDoItem(item).length">
@@ -420,7 +420,7 @@
                     </div>
                     <div class="mybp-card-secoes-row mt-2" v-if="item.exibir_na_carteira || item.label_reduzida">
                         <div class="mybp-card-destaque mybp-card-destaque--info">
-                            <i class="fas fa-id-badge text-info"></i>
+                            <i class="fas fa-id-badge text-info"/>
                             <div class="mybp-card-destaque-info">
                                 <small class="mybp-card-destaque-etapa">Carteira de Treinamento</small>
                                 <strong class="mybp-card-destaque-valor">{{ labelCarteira(item) }}</strong>
@@ -456,15 +456,15 @@
                         <td class="mybp-col-texto" data-label="Padrões">{{ padroesDoItem(item).map(p => p.nome).join(', ') || 'Nenhum padrão' }}</td>
                         <td data-label="Carteira">{{ labelCarteira(item) }}</td>
                         <td data-label="Status">
-                            <bt-ativo :rota="`cadastro/treinamentoindustria/${item.id}/ativa-desativa`" :model="item" @atualizou="atualizar()"></bt-ativo>
+                            <bt-ativo :rota="`cadastro/treinamentoindustria/${item.id}/ativa-desativa`" :model="item" @atualizou="atualizar()"/>
                         </td>
                         <td data-label="Ações">
                             <div class="dropdown d-inline-block" :class="{ show: isDropdownOpen(item.id) }">
                                 <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(item.id); posicionarMenuAcoes($event)">
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div class="dropdown-menu mybp-dropdown-menu dropdown-menu-right" :class="{ show: isDropdownOpen(item.id) }" @click="fecharDropdown">
-                                    <a class="dropdown-item" href="javascript://" @click.prevent="abrirModalAlterar(item.id)"><i class="fa fa-edit mr-1"></i> Editar</a>
+                                    <a class="dropdown-item" href="javascript://" @click.prevent="abrirModalAlterar(item.id)"><i class="fa fa-edit mr-1"/> Editar</a>
                                 </div>
                             </div>
                         </td>
@@ -480,9 +480,9 @@
                 :url="urlPaginacao"
                 :por-pagina="controle.dados.pages"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>
@@ -508,6 +508,9 @@ import { posicionarMenuAcoes } from '../../../utils/posicionarMenuAcoes'
 const CAMPOS_FILTRO_URL = ['campoBusca', 'campoStatus', 'padrao_treinamento_id']
 
 export default {
+    props: {
+        podeAssinatura: { type: Boolean, default: false }
+    },
     components: {
         modal,
         controlePaginacao,

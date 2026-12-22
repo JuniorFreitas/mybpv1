@@ -4,17 +4,23 @@ namespace App\Models;
 
 use App\Classes\ZapNotificacao;
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
-use App\Domain\Whatsapp\Services\WhatsappCurriculoTelefoneResolver;
 use App\Domain\Whatsapp\Services\WhatsappMessageFactory;
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
+use App\Infrastructure\Whatsapp\WhatsappCurriculoTelefoneResolver;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
 use App\Jobs\Entrevista\JobEnvioDocumento;
 use App\Jobs\Entrevista\ResultadoIntegrado\JobEncaminhamentoExame;
+use App\Models\Concerns\HasActivitylogOptions;
+use App\Services\Preadmissao\DocumentosPreAdmissaoAcessoService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\ResultadoIntegrado
@@ -34,26 +40,27 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int $usuario_id
  * @property string $responsavel_envio
  * @property string|null $obs
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $formulario_id
- * @property-read \App\Models\Admissao|null $Admissao
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Anexo
+ * @property-read Admissao|null $Admissao
+ * @property-read Collection<int, Arquivo> $Anexo
  * @property-read int|null $anexo_count
- * @property-read \App\Models\CertificadoAlumar|null $Certificado
- * @property-read \App\Models\Curriculo|null $Curriculo
- * @property-read \App\Models\FeedbackCurriculo|null $Feedback
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $FotoTres
+ * @property-read CertificadoAlumar|null $Certificado
+ * @property-read Curriculo|null $Curriculo
+ * @property-read FeedbackCurriculo|null $Feedback
+ * @property-read Collection<int, Arquivo> $FotoTres
  * @property-read int|null $foto_tres_count
- * @property-read \App\Models\Pcmso|null $Pcmso
- * @property-read \App\Models\Treinamento|null $Treinamento
- * @property-read \App\Models\User|null $Usuario
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Pcmso|null $Pcmso
+ * @property-read Treinamento|null $Treinamento
+ * @property-read User|null $Usuario
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
- * @property-read \App\Models\ParecerRh|null $parecerRh
- * @property-read \App\Models\ParecerRota|null $parecerRota
- * @property-read \App\Models\ParecerEntrevistaTecnica|null $parecerTecnica
- * @property-read \App\Models\ParecerTestePratico|null $parecerTeste
+ * @property-read ParecerRh|null $parecerRh
+ * @property-read ParecerRota|null $parecerRota
+ * @property-read ParecerEntrevistaTecnica|null $parecerTecnica
+ * @property-read ParecerTestePratico|null $parecerTeste
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|ResultadoIntegrado newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ResultadoIntegrado newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ResultadoIntegrado query()
@@ -75,6 +82,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|ResultadoIntegrado whereResponsavelEnvio($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ResultadoIntegrado whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ResultadoIntegrado whereUsuarioId($value)
+ *
  * @mixin \Eloquent
  */
 class ResultadoIntegrado extends Model
@@ -82,8 +90,11 @@ class ResultadoIntegrado extends Model
     use HasFactory, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'resultado_integrado';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -93,29 +104,29 @@ class ResultadoIntegrado extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $fillable = [
         'feedback_id',
         'formulario_id',
         'curriculo_id',
-        "documentos_entregue",
-        "documentos_entregue_data",
-        "encaminhado_exame",
-        "encaminhado_exame_data",
-        "pcmso_id",
-        "empresa_exame_id",
-        "centro_custo_id",
-        "filial",
-        "centro_custo_filial_id",
-        "encaminhado_treinamento",
-        "encaminhado_treinamento_data",
-        "excessao",
-        "autorizado_por",
-        "usuario_id",
-        "responsavel_envio",
-        "obs",
+        'documentos_entregue',
+        'documentos_entregue_data',
+        'encaminhado_exame',
+        'encaminhado_exame_data',
+        'pcmso_id',
+        'empresa_exame_id',
+        'centro_custo_id',
+        'filial',
+        'centro_custo_filial_id',
+        'encaminhado_treinamento',
+        'encaminhado_treinamento_data',
+        'excessao',
+        'autorizado_por',
+        'usuario_id',
+        'responsavel_envio',
+        'obs',
     ];
 
     protected $casts = [
@@ -123,22 +134,22 @@ class ResultadoIntegrado extends Model
         'feedback_id' => 'int',
         'formulario_id' => 'int',
         'curriculo_id' => 'int',
-        "documentos_entregue" => 'boolean',
-        "documentos_entregue_data" => 'string',
-        "encaminhado_exame" => 'boolean',
-        "encaminhado_exame_data" => 'string',
-        "pcmso_id" => 'int',
-        "empresa_exame_id" => 'int',
-        "centro_custo_id" => 'int',
-        "filial" => 'boolean',
-        "centro_custo_filial_id" => 'int',
-        "encaminhado_treinamento" => 'boolean',
-        "encaminhado_treinamento_data" => 'string',
-        "excessao" => 'boolean',
-        "autorizado_por" => 'string',
-        "usuario_id" => 'int',
-        "responsavel_envio" => 'string',
-        "obs" => 'string',
+        'documentos_entregue' => 'boolean',
+        'documentos_entregue_data' => 'string',
+        'encaminhado_exame' => 'boolean',
+        'encaminhado_exame_data' => 'string',
+        'pcmso_id' => 'int',
+        'empresa_exame_id' => 'int',
+        'centro_custo_id' => 'int',
+        'filial' => 'boolean',
+        'centro_custo_filial_id' => 'int',
+        'encaminhado_treinamento' => 'boolean',
+        'encaminhado_treinamento_data' => 'string',
+        'excessao' => 'boolean',
+        'autorizado_por' => 'string',
+        'usuario_id' => 'int',
+        'responsavel_envio' => 'string',
+        'obs' => 'string',
         'public_id' => 'string',
         'acesso_codigo_hash' => 'string',
         'acesso_codigo_expira_em' => 'datetime',
@@ -149,22 +160,22 @@ class ResultadoIntegrado extends Model
         'acesso_codigo_hash',
     ];
 
-    //Acessor ->documentos_entregue_data
-//    public function getDocumentosEntregueDataAttribute($value)
-//    {
-//        $data = new DataHora($this->attributes['documentos_entregue_data']);
-//        return $data->dataCompleta();
-//    }
+    // Acessor ->documentos_entregue_data
+    //    public function getDocumentosEntregueDataAttribute($value)
+    //    {
+    //        $data = new DataHora($this->attributes['documentos_entregue_data']);
+    //        return $data->dataCompleta();
+    //    }
 
     public function getExcessaoAttribute($value)
     {
-        return is_null($value) ? "" : (bool)$this->attributes['excessao'];
+        return is_null($value) ? '' : (bool) $this->attributes['excessao'];
     }
 
-    //Modificador ->documentos_entregue_data
+    // Modificador ->documentos_entregue_data
     public function setDocumentosEntregueDataAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['documentos_entregue_data'] = $data->dataInsert();
         } else {
@@ -172,10 +183,10 @@ class ResultadoIntegrado extends Model
         }
     }
 
-    //Modificador ->encaminhado_exame_data
+    // Modificador ->encaminhado_exame_data
     public function setEncaminhadoExameDataAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['encaminhado_exame_data'] = $data->dataInsert();
         } else {
@@ -183,10 +194,10 @@ class ResultadoIntegrado extends Model
         }
     }
 
-    //Modificador ->encaminhado_treinamento_data
+    // Modificador ->encaminhado_treinamento_data
     public function setEncaminhadoTreinamentoDataAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['encaminhado_treinamento_data'] = $data->dataInsert();
         } else {
@@ -194,102 +205,119 @@ class ResultadoIntegrado extends Model
         }
     }
 
-    //Modificador ->documentos_entregue_data
+    // Modificador ->documentos_entregue_data
     public function getDocumentosEntregueDataAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['documentos_entregue_data']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->encaminhado_exame_data
+    // Modificador ->encaminhado_exame_data
     public function getEncaminhadoExameDataAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['encaminhado_exame_data']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->encaminhado_exame_data
+    // Modificador ->encaminhado_exame_data
     public function getEncaminhadoTreinamentoDataAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['encaminhado_treinamento_data']);
+
             return $data->dataCompleta();
         }
     }
 
-    //Modificador ->created_at
+    // Modificador ->created_at
     public function getCreatedAtAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['created_at']);
-            return $data->dataCompleta() . ' às ' . $data->hora() . ':' . $data->minuto() . 'h';
+
+            return $data->dataCompleta().' às '.$data->hora().':'.$data->minuto().'h';
         }
     }
 
+    /** @return BelongsTo<Pcmso, $this> */
     public function Pcmso()
     {
         return $this->belongsTo(Pcmso::class, 'pcmso_id');
     }
 
+    /** @return HasOne<Admissao, $this> */
     public function Admissao()
     {
         return $this->hasOne(Admissao::class, 'feedback_id', 'feedback_id');
     }
 
+    /** @return HasOne<Curriculo, $this> */
     public function Curriculo()
     {
         return $this->hasOne(Curriculo::class, 'id', 'curriculo_id');
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function Feedback()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
+    /** @return HasOne<ParecerRh, $this> */
     public function parecerRh()
     {
         return $this->hasOne(ParecerRh::class, 'feedback_id', 'feedback_id');
     }
 
+    /** @return HasOne<ParecerEntrevistaTecnica, $this> */
     public function parecerTecnica()
     {
         return $this->hasOne(ParecerEntrevistaTecnica::class, 'feedback_id', 'feedback_id');
     }
 
+    /** @return HasOne<ParecerRota, $this> */
     public function parecerRota()
     {
         return $this->hasOne(ParecerRota::class, 'feedback_id', 'feedback_id');
     }
 
+    /** @return HasOne<ParecerTestePratico, $this> */
     public function parecerTeste()
     {
         return $this->hasOne(ParecerTestePratico::class, 'feedback_id', 'feedback_id');
     }
 
+    /** @return HasOne<Treinamento, $this> */
     public function Treinamento()
     {
         return $this->hasOne(Treinamento::class, 'feedback_id', 'feedback_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function Usuario()
     {
         return $this->hasOne(User::class, 'id', 'usuario_id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function Anexo()
     {
         return $this->belongsToMany(Arquivo::class, 'foto_admissaos', 'feedback_id', 'arquivo_id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function FotoTres()
     {
         return $this->belongsToMany(Arquivo::class, 'documentos_curriculos', 'curriculo_id', 'arquivo_id')->withPivot(['tipo'])->whereTipo('foto3x4');
     }
 
+    /** @return HasOne<CertificadoAlumar, $this> */
     public function Certificado()
     {
         return $this->hasOne(CertificadoAlumar::class, 'feedback_id', 'feedback_id');
@@ -299,7 +327,7 @@ class ResultadoIntegrado extends Model
     {
         $telWhatsapp = app(WhatsappCurriculoTelefoneResolver::class)
             ->resolverPrincipalWhatsapp((int) $feedback->curriculo_id);
-        $urlDocumento = app(\App\Services\Preadmissao\DocumentosPreAdmissaoAcessoService::class)
+        $urlDocumento = app(DocumentosPreAdmissaoAcessoService::class)
             ->urlPublica((int) $feedback->empresa_id, (int) $feedback->curriculo_id, $user->Empresa->apelido);
         $indiceWhatsapp = 0;
         $gate = app(WhatsappNotificationGateService::class);
@@ -316,7 +344,7 @@ class ResultadoIntegrado extends Model
                         'observacao' => '',
                     ]
                 );
-                (new ZapNotificacao())->enviar([
+                (new ZapNotificacao)->enviar([
                     'enviado_id' => $feedback->curriculo_id,
                     'telefone' => $telWhatsapp->sonumero,
                     'mensagem' => $mensagem,
@@ -339,7 +367,7 @@ class ResultadoIntegrado extends Model
         }
 
         if ($dados['encaminhado_exame']) {
-            if ($gate->podeEnviar(TipoMensagemWhatsapp::AdmissaoExame, $empresaId) && $telWhatsapp && $dados['envia_whatsapp_exame'] && !is_null($empresaExame)) {
+            if ($gate->podeEnviar(TipoMensagemWhatsapp::AdmissaoExame, $empresaId) && $telWhatsapp && $dados['envia_whatsapp_exame'] && ! is_null($empresaExame)) {
                 $mensagem = app(WhatsappMessageFactory::class)->render(
                     TipoMensagemWhatsapp::AdmissaoExame,
                     (int) $user->empresa_id,
@@ -351,7 +379,7 @@ class ResultadoIntegrado extends Model
                     ]
                 );
 
-                (new ZapNotificacao())->enviar([
+                (new ZapNotificacao)->enviar([
                     'enviado_id' => $feedback->curriculo_id,
                     'telefone' => $telWhatsapp->sonumero,
                     'mensagem' => $mensagem,
@@ -361,7 +389,7 @@ class ResultadoIntegrado extends Model
                     ),
                 ], ZapNotificacao::calcularDelayFila($indiceWhatsapp));
             }
-            if ($dados['envia_email_exame'] && !is_null($tipo_pcmso) && !is_null($empresaExame)) {
+            if ($dados['envia_email_exame'] && ! is_null($tipo_pcmso) && ! is_null($empresaExame)) {
                 JobEncaminhamentoExame::dispatch([
                     'colaborador' => $feedback->Curriculo,
                     'cargo' => $feedback->VagaAberta->Vaga->nome,

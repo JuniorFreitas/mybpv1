@@ -34,7 +34,7 @@ class StoreFornecedorRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'tipo_pessoa' => 'required|in:' . Fornecedor::PESSOA_FISICA . ',' . Fornecedor::PESSOA_JURIDICA,
+            'tipo_pessoa' => 'required|in:'.Fornecedor::PESSOA_FISICA.','.Fornecedor::PESSOA_JURIDICA,
             'contato' => 'required',
             'uf' => 'required|min:2',
             'logradouro' => 'required|min:3',

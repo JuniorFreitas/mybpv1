@@ -26,7 +26,7 @@
         </div>
         <button type="submit" class="btn btn-primary" :disabled="!arquivoSelecionado || enviando">
           <span v-if="enviando">
-            <i class="fa fa-spinner fa-spin"></i> Enviando...
+            <i class="fa fa-spinner fa-spin"/> Enviando...
           </span>
           <span v-else>Enviar para importação</span>
         </button>

@@ -1,13 +1,16 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * @property int $id
@@ -17,11 +20,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property array<array-key, mixed>|null $opcoes
  * @property bool $obrigatorio
  * @property int $ordem
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \App\Models\Cliente $Empresa
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Cliente $Empresa
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RequisicaoVagaCustomCampo newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RequisicaoVagaCustomCampo newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RequisicaoVagaCustomCampo query()
@@ -34,13 +38,12 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RequisicaoVagaCustomCampo whereOrdem($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RequisicaoVagaCustomCampo whereTipo($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|RequisicaoVagaCustomCampo whereUpdatedAt($value)
+ *
  * @mixin \Eloquent
  */
 class RequisicaoVagaCustomCampo extends Model
 {
     use HasFactory, TenantTrait, LogsActivity, HasActivitylogOptions;
-
-
 
     public function getDescriptionForEvent(string $eventName): string
     {
@@ -52,12 +55,14 @@ class RequisicaoVagaCustomCampo extends Model
         $activity->descricao = '';
     }
 
-
     protected $table = 'requisicao_vaga_custom_campos';
 
     public const TIPO_SIM_NAO = 'sim_nao';
+
     public const TIPO_TEXTO = 'texto';
+
     public const TIPO_TEXTAREA = 'textarea';
+
     public const TIPO_SELECT = 'select';
 
     public const TIPOS = [
@@ -83,6 +88,7 @@ class RequisicaoVagaCustomCampo extends Model
         'ordem' => 'integer',
     ];
 
+    /** @return BelongsTo<Cliente, $this> */
     public function Empresa()
     {
         return $this->belongsTo(Cliente::class, 'empresa_id');

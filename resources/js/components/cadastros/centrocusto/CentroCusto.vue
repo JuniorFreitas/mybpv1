@@ -10,7 +10,7 @@
             :titulo="titulo_janela_form"
         >
             <template #conteudo>
-                <preload class="text-center" v-if="carregandoModal"></preload>
+                <preload class="text-center" v-if="carregandoModal"/>
                 <fieldset class="mt-0" v-if="!carregandoModal">
                     <legend>Dados do Centro de Custo</legend>
                     <p class="mybp-campo-obrigatorio-legenda mb-3">
@@ -29,7 +29,7 @@
                             />
                         </div>
 
-                        <gestor label="Gestor responsável" :model="form" :verifica="false" :hash="hash"></gestor>
+                        <gestor label="Gestor responsável" :model="form" :verifica="false" :hash="hash"/>
 
                         <div class="col-12">
                             <div class="form-group">
@@ -44,7 +44,7 @@
                                     @onselect="selecionaGestorSubstituto"
                                     @onblur="resetaGestorSubstituto"
                                     @change="resetaGestorSubstituto"
-                                ></autocomplete>
+                                />
                                 <small class="form-text text-muted">Assume a aprovação quando o gestor principal estiver indisponível.</small>
                             </div>
                         </div>
@@ -82,20 +82,20 @@
                 </fieldset>
             </template>
             <template #rodape>
-                <button type="button" class="btn btn-sm mr-1 btn-secondary" @click="fecharModal"><i class="fa fa-times"></i> Cancelar</button>
+                <button type="button" class="btn btn-sm mr-1 btn-secondary" @click="fecharModal"><i class="fa fa-times"/> Cancelar</button>
                 <button type="button" class="btn btn-sm mr-1 btn-primary" v-show="!cadastrado && !carregandoModal" @click="cadastra" :disabled="carregandoModal">
                     <span v-if="carregandoModal">
-                        <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                        <span class="spinner-border spinner-border-sm me-1" role="status"/>
                         Salvando...
                     </span>
-                    <span v-else><i class="fa fa-save"></i> Salvar</span>
+                    <span v-else><i class="fa fa-save"/> Salvar</span>
                 </button>
                 <button v-show="cadastrado && !carregandoModal" type="button" class="btn btn-sm mr-1 btn-primary" @click="alterarForm" :disabled="carregandoModal">
                     <span v-if="carregandoModal">
-                        <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                        <span class="spinner-border spinner-border-sm me-1" role="status"/>
                         Salvando...
                     </span>
-                    <span v-else><i class="fa fa-save"></i> Salvar</span>
+                    <span v-else><i class="fa fa-save"/> Salvar</span>
                 </button>
             </template>
         </ModalComponent>
@@ -166,26 +166,26 @@
 
                 <template #acoes>
                     <button type="button" class="btn btn-sm btn-success" :disabled="controle.carregando" @click="atualizar">
-                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i> Atualizar
+                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/> Atualizar
                     </button>
                     <button type="button" class="btn btn-sm btn-secondary" @click="abrirModalFormNovo">
-                        <i class="fa fa-plus"></i> Cadastrar
+                        <i class="fa fa-plus"/> Cadastrar
                     </button>
                 </template>
             </FiltroListagem>
             <div class="d-flex justify-content-end my-2">
-                <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-centro-custo"></mybp-visualizacao-listagem>
+                <mybp-visualizacao-listagem v-model="visualizacao" tela="cadastro-centro-custo"/>
             </div>
 
             <div class="alert alert-info border-0 py-2" role="alert">
-                <i class="fa fa-info-circle me-2"></i>
+                <i class="fa fa-info-circle me-2"/>
                 <strong>Importante:</strong> O gestor principal e o substituto definidos aqui são usados automaticamente no fluxo de transferência prevista.
             </div>
 
-            <preload class="text-center" v-if="controle.carregando"></preload>
+            <preload class="text-center" v-if="controle.carregando"/>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="mybp-cards-lista" v-show="!controle.carregando && lista.length > 0 && visualizacao === 'lista'">
@@ -202,7 +202,7 @@
                                 :rota="`cadastro/centrocusto/${centrocusto.id}/ativa-desativa`"
                                 :model="centrocusto"
                                 @atualizou="atualizar()"
-                            ></bt-ativo>
+                            />
                             <div class="dropdown" :class="{ show: isDropdownOpen(centrocusto.id) }">
                                 <a
                                     class="mybp-btn-acoes-compact"
@@ -212,7 +212,7 @@
                                     :aria-expanded="isDropdownOpen(centrocusto.id) ? 'true' : 'false'"
                                     @click.prevent.stop="toggleDropdown(centrocusto.id)"
                                 >
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div
                                     class="dropdown-menu mybp-dropdown-menu dropdown-menu-right"
@@ -225,7 +225,7 @@
                                         title="Editar"
                                         @click.prevent="abrirModalAlterar(centrocusto.id)"
                                     >
-                                        <i class="fa fa-edit mr-1"></i> Editar
+                                        <i class="fa fa-edit mr-1"/> Editar
                                     </a>
                                 </div>
                             </div>
@@ -234,7 +234,7 @@
 
                     <div class="mybp-card-details-row" v-if="temFilial">
                         <div class="mybp-detail-item">
-                            <i class="fas fa-map-marker-alt text-muted"></i>
+                            <i class="fas fa-map-marker-alt text-muted"/>
                             <span class="mybp-detail-label">Lotação</span>
                             <span class="mybp-detail-value">{{ lotacaoCentroCusto(centrocusto) }}</span>
                         </div>
@@ -242,7 +242,7 @@
 
                     <div class="mybp-card-secoes-row">
                         <div class="mybp-card-destaque mybp-card-destaque--primary">
-                            <i class="fas fa-user-tie text-primary"></i>
+                            <i class="fas fa-user-tie text-primary"/>
                             <div class="mybp-card-destaque-info">
                                 <small class="mybp-card-destaque-etapa">Gestor Principal</small>
                                 <strong class="mybp-card-destaque-valor">{{ nomeGestorPrincipal(centrocusto) }}</strong>
@@ -253,7 +253,7 @@
                             <i
                                 class="fas fa-user-clock"
                                 :class="nomeGestorSubstituto(centrocusto) !== 'Não informado' ? 'text-info' : 'text-muted'"
-                            ></i>
+                            />
                             <div class="mybp-card-destaque-info">
                                 <small class="mybp-card-destaque-etapa">Gestor Substituto</small>
                                 <strong
@@ -292,15 +292,15 @@
                                 :rota="`cadastro/centrocusto/${centrocusto.id}/ativa-desativa`"
                                 :model="centrocusto"
                                 @atualizou="atualizar()"
-                            ></bt-ativo>
+                            />
                         </td>
                         <td data-label="Ações">
                             <div class="dropdown d-inline-block" :class="{ show: isDropdownOpen(centrocusto.id) }">
                                 <a class="mybp-btn-acoes-compact" href="#" role="button" @click.prevent.stop="toggleDropdown(centrocusto.id); posicionarMenuAcoes($event)">
-                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-v"/>
                                 </a>
                                 <div class="dropdown-menu mybp-dropdown-menu dropdown-menu-right" :class="{ show: isDropdownOpen(centrocusto.id) }" @click="fecharDropdown">
-                                    <a class="dropdown-item" href="javascript://" @click.prevent="abrirModalAlterar(centrocusto.id)"><i class="fa fa-edit mr-1"></i> Editar</a>
+                                    <a class="dropdown-item" href="javascript://" @click.prevent="abrirModalAlterar(centrocusto.id)"><i class="fa fa-edit mr-1"/> Editar</a>
                                 </div>
                             </div>
                         </td>
@@ -316,9 +316,9 @@
                 :url="urlPaginacao"
                 :por-pagina="controle.dados.pages"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

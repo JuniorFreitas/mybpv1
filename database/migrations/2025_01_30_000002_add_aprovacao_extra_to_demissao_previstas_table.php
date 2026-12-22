@@ -47,7 +47,7 @@ class AddAprovacaoExtraToDemissaoPrevistasTable extends Migration
                 'aprovacao_extra_id',
                 'status_aprovacao_extra',
                 'obs_aprovacao_extra',
-                'data_aprovacao_extra'
+                'data_aprovacao_extra',
             ]);
         });
     }

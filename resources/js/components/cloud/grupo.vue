@@ -3,9 +3,9 @@
         <div v-if="open">
             <h4 class="text-default my-2">{{ upper(tituloJanela) }}</h4>
 
-            <button class="btn btn-sm mr-1 btn-secondary" @click.prevent="voltar"><i class="fa fa-arrow-left"></i> Voltar a lista de grupos</button>
+            <button class="btn btn-sm mr-1 btn-secondary" @click.prevent="voltar"><i class="fa fa-arrow-left"/> Voltar a lista de grupos</button>
 
-            <preload class="my-2" v-show="preloadAjax"></preload>
+            <preload class="my-2" v-show="preloadAjax"/>
             <form v-show="!preloadAjax && !cadastrado && !atualizado" @submit.prevent="submitForm">
                 <fieldset>
                     <legend>INFORMAÇÕES</legend>
@@ -46,17 +46,17 @@
                 </div>
             </div>
 
-            <button type="button" class="btn btn-sm mr-1 btn-success" @click.prevent="atualizar"><i class="fa fa-sync"></i> Atualizar</button>
+            <button type="button" class="btn btn-sm mr-1 btn-success" @click.prevent="atualizar"><i class="fa fa-sync"/> Atualizar</button>
 
             <button type="button" class="btn btn-sm mr-1 btn-primary" id="btnFormCadastrar" @click="formNovo(); $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()">
-                <i class="fa fa-plus"></i> Cadastrar
+                <i class="fa fa-plus"/> Cadastrar
             </button>
 
-            <preload class="mt-2" v-if="controle.carregando"></preload>
+            <preload class="mt-2" v-if="controle.carregando"/>
 
             <div id="conteudo">
                 <p class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                    <i class="fa fa-exclamation-triangle"></i> Nenhum registro encontrado!
+                    <i class="fa fa-exclamation-triangle"/> Nenhum registro encontrado!
                 </p>
                 <div class="table-responsive">
                     <table class="tabela" v-if="!controle.carregando && lista.length > 0">
@@ -65,7 +65,7 @@
                                 <th class="text-center">ID</th>
                                 <th class="text-center">Nome</th>
                                 <th class="text-center">Ativo</th>
-                                <th></th>
+                                <th/>
                             </tr>
                         </thead>
 
@@ -74,7 +74,7 @@
                                 <td class="text-center">{{ item.id }}</td>
                                 <td class="text-center">{{ item.nome }}</td>
                                 <td class="text-center">
-                                    <bt-ativo :rota="`clouds/cadastro/${item.id}/ativa-desativa`" :model="item"></bt-ativo>
+                                    <bt-ativo :rota="`clouds/cadastro/${item.id}/ativa-desativa`" :model="item"/>
                                 </td>
                                 <td class="text-center">
                                     <a
@@ -82,14 +82,14 @@
                                         href="javascript://"
                                         @click.prevent="formAlterar(item.id); $refs.modal_janelaCadastrar && $refs.modal_janelaCadastrar.abrirModal()"
                                     >
-                                        <i class="fa fa-edit"></i>
+                                        <i class="fa fa-edit"/>
                                     </a>
                                     <a
                                         class="btn btn-sm mr-1 btn-danger btnFormExcluir"
                                         href="javascript://"
                                         @click.prevent="janelaConfirmar(item.id); $refs.modal_janelaConfirmar && $refs.modal_janelaConfirmar.abrirModal()"
                                     >
-                                        <i class="fa fa-trash" aria-hidden="true"></i>
+                                        <i class="fa fa-trash" aria-hidden="true"/>
                                     </a>
                                 </td>
                             </tr>
@@ -105,9 +105,9 @@
                 :url="url_paginacao"
                 :por-pagina="controle.dados.pages"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

@@ -16,7 +16,7 @@ class ValidadorLinhaPlanilhaAdmissaoTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->validador = new ValidadorLinhaPlanilhaAdmissao();
+        $this->validador = new ValidadorLinhaPlanilhaAdmissao;
 
         Schema::dropIfExists('centro_custos');
         Schema::create('centro_custos', function (Blueprint $table) {

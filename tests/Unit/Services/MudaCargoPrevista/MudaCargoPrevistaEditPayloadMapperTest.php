@@ -63,7 +63,7 @@ class MudaCargoPrevistaEditPayloadMapperTest extends TestCase
         $item->setRelation('AprovacaoExtra', null);
         $item->setRelation('Anexos', collect([$anexo]));
 
-        $payload = (new MudaCargoPrevistaEditPayloadMapper())->map($item);
+        $payload = (new MudaCargoPrevistaEditPayloadMapper)->map($item);
 
         $this->assertSame(7, $payload['id']);
         $this->assertSame(10, $payload['colaborador_id']);

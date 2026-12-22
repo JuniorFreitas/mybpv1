@@ -42,8 +42,7 @@
                             @onprogresso="anexoUploadAndamento = true"
                             @onfinalizado="anexoUploadAndamento = false"
                             :multi="true"
-                        >
-                        </upload>
+                        />
                     </fieldset>
                 </template>
             </template>
@@ -62,7 +61,7 @@
                                 <tr class="bg-default">
                                     <th class="text-center">Local</th>
                                     <th class="text-center">Data</th>
-                                    <th class="text-center"></th>
+                                    <th class="text-center"/>
                                 </tr>
                             </thead>
                             <tbody>
@@ -76,7 +75,7 @@
                                             :class="{ disabled: !download.url_download }"
                                             @click="!download.url_download && $event.preventDefault()"
                                         >
-                                            <i class="fa fa-download"></i>
+                                            <i class="fa fa-download"/>
                                             Download
                                         </a>
                                     </td>

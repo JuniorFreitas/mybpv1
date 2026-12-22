@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 class CihColaboradorPayloadMapper
 {
     /**
-     * @param Collection<int, FeedbackCurriculo> $colaboradores
+     * @param  Collection<int, FeedbackCurriculo>  $colaboradores
      * @return list<array{id:int,nome:string,cargo:string,centro_custo:string,centro_custo_id:int|null,demitido:bool}>
      */
     public function mapForModal(Collection $colaboradores): array

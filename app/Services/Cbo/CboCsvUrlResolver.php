@@ -97,7 +97,7 @@ class CboCsvUrlResolver
             return $urlOrPath;
         }
         if (str_starts_with($urlOrPath, '//')) {
-            return 'https:' . $urlOrPath;
+            return 'https:'.$urlOrPath;
         }
 
         return (string) UriResolver::resolve(
@@ -108,12 +108,12 @@ class CboCsvUrlResolver
 
     private function normalizeBaseUrl(string $url): string
     {
-        return rtrim($url, '/') . '/';
+        return rtrim($url, '/').'/';
     }
 
     /**
-     * @param list<array{url: string, text: string, href: string, score_ocupacao: int, score_familia: int, score_perfil: int}> $candidates
-     * @param list<string> $pathFragments fragmentos em minúsculas presentes na URL
+     * @param  list<array{url: string, text: string, href: string, score_ocupacao: int, score_familia: int, score_perfil: int}>  $candidates
+     * @param  list<string>  $pathFragments  fragmentos em minúsculas presentes na URL
      */
     private function pickFallbackByPath(array $candidates, array $pathFragments): ?string
     {
@@ -177,8 +177,8 @@ class CboCsvUrlResolver
      */
     private function extractCsvLinksFromDom(string $html, string $pageUrl): array
     {
-        $dom = new DOMDocument();
-        @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+        $dom = new DOMDocument;
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
         $out = [];
         foreach ($dom->getElementsByTagName('a') as $a) {
             $href = trim($a->getAttribute('href'));
@@ -208,7 +208,7 @@ class CboCsvUrlResolver
 
     private function scoreOcupacao(string $text, string $href): int
     {
-        $hay = $text . ' ' . $href;
+        $hay = $text.' '.$href;
         $s = 0;
         if (preg_match('/ocupa(ç|c)ao|ocupa\\b/i', $hay)) {
             $s += 4;
@@ -228,7 +228,7 @@ class CboCsvUrlResolver
 
     private function scoreFamilia(string $text, string $href): int
     {
-        $hay = $text . ' ' . $href;
+        $hay = $text.' '.$href;
         $s = 0;
         if (preg_match('/fam(í|i)lia/i', $hay)) {
             $s += 5;
@@ -245,7 +245,7 @@ class CboCsvUrlResolver
 
     private function scorePerfil(string $text, string $href): int
     {
-        $hay = $text . ' ' . $href;
+        $hay = $text.' '.$href;
         $s = 0;
         if (preg_match('/perfil|sum(á|a)ria|descri(ç|c)ao/i', $hay)) {
             $s += 5;
@@ -258,7 +258,7 @@ class CboCsvUrlResolver
     }
 
     /**
-     * @param list<array{url: string, text: string, href: string, score_ocupacao: int, score_familia: int, score_perfil: int}> $candidates
+     * @param  list<array{url: string, text: string, href: string, score_ocupacao: int, score_familia: int, score_perfil: int}>  $candidates
      */
     private function pickBest(array $candidates, string $tipo): ?string
     {
@@ -288,7 +288,7 @@ class CboCsvUrlResolver
             return $href;
         }
         if (str_starts_with($href, '//')) {
-            return 'https:' . $href;
+            return 'https:'.$href;
         }
 
         return (string) UriResolver::resolve(

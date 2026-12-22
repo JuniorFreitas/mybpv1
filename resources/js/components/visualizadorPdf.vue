@@ -9,7 +9,7 @@
                     @click.prevent="paginaAnterior"
                     title="Página anterior"
                 >
-                    <i class="fas fa-chevron-left"></i>
+                    <i class="fas fa-chevron-left"/>
                 </button>
                 <span class="mybp-pdfjs__pagina" v-if="numPages">
                     {{ page }} / {{ numPages }}
@@ -22,7 +22,7 @@
                     @click.prevent="proximaPagina"
                     title="Próxima página"
                 >
-                    <i class="fas fa-chevron-right"></i>
+                    <i class="fas fa-chevron-right"/>
                 </button>
             </div>
             <a
@@ -32,14 +32,14 @@
                 target="_blank"
                 rel="noopener"
             >
-                <i class="fas fa-download"></i> Baixar
+                <i class="fas fa-download"/> Baixar
             </a>
         </div>
 
-        <preload v-if="preload"></preload>
+        <preload v-if="preload"/>
 
         <div v-if="erro" class="alert alert-warning mb-0">
-            <i class="fas fa-exclamation-triangle mr-1"></i>
+            <i class="fas fa-exclamation-triangle mr-1"/>
             {{ erro }}
             <a v-if="urldownload" :href="urldownload" target="_blank" rel="noopener" class="ml-1">
                 Fazer download
@@ -47,7 +47,7 @@
         </div>
 
         <div v-show="!preload && !erro" class="mybp-pdfjs__viewport" ref="viewport">
-            <canvas ref="canvas" class="mybp-pdfjs__canvas"></canvas>
+            <canvas ref="canvas" class="mybp-pdfjs__canvas"/>
         </div>
     </div>
 </template>

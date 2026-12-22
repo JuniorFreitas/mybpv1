@@ -2,8 +2,9 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class createIndicesTreinamentos extends Migration
 {
@@ -13,75 +14,75 @@ class createIndicesTreinamentos extends Migration
     public function up(): void
     {
         // Índices para tabela admissoes
-        if (!$this->indexExists('admissoes', 'idx_status_feedback')) {
+        if (! $this->indexExists('admissoes', 'idx_status_feedback')) {
             Schema::table('admissoes', function (Blueprint $table) {
                 $table->index(['status', 'feedback_id'], 'idx_status_feedback');
             });
         }
 
-        if (!$this->indexExists('admissoes', 'idx_centro_custo_filial')) {
+        if (! $this->indexExists('admissoes', 'idx_centro_custo_filial')) {
             Schema::table('admissoes', function (Blueprint $table) {
                 $table->index('centro_custo_filial_id', 'idx_centro_custo_filial');
             });
         }
 
         // Índices para tabela feedback_curriculos
-        if (!$this->indexExists('feedback_curriculos', 'idx_empresa_id_optimized')) {
+        if (! $this->indexExists('feedback_curriculos', 'idx_empresa_id_optimized')) {
             Schema::table('feedback_curriculos', function (Blueprint $table) {
                 $table->index('empresa_id', 'idx_empresa_id_optimized');
             });
         }
 
         // Índices para tabela treinamentos
-        if (!$this->indexExists('treinamentos', 'idx_feedback_id_optimized')) {
+        if (! $this->indexExists('treinamentos', 'idx_feedback_id_optimized')) {
             Schema::table('treinamentos', function (Blueprint $table) {
                 $table->index('feedback_id', 'idx_feedback_id_optimized');
             });
         }
 
         // Índices para tabela treinamento_vencimento
-        if (!$this->indexExists('treinamento_vencimento', 'idx_treinamento_data_venc')) {
+        if (! $this->indexExists('treinamento_vencimento', 'idx_treinamento_data_venc')) {
             Schema::table('treinamento_vencimento', function (Blueprint $table) {
                 $table->index(['treinamento_id', 'data_vencimento'], 'idx_treinamento_data_venc');
             });
         }
 
-        if (!$this->indexExists('treinamento_vencimento', 'idx_vencimento_id_optimized')) {
+        if (! $this->indexExists('treinamento_vencimento', 'idx_vencimento_id_optimized')) {
             Schema::table('treinamento_vencimento', function (Blueprint $table) {
                 $table->index('vencimento_id', 'idx_vencimento_id_optimized');
             });
         }
 
         // Índices para tabela users
-        if (!$this->indexExists('users', 'idx_empresa_ativo_email')) {
+        if (! $this->indexExists('users', 'idx_empresa_ativo_email')) {
             Schema::table('users', function (Blueprint $table) {
                 $table->index(['empresa_id', 'ativo'], 'idx_empresa_ativo_email');
             });
         }
 
         // Índices para tabela user_recebe_email
-        if (!$this->indexExists('user_recebe_email', 'idx_tipo_ativo_user')) {
+        if (! $this->indexExists('user_recebe_email', 'idx_tipo_ativo_user')) {
             Schema::table('user_recebe_email', function (Blueprint $table) {
                 $table->index(['tipo_email_id', 'ativo', 'user_id'], 'idx_tipo_ativo_user');
             });
         }
 
         // Índices para tabela vencimentos
-        if (!$this->indexExists('vencimentos', 'idx_empresa_ativo_venc')) {
+        if (! $this->indexExists('vencimentos', 'idx_empresa_ativo_venc')) {
             Schema::table('vencimentos', function (Blueprint $table) {
                 $table->index(['empresa_id', 'ativo'], 'idx_empresa_ativo_venc');
             });
         }
 
         // Índices para tabela centro_custos
-        if (!$this->indexExists('centro_custos', 'idx_centro_custo_id_label')) {
+        if (! $this->indexExists('centro_custos', 'idx_centro_custo_id_label')) {
             Schema::table('centro_custos', function (Blueprint $table) {
                 $table->index(['id', 'label'], 'idx_centro_custo_id_label');
             });
         }
 
         // Índices para tabela curriculos
-        if (!$this->indexExists('curriculos', 'idx_curriculo_id_nome_cpf')) {
+        if (! $this->indexExists('curriculos', 'idx_curriculo_id_nome_cpf')) {
             Schema::table('curriculos', function (Blueprint $table) {
                 $table->index(['id', 'nome', 'cpf'], 'idx_curriculo_id_nome_cpf');
             });
@@ -91,7 +92,7 @@ class createIndicesTreinamentos extends Migration
         $this->addAdvancedIndexes();
 
         // Log das otimizações
-        \Illuminate\Support\Facades\Log::info('Índices de performance para TreinamentoVencimento criados com sucesso');
+        Log::info('Índices de performance para TreinamentoVencimento criados com sucesso');
     }
 
     /**
@@ -155,9 +156,9 @@ class createIndicesTreinamentos extends Migration
                 ON users (empresa_id, ativo, id, nome, login)
             ');
 
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::warning('Erro ao criar índices avançados', [
-                'erro' => $e->getMessage()
+        } catch (Exception $e) {
+            Log::warning('Erro ao criar índices avançados', [
+                'erro' => $e->getMessage(),
             ]);
         }
     }
@@ -171,13 +172,13 @@ class createIndicesTreinamentos extends Migration
             'idx_admissoes_complete_query',
             'idx_treinamento_vencimento_date_filter',
             'idx_treinamentos_vencimento_join',
-            'idx_users_email_covering'
+            'idx_users_email_covering',
         ];
 
         foreach ($advancedIndexes as $index) {
             try {
                 DB::statement("DROP INDEX IF EXISTS {$index}");
-            } catch (\Exception $e) {
+            } catch (Exception $e) {
                 // Ignora erros ao remover índices
             }
         }
@@ -190,8 +191,9 @@ class createIndicesTreinamentos extends Migration
     {
         try {
             $indexes = DB::select("SHOW INDEX FROM {$table} WHERE Key_name = ?", [$index]);
-            return !empty($indexes);
-        } catch (\Exception $e) {
+
+            return ! empty($indexes);
+        } catch (Exception $e) {
             return false;
         }
     }

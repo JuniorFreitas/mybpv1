@@ -11,7 +11,7 @@ class CentroCustoUnicidadeServiceTest extends TestCase
 {
     public function test_regra_label_retorna_unique_com_ignore(): void
     {
-        $service = new CentroCustoUnicidadeService(new CentroCustoCnpjSyncService());
+        $service = new CentroCustoUnicidadeService(new CentroCustoCnpjSyncService);
 
         $regra = $service->regraLabel([
             'label' => 'ADMINISTRATIVO',
@@ -23,7 +23,7 @@ class CentroCustoUnicidadeServiceTest extends TestCase
 
     public function test_regra_label_sem_ignore(): void
     {
-        $service = new CentroCustoUnicidadeService(new CentroCustoCnpjSyncService());
+        $service = new CentroCustoUnicidadeService(new CentroCustoCnpjSyncService);
 
         $regra = $service->regraLabel([
             'label' => 'OPERACIONAL',
@@ -35,7 +35,7 @@ class CentroCustoUnicidadeServiceTest extends TestCase
 
     public function test_regra_label_para_ativacao_com_status_ativo(): void
     {
-        $service = new CentroCustoUnicidadeService(new CentroCustoCnpjSyncService());
+        $service = new CentroCustoUnicidadeService(new CentroCustoCnpjSyncService);
 
         $regra = $service->regraLabel([
             'label' => 'Corporativo RH',

@@ -14,7 +14,7 @@
         :mostrar-botao-fechar-no-rodape="false"
         @fechou="onFechou">
         <template #conteudo>
-            <slot name="conteudo-antecipado"></slot>
+            <slot name="conteudo-antecipado"/>
             <fieldset>
                 <legend>Sobre a ação</legend>
                 <p class="mb-2" v-if="$slots.intro || introText">
@@ -28,13 +28,13 @@
                         :rows="motivoRows"
                         v-model="motivoLocal"
                         :placeholder="placeholderMotivo"
-                        :maxlength="motivoMaxLength"></textarea>
+                        :maxlength="motivoMaxLength"/>
                     <small class="text-muted">{{ (motivoLocal || '').length }}/{{ motivoMaxLength }}</small>
                 </div>
             </fieldset>
             <fieldset class="mt-3">
                 <legend>{{ legendTermo }}</legend>
-                <div class="termo-responsabilidade-texto mb-2" v-html="textoTermo"></div>
+                <div class="termo-responsabilidade-texto mb-2" v-html="htmlSeguro(textoTermo)"/>
                 <div class="form-check mt-3">
                     <input
                         type="checkbox"
@@ -46,7 +46,7 @@
                     </label>
                 </div>
             </fieldset>
-            <slot name="conteudo-pos-termo"></slot>
+            <slot name="conteudo-pos-termo"/>
         </template>
         <template #rodape>
             <button
@@ -61,8 +61,8 @@
                 class="btn btn-sm btn-primary"
                 @click="confirmar"
                 :disabled="loading || !podeConfirmar">
-                <i class="fa fa-spinner fa-pulse" v-if="loading"></i>
-                <i class="fa fa-check" v-else></i>
+                <i class="fa fa-spinner fa-pulse" v-if="loading"/>
+                <i class="fa fa-check" v-else/>
                 {{ labelBotaoConfirmar }}
             </button>
         </template>
@@ -70,6 +70,7 @@
 </template>
 
 <script>
+import { htmlSeguro } from '../utils/htmlSeguro'
 import { defineComponent } from 'vue'
 import Modal from './Modal.vue'
 
@@ -173,6 +174,7 @@ export default defineComponent({
     },
 
     methods: {
+        htmlSeguro,
         abrir() {
             this.motivoLocal = ''
             this.aceiteLocal = false

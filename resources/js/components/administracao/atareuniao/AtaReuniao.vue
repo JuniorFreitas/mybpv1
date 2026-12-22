@@ -2,9 +2,9 @@
     <div id="componenteAtaReuniao">
         <modal ref="modalAtaReuniao" :modal-pai="modal" :titulo="titulo_janela_form_atareuniao" id="janelaFormAtaReuniao" :size="65">
             <template #conteudo>
-                <p class="mt-2 text-center" v-if="preload"><i class="fa fa-spinner fa-pulse"></i>Carregando...</p>
+                <p class="mt-2 text-center" v-if="preload"><i class="fa fa-spinner fa-pulse"/>Carregando...</p>
                 <div class="alert alert-success alert-dismissible" v-show="cadastrado">
-                    <h6 class="text-center"><i class="icon fa fa-check"></i> Cadastrado com sucesso!</h6>
+                    <h6 class="text-center"><i class="icon fa fa-check"/> Cadastrado com sucesso!</h6>
                 </div>
                 <div v-if="!preload && !cadastrado">
                     <fieldset>
@@ -36,16 +36,16 @@
                                 <input class="form-control form-control-sm" v-model="form.local" onblur="valida_campo_vazio(this, 1)" type="text" />
                             </div>
                             <div class="col-6">
-                                <date-picker formsm label="Data Iníco" v-model="form.data_inicio" :disabled="editando" :hora="true"></date-picker>
+                                <date-picker formsm label="Data Iníco" v-model="form.data_inicio" :disabled="editando" :hora="true"/>
                             </div>
                             <div class="col-6">
-                                <date-picker formsm label="Data Fim" v-model="form.data_fim" :disabled="editando" :hora="true"></date-picker>
+                                <date-picker formsm label="Data Fim" v-model="form.data_fim" :disabled="editando" :hora="true"/>
                             </div>
                         </div>
                     </fieldset>
 
                     <button class="btn btn-sm mr-1 btn-primary mb-3" :disabled="editando" @click="addLIAssuntos">
-                        <i class="fa fa-plus"></i> Adicionar Assuntos
+                        <i class="fa fa-plus"/> Adicionar Assuntos
                     </button>
 
                     <template v-if="form.assuntos.length > 0">
@@ -60,13 +60,13 @@
                                     onblur="valida_campo_vazio(this, 1)"
                                     class="form-control"
                                     rows="3"
-                                ></textarea>
+                                />
                             </div>
                             <div class="col-12 mt-3" v-show="obj.novo">
-                                <button class="btn btn-sm mr-1 btn-danger" @click="removerLIAssuntos(index)"><i class="fa fa-times"></i> Remover</button>
+                                <button class="btn btn-sm mr-1 btn-danger" @click="removerLIAssuntos(index)"><i class="fa fa-times"/> Remover</button>
 
                                 <button class="btn btn-sm mr-1 btn-primary mt" @click="addLIAssuntos" v-show="index >= 1">
-                                    <i class="fa fa-plus"></i> Adicionar
+                                    <i class="fa fa-plus"/> Adicionar
                                 </button>
                             </div>
                         </div>
@@ -74,7 +74,7 @@
                     </template>
 
                     <button class="btn btn-sm mr-1 btn-primary mb-3" :disabled="editando" @click="addLITipos">
-                        <i class="fa fa-plus"></i> Adicionar Comentários / Assuntos Pendentes / Próxima Reunião
+                        <i class="fa fa-plus"/> Adicionar Comentários / Assuntos Pendentes / Próxima Reunião
                     </button>
 
                     <template v-if="form.tipos.length > 0">
@@ -99,19 +99,19 @@
                                     onblur="valida_campo_vazio(this, 1)"
                                     class="form-control"
                                     rows="3"
-                                ></textarea>
+                                />
                             </div>
                             <div class="col-12 mt-3" v-show="obj.novo">
-                                <button class="btn btn-sm mr-1 btn-danger" @click="removerLITipos(index)"><i class="fa fa-times"></i> Remover</button>
+                                <button class="btn btn-sm mr-1 btn-danger" @click="removerLITipos(index)"><i class="fa fa-times"/> Remover</button>
 
-                                <button class="btn btn-sm mr-1 btn-primary mt" @click="addLITipos" v-show="index >= 1"><i class="fa fa-plus"></i> Adicionar</button>
+                                <button class="btn btn-sm mr-1 btn-primary mt" @click="addLITipos" v-show="index >= 1"><i class="fa fa-plus"/> Adicionar</button>
                             </div>
                         </div>
                     </fieldset>
                     </template>
 
                     <button class="btn btn-sm mr-1 btn-primary mb-3" :disabled="editando" @click="addLIAcoes">
-                        <i class="fa fa-plus"></i> Ações - Próximos passos
+                        <i class="fa fa-plus"/> Ações - Próximos passos
                     </button>
 
                     <template v-if="form.acoes.length > 0">
@@ -137,7 +137,7 @@
                                 </div>
 
                                 <div class="col-12" v-show="obj.continuo == false">
-                                    <date-picker formsm label="Prazo" v-model="obj.prazo" :disabled="!obj.novo"></date-picker>
+                                    <date-picker formsm label="Prazo" v-model="obj.prazo" :disabled="!obj.novo"/>
                                 </div>
 
                                 <div class="col-12" v-show="!obj.novo">
@@ -157,20 +157,20 @@
                                         onblur="valida_campo_vazio(this, 1)"
                                         class="form-control"
                                         rows="3"
-                                    ></textarea>
+                                    />
                                 </div>
 
                                 <div class="col-12 mt-3" v-show="obj.novo">
-                                    <button class="btn btn-sm mr-1 btn-danger" @click="removerLIAcoes(index)"><i class="fa fa-times"></i> Remover</button>
+                                    <button class="btn btn-sm mr-1 btn-danger" @click="removerLIAcoes(index)"><i class="fa fa-times"/> Remover</button>
 
-                                    <button class="btn btn-sm mr-1 btn-primary mt" @click="addLIAcoes" v-show="index >= 1"><i class="fa fa-plus"></i> Adicionar</button>
+                                    <button class="btn btn-sm mr-1 btn-primary mt" @click="addLIAcoes" v-show="index >= 1"><i class="fa fa-plus"/> Adicionar</button>
                                 </div>
                             </div>
                         </fieldset>
                     </template>
 
                     <button class="btn btn-sm mr-1 btn-primary mb-3" :disabled="editando" @click="addLIParticipantes">
-                        <i class="fa fa-plus"></i> Participantes
+                        <i class="fa fa-plus"/> Participantes
                     </button>
 
                     <fieldset class="mb-2" v-show="form.participantes.length > 0" v-for="(obj, index) in form.participantes" :key="index + 1500">
@@ -186,10 +186,10 @@
                             </div>
 
                             <div class="col-12 mt-3" v-show="obj.novo">
-                                <button class="btn btn-sm mr-1 btn-danger" @click="removerLIParticipantes(index)"><i class="fa fa-times"></i> Remover</button>
+                                <button class="btn btn-sm mr-1 btn-danger" @click="removerLIParticipantes(index)"><i class="fa fa-times"/> Remover</button>
 
                                 <button class="btn btn-sm mr-1 btn-primary mt" @click="addLIParticipantes" v-show="index >= 1">
-                                    <i class="fa fa-plus"></i> Adicionar
+                                    <i class="fa fa-plus"/> Adicionar
                                 </button>
                             </div>
                         </div>
@@ -222,22 +222,22 @@
 
                 <div class="col-12 col-md-12">
                     <button type="button" class="btn btn-sm mr-1 btn-success" :disabled="controle.carregando" @click="atualizar">
-                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                         Atualizar
                     </button>
 
                     <button type="button" class="btn btn-sm mr-1 btn-primary" :disabled="controle.carregando" @click="formNovo">
-                        <i class="fa fa-plus"></i> Cadastrar Ata de Reunião
+                        <i class="fa fa-plus"/> Cadastrar Ata de Reunião
                     </button>
                 </div>
             </form>
         </fieldset>
 
         <div id="conteudo">
-            <p class="mt-2 text-center" v-if="controle.carregando"><i class="fa fa-spinner fa-pulse"></i> Carregando...</p>
+            <p class="mt-2 text-center" v-if="controle.carregando"><i class="fa fa-spinner fa-pulse"/> Carregando...</p>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="table-responsive" v-show="!controle.carregando && lista.length > 0">
@@ -261,10 +261,10 @@
                             <td class="text-center">{{ atareuniao.data_fim }}</td>
                             <td class="text-center">
                                 <button type="button" class="btn btn-sm mr-1 btn-primary" @click="alterarAtaReuniao(atareuniao.id)" title="Editar">
-                                    <i class="fa fa-edit"></i>
+                                    <i class="fa fa-edit"/>
                                 </button>
                                 <button type="button" class="btn btn-sm mr-1 btn-primary" title="Gerar PDF" @click="gerarPdf(atareuniao.id)">
-                                    <i class="fa fa-file-pdf"></i>
+                                    <i class="fa fa-file-pdf"/>
                                 </button>
                             </td>
                         </tr>
@@ -279,9 +279,9 @@
                 :url="urlPaginacao"
                 :por-pagina="qntPag"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

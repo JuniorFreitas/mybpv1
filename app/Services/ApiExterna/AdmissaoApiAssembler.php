@@ -163,19 +163,19 @@ class AdmissaoApiAssembler
     private function montarLinks(int $feedbackId, bool $completo): array
     {
         $pid = ApiExternaId::encode($feedbackId);
-        $base = url('/api/v3/processos/' . $pid);
+        $base = url('/api/v3/processos/'.$pid);
 
         $links = [
             'self' => $base,
-            'etapas' => $base . '/etapas',
+            'etapas' => $base.'/etapas',
         ];
 
         if ($completo) {
-            $links['exames'] = $base . '/exames';
-            $links['documentos'] = $base . '/documentos';
-            $links['ferias'] = $base . '/ferias';
-            $links['pre_admissao'] = $base . '/pre-admissao';
-            $links['fluxo'] = url('/api/v3/fluxo/' . $pid);
+            $links['exames'] = $base.'/exames';
+            $links['documentos'] = $base.'/documentos';
+            $links['ferias'] = $base.'/ferias';
+            $links['pre_admissao'] = $base.'/pre-admissao';
+            $links['fluxo'] = url('/api/v3/fluxo/'.$pid);
         }
 
         return $links;
@@ -876,6 +876,6 @@ class AdmissaoApiAssembler
             return str_repeat('*', $len);
         }
 
-        return str_repeat('*', $len - $visible) . mb_substr($value, -$visible);
+        return str_repeat('*', $len - $visible).mb_substr($value, -$visible);
     }
 }

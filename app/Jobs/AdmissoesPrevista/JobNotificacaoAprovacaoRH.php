@@ -19,6 +19,7 @@ class JobNotificacaoAprovacaoRH implements ShouldQueue
     protected $admissao;
 
     public $timeout = 300;
+
     public $tries = 3;
 
     /**
@@ -38,7 +39,7 @@ class JobNotificacaoAprovacaoRH implements ShouldQueue
      */
     public function handle()
     {
-        \Log::info("=== JOB NOTIFICAÇÃO RH - INICIADO ===");
+        \Log::info('=== JOB NOTIFICAÇÃO RH - INICIADO ===');
         \Log::info("Admissão ID: {$this->admissao->id}");
         \Log::info("Empresa ID: {$this->admissao->empresa_id}");
 
@@ -52,10 +53,11 @@ class JobNotificacaoAprovacaoRH implements ShouldQueue
             ->pluck('email')
             ->toArray();
 
-        \Log::info("Usuários RH encontrados: " . implode(', ', $usuariosRH));
+        \Log::info('Usuários RH encontrados: '.implode(', ', $usuariosRH));
 
         if (empty($usuariosRH)) {
-            \Log::warning("Nenhum usuário RH com email encontrado - abortando");
+            \Log::warning('Nenhum usuário RH com email encontrado - abortando');
+
             return;
         }
 
@@ -65,11 +67,11 @@ class JobNotificacaoAprovacaoRH implements ShouldQueue
 
         if (count($usuariosRH) > 1) {
             $mailable->bcc(array_slice($usuariosRH, 1));
-            \Log::info("BCC adicionados: " . implode(', ', array_slice($usuariosRH, 1)));
+            \Log::info('BCC adicionados: '.implode(', ', array_slice($usuariosRH, 1)));
         }
 
         Mail::to($primeiroEmail)->send($mailable);
         \Log::info("Email enviado com sucesso para: {$primeiroEmail}");
-        \Log::info("=== JOB NOTIFICAÇÃO RH - CONCLUÍDO ===");
+        \Log::info('=== JOB NOTIFICAÇÃO RH - CONCLUÍDO ===');
     }
 }

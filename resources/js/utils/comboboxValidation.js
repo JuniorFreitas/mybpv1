@@ -46,8 +46,7 @@ function campoVisivelNaTela(el) {
  * @returns {boolean} true = não validar
  */
 export function campoIgnorarValidacao(inputIdOuEl) {
-    const el =
-        typeof inputIdOuEl === 'string' ? resolverElemento(inputIdOuEl) : inputIdOuEl
+    const el = typeof inputIdOuEl === 'string' ? resolverElemento(inputIdOuEl) : inputIdOuEl
     if (!el) return true
 
     if (el.disabled || el.getAttribute('disabled') !== null) return true
@@ -125,11 +124,7 @@ export function limparComboboxInvalido(inputId) {
  * @returns {boolean} true se válido
  */
 export function exigirCombobox(valor, inputId, opts = {}) {
-    const {
-        mensagem = MSG_PADRAO,
-        toast = true,
-        toastMsg = 'Selecione uma opção'
-    } = opts
+    const { mensagem = MSG_PADRAO, toast = true, toastMsg = 'Selecione uma opção' } = opts
 
     // disabled / readonly / oculto: não valida e limpa marca residual
     if (campoIgnorarValidacao(inputId)) {
@@ -212,11 +207,7 @@ export function limparCampoDataInvalido(inputId) {
  * @returns {boolean}
  */
 export function exigirCampoData(valor, inputId, opts = {}) {
-    const {
-        mensagem = MSG_PADRAO,
-        toast = true,
-        toastMsg = 'Informe a data'
-    } = opts
+    const { mensagem = MSG_PADRAO, toast = true, toastMsg = 'Informe a data' } = opts
 
     // disabled / readonly / oculto: não valida
     if (campoIgnorarValidacao(inputId)) {

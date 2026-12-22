@@ -1,6 +1,6 @@
 <template>
     <div>
-        <select :id="id" :name="name" :disabled="disabled" :required="required"></select>
+        <select :id="id" :name="name" :disabled="disabled" :required="required"/>
     </div>
 </template>
 

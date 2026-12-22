@@ -8,7 +8,7 @@
                     title="Negrito — *texto*"
                     @click="aplicarFormato('*', '*')"
                 >
-                    <i class="fas fa-bold"></i>
+                    <i class="fas fa-bold"/>
                 </button>
                 <button
                     type="button"
@@ -16,7 +16,7 @@
                     title="Itálico (_texto_) — o WhatsApp não possui sublinhado nativo"
                     @click="aplicarFormato('_', '_')"
                 >
-                    <i class="fas fa-italic"></i>
+                    <i class="fas fa-italic"/>
                 </button>
                 <button
                     type="button"
@@ -24,7 +24,7 @@
                     title="Tachado — ~texto~"
                     @click="aplicarFormato('~', '~')"
                 >
-                    <i class="fas fa-strikethrough"></i>
+                    <i class="fas fa-strikethrough"/>
                 </button>
                 <button
                     type="button"
@@ -32,7 +32,7 @@
                     title="Monoespaçado — ```texto```"
                     @click="aplicarFormato('```', '```')"
                 >
-                    <i class="fas fa-code"></i>
+                    <i class="fas fa-code"/>
                 </button>
             </div>
             <div class="btn-group btn-group-sm mb-1" role="group">
@@ -43,7 +43,7 @@
                     title="Inserir emoji"
                     @click="emojiAberto = !emojiAberto"
                 >
-                    <i class="far fa-smile"></i> Emoji
+                    <i class="far fa-smile"/> Emoji
                 </button>
             </div>
             <small class="text-muted d-block w-100 mt-1">
@@ -87,7 +87,7 @@
             :maxlength="maxlength"
             :value="modelValue"
             @input="onInput"
-        ></textarea>
+        />
         <small v-if="maxlength" class="text-muted">{{ (modelValue || '').length }} / {{ maxlength }} caracteres</small>
     </div>
 </template>

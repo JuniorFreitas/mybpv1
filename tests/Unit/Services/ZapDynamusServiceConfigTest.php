@@ -18,7 +18,7 @@ class ZapDynamusServiceConfigTest extends TestCase
             'services.zapdynamus.instancia' => 'instancia-teste',
         ]);
 
-        $service = new ZapDynamusService();
+        $service = new ZapDynamusService;
         $ref = new ReflectionClass($service);
 
         $baseUrl = $ref->getProperty('baseUrl');

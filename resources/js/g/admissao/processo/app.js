@@ -600,10 +600,7 @@ const app = createApp({
             vagas: [],
             areasEtiquetas: [],
             listaProjetos: [],
-            opcoesFormacaoModal:
-                typeof window !== 'undefined' && Array.isArray(window.__MYBP_ESCOLARIDADES)
-                    ? window.__MYBP_ESCOLARIDADES
-                    : [],
+            opcoesFormacaoModal: typeof window !== 'undefined' && Array.isArray(window.__MYBP_ESCOLARIDADES) ? window.__MYBP_ESCOLARIDADES : [],
 
             modeldemissao: {
                 preload: false,
@@ -711,8 +708,9 @@ const app = createApp({
 
         totalFiltrosAtivos() {
             const d = this.controle.dados
-            let total = [d.campoBusca, d.campoCPF, d.campoStatusAdmissao, d.campoTipoAdmissao, d.campoVaga, d.campoUf, d.campoCentroCusto]
-                .filter((v) => v !== '' && v !== null && v !== undefined).length
+            let total = [d.campoBusca, d.campoCPF, d.campoStatusAdmissao, d.campoTipoAdmissao, d.campoVaga, d.campoUf, d.campoCentroCusto].filter(
+                (v) => v !== '' && v !== null && v !== undefined
+            ).length
             if (this.AUTENTICADO?.temFilial && d.campoCnpj) total++
             if (d.filtroPeriodo && d.dataInicio && d.dataFim) total++
             if (d.filtroAso && d.dataInicioAso && d.dataFimAso) total++
@@ -812,36 +810,54 @@ const app = createApp({
         },
         opcoesMassaStatus() {
             return (this.listaStatusAdmissao || []).map((item) => {
-                const value = typeof item === 'object' ? item.id ?? item.value ?? item.label : item
+                const value = typeof item === 'object' ? (item.id ?? item.value ?? item.label) : item
                 const label = typeof item === 'object' ? item.label || item.nome || String(value) : String(item)
                 return { value, label }
             })
         },
         formMassaBiometriaCombo: {
-            get() { return this.boolToCombo(this.form_massa && this.form_massa.biometria) },
-            set(v) { if (this.form_massa) this.form_massa.biometria = this.comboToBool(v) }
+            get() {
+                return this.boolToCombo(this.form_massa && this.form_massa.biometria)
+            },
+            set(v) {
+                if (this.form_massa) this.form_massa.biometria = this.comboToBool(v)
+            }
         },
         formCurriculoPcdCombo: {
-            get() { return this.boolToCombo(this.form && this.form.curriculo && this.form.curriculo.pcd) },
-            set(v) { if (this.form && this.form.curriculo) this.form.curriculo.pcd = this.comboToBool(v) }
+            get() {
+                return this.boolToCombo(this.form && this.form.curriculo && this.form.curriculo.pcd)
+            },
+            set(v) {
+                if (this.form && this.form.curriculo) this.form.curriculo.pcd = this.comboToBool(v)
+            }
         },
         formParecerExFuncionarioCombo: {
-            get() { return this.boolToCombo(this.form && this.form.parecer_rh && this.form.parecer_rh.ex_funcionario) },
-            set(v) { if (this.form && this.form.parecer_rh) this.form.parecer_rh.ex_funcionario = this.comboToBool(v) }
+            get() {
+                return this.boolToCombo(this.form && this.form.parecer_rh && this.form.parecer_rh.ex_funcionario)
+            },
+            set(v) {
+                if (this.form && this.form.parecer_rh) this.form.parecer_rh.ex_funcionario = this.comboToBool(v)
+            }
         },
         formParecerTurnoCombo: {
-            get() { return this.boolToCombo(this.form && this.form.parecer_rh && this.form.parecer_rh.turnos_seis_por_dois) },
-            set(v) { if (this.form && this.form.parecer_rh) this.form.parecer_rh.turnos_seis_por_dois = this.comboToBool(v) }
+            get() {
+                return this.boolToCombo(this.form && this.form.parecer_rh && this.form.parecer_rh.turnos_seis_por_dois)
+            },
+            set(v) {
+                if (this.form && this.form.parecer_rh) this.form.parecer_rh.turnos_seis_por_dois = this.comboToBool(v)
+            }
         },
         formParecerIndicacaoCombo: {
-            get() { return this.boolToCombo(this.form && this.form.parecer_rh && this.form.parecer_rh.indicacao) },
-            set(v) { if (this.form && this.form.parecer_rh) this.form.parecer_rh.indicacao = this.comboToBool(v) }
+            get() {
+                return this.boolToCombo(this.form && this.form.parecer_rh && this.form.parecer_rh.indicacao)
+            },
+            set(v) {
+                if (this.form && this.form.parecer_rh) this.form.parecer_rh.indicacao = this.comboToBool(v)
+            }
         },
         formAvulsaPcdCombo: {
             get() {
-                return this.boolToCombo(
-                    this.formAvulsa && this.formAvulsa.curriculo && this.formAvulsa.curriculo.pcd
-                )
+                return this.boolToCombo(this.formAvulsa && this.formAvulsa.curriculo && this.formAvulsa.curriculo.pcd)
             },
             set(v) {
                 if (this.formAvulsa && this.formAvulsa.curriculo) {
@@ -851,9 +867,7 @@ const app = createApp({
         },
         formAvulsaExFuncCombo: {
             get() {
-                return this.boolToCombo(
-                    this.formAvulsa && this.formAvulsa.parecer_rh && this.formAvulsa.parecer_rh.ex_funcionario
-                )
+                return this.boolToCombo(this.formAvulsa && this.formAvulsa.parecer_rh && this.formAvulsa.parecer_rh.ex_funcionario)
             },
             set(v) {
                 if (this.formAvulsa && this.formAvulsa.parecer_rh) {
@@ -863,9 +877,7 @@ const app = createApp({
         },
         formAvulsaTurnoCombo: {
             get() {
-                return this.boolToCombo(
-                    this.formAvulsa && this.formAvulsa.parecer_rh && this.formAvulsa.parecer_rh.turnos_seis_por_dois
-                )
+                return this.boolToCombo(this.formAvulsa && this.formAvulsa.parecer_rh && this.formAvulsa.parecer_rh.turnos_seis_por_dois)
             },
             set(v) {
                 if (this.formAvulsa && this.formAvulsa.parecer_rh) {
@@ -875,9 +887,7 @@ const app = createApp({
         },
         formAvulsaIndicacaoCombo: {
             get() {
-                return this.boolToCombo(
-                    this.formAvulsa && this.formAvulsa.parecer_rh && this.formAvulsa.parecer_rh.indicacao
-                )
+                return this.boolToCombo(this.formAvulsa && this.formAvulsa.parecer_rh && this.formAvulsa.parecer_rh.indicacao)
             },
             set(v) {
                 if (this.formAvulsa && this.formAvulsa.parecer_rh) {
@@ -888,7 +898,7 @@ const app = createApp({
         filtroStatusAdmissaoOpcoes() {
             const opcoes = [{ value: '', label: 'Todos os status' }]
             ;(this.listaStatusAdmissao || []).forEach((item) => {
-                const value = typeof item === 'object' ? item.id ?? item.value ?? item.label : item
+                const value = typeof item === 'object' ? (item.id ?? item.value ?? item.label) : item
                 const label = typeof item === 'object' ? item.label || item.nome || String(value) : String(item)
                 if (value !== '' && value != null) opcoes.push({ value, label })
             })
@@ -897,7 +907,7 @@ const app = createApp({
         filtroTipoAdmissaoOpcoes() {
             const opcoes = [{ value: '', label: 'Todos os tipos' }]
             ;(this.listaTipoAdmissao || []).forEach((item) => {
-                const value = typeof item === 'object' ? item.id ?? item.value ?? item.label : item
+                const value = typeof item === 'object' ? (item.id ?? item.value ?? item.label) : item
                 const label = typeof item === 'object' ? item.label || item.nome || String(value) : String(item)
                 if (value !== '' && value != null) opcoes.push({ value, label })
             })
@@ -992,7 +1002,7 @@ const app = createApp({
             this.controle.dados.cliente_custom = parseInt(this.cliente_id)
         }
         this.urlParamGet()
-            this.abrirFiltrosAvancadosSeNecessario()
+        this.abrirFiltrosAvancadosSeNecessario()
         this.$nextTick(() => {
             const page = this.controle.dados.page
             if (this.$refs.componente && page >= 1) {
@@ -1144,9 +1154,11 @@ const app = createApp({
         },
 
         async demiteColaborador() {
-            if (!this.exigirCampoData(this.modeldemissao.form.data_desmobilizacao, 'demitir-data', {
-                toastMsg: 'Informe a data da demissão'
-            })) {
+            if (
+                !this.exigirCampoData(this.modeldemissao.form.data_desmobilizacao, 'demitir-data', {
+                    toastMsg: 'Informe a data da demissão'
+                })
+            ) {
                 return
             }
             this.modeldemissao.preload = true
@@ -1178,7 +1190,9 @@ const app = createApp({
             this.atualizar()
         },
         formatarCpfDigitos(valor) {
-            const d = String(valor || '').replace(/\D/g, '').slice(0, 11)
+            const d = String(valor || '')
+                .replace(/\D/g, '')
+                .slice(0, 11)
             if (d.length <= 3) return d
             if (d.length <= 6) return `${d.slice(0, 3)}.${d.slice(3)}`
             if (d.length <= 9) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`
@@ -1239,9 +1253,7 @@ const app = createApp({
         },
         limparFiltros() {
             const pages = this.controle.dados.pages || 20
-            const cnpjPadrao = !this.AUTENTICADO?.temFilial && this.lista_ccs?.cnpjs
-                ? Object.keys(this.lista_ccs.cnpjs)[0]
-                : ''
+            const cnpjPadrao = !this.AUTENTICADO?.temFilial && this.lista_ccs?.cnpjs ? Object.keys(this.lista_ccs.cnpjs)[0] : ''
             this.controle.dados = {
                 ...this.controle.dados,
                 autocomplete_label_anterior: '',
@@ -1578,20 +1590,12 @@ const app = createApp({
             }
 
             const dependentesAvulsa = this.$refs.dependentesAvulsa
-            if (
-                dependentesAvulsa &&
-                typeof dependentesAvulsa.validarCampos === 'function' &&
-                !dependentesAvulsa.validarCampos()
-            ) {
+            if (dependentesAvulsa && typeof dependentesAvulsa.validarCampos === 'function' && !dependentesAvulsa.validarCampos()) {
                 return false
             }
 
             const dadosBancariosAvulsa = this.$refs.dadosBancariosAvulsa
-            if (
-                dadosBancariosAvulsa &&
-                typeof dadosBancariosAvulsa.validarCampos === 'function' &&
-                !dadosBancariosAvulsa.validarCampos()
-            ) {
+            if (dadosBancariosAvulsa && typeof dadosBancariosAvulsa.validarCampos === 'function' && !dadosBancariosAvulsa.validarCampos()) {
                 return false
             }
 

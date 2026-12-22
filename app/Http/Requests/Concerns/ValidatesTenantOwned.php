@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Concerns;
 
+use Illuminate\Database\Query\Builder;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
 use Illuminate\Validation\Rules\Unique;
@@ -170,8 +171,8 @@ trait ValidatesTenantOwned
     /**
      * Aplica whereNull(deleted_at) em closures de Rule::unique/exists quando a tabela tiver soft delete.
      *
-     * @param  \Illuminate\Database\Query\Builder|\Illuminate\Database\Eloquent\Builder  $query
-     * @return \Illuminate\Database\Query\Builder|\Illuminate\Database\Eloquent\Builder
+     * @param  Builder|\Illuminate\Database\Eloquent\Builder  $query
+     * @return Builder|\Illuminate\Database\Eloquent\Builder
      */
     protected function aplicarSoftDeleteSeExistir($query, string $table)
     {

@@ -1,12 +1,13 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\RespostaAlternativas
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $link_id
  * @property int $ordem
  * @property int|null $value
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|RespostaAlternativas newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|RespostaAlternativas newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|RespostaAlternativas query()
@@ -28,8 +30,10 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder|RespostaAlternativas whereOrdem($value)
  * @method static \Illuminate\Database\Eloquent\Builder|RespostaAlternativas whereSelecionado($value)
  * @method static \Illuminate\Database\Eloquent\Builder|RespostaAlternativas whereValue($value)
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ *
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @mixin \Eloquent
  */
 class RespostaAlternativas extends Model
@@ -52,13 +56,13 @@ class RespostaAlternativas extends Model
         'alternativa_id',
         'label',
         'selecionado',
-        'value'
+        'value',
     ];
 
     protected $casts = [
         'alternativa_id' => 'int',
         'label' => 'string',
         'selecionado' => 'boolean',
-        'value' => 'int'
+        'value' => 'int',
     ];
 }

@@ -1,11 +1,15 @@
 <?php
 
 namespace App\Models;
-use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-use Spatie\Activitylog\Models\Activity;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * App\Models\NpsResposta
@@ -14,14 +18,15 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $user_id
  * @property int $empresa_id
  * @property int|null $nps_ciclo_id
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\NpsRespostaItem> $itens
- * @property-read \App\Models\NpsCiclo|null $npsCiclo
- * @property-read \App\Models\User $User
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, NpsRespostaItem> $itens
+ * @property-read NpsCiclo|null $npsCiclo
+ * @property-read User $User
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read int|null $itens_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|NpsResposta newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|NpsResposta newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|NpsResposta query()
@@ -31,14 +36,15 @@ use Illuminate\Database\Eloquent\Model;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|NpsResposta whereNpsCicloId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|NpsResposta whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|NpsResposta whereUserId($value)
+ *
  * @mixin \Eloquent
  */
 class NpsResposta extends Model
 {
-
     use LogsActivity, HasActivitylogOptions;
 
     protected static $logName = 'NpsResposta';
+
     protected $table = 'nps_respostas';
 
     public function getDescriptionForEvent(string $eventName): string
@@ -63,16 +69,19 @@ class NpsResposta extends Model
         'nps_ciclo_id' => 'integer',
     ];
 
+    /** @return BelongsTo<User, $this> */
     public function User()
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /** @return BelongsTo<NpsCiclo, $this> */
     public function npsCiclo()
     {
         return $this->belongsTo(NpsCiclo::class, 'nps_ciclo_id');
     }
 
+    /** @return HasMany<NpsRespostaItem, $this> */
     public function itens()
     {
         return $this->hasMany(NpsRespostaItem::class, 'nps_resposta_id');

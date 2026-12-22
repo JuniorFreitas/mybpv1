@@ -2,9 +2,10 @@
 
 namespace Tests\Unit\Domain\Whatsapp;
 
-use App\Domain\Whatsapp\Services\WhatsappConfigService;
+use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
 use App\Domain\Whatsapp\Services\WhatsappMessageFactory;
 use App\Domain\Whatsapp\Services\WhatsappTemplateRenderer;
+use App\Infrastructure\Whatsapp\WhatsappConfigService;
 use Mockery;
 use Tests\TestCase;
 
@@ -27,9 +28,9 @@ class WhatsappMessageFactoryRodapeTest extends TestCase
         ]);
         $configService->shouldReceive('getTemplateCorpo')->once()->andReturn('Olá {{nome_destinatario}}');
 
-        $factory = new WhatsappMessageFactory($configService, new WhatsappTemplateRenderer());
+        $factory = new WhatsappMessageFactory($configService, new WhatsappTemplateRenderer);
         $mensagem = $factory->render(
-            \App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp::ParecerRotaTransporte,
+            TipoMensagemWhatsapp::ParecerRotaTransporte,
             1,
             ['nome_destinatario' => 'João']
         );
@@ -50,9 +51,9 @@ class WhatsappMessageFactoryRodapeTest extends TestCase
         ]);
         $configService->shouldReceive('getTemplateCorpo')->once()->andReturn("Olá\n\n{{rodape_mybp}}");
 
-        $factory = new WhatsappMessageFactory($configService, new WhatsappTemplateRenderer());
+        $factory = new WhatsappMessageFactory($configService, new WhatsappTemplateRenderer);
         $mensagem = $factory->render(
-            \App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp::RecrutamentoSelecao,
+            TipoMensagemWhatsapp::RecrutamentoSelecao,
             1,
             []
         );

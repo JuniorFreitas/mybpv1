@@ -3,34 +3,45 @@
 namespace App\Jobs;
 
 use App\Events\Notificacoes\NotificacaoEvent;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
+use App\Infrastructure\Shared\Queue\ComoQuemPediu;
+use App\Jobs\Concerns\NotificaFalhaExportacao;
 use App\Models\Arquivo;
 use App\Models\Exportacao;
 use App\Models\User;
 use App\Services\Entrevistas\ParecerRotaFilter;
+use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Http\File;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
-use PhpOffice\PhpSpreadsheet\Exception;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class JobExportaParecerRota implements ShouldQueue
 {
+    use NotificaFalhaExportacao;
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     protected $userId;
+
     protected $requestData;
+
     protected $fileName;
+
     protected mixed $cacheKey;
 
     public int $timeout = 900; // Tempo máximo de execução do job (15 minutos)
+
     public int $tries = 3; // Número de tentativas antes de falhar
+
     public int $backoff = 10; // Tempo de espera entre as tentativas (em segundos)
 
     /**
@@ -41,12 +52,18 @@ class JobExportaParecerRota implements ShouldQueue
     /**
      * Create a new job instance.
      */
-    public function __construct(int $userId, array $requestData, string $fileName, string $cacheKey = null)
+    public function __construct(int $userId, array $requestData, string $fileName, ?string $cacheKey = null)
     {
         $this->userId = $userId;
         $this->requestData = $requestData;
         $this->fileName = $fileName;
         $this->cacheKey = $cacheKey;
+    }
+
+    /** Roda como quem pediu, sem `login()` no worker. */
+    public function middleware(): array
+    {
+        return [new ComoQuemPediu($this->userId)];
     }
 
     /**
@@ -58,10 +75,8 @@ class JobExportaParecerRota implements ShouldQueue
             // Atualizar cache com tentativa atual
             $this->updateCacheStatus('processing', [
                 'attempt' => $this->attempts(),
-                'max_tries' => $this->tries
+                'max_tries' => $this->tries,
             ]);
-
-            \Auth::loginUsingId($this->userId);
 
             // PERF-MEM-001: teto alinhado ao ECS ~700MB (nunca 1024M/-1 no mesmo container)
             ini_set('memory_limit', '256M');
@@ -73,7 +88,7 @@ class JobExportaParecerRota implements ShouldQueue
 
             // Valida se o usuário existe antes de prosseguir
             $user = User::find($this->userId);
-            if (!$user) {
+            if (! $user) {
                 throw new \Exception("Usuário {$this->userId} não encontrado");
             }
 
@@ -96,17 +111,17 @@ class JobExportaParecerRota implements ShouldQueue
             $this->completeExport();
 
         } catch (\Exception $e) {
-            \Log::error('Erro ao exportar parecer rota: ' . $e->getMessage());
-            \Log::error('Stack trace: ' . $e->getTraceAsString());
-            \Log::error('User ID: ' . $this->userId);
-            \Log::error('Request data: ' . json_encode($this->requestData));
+            \Log::error('Erro ao exportar parecer rota: '.$e->getMessage());
+            \Log::error('Stack trace: '.$e->getTraceAsString());
+            \Log::error('User ID: '.$this->userId);
+            \Log::error('Request data: '.json_encode($this->requestData));
             \Log::error("Tentativa {$this->attempts()}/{$this->tries} falhou");
 
             // Apenas atualiza o status da tentativa
             $this->updateCacheStatus('retrying', [
                 'attempt' => $this->attempts(),
                 'max_tries' => $this->tries,
-                'last_error' => $e->getMessage()
+                'last_error' => MensagemErroSegura::paraGravar($e),
             ]);
 
             // Re-lança a exceção para que o Laravel possa gerenciar o retry/failure
@@ -123,7 +138,7 @@ class JobExportaParecerRota implements ShouldQueue
             ->apply($this->requestData);
 
         // Aplica filtro de selecionados se existir
-        if (isset($this->requestData['selecionados']) && !empty($this->requestData['selecionados'])) {
+        if (isset($this->requestData['selecionados']) && ! empty($this->requestData['selecionados'])) {
             $query->whereIds($this->requestData['selecionados']);
         }
 
@@ -133,40 +148,39 @@ class JobExportaParecerRota implements ShouldQueue
     /**
      * Processa os dados em chunks e escreve no Excel
      */
-
     private function processDataInChunks($query): void
     {
         $head = [
-            "Cod",
-            "Nome",
-            "Destro/Canhoto",
-            "Nascimento",
-            "Idade",
-            "Endereço",
-            "Contato",
-            "E-mail",
-            "Vaga",
-            "Parecer RH Nota",
-            "Tem Rota que atende",
-            "Qual",
-            "Bairro Rota",
-            "Ponto de referência Rota",
-            "Informado sobre ponto de referência",
-            "Qual",
-            "Bairro Residência",
-            "Ponto de referência Residência",
-            "Autorizado Vale Transporte",
-            "Turno A",
-            "Turno B",
-            "Turno C",
-            "Outros",
-            "Parecer Final Rota Atende",
-            "Parecer Final Rota Tipo de Contratação",
-            "Entrevista Técnica Nota",
-            "Teste Prático Nota",
+            'Cod',
+            'Nome',
+            'Destro/Canhoto',
+            'Nascimento',
+            'Idade',
+            'Endereço',
+            'Contato',
+            'E-mail',
+            'Vaga',
+            'Parecer RH Nota',
+            'Tem Rota que atende',
+            'Qual',
+            'Bairro Rota',
+            'Ponto de referência Rota',
+            'Informado sobre ponto de referência',
+            'Qual',
+            'Bairro Residência',
+            'Ponto de referência Residência',
+            'Autorizado Vale Transporte',
+            'Turno A',
+            'Turno B',
+            'Turno C',
+            'Outros',
+            'Parecer Final Rota Atende',
+            'Parecer Final Rota Tipo de Contratação',
+            'Entrevista Técnica Nota',
+            'Teste Prático Nota',
         ];
 
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
 
         // Define o cabeçalho
@@ -177,8 +191,8 @@ class JobExportaParecerRota implements ShouldQueue
             'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
             'fill' => [
                 'fillType' => Fill::FILL_SOLID,
-                'startColor' => ['rgb' => '366092']
-            ]
+                'startColor' => ['rgb' => '366092'],
+            ],
         ];
 
         // Corrigindo o range para cobrir todas as colunas (A até AD = 30 colunas)
@@ -204,15 +218,15 @@ class JobExportaParecerRota implements ShouldQueue
 
                             if (strpos($nascimentoStr, '/') !== false) {
                                 // Formato DD/MM/YYYY
-                                $nascimento = \Carbon\Carbon::createFromFormat('d/m/Y', $nascimentoStr);
+                                $nascimento = Carbon::createFromFormat('d/m/Y', $nascimentoStr);
                             } else {
                                 // Formato padrão YYYY-MM-DD ou outros formatos que o Carbon consegue interpretar
-                                $nascimento = \Carbon\Carbon::parse($nascimentoStr);
+                                $nascimento = Carbon::parse($nascimentoStr);
                             }
 
                             $idade = $nascimento->age;
                         } catch (\Exception $e) {
-                            \Log::warning("Erro ao calcular idade para item {$item->id}: " . $e->getMessage());
+                            \Log::warning("Erro ao calcular idade para item {$item->id}: ".$e->getMessage());
                             $idade = null;
                         }
                     }
@@ -226,7 +240,7 @@ class JobExportaParecerRota implements ShouldQueue
                             $item->Curriculo->bairro,
                             $item->Curriculo->municipio,
                             $item->Curriculo->uf,
-                            $item->Curriculo->cep
+                            $item->Curriculo->cep,
                         ]);
                         $endereco = implode(', ', $enderecoPartes);
                     }
@@ -294,13 +308,14 @@ class JobExportaParecerRota implements ShouldQueue
                     $totalProcessed++;
 
                 } catch (\Exception $e) {
-                    \Log::warning("Erro ao processar item {$item->id}: " . $e->getMessage());
+                    \Log::warning("Erro ao processar item {$item->id}: ".$e->getMessage());
+
                     continue;
                 }
             }
 
-            if (!empty($rows)) {
-                $sheet->fromArray($rows, null, 'A' . $currentRow);
+            if (! empty($rows)) {
+                $sheet->fromArray($rows, null, 'A'.$currentRow);
                 $currentRow += count($rows);
             }
 
@@ -312,7 +327,7 @@ class JobExportaParecerRota implements ShouldQueue
                 $this->updateCacheStatus('processing', [
                     'progress' => min(90, ($chunkCount * 10)),
                     'chunks_processed' => $chunkCount,
-                    'records_processed' => $totalProcessed
+                    'records_processed' => $totalProcessed,
                 ]);
             }
 
@@ -321,15 +336,15 @@ class JobExportaParecerRota implements ShouldQueue
                 if (function_exists('gc_collect_cycles')) {
                     gc_collect_cycles();
                 }
-                \Log::info("Processados {$chunkCount} chunks, {$totalProcessed} registros. Memória atual: " . memory_get_usage(true) / 1024 / 1024 . " MB");
+                \Log::info("Processados {$chunkCount} chunks, {$totalProcessed} registros. Memória atual: ".memory_get_usage(true) / 1024 / 1024 .' MB');
             }
         });
 
         \Log::info("Processamento concluído. Total: {$totalProcessed} registros em {$chunkCount} chunks");
 
         // Auto-ajusta largura das colunas (corrigindo para todas as 30 colunas)
-        foreach (range('A', 'AD') as $column) {
-            $sheet->getColumnDimension($column)->setAutoSize(true);
+        for ($coluna = 1; $coluna <= 30; $coluna++) {
+            $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($coluna))->setAutoSize(true);
         }
 
         // Salva arquivo
@@ -341,7 +356,7 @@ class JobExportaParecerRota implements ShouldQueue
      */
     private function updateCacheStatus($status, $additionalData = []): void
     {
-        if (!$this->cacheKey || !Cache::has($this->cacheKey)) {
+        if (! $this->cacheKey || ! Cache::has($this->cacheKey)) {
             return;
         }
 
@@ -358,11 +373,11 @@ class JobExportaParecerRota implements ShouldQueue
         Cache::put($this->cacheKey, $cacheData, $expiresAt);
 
         if ($status === 'retrying') {
-            \Log::warning("PARECER_ROTA_EXPORT_RETRY", [
+            \Log::warning('PARECER_ROTA_EXPORT_RETRY', [
                 'user_id' => $this->userId,
                 'attempt' => $additionalData['attempt'] ?? 0,
                 'max_tries' => $additionalData['max_tries'] ?? 3,
-                'last_error' => $additionalData['last_error'] ?? 'Unknown'
+                'last_error' => $additionalData['last_error'] ?? 'Unknown',
             ]);
         }
     }
@@ -374,11 +389,11 @@ class JobExportaParecerRota implements ShouldQueue
     {
         Cache::forget($this->cacheKey);
 
-        \Log::info("PARECER_ROTA_EXPORT_SUCCESS", [
+        \Log::info('PARECER_ROTA_EXPORT_SUCCESS', [
             'user_id' => $this->userId,
             'filename' => $this->fileName,
             'attempts' => $this->attempts(),
-            'cache_key' => $this->cacheKey
+            'cache_key' => $this->cacheKey,
         ]);
     }
 
@@ -389,7 +404,7 @@ class JobExportaParecerRota implements ShouldQueue
     {
         Cache::forget($this->cacheKey);
 
-        \Log::error("PARECER_ROTA_EXPORT_FAILED_FINAL", [
+        \Log::error('PARECER_ROTA_EXPORT_FAILED_FINAL', [
             'user_id' => $this->userId,
             'filename' => $this->fileName,
             'total_attempts' => $this->tries,
@@ -397,29 +412,10 @@ class JobExportaParecerRota implements ShouldQueue
             'error_file' => $exception->getFile(),
             'error_line' => $exception->getLine(),
             'cache_key' => $this->cacheKey,
-            'stack_trace' => $exception->getTraceAsString()
+            'stack_trace' => $exception->getTraceAsString(),
         ]);
 
-        try {
-            // Notificação de falha (usando valores padrão se constantes não existirem)
-            Event::dispatch(new NotificacaoEvent([
-                'user_id' => $this->userId,
-                'local' => 'Parecer Rota',
-                'error_message' => "Exportação falhou após {$this->tries} tentativas: " . $exception->getMessage(),
-                'filename' => $this->fileName
-            ], 'exportacao_falha', 'erro'));
-
-            \Log::info("PARECER_ROTA_EXPORT_NOTIFICATION_SENT", [
-                'user_id' => $this->userId,
-                'type' => 'failure'
-            ]);
-
-        } catch (\Exception $e) {
-            \Log::error("PARECER_ROTA_EXPORT_NOTIFICATION_FAILED", [
-                'user_id' => $this->userId,
-                'notification_error' => $e->getMessage()
-            ]);
-        }
+        $this->notificarFalhaExportacao($this->userId, 'Parecer Rota');
     }
 
     /**
@@ -431,9 +427,9 @@ class JobExportaParecerRota implements ShouldQueue
             $writer = new Xlsx($spreadsheet);
 
             // Cria arquivo temporário local
-            $tempFile = storage_path('app/temp/' . $this->fileName);
+            $tempFile = storage_path('app/temp/'.$this->fileName);
 
-            if (!file_exists(dirname($tempFile))) {
+            if (! file_exists(dirname($tempFile))) {
                 mkdir(dirname($tempFile), 0755, true);
             }
 
@@ -442,16 +438,16 @@ class JobExportaParecerRota implements ShouldQueue
 
             // Upload para S3 usando o disco de exportação
             $s3Path = Storage::disk(Arquivo::DISCO_EXPORTACAO)
-                ->putFile('', new \Illuminate\Http\File($tempFile), 'private');
+                ->putFile('', new File($tempFile), 'private');
 
-            if (!$s3Path) {
+            if (! $s3Path) {
                 throw new \Exception('Falha ao fazer upload para S3');
             }
 
             // Remove arquivo temporário do servidor
             unlink($tempFile);
 
-            $local = "Parecer - Rota";
+            $local = 'Parecer - Rota';
 
             // Registra na tabela de exportações
             Exportacao::create([
@@ -475,7 +471,7 @@ class JobExportaParecerRota implements ShouldQueue
                 'local' => $local,
             ], 'exportacao_excel', 'padrao'));
 
-            \Log::info("Exportação de Parecer Rota concluída e salva no S3. Arquivo: {$s3Path}. Memória final: " . memory_get_usage(true) / 1024 / 1024 . " MB");
+            \Log::info("Exportação de Parecer Rota concluída e salva no S3. Arquivo: {$s3Path}. Memória final: ".memory_get_usage(true) / 1024 / 1024 .' MB');
 
         } catch (\Exception $e) {
             // Remove arquivo temporário se existir
@@ -483,7 +479,7 @@ class JobExportaParecerRota implements ShouldQueue
                 unlink($tempFile);
             }
 
-            \Log::error("Erro ao salvar arquivo: " . $e->getMessage());
+            \Log::error('Erro ao salvar arquivo: '.$e->getMessage());
             throw $e;
         }
     }

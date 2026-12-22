@@ -53,7 +53,7 @@
                             :disabled="loading"
                             @click="$emit('atualizar')"
                         >
-                            <i :class="iconeBotaoAtualizar"></i>
+                            <i :class="iconeBotaoAtualizar"/>
                             Atualizar
                         </button>
                     </div>

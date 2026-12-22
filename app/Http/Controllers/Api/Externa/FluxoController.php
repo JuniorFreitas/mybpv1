@@ -13,9 +13,7 @@ class FluxoController extends Controller
 {
     use ResolvesApiExternaContext;
 
-    public function __construct(private readonly FluxoRhApiService $service)
-    {
-    }
+    public function __construct(private readonly FluxoRhApiService $service) {}
 
     public function show(Request $request, string $publicId): JsonResponse
     {

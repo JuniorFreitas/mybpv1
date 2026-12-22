@@ -14,6 +14,7 @@ class IntermitenteFixoPrevistaFilterApplier
     use AppliesApprovalFlowStatusFilter;
 
     private array $filtros;
+
     private User $user;
 
     private const TABLE = 'intermitente_fixo_previstas';
@@ -58,32 +59,33 @@ class IntermitenteFixoPrevistaFilterApplier
         $parts = explode('lpve', $token, 2);
         $id = isset($parts[1]) ? (int) $parts[1] : 0;
         if ($id > 0) {
-            $query->where(self::TABLE . '.id', $id);
+            $query->where(self::TABLE.'.id', $id);
         }
     }
 
     private function applyPeriodo(Builder $query): void
     {
         $filtroPeriodo = ($this->filtros['filtroPeriodo'] ?? '') === 'true' || ($this->filtros['filtroPeriodo'] ?? false) === true;
-        if (!$filtroPeriodo) {
+        if (! $filtroPeriodo) {
             return;
         }
         $dataInicio = $this->filtros['dataInicio'] ?? null;
         $dataFim = $this->filtros['dataFim'] ?? null;
         if ($dataInicio && $dataFim) {
-            $inicio = new DataHora($dataInicio . ' 00:00:00');
-            $fim = new DataHora($dataFim . ' 23:59:59');
-            $query->where(self::TABLE . '.created_at', '>=', $inicio->dataHoraInsert())
-                ->where(self::TABLE . '.created_at', '<=', $fim->dataHoraInsert());
+            $inicio = new DataHora($dataInicio.' 00:00:00');
+            $fim = new DataHora($dataFim.' 23:59:59');
+            $query->where(self::TABLE.'.created_at', '>=', $inicio->dataHoraInsert())
+                ->where(self::TABLE.'.created_at', '<=', $fim->dataHoraInsert());
+
             return;
         }
-        if (!empty($this->filtros['periodo'])) {
+        if (! empty($this->filtros['periodo'])) {
             $periodo = explode(' até ', $this->filtros['periodo']);
             if (count($periodo) === 2) {
-                $inicio = new DataHora(trim($periodo[0]) . ' 00:00:00');
-                $fim = new DataHora(trim($periodo[1]) . ' 23:59:59');
-                $query->where(self::TABLE . '.created_at', '>=', $inicio->dataHoraInsert())
-                    ->where(self::TABLE . '.created_at', '<=', $fim->dataHoraInsert());
+                $inicio = new DataHora(trim($periodo[0]).' 00:00:00');
+                $fim = new DataHora(trim($periodo[1]).' 23:59:59');
+                $query->where(self::TABLE.'.created_at', '>=', $inicio->dataHoraInsert())
+                    ->where(self::TABLE.'.created_at', '<=', $fim->dataHoraInsert());
             }
         }
     }
@@ -96,8 +98,8 @@ class IntermitenteFixoPrevistaFilterApplier
         $busca = $this->filtros['campoBusca'];
         $query->where(function ($q) use ($busca) {
             $q->whereHas('Colaborador', function ($c) use ($busca) {
-                $c->where('nome', 'like', '%' . $busca . '%')->orWhere('id', $busca);
-            })->orWhere(self::TABLE . '.id', $busca);
+                $c->where('nome', 'like', '%'.$busca.'%')->orWhere('id', $busca);
+            })->orWhere(self::TABLE.'.id', $busca);
         });
     }
 
@@ -111,10 +113,10 @@ class IntermitenteFixoPrevistaFilterApplier
             return;
         }
         $query->whereHas('Colaborador.Curriculo', function ($c) use ($cpfDigits) {
-            $c->where('cpf', 'like', '%' . $cpfDigits . '%')
+            $c->where('cpf', 'like', '%'.$cpfDigits.'%')
                 ->orWhereRaw(
                     "REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(cpf,''), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ?",
-                    ['%' . $cpfDigits . '%']
+                    ['%'.$cpfDigits.'%']
                 );
         });
     }
@@ -130,9 +132,9 @@ class IntermitenteFixoPrevistaFilterApplier
             $query,
             $status,
             [
-                'gestor' => self::TABLE . '.status_aprovacao',
-                'extra' => self::TABLE . '.status_aprovacao_extra',
-                'rh' => self::TABLE . '.status_aprovacao_rh',
+                'gestor' => self::TABLE.'.status_aprovacao',
+                'extra' => self::TABLE.'.status_aprovacao_extra',
+                'rh' => self::TABLE.'.status_aprovacao_rh',
             ],
             IntermitenteFixoPrevista::STATUS_APROVADO,
             IntermitenteFixoPrevista::STATUS_REPROVADO,
@@ -142,15 +144,15 @@ class IntermitenteFixoPrevistaFilterApplier
 
     private function applyPermissoes(Builder $query): void
     {
-        if (!empty($this->filtros['_full_export_access'])) {
+        if (! empty($this->filtros['_full_export_access'])) {
             return;
         }
         if ($this->user->temPrivilegioGestaoRh() || $this->user->can('privilegio_aprovar_por_rh') || $this->user->can('privilegio_aprovar_rh')) {
             return;
         }
         $query->where(function ($q) {
-            $q->where(self::TABLE . '.user_id', $this->user->id)
-                ->orWhere(self::TABLE . '.gestor_id', $this->user->id);
+            $q->where(self::TABLE.'.user_id', $this->user->id)
+                ->orWhere(self::TABLE.'.gestor_id', $this->user->id);
         });
     }
 
@@ -159,13 +161,13 @@ class IntermitenteFixoPrevistaFilterApplier
         $ordenacao = $this->filtros['ordenacao'] ?? 'created_at_desc';
         switch ($ordenacao) {
             case 'created_at_asc':
-                $query->orderBy(self::TABLE . '.created_at', 'asc');
+                $query->orderBy(self::TABLE.'.created_at', 'asc');
                 break;
             case 'updated_at_desc':
-                $query->orderByDesc(self::TABLE . '.updated_at');
+                $query->orderByDesc(self::TABLE.'.updated_at');
                 break;
             default:
-                $query->orderByDesc(self::TABLE . '.created_at');
+                $query->orderByDesc(self::TABLE.'.created_at');
         }
     }
 }

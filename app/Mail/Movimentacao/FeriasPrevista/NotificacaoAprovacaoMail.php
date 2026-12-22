@@ -42,16 +42,16 @@ class NotificacaoAprovacaoMail extends Mailable
         $nomeAprovacaoExtra = $this->dados['nome_aprovacao_extra'] ?? 'Aprovação Extra';
 
         $assuntos = [
-            'criacao' => "Notificação — Férias — sua aprovação como gestor",
+            'criacao' => 'Notificação — Férias — sua aprovação como gestor',
             'pendente_aprovacao_extra' => "Notificação — Férias — aguardando aprovação de {$nomeAprovacaoExtra}",
-            'pendente_aprovacao_rh' => "Notificação — Férias — aguardando aprovação do RH",
-            'reprovado_gestor' => "Notificação — Férias — reprovadas pelo gestor",
+            'pendente_aprovacao_rh' => 'Notificação — Férias — aguardando aprovação do RH',
+            'reprovado_gestor' => 'Notificação — Férias — reprovadas pelo gestor',
             'reprovado_aprovacao_extra' => "Notificação — Férias — reprovadas por {$nomeAprovacaoExtra}",
-            'reprovado_rh' => "Notificação — Férias — reprovadas pelo RH",
-            'cancelado' => "Notificação — Férias — canceladas",
-            'aprovado_final' => "Notificação — Férias — aprovadas em todas as etapas",
+            'reprovado_rh' => 'Notificação — Férias — reprovadas pelo RH',
+            'cancelado' => 'Notificação — Férias — canceladas',
+            'aprovado_final' => 'Notificação — Férias — aprovadas em todas as etapas',
         ];
 
-        return $assuntos[$tipo] ?? "Notificação — Férias";
+        return $assuntos[$tipo] ?? 'Notificação — Férias';
     }
 }

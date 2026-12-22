@@ -145,7 +145,7 @@ class CihApiService
                     'nome' => $c->nome,
                     'cpf' => ApiExternaResponse::mascararCpf($c->cpf),
                     'links' => [
-                        'processo' => url('/api/v3/processos/' . ApiExternaId::encode((int) $c->id)),
+                        'processo' => url('/api/v3/processos/'.ApiExternaId::encode((int) $c->id)),
                     ],
                 ])
                 ->all();
@@ -155,8 +155,8 @@ class CihApiService
             'public_id' => $pid,
             'colaboradores' => $itens,
             'links' => [
-                'self' => url('/api/v3/cih/' . $pid . '/colaboradores'),
-                'cih' => url('/api/v3/cih/' . $pid),
+                'self' => url('/api/v3/cih/'.$pid.'/colaboradores'),
+                'cih' => url('/api/v3/cih/'.$pid),
             ],
         ];
     }
@@ -206,10 +206,10 @@ class CihApiService
         if (! empty($filtros['q'])) {
             $q = trim((string) $filtros['q']);
             $query->where(function ($inner) use ($q) {
-                $inner->where('t.label', 'like', '%' . $q . '%')
-                    ->orWhere('a.label', 'like', '%' . $q . '%')
-                    ->orWhere('g.nome', 'like', '%' . $q . '%')
-                    ->orWhere('c.acao', 'like', '%' . $q . '%');
+                $inner->where('t.label', 'like', '%'.$q.'%')
+                    ->orWhere('a.label', 'like', '%'.$q.'%')
+                    ->orWhere('g.nome', 'like', '%'.$q.'%')
+                    ->orWhere('c.acao', 'like', '%'.$q.'%');
             });
         }
     }
@@ -239,8 +239,8 @@ class CihApiService
             'centro_custo_public_id' => ApiExternaId::encode($row->centro_custo_id ?? null),
             'empresa_public_id' => ApiExternaId::encode($row->cliente_id ?? null),
             'links' => [
-                'self' => url('/api/v3/cih/' . $pid),
-                'colaboradores' => url('/api/v3/cih/' . $pid . '/colaboradores'),
+                'self' => url('/api/v3/cih/'.$pid),
+                'colaboradores' => url('/api/v3/cih/'.$pid.'/colaboradores'),
             ],
         ];
 

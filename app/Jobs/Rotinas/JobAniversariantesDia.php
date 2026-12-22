@@ -17,9 +17,7 @@ class JobAniversariantesDia implements ShouldQueue
 
     public $tries = 3;
 
-    public function __construct()
-    {
-    }
+    public function __construct() {}
 
     public function __invoke(): void
     {

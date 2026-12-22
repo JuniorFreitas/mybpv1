@@ -3,26 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Feedback\StoreMetasFeedbackRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\MetasFeedback;
 use DB;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class MetasFeedbackController extends Controller
 {
     /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function index()
-    {
-        //
-    }
-
-    /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -32,8 +25,8 @@ class MetasFeedbackController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
     public function store(StoreMetasFeedbackRequest $request)
     {
@@ -46,58 +39,15 @@ class MetasFeedbackController extends Controller
             MetasFeedback::create($dados);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error STORE META FEEDBACK:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
+            $msg = "error STORE META FEEDBACK:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".auth()->user()->nome;
             \Log::debug($msg);
-            return response()->json(['msg' => $msg], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
-    }
-
-    /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\MetasFeedback $metasFeedback
-     * @return \Illuminate\Http\Response
-     */
-    public function show(MetasFeedback $metasFeedback)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param \App\Models\MetasFeedback $metasFeedback
-     * @return \Illuminate\Http\Response
-     */
-    public function edit(MetasFeedback $metasFeedback)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\MetasFeedback $metasFeedback
-     * @return \Illuminate\Http\Response
-     */
-    public function update(Request $request, MetasFeedback $metasFeedback)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\MetasFeedback $metasFeedback
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(MetasFeedback $metasFeedback)
-    {
-        //
     }
 
     public function atualizar(Request $request)
@@ -110,5 +60,4 @@ class MetasFeedbackController extends Controller
         ], 200);
 
     }
-
 }

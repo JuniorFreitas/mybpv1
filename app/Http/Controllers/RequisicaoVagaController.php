@@ -2,28 +2,50 @@
 
 namespace App\Http\Controllers;
 
+use App\Application\Recrutamento\DTOs\AprovarRequisicaoVagaInput;
+use App\Application\Recrutamento\DTOs\SalvarRequisicaoVagaInput;
+use App\Application\Recrutamento\UseCases\AprovarRequisicaoVagaUseCase;
+use App\Application\Recrutamento\UseCases\AtualizarRequisicaoVagaUseCase;
+use App\Application\Recrutamento\UseCases\CriarRequisicaoVagaUseCase;
+use App\Domain\Recrutamento\Enums\EtapaAprovacaoRequisicaoVaga;
+use App\Domain\Recrutamento\Exceptions\AprovacaoExtraRequisicaoNaoAutorizadaException;
+use App\Domain\Recrutamento\Exceptions\AprovacaoExtraRequisicaoNaoConfiguradaException;
+use App\Domain\Recrutamento\Exceptions\CamposCustomizadosRequisicaoInvalidosException;
+use App\Domain\Recrutamento\Exceptions\DecisaoRequisicaoVagaInvalidaException;
+use App\Domain\Recrutamento\Exceptions\RequisicaoVagaNaoEncontradaException;
+use App\Domain\Recrutamento\Exceptions\SequenciaAprovacaoRequisicaoInvalidaException;
+use App\Domain\Shared\Exceptions\TenantNaoResolvidoException;
+use App\Http\Controllers\Concerns\ValidaAcessoAnexoTenant;
+use App\Http\Requests\Movimentacao\StoreRequisicaoVagaRequest;
+use App\Http\Requests\Movimentacao\UpdateRequisicaoVagaRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Jobs\JobExportaRequisicaoVaga;
 use App\Jobs\RequisicaoVaga\JobNotificacaoRecursiva;
+use App\Models\AprovacaoExtraConfig;
 use App\Models\Arquivo;
 use App\Models\CentroCusto;
 use App\Models\Cliente;
-use App\Models\RequisicaoVagaCustomCampo;
 use App\Models\RequisicaoVagaMovimentacao;
 use App\Models\User;
 use App\Models\Vaga;
 use App\Services\Cih\CihLotacaoResolver;
 use App\Services\Planejamento\Movimentacao\LotacaoLabelResolver;
 use App\Services\RequisicaoVaga\RequisicaoVagaFilterApplier;
-use DB;
+use App\Support\MovimentacaoPayloadGuard;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\View\View;
 use MasterTag\DataHora;
 
 class RequisicaoVagaController extends Controller
 {
+    use ValidaAcessoAnexoTenant;
+
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -33,7 +55,7 @@ class RequisicaoVagaController extends Controller
     /**
      * Tela de configuração dos campos personalizados por empresa.
      *
-     * @return \Illuminate\View\View
+     * @return View
      */
     public function configurarCampos()
     {
@@ -41,117 +63,52 @@ class RequisicaoVagaController extends Controller
     }
 
     /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @return JsonResponse
      */
-    public function store(\App\Http\Requests\Movimentacao\StoreRequisicaoVagaRequest $request)
+    public function store(StoreRequisicaoVagaRequest $request)
     {
         $dados = $request->all();
-        $dados['previsao_inicio'] = !empty($dados['imediata']) ? null : ($dados['previsao_inicio'] ?? null);
-        $dados['outras_informacoes']['salario_valor'] = ($dados['outras_informacoes']['salario'] ?? '') == 'exceção'
+        $dados['previsao_inicio'] = ! empty($dados['imediata']) ? null : ($dados['previsao_inicio'] ?? null);
+        $dadosMerge = MovimentacaoPayloadGuard::filtrarParaCadastro(
+            array_merge($dados, $dados['outras_informacoes'] ?? [])
+        );
+        $dadosMerge['salario_valor'] = ($dados['outras_informacoes']['salario'] ?? '') == 'exceção'
             ? ($dados['outras_informacoes']['salario_valor_format'] ?? null)
             : null;
-        $dados['user_id'] = auth()->user()->id;
+        unset($dadosMerge['outras_informacoes']);
 
-        $customValidation = $this->validarCustomValues(auth()->user()->empresa_id, $dados['custom_values'] ?? []);
-        if ($customValidation !== true) {
-            return response()->json([
-                'msg' => 'Erro ao Solicitar Vaga',
-                'erros' => $customValidation
-            ], 400);
-        }
         try {
-            DB::beginTransaction();
-            $dadosMerge = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro(
-                array_merge($dados, $dados['outras_informacoes'] ?? [])
-            );
-            $dadosMerge['empresa_id'] = auth()->user()->empresa_id;
-            $dadosMerge['user_id'] = auth()->user()->id;
-            $dadosMerge['salario_valor'] = ($dados['outras_informacoes']['salario'] ?? '') == 'exceção' ? ($dados['outras_informacoes']['salario_valor_format'] ?? null) : null;
-            unset($dadosMerge['outras_informacoes']);
-            $dadosMerge['custom_values'] = $this->sanitizarCustomValues(auth()->user()->empresa_id, $dados['custom_values'] ?? []);
-            $requisicao = RequisicaoVagaMovimentacao::create($dadosMerge);
-            DB::commit();
-            JobNotificacaoRecursiva::dispatch($requisicao->id, $requisicao->empresa_id);
+            app(CriarRequisicaoVagaUseCase::class)->executar(new SalvarRequisicaoVagaInput(
+                dadosLimpos: $dadosMerge,
+                customValues: is_array($dados['custom_values'] ?? null) ? $dados['custom_values'] : [],
+                usuarioId: (int) (auth()->id() ?? 0),
+            ));
+
             return response()->json([], 201);
-        } catch (\Exception $e) {
-            DB::rollback();
-            $msg = "erro ao salvar Solicitação:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
-            \Log::debug($msg);
-            return response()->json(['msg' => $msg], 400);
-        }
-    }
+        } catch (CamposCustomizadosRequisicaoInvalidosException $e) {
+            return response()->json([
+                'msg' => MensagemErroSegura::paraUsuario($e),
+                'erros' => $e->erros(),
+            ], 400);
+        } catch (TenantNaoResolvidoException $e) {
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 403);
+        } catch (\Throwable) {
+            \Log::error('Falha ao salvar requisição de vaga', [
+                'usuario_id' => (int) (auth()->id() ?? 0),
+            ]);
 
-    /**
-     * Valida valores dos campos custom obrigatórios. Retorna true se ok, ou array de erros.
-     */
-    private function validarCustomValues(int $empresaId, $customValues): bool|array
-    {
-        $campos = RequisicaoVagaCustomCampo::withoutGlobalScopes()
-            ->where('empresa_id', $empresaId)
-            ->where('obrigatorio', true)
-            ->get();
-        $erros = [];
-        $customValues = is_array($customValues) ? $customValues : [];
-        foreach ($campos as $campo) {
-            $valor = $customValues[$campo->id] ?? $customValues[(string) $campo->id] ?? null;
-            if ($valor === null || $valor === '') {
-                $erros['custom_values.' . $campo->id] = ["O campo \"{$campo->label}\" é obrigatório."];
-            }
+            return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
-        return empty($erros) ? true : $erros;
-    }
-
-    /**
-     * Mantém apenas chaves que são ids de campos custom da empresa; valores como string.
-     */
-    private function sanitizarCustomValues(int $empresaId, array $customValues): array
-    {
-        $ids = RequisicaoVagaCustomCampo::withoutGlobalScopes()
-            ->where('empresa_id', $empresaId)
-            ->pluck('id')
-            ->all();
-        $out = [];
-        foreach ($ids as $id) {
-            $key = $id;
-            $keyStr = (string) $id;
-            $v = $customValues[$key] ?? $customValues[$keyStr] ?? null;
-            if ($v !== null && $v !== '') {
-                $out[$keyStr] = is_scalar($v) ? (string) $v : json_encode($v);
-            }
-        }
-        return $out;
-    }
-
-    /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\RequisicaoVagaMovimentacao $requisicaoVaga
-     * @return \Illuminate\Http\Response
-     */
-    public function show(RequisicaoVagaMovimentacao $requisicaoVaga)
-    {
-        //
     }
 
     /**
      * Show the form for editing the specified resource.
      * Performático: 3 queries enxutas (apenas colunas necessárias), sem carregar relações completas.
      *
-     * @param \App\Models\RequisicaoVagaMovimentacao $requisicaoVaga
-     * @return \App\Models\RequisicaoVagaMovimentacao
+     * @return RequisicaoVagaMovimentacao
      */
     public function edit(RequisicaoVagaMovimentacao $requisicaoVaga)
     {
@@ -180,7 +137,7 @@ class RequisicaoVagaController extends Controller
         $cliente = $requisicaoVaga->cliente_id
             ? Cliente::where('id', $requisicaoVaga->cliente_id)->select('razao_social', 'cnpj')->first()
             : null;
-        $labelCliente = $cliente ? $cliente->razao_social . ' | ' . $cliente->cnpj : '';
+        $labelCliente = $cliente ? $cliente->razao_social.' | '.$cliente->cnpj : '';
 
         $requisicaoVaga->autocomplete_label_cargo_modal = $nomeCargo;
         $requisicaoVaga->autocomplete_label_cargo_modal_anterior = $nomeCargo;
@@ -225,152 +182,110 @@ class RequisicaoVagaController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\RequisicaoVagaMovimentacao $requisicaoVaga
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @return JsonResponse
      */
-    public function update(\App\Http\Requests\Movimentacao\UpdateRequisicaoVagaRequest $request, RequisicaoVagaMovimentacao $requisicaoVaga)
+    public function update(UpdateRequisicaoVagaRequest $request, RequisicaoVagaMovimentacao $requisicaoVaga)
     {
         $dados = $request->all();
-        $dados['previsao_inicio'] = !empty($dados['imediata']) ? null : ($dados['previsao_inicio'] ?? null);
-        $dados['outras_informacoes']['salario_valor'] = ($dados['outras_informacoes']['salario'] ?? '') == 'exceção'
+        $dados['previsao_inicio'] = ! empty($dados['imediata']) ? null : ($dados['previsao_inicio'] ?? null);
+        $dadosMerge = MovimentacaoPayloadGuard::filtrarParaCadastro(
+            array_merge($dados, $dados['outras_informacoes'] ?? [])
+        );
+        $dadosMerge['salario_valor'] = ($dados['outras_informacoes']['salario'] ?? '') == 'exceção'
             ? ($dados['outras_informacoes']['salario_valor_format'] ?? null)
             : null;
+        unset($dadosMerge['outras_informacoes']);
 
         try {
-            DB::beginTransaction();
-            $dadosMerge = \App\Support\MovimentacaoPayloadGuard::filtrarParaCadastro(
-                array_merge($dados, $dados['outras_informacoes'] ?? [])
+            app(AtualizarRequisicaoVagaUseCase::class)->executar(
+                (int) $requisicaoVaga->id,
+                new SalvarRequisicaoVagaInput(
+                    dadosLimpos: $dadosMerge,
+                    customValues: is_array($dados['custom_values'] ?? null) ? $dados['custom_values'] : [],
+                    usuarioId: (int) (auth()->id() ?? 0),
+                )
             );
-            $dadosMerge['salario_valor'] = ($dados['outras_informacoes']['salario'] ?? '') == 'exceção' ? ($dados['outras_informacoes']['salario_valor_format'] ?? null) : null;
-            unset($dadosMerge['outras_informacoes']);
-            $dadosMerge['custom_values'] = $this->sanitizarCustomValues($requisicaoVaga->empresa_id, $dados['custom_values'] ?? []);
-            $requisicaoVaga->update($dadosMerge);
-            DB::commit();
+
             return response()->json([], 201);
-        } catch (\Exception $e) {
-            DB::rollback();
-            $msg = "error ao alterar Solicitação:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
-            \Log::debug($msg);
+        } catch (TenantNaoResolvidoException $e) {
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 403);
+        } catch (RequisicaoVagaNaoEncontradaException) {
+            return response()->json(['msg' => 'Registro não encontrado'], 404);
+        } catch (\Throwable) {
+            \Log::error('Falha ao alterar requisição de vaga', [
+                'requisicao_vaga_id' => (int) $requisicaoVaga->id,
+                'usuario_id' => (int) (auth()->id() ?? 0),
+            ]);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\RequisicaoVagaMovimentacao $requisicaoVaga
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(RequisicaoVagaMovimentacao $requisicaoVaga)
-    {
-        //
     }
 
     public function aprovar(Request $request, RequisicaoVagaMovimentacao $requisicaoVaga)
     {
         $this->authorize('privilegio_aprovar_por_gestor');
-        $dados = $request->input();
-        try {
-            DB::beginTransaction();
-            $requisicaoVaga->update([
-                'user_aprovacao_id' => auth()->user()->id,
-                'data_aprovacao' => (new DataHora())->dataHoraInsert(),
-                'obs_aprovacao' => $dados['obs_aprovacao'],
-                'status_aprovacao' => $dados['status_aprovacao'],
-            ]);
-            DB::commit();
 
-            JobNotificacaoRecursiva::dispatch($requisicaoVaga->id, $requisicaoVaga->empresa_id);
-
-            return response()->json([], 201);
-        } catch (\Exception $e) {
-            DB::rollback();
-            $msg = "error ao alterar Solicitação:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
-            \Log::debug($msg);
-            return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
-        }
+        return $this->executarAprovacaoEtapa(
+            $requisicaoVaga,
+            EtapaAprovacaoRequisicaoVaga::GESTOR,
+            $request->input('status_aprovacao'),
+            $request->input('obs_aprovacao'),
+        );
     }
 
     public function aprovarExtra(Request $request, RequisicaoVagaMovimentacao $requisicaoVaga)
     {
-        $dados = $request->input();
-
-        // Busca configuração ativa de aprovação extra para requisição de vaga
-        $config = \App\Models\AprovacaoExtraConfig::getConfigAtiva(auth()->user()->empresa_id, 'requisicao_vaga');
-
-        if (!$config) {
-            return response()->json(['msg' => 'Não existe configuração de aprovação extra ativa'], 400);
-        }
-
-        // Verifica se o usuário pode aprovar
-        if (!$config->podeAprovar(auth()->id())) {
-            return response()->json(['msg' => 'Você não tem permissão para aprovar esta solicitação'], 403);
-        }
-
-        try {
-            DB::beginTransaction();
-
-            $requisicaoVaga->update([
-                'aprovacao_extra_id' => auth()->id(),
-                'data_aprovacao_extra' => (new DataHora())->dataHoraInsert(),
-                'obs_aprovacao_extra' => $dados['obs_aprovacao_extra'] ?? null,
-                'status_aprovacao_extra' => $dados['status_aprovacao_extra'],
-            ]);
-
-            DB::commit();
-
-            JobNotificacaoRecursiva::dispatch($requisicaoVaga->id, $requisicaoVaga->empresa_id);
-
-            return response()->json([], 201);
-        } catch (\Exception $e) {
-            DB::rollback();
-            $msg = "erro ao aprovar Requisição de Vaga - Aprovação Extra: {$e->getFile()}, {$e->getMessage()}, {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
-            \Log::debug($msg);
-            return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
-        }
+        return $this->executarAprovacaoEtapa(
+            $requisicaoVaga,
+            EtapaAprovacaoRequisicaoVaga::EXTRA,
+            $request->input('status_aprovacao_extra'),
+            $request->input('obs_aprovacao_extra'),
+        );
     }
 
     public function aprovarRh(Request $request, RequisicaoVagaMovimentacao $requisicaoVaga)
     {
         $this->authorize('privilegio_aprovar_por_rh');
-        $dados = $request->input();
 
-        // Valida status obrigatório
-        $statusRh = $dados['status_aprovacao_rh'] ?? null;
-        if (empty($statusRh) || !in_array($statusRh, ['aprovado', 'reprovado'], true)) {
-            return response()->json(['msg' => 'Selecione Aprovar ou Reprovar na aprovação RH.'], 400);
-        }
+        return $this->executarAprovacaoEtapa(
+            $requisicaoVaga,
+            EtapaAprovacaoRequisicaoVaga::RH,
+            $request->input('status_aprovacao_rh'),
+            $request->input('obs_rh'),
+        );
+    }
 
-        // Valida se está na sequência correta de aprovações
-        if ($requisicaoVaga->status_aprovacao !== 'aprovado') {
-            return response()->json(['msg' => 'Solicitação não foi aprovada pelo gestor'], 400);
-        }
-
-        $config = \App\Models\AprovacaoExtraConfig::getConfigAtiva(auth()->user()->empresa_id, 'requisicao_vaga');
-        if ($config && $requisicaoVaga->status_aprovacao_extra !== 'aprovado') {
-            return response()->json(['msg' => 'Solicitação não foi aprovada pela aprovação extra'], 400);
-        }
-
+    private function executarAprovacaoEtapa(
+        RequisicaoVagaMovimentacao $requisicaoVaga,
+        EtapaAprovacaoRequisicaoVaga $etapa,
+        mixed $decisao,
+        mixed $observacao,
+    ): JsonResponse {
         try {
-            DB::beginTransaction();
-
-            $requisicaoVaga->update([
-                'rh_aprovacao_id' => auth()->user()->id,
-                'data_aprovacao_rh' => (new DataHora())->dataHoraInsert(),
-                'obs_rh' => $dados['obs_rh'] ?? null,
-                'status_aprovacao_rh' => $statusRh,
-            ]);
-
-            DB::commit();
-
-            JobNotificacaoRecursiva::dispatch($requisicaoVaga->id, $requisicaoVaga->empresa_id);
+            app(AprovarRequisicaoVagaUseCase::class)->executar(new AprovarRequisicaoVagaInput(
+                requisicaoId: (int) $requisicaoVaga->id,
+                etapa: $etapa,
+                decisao: $decisao !== null ? (string) $decisao : null,
+                observacao: $observacao !== null ? (string) $observacao : null,
+                usuarioId: (int) (auth()->id() ?? 0),
+                dataHoraIso: (new DataHora)->dataHoraInsert(),
+            ));
 
             return response()->json([], 201);
-        } catch (\Exception $e) {
-            DB::rollback();
-            $msg = "erro ao aprovar Requisição de Vaga - RH: {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . auth()->user()->nome;
-            \Log::debug($msg);
+        } catch (TenantNaoResolvidoException|AprovacaoExtraRequisicaoNaoAutorizadaException $e) {
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 403);
+        } catch (RequisicaoVagaNaoEncontradaException) {
+            return response()->json(['msg' => 'Registro não encontrado'], 404);
+        } catch (DecisaoRequisicaoVagaInvalidaException|SequenciaAprovacaoRequisicaoInvalidaException|AprovacaoExtraRequisicaoNaoConfiguradaException $e) {
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
+        } catch (\Throwable) {
+            \Log::error('Falha ao aprovar requisição de vaga', [
+                'requisicao_vaga_id' => (int) $requisicaoVaga->id,
+                'etapa' => $etapa->value,
+                'usuario_id' => (int) (auth()->id() ?? 0),
+            ]);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
@@ -380,7 +295,7 @@ class RequisicaoVagaController extends Controller
         $resultado = $this->filtro($request)->paginate($request->input('porPagina', $request->pages) ?? 50);
 
         // Busca configuração de aprovação extra ativa
-        $config = \App\Models\AprovacaoExtraConfig::getConfigAtiva(auth()->user()->empresa_id, 'requisicao_vaga');
+        $config = AprovacaoExtraConfig::getConfigAtiva(auth()->user()->empresa_id, 'requisicao_vaga');
         $podeAprovarExtra = false;
         $nomeAprovacaoExtra = '';
 
@@ -411,15 +326,16 @@ class RequisicaoVagaController extends Controller
                 $lotacaoResolver
             );
             // Data da aprovação (Gestor)
-            $item->data_aprovacao_br = $item->data_aprovacao ? (new \MasterTag\DataHora($item->data_aprovacao))->dataCompleta() . ' ' . substr((new \MasterTag\DataHora($item->data_aprovacao))->horaCompleta(), 0, 5) : '';
+            $item->data_aprovacao_br = $item->data_aprovacao ? (new DataHora($item->data_aprovacao))->dataCompleta().' '.substr((new DataHora($item->data_aprovacao))->horaCompleta(), 0, 5) : '';
             // Data da aprovação RH (para exibição no fluxo)
-            $item->data_aprovacao_rh_br = $item->data_aprovacao_rh ? (new \MasterTag\DataHora($item->data_aprovacao_rh))->dataCompleta() . ' ' . substr((new \MasterTag\DataHora($item->data_aprovacao_rh))->horaCompleta(), 0, 5) : '';
+            $item->data_aprovacao_rh_br = $item->data_aprovacao_rh ? (new DataHora($item->data_aprovacao_rh))->dataCompleta().' '.substr((new DataHora($item->data_aprovacao_rh))->horaCompleta(), 0, 5) : '';
             // Data da solicitação
-            $item->created_at_br = $item->created_at ? (new \MasterTag\DataHora($item->created_at))->dataCompleta() . ' ' . substr((new \MasterTag\DataHora($item->created_at))->horaCompleta(), 0, 5) : '';
+            $item->created_at_br = $item->created_at ? (new DataHora($item->created_at))->dataCompleta().' '.substr((new DataHora($item->created_at))->horaCompleta(), 0, 5) : '';
             // Expor relações em chave minúscula para o frontend
             $item->area = $item->Area;
             $item->cargo = $item->Cargo;
             $item->centro_custo = $item->CentroCusto;
+
             return $item;
         })->toArray();
 
@@ -434,8 +350,8 @@ class RequisicaoVagaController extends Controller
                 'aprovar_por_rh' => auth()->user()->can('privilegio_aprovar_por_rh'),
                 'tem_aprovacao_extra' => $config ? true : false,
                 'nome_aprovacao_extra' => $nomeAprovacaoExtra,
-                'cc' => (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id),
-            ]
+                'cc' => (new CentroCusto)->listaCentroCustoPorCnpj(auth()->user()->empresa_id),
+            ],
         ]);
     }
 
@@ -473,10 +389,12 @@ class RequisicaoVagaController extends Controller
             || auth()->user()->can('privilegio_aprovar_por_rh')
             || auth()->user()->can('privilegio_aprovar_rh');
 
-        $nameArquivo = 'requisicao_vaga_' . rand(1000, 9999) . '_' . date('YmdHis') . '.csv';
+        $nameArquivo = 'requisicao_vaga_'.rand(1000, 9999).'_'.date('YmdHis').'.csv';
         JobExportaRequisicaoVaga::dispatch(auth()->id(), 'Requisição - Vaga', $nameArquivo, $filtros);
+
         return response()->json(['msg' => 'Estamos gerando seu arquivo, assim que finalizado você será notificado.']);
     }
+
     // Anexos-------------------------------------------------
     public function uploadAnexos(Request $request)
     {
@@ -485,17 +403,23 @@ class RequisicaoVagaController extends Controller
 
     public function anexoShow(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_REQUISICAO_VAGA, $arquivo);
+
         return Arquivo::anexoShow(Arquivo::DISCO_REQUISICAO_VAGA, $arquivo);
     }
 
     public function anexoDelete(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_REQUISICAO_VAGA, $arquivo);
+
         return Arquivo::anexoDelete(Arquivo::DISCO_REQUISICAO_VAGA, $arquivo);
     }
 
-    //anexo ou foto
+    // anexo ou foto
     public function download(Request $request, $arquivo)
     {
+        $arquivo = $this->garantirAcessoAnexoDisco(Arquivo::DISCO_REQUISICAO_VAGA, $arquivo);
+
         return Arquivo::anexoDownload(Arquivo::DISCO_REQUISICAO_VAGA, $arquivo);
     }
 

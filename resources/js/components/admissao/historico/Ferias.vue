@@ -1,10 +1,10 @@
 <template>
     <div>
-        <preload class="mt-2" v-if="preload"></preload>
+        <preload class="mt-2" v-if="preload"/>
 
         <div v-if="!preload" :id="`form_${hash}`">
             <div class="alert alert-warning" v-if="!listaFeriasDados || listaFeriasDados.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <!--            <div class="mb-2 mt-2 pt-1 pb-1 border-bottom" v-show="listaFeriasDados.length > 0">-->
@@ -14,8 +14,8 @@
             <div class="table-responsive" v-else>
                 <span class="small text-right mb-3">
                     Legenda:
-                    <i class="fas fa-circle text-warning ml-2"></i> Aguardando <i class="fas fa-circle text-success ml-2"></i> Aprovado pelo Gestor
-                    <i class="fas fa-circle text-danger ml-2"></i> Reprovado pelo Gestor
+                    <i class="fas fa-circle text-warning ml-2"/> Aguardando <i class="fas fa-circle text-success ml-2"/> Aprovado pelo Gestor
+                    <i class="fas fa-circle text-danger ml-2"/> Reprovado pelo Gestor
                 </span>
                 <table class="table table-bordered table-hover table-condensed mt-3" style="font-size: 0.85em">
                     <thead>

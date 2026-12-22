@@ -55,14 +55,14 @@ class CloudMultipartUploadServiceTest extends TestCase
         $this->assertSame('local', $resultado['modo']);
         $this->assertSame(CloudMultipartUploadService::PART_SIZE, $resultado['part_size']);
         $this->assertNotEmpty($resultado['upload_session_id']);
-        $this->assertTrue(Cache::has('cloud_multipart:' . $resultado['upload_session_id']));
+        $this->assertTrue(Cache::has('cloud_multipart:'.$resultado['upload_session_id']));
     }
 
     private function criarUsuario(int $empresaId): User
     {
         $id = DB::table('users')->insertGetId([
             'nome' => 'U',
-            'login' => 'u' . $empresaId . '@t.com',
+            'login' => 'u'.$empresaId.'@t.com',
             'password' => 'x',
             'tipo' => 'admin',
             'ativo' => true,

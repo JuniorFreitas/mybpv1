@@ -19,7 +19,7 @@
                 class="upload-item-thumb"
               />
               <div v-else-if="arquivo.falhou" class="upload-item-icone upload-item-icone-erro">
-                <i class="fas fa-exclamation-triangle"></i>
+                <i class="fas fa-exclamation-triangle"/>
               </div>
               <div v-else class="upload-item-icone">
                 <span class="upload-item-ext">{{ rotuloExtensao(arquivo) }}</span>
@@ -39,7 +39,7 @@
                     autocomplete="off"
                     :disabled="arquivo.enviando || arquivo.aguardando || ocupadoAcao"
                   />
-                  <i class="fas fa-file input-icon"></i>
+                  <i class="fas fa-file input-icon"/>
                 </div>
 
                 <div class="upload-item-acoes">
@@ -51,7 +51,7 @@
                     :disabled="ocupadoAcao"
                     @click="abrirPreview(arquivo)"
                   >
-                    <i class="fas" :class="estaVisualizando(arquivo) ? 'fa-spinner fa-spin' : 'fa-eye'"></i>
+                    <i class="fas" :class="estaVisualizando(arquivo) ? 'fa-spinner fa-spin' : 'fa-eye'"/>
                     <span>{{ estaVisualizando(arquivo) ? 'Abrindo...' : 'Ver' }}</span>
                   </button>
                   <button
@@ -62,7 +62,7 @@
                     :disabled="ocupadoAcao"
                     @click="baixarArquivo(arquivo)"
                   >
-                    <i class="fas" :class="estaBaixando(arquivo) ? 'fa-spinner fa-spin' : 'fa-download'"></i>
+                    <i class="fas" :class="estaBaixando(arquivo) ? 'fa-spinner fa-spin' : 'fa-download'"/>
                     <span>{{ estaBaixando(arquivo) ? 'Baixando...' : 'Baixar' }}</span>
                   </button>
                   <button
@@ -73,7 +73,7 @@
                     title="Mover"
                     :disabled="ocupadoAcao"
                   >
-                    <i class="fas fa-arrows-alt-v"></i>
+                    <i class="fas fa-arrows-alt-v"/>
                     <span>Mover</span>
                   </button>
                   <button
@@ -83,7 +83,7 @@
                     v-show="arquivo.enviando"
                     :disabled="ocupadoAcao"
                   >
-                    <i class="fas fa-times"></i>
+                    <i class="fas fa-times"/>
                     <span>Cancelar</span>
                   </button>
                   <button
@@ -93,7 +93,7 @@
                     v-show="!arquivo.enviando && !leitura"
                     :disabled="ocupadoAcao"
                   >
-                    <i class="fas" :class="estaApagando(arquivo) ? 'fa-spinner fa-spin' : 'fa-trash'"></i>
+                    <i class="fas" :class="estaApagando(arquivo) ? 'fa-spinner fa-spin' : 'fa-trash'"/>
                     <span>{{ estaApagando(arquivo) ? 'Apagando...' : 'Apagar' }}</span>
                   </button>
                 </div>
@@ -105,12 +105,12 @@
                   <strong v-if="arquivo.enviando">{{ arquivo.pctProgresso || 0 }}%</strong>
                 </div>
                 <div class="upload-progresso-barra">
-                  <div class="upload-progresso-preenchimento" :style="{ width: `${arquivo.pctProgresso || 0}%` }"></div>
+                  <div class="upload-progresso-preenchimento" :style="{ width: `${arquivo.pctProgresso || 0}%` }"/>
                 </div>
               </div>
 
               <small class="upload-item-status upload-item-status-erro" v-if="arquivo.falhou">
-                <i class="fas fa-exclamation-circle"></i>
+                <i class="fas fa-exclamation-circle"/>
                 Falha no envio
               </small>
             </div>
@@ -127,7 +127,7 @@
         :disabled="emAndamento || ocupadoAcao"
         @click="selecionar()"
       >
-        <i class="fas fa-upload"></i> {{ label }}
+        <i class="fas fa-upload"/> {{ label }}
       </button>
     </template>
     <template v-else-if="!template && !leitura && !quantidadeMaxima">
@@ -145,7 +145,7 @@
       >
         <div class="upload-dropzone-info" @click="abrirSeletor">
           <div class="upload-dropzone-icone">
-            <i class="fas" :class="apenasImagens ? 'fa-image' : 'fa-upload'"></i>
+            <i class="fas" :class="apenasImagens ? 'fa-image' : 'fa-upload'"/>
           </div>
           <div class="upload-dropzone-corpo">
             <strong class="upload-dropzone-titulo">
@@ -162,17 +162,18 @@
             :disabled="emAndamento || ocupadoAcao"
             @click.stop="selecionar()"
           >
-            <i class="fas fa-folder-open"></i>
+            <i class="fas fa-folder-open"/>
             <span>{{ labelCurto }}</span>
           </button>
         </div>
       </div>
     </template>
     <div v-else-if="template" @click="selecionar()">
-      <slot name="template"></slot>
+      <slot name="template"/>
     </div>
 
-    <input type="file" style="display: none" ref="file" @change="upload()" :disabled="emAndamento || ocupadoAcao" v-bind="multiple"
+    <input
+type="file" style="display: none" ref="file" @change="upload()" :disabled="emAndamento || ocupadoAcao" v-bind="multiple"
       :accept="arquivosPermitidos" v-show="false" />
 
     <Teleport to="body">
@@ -185,16 +186,16 @@
         <div class="upload-preview-dialog" role="dialog" aria-modal="true" :aria-label="previewTitulo">
           <div class="upload-preview-header">
             <h5 class="upload-preview-titulo">
-              <i class="fas" :class="previewTipo === 'pdf' ? 'fa-file-pdf' : 'fa-image'"></i>
+              <i class="fas" :class="previewTipo === 'pdf' ? 'fa-file-pdf' : 'fa-image'"/>
               {{ previewTitulo }}
             </h5>
             <button type="button" class="upload-preview-fechar" title="Fechar" @click="fecharPreview">
-              <i class="fas fa-times"></i>
+              <i class="fas fa-times"/>
             </button>
           </div>
           <div class="upload-preview-body">
             <div v-if="previewCarregando" class="upload-preview-loading">
-              <i class="fas fa-spinner fa-spin"></i>
+              <i class="fas fa-spinner fa-spin"/>
               <span>Carregando...</span>
             </div>
             <img
@@ -213,11 +214,11 @@
               :class="{ 'upload-preview-oculto': previewCarregando }"
               title="Visualização do PDF"
               @load="onPreviewCarregado"
-            ></iframe>
+            />
           </div>
           <div class="upload-preview-footer">
             <button type="button" class="btn-filter btn-filter-primary" @click="fecharPreview">
-              <i class="fas fa-check"></i>
+              <i class="fas fa-check"/>
               <span>Fechar</span>
             </button>
           </div>

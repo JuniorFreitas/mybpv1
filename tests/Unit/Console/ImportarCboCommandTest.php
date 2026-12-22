@@ -84,7 +84,7 @@ class ImportarCboCommandTest extends TestCase
                     '0;02;020;0201;020105;A;Título oficial da ocupação;1;Atividade A',
                     '0;02;020;0201;020105;A;Título oficial da ocupação;2;Atividade B',
                     '0;02;020;0201;020105;A;Outro rótulo;3;Atividade C',
-                ]) . "\n",
+                ])."\n",
                 200,
                 ['Content-Type' => 'text/csv']
             ),

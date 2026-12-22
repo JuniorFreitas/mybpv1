@@ -3,7 +3,7 @@
         <modal :fechar="!preload" id="janelaMudaSetor" modal-pai="janelaOcorrencia" titulo="Mudar Setor" ref="modal_janelaMudaSetor">
             <template #conteudo>
                 <p class="mt-2 text-center" v-if="preload">
-                    <preload></preload>
+                    <preload/>
                 </p>
                 <div v-if="!preload && !cadastrado">
                     <fieldset>
@@ -41,10 +41,10 @@
         <modal :fechar="!preload" id="janelaConfirmarMudaSetor" modal-pai="janelaMudaSetor" titulo="Confirmar Mudança de Setor" ref="modal_janelaConfirmarMudaSetor">
             <template #conteudo>
                 <p class="mt-2 text-center" v-if="preload">
-                    <preload label="Mudando setor aguarde ..."></preload>
+                    <preload label="Mudando setor aguarde ..."/>
                 </p>
                 <div class="alert alert-success alert-dismissible" v-show="mudado">
-                    <h6 class="text-center"><i class="icon fa fa-check"></i> Setor mudado com sucesso!</h6>
+                    <h6 class="text-center"><i class="icon fa fa-check"/> Setor mudado com sucesso!</h6>
                 </div>
                 <h6 class="text-center" v-show="!mudado && !preload">Você tem certeza que deseja mudar de setor?</h6>
             </template>
@@ -56,10 +56,10 @@
         <modal :fechar="!preload" id="janelaConfirmarFinalizar" modal-pai="janelaOcorrencia" titulo="Confirmar Mudança de Setor" ref="modal_janelaConfirmarFinalizar">
             <template #conteudo>
                 <p class="mt-2 text-center" v-if="preload">
-                    <preload label="Finalizando a ocorrência aguarde ..."></preload>
+                    <preload label="Finalizando a ocorrência aguarde ..."/>
                 </p>
                 <div class="alert alert-success alert-dismissible" v-show="finalizado">
-                    <h6 class="text-center"><i class="icon fa fa-check"></i> Ocorrência finalizada com sucesso!</h6>
+                    <h6 class="text-center"><i class="icon fa fa-check"/> Ocorrência finalizada com sucesso!</h6>
                 </div>
                 <h6 class="text-center" v-show="!finalizado && !preload">Você tem certeza que deseja Finalizar essa Ocorrência?</h6>
             </template>
@@ -71,10 +71,10 @@
         <modal :modal-pai="modal" :titulo="titulo_janela_form_ocorrencia" id="janelaFormOcorrencia" :size="65" ref="modal_janelaFormOcorrencia">
             <template #conteudo>
                 <p class="mt-2 text-center" v-if="preload">
-                    <preload></preload>
+                    <preload/>
                 </p>
                 <div class="alert alert-success alert-dismissible" v-show="cadastrado">
-                    <h6 class="text-center"><i class="icon fa fa-check"></i> Mensagem cadastrada com sucesso!</h6>
+                    <h6 class="text-center"><i class="icon fa fa-check"/> Mensagem cadastrada com sucesso!</h6>
                 </div>
                 <div v-if="!preload && !cadastrado">
                     <div v-show="!nova_mensagem">
@@ -102,7 +102,7 @@
                                             placeholder="Digite o nome do cliente"
                                             @onblur="resetaCampoClienteModal"
                                             @onselect="selecionaClienteModal"
-                                        ></autocomplete>
+                                        />
                                     </div>
                                 </div>
                                 <div class="col-12" v-if="form.tipo_ocorrencia === 'usuario'">
@@ -115,7 +115,7 @@
                                             placeholder="Digite o nome do usuário"
                                             @onblur="resetaCampoUsuarioModal"
                                             @onselect="selecionaUsuarioModal"
-                                        ></autocomplete>
+                                        />
                                     </div>
                                 </div>
                             </div>
@@ -184,7 +184,7 @@
                             <div class="col-12">
                                 <div class="form-group">
                                     <div class="input-group">
-                                        <tiny-mce-editor v-model="form.resposta" preset="" :init="config"></tiny-mce-editor>
+                                        <tiny-mce-editor v-model="form.resposta" preset="" :init="config"/>
                                     </div>
                                 </div>
                             </div>
@@ -200,7 +200,7 @@
                             :url="urlAnexoUpload"
                             @onprogresso="anexoUploadAndamento = true"
                             @onfinalizado="anexoUploadAndamento = false"
-                        ></upload>
+                        />
                     </fieldset>
                 </div>
             </template>
@@ -215,7 +215,7 @@
         <modal :fechar="!preload" :modal-pai="modal" :size="68" :titulo="titulo_janela" id="janelaOcorrencia" ref="modal_janelaOcorrencia">
             <template #conteudo>
                 <p class="mt-2 text-center" v-if="preload">
-                    <preload></preload>
+                    <preload/>
                 </p>
                 <div v-show="!preload" v-if="exibindo">
                     <ul class="nav nav-tabs" id="myTab" role="tablist">
@@ -291,13 +291,13 @@
                                 </button>
 
                                 <button type="button" class="btn btn-sm mr-1 btn-success" :disabled="preloadMsg" @click="getMsg(ocorrencia.id)">
-                                    <i :class="preloadMsg ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                                    <i :class="preloadMsg ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                                     Atualizar
                                 </button>
                             </div>
 
                             <p class="mt-2 text-center" v-if="preloadMsg">
-                                <preload></preload>
+                                <preload/>
                             </p>
 
                             <div class="col-12 mt-2" v-show="!preloadMsg">
@@ -308,14 +308,14 @@
                                                 ><strong class="text-default">{{ item.usuario.nome }}</strong> diz:</span
                                             >
                                             <small class="float-right text-muted">{{ item.updated_at }}</small>
-                                            <p v-html="item.resposta"></p>
+                                            <p v-html="htmlSeguro(item.resposta)"/>
 
                                             <fieldset v-show="item.anexos.length > 0">
                                                 <legend>ANEXO(S)</legend>
                                                 <ul>
                                                     <li v-for="(anexo, index) in item.anexos" :key="anexo.id || index">
                                                         <a :href="anexo.urlDownload" class="float-left">
-                                                            <i class="fa fa-paperclip"></i>
+                                                            <i class="fa fa-paperclip"/>
                                                             {{ anexo.nome }}{{ anexo.extensao }}
                                                         </a>
                                                     </li>
@@ -349,13 +349,13 @@
                     </div>
                 </div>
             </template>
-            <template #rodape> </template>
+            <template #rodape/>
         </modal>
 
         <modal :modal-pai="modal" :titulo="titulo_janela_form_tag" :fechar="!preloadTag" id="janelaFormTag" ref="modal_janelaFormTag" :size="50">
             <template #conteudo>
                 <p class="mt-2 text-center" v-if="preloadTag">
-                    <preload></preload>
+                    <preload/>
                 </p>
                 <div v-if="!preloadTag">
                     <fieldset>
@@ -402,7 +402,7 @@
                     :disabled="tagNomeDuplicado || !formTag.nome || !String(formTag.nome).trim()"
                     @click="cadastraTag"
                 >
-                    <i class="fa fa-save"></i> Cadastrar
+                    <i class="fa fa-save"/> Cadastrar
                 </button>
             </template>
         </modal>
@@ -410,7 +410,7 @@
         <modal :modal-pai="modal" :titulo="titulo_janela_form_setor" :fechar="!preloadSetor" id="janelaFormSetor" ref="modal_janelaFormSetor" :size="50">
             <template #conteudo>
                 <p class="mt-2 text-center" v-if="preloadSetor">
-                    <preload></preload>
+                    <preload/>
                 </p>
                 <div v-if="!preloadSetor">
                     <fieldset>
@@ -457,7 +457,7 @@
                     :disabled="setorNomeDuplicado || !formSetor.nome || !String(formSetor.nome).trim()"
                     @click="cadastraSetor"
                 >
-                    <i class="fa fa-save"></i> Cadastrar
+                    <i class="fa fa-save"/> Cadastrar
                 </button>
             </template>
         </modal>
@@ -530,7 +530,7 @@
 
                 <div class="col-12 col-md-12">
                     <button type="button" class="btn btn-sm mr-1 btn-success" :disabled="controle.carregando" @click="atualizar">
-                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"></i>
+                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-sync'"/>
                         Atualizar
                     </button>
 
@@ -540,7 +540,7 @@
                         :disabled="controle.carregando"
                         @click="formNovo(); $refs.modal_janelaFormOcorrencia && $refs.modal_janelaFormOcorrencia.abrirModal()"
                     >
-                        <i class="fa fa-plus"></i> Nova Ocorrência
+                        <i class="fa fa-plus"/> Nova Ocorrência
                     </button>
 
                     <button
@@ -550,7 +550,7 @@
                         v-if="permissaoTag"
                         @click="formNovoTag(); $refs.modal_janelaFormTag && $refs.modal_janelaFormTag.abrirModal()"
                     >
-                        <i class="fa fa-plus"></i> Cadastrar Tag
+                        <i class="fa fa-plus"/> Cadastrar Tag
                     </button>
 
                     <button
@@ -560,7 +560,7 @@
                         v-if="permissaoSetor"
                         @click="formNovoSetor(); $refs.modal_janelaFormSetor && $refs.modal_janelaFormSetor.abrirModal()"
                     >
-                        <i class="fa fa-plus"></i> Cadastrar Setor
+                        <i class="fa fa-plus"/> Cadastrar Setor
                     </button>
                 </div>
             </form>
@@ -569,18 +569,18 @@
         <!-- Legenda -->
         <div class="col-12 mb-2 mt-2 pt-1 pb-1" style="background: rgba(220, 222, 210, 0.5)" v-show="!controle.carregando && lista.length > 0">
             <span style="margin-left: -17px; font-size: 0.7rem">
-                <i class="fas fa-circle text-white ml-2"></i> Anotação <i class="fas fa-circle text-danger ml-2"></i> Nova ocorrência
-                <i class="fas fa-circle text-warning ml-2"></i> Ocorrência em andamento <i class="fas fa-circle text-success ml-2"></i> Ocorrência finalizada
+                <i class="fas fa-circle text-white ml-2"/> Anotação <i class="fas fa-circle text-danger ml-2"/> Nova ocorrência
+                <i class="fas fa-circle text-warning ml-2"/> Ocorrência em andamento <i class="fas fa-circle text-success ml-2"/> Ocorrência finalizada
             </span>
         </div>
 
         <div id="conteudo">
             <p class="mt-2 text-center" v-if="controle.carregando">
-                <preload></preload>
+                <preload/>
             </p>
 
             <div class="alert alert-warning text-center" v-show="!controle.carregando && lista.length === 0">
-                <i class="fa fa-exclamation-triangle"></i> Nenhum Registro Encontrado
+                <i class="fa fa-exclamation-triangle"/> Nenhum Registro Encontrado
             </div>
 
             <div class="table-responsive" v-show="!controle.carregando && lista.length > 0">
@@ -618,7 +618,7 @@
                                     class="btn btn-sm mr-1 btn-primary mb-1"
                                     @click="formExibir(item.id); $refs.modal_janelaOcorrencia && $refs.modal_janelaOcorrencia.abrirModal()"
                                 >
-                                    <i class="fa fa-search-plus"></i> Exibir
+                                    <i class="fa fa-search-plus"/> Exibir
                                 </button>
                             </td>
                         </tr>
@@ -633,14 +633,15 @@
                 :url="urlPaginacao"
                 :por-pagina="qntPag"
                 :dados="controle.dados"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>
 
 <script>
+import { htmlSeguro } from '../../utils/htmlSeguro'
 import controlePaginacao from '../ControlePaginacao'
 import modal from '../Modal'
 import upload from '../Upload'
@@ -833,6 +834,7 @@ export default {
         }
     },
     methods: {
+        htmlSeguro,
         listaSetoresTags() {
             this.preloadListas = true
             return axios

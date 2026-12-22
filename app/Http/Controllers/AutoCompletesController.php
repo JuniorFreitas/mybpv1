@@ -4,14 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\Admissao;
 use App\Models\Cbo;
+use App\Models\CentroCusto;
 use App\Models\Cliente;
 use App\Models\DocumentoContratos;
 use App\Models\FeedbackCurriculo;
 use App\Models\Municipio;
+use App\Models\Quadro;
 use App\Models\User;
 use App\Models\Vaga;
 use App\Models\VagasAbertas;
 use App\Models\Vencimento;
+use App\Services\Cih\CihLotacaoResolver;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -25,9 +29,10 @@ class AutoCompletesController extends Controller
         }
         $quantidade = $request->query('rows');
         $busca = $request->query('busca');
+
         return VagasAbertas::whereAtivoSistema(true)->with('Vaga', 'Projetos.Projeto')
             ->whereHas('VagaSelecionada', function ($query) use ($busca, $quantidade) {
-                $query->where('nome', 'like', '%' . $busca . '%')->take($quantidade);
+                $query->where('nome', 'like', '%'.$busca.'%')->take($quantidade);
             })
 //                ->with(['VagaSelecionada.SimuladoVaga.Simulado' => function ($q) {
 //                $q->whereAtivo(true);
@@ -36,7 +41,8 @@ class AutoCompletesController extends Controller
 //            }])
             ->get()
             ->map(function ($item) {
-                $item->label = $item->VagaSelecionada->nome . ' - ' . $item->Municipio->nome . ' - ' . $item->Municipio->uf;
+                $item->label = implode(' - ', array_filter([$item->VagaSelecionada?->nome, $item->Municipio?->nome, $item->Municipio?->uf]));
+
                 return $item;
             });
     }
@@ -49,9 +55,10 @@ class AutoCompletesController extends Controller
         }
         $quantidade = $request->query('rows');
         $busca = $request->query('busca');
+
         return VagasAbertas::whereAtivoSistema(true)
             ->with('Vaga', 'Municipio', 'Projetos.Projeto')
-            ->where('titulo', 'like', '%' . $busca . '%')->take($quantidade)
+            ->where('titulo', 'like', '%'.$busca.'%')->take($quantidade)
             ->get()
             ->map(function ($item) {
                 $local = $item->Municipio
@@ -81,14 +88,16 @@ class AutoCompletesController extends Controller
                 ->get()
                 ->map(function ($item) {
                     $item->label = $item->nome;
+
                     return $item;
                 });
         } else {
-            return Vaga::whereAtivo(true)->where('nome', 'like', '%' . $busca . '%')->take($quantidade)
+            return Vaga::whereAtivo(true)->where('nome', 'like', '%'.$busca.'%')->take($quantidade)
                 ->with(['Cbo.familia'])
                 ->get()
                 ->map(function ($item) {
                     $item->label = $item->nome;
+
                     return $item;
                 });
         }
@@ -108,26 +117,28 @@ class AutoCompletesController extends Controller
                 ->get()
                 ->map(function ($item) {
                     if ($item->tipo == Cliente::TIPO_PESSOA_JURIDICA) {
-                        $label = $item->nome_fantasia . ' | ' . $item->cnpj;
+                        $label = $item->nome_fantasia.' | '.$item->cnpj;
                     } else {
-                        $label = $item->nome . ' | ' . $item->cnpj;
+                        $label = $item->nome.' | '.$item->cnpj;
                     }
                     $item->label = $label;
+
                     return $item;
                 });
         } else {
             return Cliente::whereAtivo(true)
-                ->where('nome_fantasia', 'like', '%' . $busca . '%')
-                ->orWhere('nome', 'like', '%' . $busca . '%')
+                ->where('nome_fantasia', 'like', '%'.$busca.'%')
+                ->orWhere('nome', 'like', '%'.$busca.'%')
                 ->take($quantidade)
                 ->get()
                 ->map(function ($item) {
                     if ($item->tipo == Cliente::TIPO_PESSOA_JURIDICA) {
-                        $label = $item->nome_fantasia . ' | ' . $item->cnpj;
+                        $label = $item->nome_fantasia.' | '.$item->cnpj;
                     } else {
-                        $label = $item->nome . ' | ' . $item->cnpj;
+                        $label = $item->nome.' | '.$item->cnpj;
                     }
                     $item->label = $label;
+
                     return $item;
                 });
         }
@@ -146,16 +157,18 @@ class AutoCompletesController extends Controller
         if ($busca === '*') {
             return Municipio::get()
                 ->map(function ($item) {
-                    $item->label = $item->nome . ' - ' . $item->uf;
+                    $item->label = $item->nome.' - '.$item->uf;
+
                     return $item;
                 });
         } else {
-            return Municipio::where('nome', 'like', '%' . $busca . '%')
+            return Municipio::where('nome', 'like', '%'.$busca.'%')
                 ->take($quantidade)
                 ->orderByDesc('capital')
                 ->get()
                 ->map(function ($item) {
-                    $item->label = $item->nome . ' - ' . $item->uf;
+                    $item->label = $item->nome.' - '.$item->uf;
+
                     return $item;
                 });
         }
@@ -185,19 +198,21 @@ class AutoCompletesController extends Controller
                 ->orderBy('nome')
                 ->get()
                 ->map(function ($item) {
-                    $item->label = $item->nome . ' - ' . $item->uf;
+                    $item->label = $item->nome.' - '.$item->uf;
+
                     return $item;
                 });
         }
 
         return $query
-            ->where('nome', 'like', '%' . $busca . '%')
+            ->where('nome', 'like', '%'.$busca.'%')
             ->orderByDesc('capital')
             ->orderBy('nome')
             ->take($quantidade)
             ->get()
             ->map(function ($item) {
-                $item->label = $item->nome . ' - ' . $item->uf;
+                $item->label = $item->nome.' - '.$item->uf;
+
                 return $item;
             });
     }
@@ -216,11 +231,12 @@ class AutoCompletesController extends Controller
             ->whereNotIn('id', [auth()->user()->empresa_id])
 //                ->orWhereIn('id', User::LISTA_SUPORTE)
             ->whereAtivo(true)
-            ->where('nome', 'like', '%' . $busca . '%')
+            ->where('nome', 'like', '%'.$busca.'%')
             ->take($quantidade)
             ->get()
             ->map(function ($item) {
-                $item->label = $item->empresa_id == User::MYBP_EMPRESA_ID ? $item->nome . ' - MyBPIN' : $item->nome;
+                $item->label = $item->empresa_id == User::MYBP_EMPRESA_ID ? $item->nome.' - MyBPIN' : $item->nome;
+
                 return $item;
             });
     }
@@ -240,7 +256,7 @@ class AutoCompletesController extends Controller
             ->TiposGerenciais()
             ->whereEmpresaId($empresaId)
             ->whereAtivo(true)
-            ->where('nome', 'like', '%' . $busca . '%')
+            ->where('nome', 'like', '%'.$busca.'%')
             ->elegivelAvaliacaoPorAdmissao($empresaId, true);
 
         $excluir = $request->input('funcionariosSelecionados', []);
@@ -252,11 +268,11 @@ class AutoCompletesController extends Controller
             ->take($quantidade)
             ->get()
             ->map(function ($item) {
-                $item->label = $item->nome . ' <----> ' . $item->tipo;
+                $item->label = $item->nome.' <----> '.$item->tipo;
+
                 return $item;
             });
     }
-
 
     public function colaboradores(Request $request)
     {
@@ -274,7 +290,7 @@ class AutoCompletesController extends Controller
         }
 
         $empresaId = auth()->user()?->empresa_id;
-        if (!$empresaId) {
+        if (! $empresaId) {
             return response()->json([], 201);
         }
 
@@ -312,7 +328,7 @@ class AutoCompletesController extends Controller
             ->whereNull('fc.deleted_at')
             ->where('fc.empresa_id', '=', $empresaId)
             ->whereNull('d.id')
-            ->where('c.nome', 'like', '%' . $busca . '%')
+            ->where('c.nome', 'like', '%'.$busca.'%')
             ->orderBy('c.nome')
             ->limit($quantidade)
             ->get();
@@ -372,7 +388,7 @@ class AutoCompletesController extends Controller
 
         return Admissao::whereNotNull('data_admissao')->admitidos()->whereHas('Feedback', function ($q) use ($busca) {
             $q->whereHas('Curriculo', function ($q) use ($busca) {
-                $q->where('nome', 'like', '%' . $busca . '%');
+                $q->where('nome', 'like', '%'.$busca.'%');
             });
         })->with('Feedback.Curriculo:id,nome,nascimento,rg,orgao_expeditor', 'Feedback.VagaAberta.Municipio', 'Feedback.VagaSelecionada:id,nome')->take($quantidade)
             ->get()->map(function ($item) {
@@ -381,7 +397,8 @@ class AutoCompletesController extends Controller
                 $item->centro_custo_id = $item->centro_custo_id;
                 $item->filial = (bool) $item->filial;
                 $item->centro_custo_filial_id = $item->centro_custo_filial_id;
-                $item->label = "{$item->Feedback->Curriculo->nome} - {$item->Feedback->VagaAberta->VagaSelecionada->nome} - {$item->Feedback->VagaAberta->Municipio->nome} - {$item->Feedback->VagaAberta->Municipio->uf}";
+                $item->label = $this->rotuloColaborador($item->Feedback->Curriculo->nome, $item->Feedback->VagaAberta);
+
                 return $item;
             });
     }
@@ -397,7 +414,7 @@ class AutoCompletesController extends Controller
         $empresaId = auth()->user()?->empresa_id;
         $centroCustoIds = $this->resolverCentroCustoIdsCih($request);
         $mapaLotacao = $empresaId
-            ? (new \App\Services\Cih\CihLotacaoResolver((int) $empresaId))->mapa()
+            ? (new CihLotacaoResolver((int) $empresaId))->mapa()
             : [];
 
         // Ativos (sem demissão) + demitidos há até 90 dias — query única (sem UNION).
@@ -421,7 +438,7 @@ class AutoCompletesController extends Controller
             ->leftJoin('demissaos as d2', 'fc.id', '=', 'd2.feedback_id')
             ->whereNull('fc.deleted_at')
             ->where('fc.empresa_id', '=', $empresaId)
-            ->where('c.nome', 'like', '%' . $busca . '%')
+            ->where('c.nome', 'like', '%'.$busca.'%')
             ->where(function ($query) {
                 $query->whereNull('d2.id')
                     ->orWhereRaw('DATEDIFF(NOW(), d2.data_desmobilizacao) <= ?', [90]);
@@ -444,7 +461,7 @@ class AutoCompletesController extends Controller
                     $item->centro_custo ?: null,
                     $item->lotacao ?: null,
                 ]);
-                $item->label = implode(' - ', $partes) . $demitido;
+                $item->label = implode(' - ', $partes).$demitido;
 
                 return $item;
             });
@@ -464,12 +481,12 @@ class AutoCompletesController extends Controller
         }
 
         $empresaId = auth()->user()?->empresa_id;
-        if (!$empresaId) {
+        if (! $empresaId) {
             return [];
         }
 
-        $lista = (new \App\Models\CentroCusto())->listaCentroCustoPorCnpj($empresaId);
-        if ($lista instanceof \Illuminate\Http\JsonResponse) {
+        $lista = (new CentroCusto)->listaCentroCustoPorCnpj($empresaId);
+        if ($lista instanceof JsonResponse) {
             return [];
         }
 
@@ -489,6 +506,7 @@ class AutoCompletesController extends Controller
 
         if ($centroCustoIds === []) {
             $query->whereRaw('1 = 0');
+
             return;
         }
 
@@ -504,14 +522,16 @@ class AutoCompletesController extends Controller
         $quantidade = $request->query('rows');
 
         $busca = $request->query('busca');
+
         return FeedbackCurriculo::Admitidos()->whereHas('Admissao', function ($q) {
             $q->whereIn('status', ['ADMITIDO'])->whereTipoAdmissao('INTERMITENTE');
         })->whereHas('Curriculo', function ($q) use ($busca) {
-            $q->where('nome', 'like', '%' . $busca . '%')->where('email', '<>', 'sistema@mybp.com.br');
+            $q->where('nome', 'like', '%'.$busca.'%')->where('email', '<>', 'sistema@mybp.com.br');
         })->take($quantidade)
             ->with('Curriculo:id,nome,nascimento,rg,orgao_expeditor,email', 'VagaAberta.Municipio', 'VagaSelecionada:id,nome', 'Admissao:id,feedback_id,centro_custo_filial_id,filial,centro_custo_id,area_etiqueta_id,salario')->take($quantidade)
             ->get()->map(function ($item) {
-                $item->label = "{$item->Curriculo->nome} - {$item->VagaAberta->VagaSelecionada->nome} - {$item->VagaAberta->Municipio->nome} - {$item->VagaAberta->Municipio->uf}";
+                $item->label = $this->rotuloColaborador($item->Curriculo->nome, $item->VagaAberta);
+
                 return $item;
             });
     }
@@ -526,11 +546,12 @@ class AutoCompletesController extends Controller
 
         $busca = $request->query('busca');
 
-        return Vaga::where('nome', 'like', '%' . $busca . '%')
+        return Vaga::where('nome', 'like', '%'.$busca.'%')
             ->whereAtivo(true)
             ->take($quantidade)
             ->get()->map(function ($item) {
                 $item->label = $item->nome;
+
                 return $item;
             });
     }
@@ -562,9 +583,9 @@ class AutoCompletesController extends Controller
         }
 
         return $query->where(function ($q) use ($busca) {
-                $q->where('label', 'like', '%' . $busca . '%')
-                    ->orWhere('label_reduzida', 'like', '%' . $busca . '%');
-            })
+            $q->where('label', 'like', '%'.$busca.'%')
+                ->orWhere('label_reduzida', 'like', '%'.$busca.'%');
+        })
             ->orderBy('label')
             ->take($quantidade)
             ->get()
@@ -573,7 +594,7 @@ class AutoCompletesController extends Controller
                 $item->padrao_nome = $nomes->isNotEmpty() ? $nomes->implode(', ') : 'Geral';
                 $item->vinculo_todos_cargos = (bool) $item->vinculo_todos_cargos;
                 if ($item->vinculo_todos_cargos) {
-                    $item->label = $item->label . ' — todos os cargos';
+                    $item->label = $item->label.' — todos os cargos';
                 }
 
                 return $item;
@@ -616,11 +637,12 @@ class AutoCompletesController extends Controller
             ->map(function ($item) {
                 $familia = $item->familia ?: 'Família não informada';
                 $item->label = "{$item->codigo} - {$item->titulo} - {$familia}";
+
                 return $item;
             });
     }
 
-    //Weekly report ---------------------------------------
+    // Weekly report ---------------------------------------
     public function buscarMembros(Request $request)
     {
         $busca = $request->query('busca');
@@ -639,8 +661,8 @@ class AutoCompletesController extends Controller
 
         // Mesma regra do Share: empresa + grupo (papel) ativo.
         if ($quadroId > 0) {
-            $quadro = \App\Models\Quadro::query()->find($quadroId);
-            if (!$quadro || !$quadro->temMembro(auth()->user())) {
+            $quadro = Quadro::query()->find($quadroId);
+            if (! $quadro || ! $quadro->temMembro(auth()->user())) {
                 return response()->json(['msg' => 'Você não é membro deste quadro.'], 403);
             }
         }
@@ -658,8 +680,8 @@ class AutoCompletesController extends Controller
                     ->where('papeis.ativo', true);
             })
             ->where(function ($q) use ($busca) {
-                $q->where('nome', 'like', '%' . $busca . '%')
-                    ->orWhere('login', 'like', '%' . $busca . '%');
+                $q->where('nome', 'like', '%'.$busca.'%')
+                    ->orWhere('login', 'like', '%'.$busca.'%');
             });
 
         // Não listar quem já está no card (quando a rota traz a tarefa)
@@ -679,6 +701,7 @@ class AutoCompletesController extends Controller
             ->get(['id', 'nome', 'login', 'tipo', 'grupo_id'])
             ->map(function ($item) {
                 $item->label = $item->nome;
+
                 return $item;
             });
     }
@@ -692,20 +715,22 @@ class AutoCompletesController extends Controller
         $quantidade = $request->query('rows');
 
         $busca = $request->query('busca');
+
         return User::whereAtivo(true)
-            ->where('nome', 'like', '%' . $busca . '%')
+            ->where('nome', 'like', '%'.$busca.'%')
             ->whereIn('tipo', User::TIPOS_USUARIOS_GERENCIAIS)
             ->whereEmpresaId(auth()->user()->empresa_id)
             ->with('GrupoCloud:id,nome')
             ->take($quantidade)
             ->get()
             ->map(function ($item) {
-                $item->label = $item->nome . ' | ' . $item->tipo;
+                $item->label = $item->nome.' | '.$item->tipo;
+
                 return $item;
             });
     }
 
-    //Ponto eletronico (ajustar jornadas)
+    // Ponto eletronico (ajustar jornadas)
     public function funcionarios(Request $request)
     {
 
@@ -714,14 +739,15 @@ class AutoCompletesController extends Controller
         if ($busca == '') {
             return response()->json([], 200);
         }
-        return auth()->user()->Empresa->EmpresaFuncionarios()->select(['id', 'nome'])->where('nome', 'like', '%' . $busca . '%')
+
+        return auth()->user()->Empresa->EmpresaFuncionarios()->select(['id', 'nome'])->where('nome', 'like', '%'.$busca.'%')
             ->take($quantidade)
             ->get()->map(function ($item) {
                 $item->label = $item->nome;
+
                 return $item;
             });
     }
-
 
     public function gestoresAtivos(Request $request)
     {
@@ -733,13 +759,14 @@ class AutoCompletesController extends Controller
 
         $busca = $request->query('busca');
 
-        $user = \App\Models\User::whereAtivo(true)->whereGestor(true)->whereEmpresaId(auth()->user()->empresa_id);
+        $user = User::whereAtivo(true)->whereGestor(true)->whereEmpresaId(auth()->user()->empresa_id);
 
-        return $user->where('nome', 'like', '%' . $busca . '%')
+        return $user->where('nome', 'like', '%'.$busca.'%')
             ->take($quantidade)
             ->get()
             ->map(function ($item) {
                 $item->label = $item->nome;
+
                 return $item;
             });
     }
@@ -758,22 +785,23 @@ class AutoCompletesController extends Controller
             'id',
             'dados_cadastrais->razao_social as razao_social',
             'dados_cadastrais->nome as nome',
-            'dados_cadastrais->tipo as tipo'
+            'dados_cadastrais->tipo as tipo',
         ]);
 
-        return $contratos->where('dados_cadastrais->razao_social', 'like', '%' . $busca . '%')
-            ->orWhere('dados_cadastrais->nome', 'like', '%' . $busca . '%')
+        return $contratos->where('dados_cadastrais->razao_social', 'like', '%'.$busca.'%')
+            ->orWhere('dados_cadastrais->nome', 'like', '%'.$busca.'%')
             ->take($quantidade)
             ->get()
             ->map(function ($item) {
                 $item->label = $item->tipo == DocumentoContratos::TIPO_PESSOA_FISICA ? $item->nome : $item->razao_social;
+
                 return $item;
             });
     }
 
     public function todosGestores(Request $request)
     {
-        $user = \App\Models\User::select(['id', 'nome', 'login as email', 'empresa_id', 'ativo'])
+        $user = User::select(['id', 'nome', 'login as email', 'empresa_id', 'ativo'])
             ->whereGestor(true)
             ->whereEmpresaId(auth()->user()->empresa_id)
             ->orderBy('nome');
@@ -783,5 +811,11 @@ class AutoCompletesController extends Controller
         }
 
         return $user->get();
+    }
+
+    /** Colaborador sem vaga aberta continua aparecendo na busca, só com o nome. */
+    private function rotuloColaborador(?string $nome, ?VagasAbertas $vaga): string
+    {
+        return implode(' - ', array_filter([$nome, $vaga?->VagaSelecionada?->nome, $vaga?->Municipio?->nome, $vaga?->Municipio?->uf]));
     }
 }

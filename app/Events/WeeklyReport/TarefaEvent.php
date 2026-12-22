@@ -3,6 +3,7 @@
 namespace App\Events\WeeklyReport;
 
 use App\Support\WeeklyReport\WeeklyReportEagerLoads;
+use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PresenceChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
@@ -13,28 +14,42 @@ class TarefaEvent implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    const INSERT='insert';
-    const UPDATE='update';
-    const DELETE='delete';
-    const ORDENAR='ordenar';
-    const ORDENAR_CHECKLIST='ordenarChecklist';
-    const UPDATE_MEMBROS='updateMembro';
-    const UPDATE_DATAHORA_ENTREGA='updateDataHoraEntrega';
-    const UPDATE_DATAHORA_INICIO='updateDataHoraInicio';
-    const ACAO_ADD='add';
-    const ACAO_DELETE='remove';
+    const INSERT = 'insert';
+
+    const UPDATE = 'update';
+
+    const DELETE = 'delete';
+
+    const ORDENAR = 'ordenar';
+
+    const ORDENAR_CHECKLIST = 'ordenarChecklist';
+
+    const UPDATE_MEMBROS = 'updateMembro';
+
+    const UPDATE_DATAHORA_ENTREGA = 'updateDataHoraEntrega';
+
+    const UPDATE_DATAHORA_INICIO = 'updateDataHoraInicio';
+
+    const ACAO_ADD = 'add';
+
+    const ACAO_DELETE = 'remove';
 
     public $obj;
+
     public $evento;
+
     public $idDelete;
+
     public $afterCommit = true; // só dispara se for comitado
+
     public $acao = null;
+
     /**
      * Create a new event instance.
      *
      * @return void
      */
-    public function __construct($obj,$evento,$idDelete=null)
+    public function __construct($obj, $evento, $idDelete = null)
     {
         $this->obj = $obj;
         $this->evento = $evento;
@@ -44,20 +59,23 @@ class TarefaEvent implements ShouldBroadcastNow
     /**
      * Get the channels the event should broadcast on.
      *
-     * @return \Illuminate\Broadcasting\Channel|array
+     * @return Channel|array
      */
     public function broadcastOn()
     {
         $empresa_id = auth()->user()->empresa_id;
+
         return new PresenceChannel('weekly-report.tarefas.'.$empresa_id);
     }
 
-    public function broadcastAs(){
+    public function broadcastAs()
+    {
         return $this->evento;
     }
 
-    public function broadcastWith(){
-        switch ($this->evento){
+    public function broadcastWith()
+    {
+        switch ($this->evento) {
             case self::INSERT:
                 return [
                     'tarefas' => WeeklyReportEagerLoads::applyBoardTarefas(
@@ -66,7 +84,7 @@ class TarefaEvent implements ShouldBroadcastNow
                 ];
             case self::UPDATE:
                 return [
-                    'tarefa' => $this->obj
+                    'tarefa' => $this->obj,
                 ];
             case self::DELETE:
                 return [
@@ -80,7 +98,7 @@ class TarefaEvent implements ShouldBroadcastNow
                     'tarefas' => WeeklyReportEagerLoads::applyBoardTarefas(
                         $this->obj->Tarefas()
                     )->get(),
-                    'lista_id' => $this->obj->id // aqui chega o objeto Lista
+                    'lista_id' => $this->obj->id, // aqui chega o objeto Lista
                 ];
             case self::ORDENAR_CHECKLIST:
                 return [

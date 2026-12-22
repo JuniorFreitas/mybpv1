@@ -10,7 +10,14 @@ use App\Models\Cloud;
 use App\Models\GrupoCloud;
 use App\Models\ItensCloud;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
@@ -19,7 +26,7 @@ class CloudController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -38,8 +45,8 @@ class CloudController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request
+     * @return Response
      */
     public function store(StoreCloudRequest $request)
     {
@@ -70,8 +77,7 @@ class CloudController extends Controller
     /**
      * Display the specified resource.
      *
-     * @param \App\Models\Cloud $cloud
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function show(Cloud $cloud)
     {
@@ -83,22 +89,24 @@ class CloudController extends Controller
         $this->authorize('cloud');
         Cloud::encontrarAutorizadoOuAbortar($item->cloud_id);
 
-        if (!$item->TemPermissao) {
+        if (! $item->TemPermissao) {
             return response()->json(['msg' => 'Sem permissão para acessar este item'], 403);
         }
 
         $iteCloud = $item;
         $iteCloud->permissoes = $item->Permissoes->transform(function ($i) {
             $i->permitido = true;
+
             return $i;
         });
+
         return $iteCloud;
     }
 
     /**
-     * @param string $slug
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View
-     * @throws \Illuminate\Auth\Access\AuthorizationException
+     * @return Application|Factory|View
+     *
+     * @throws AuthorizationException
      */
     public function getSingle(string $slug)
     {
@@ -155,11 +163,11 @@ class CloudController extends Controller
                 return Cloud::slugify($item->label) === $segment;
             });
 
-            if (!$pasta) {
+            if (! $pasta) {
                 return response()->json(['msg' => 'Caminho não encontrado'], 404);
             }
 
-            if (!$pasta->TemPermissao) {
+            if (! $pasta->TemPermissao) {
                 return response()->json(['msg' => 'Sem permissão para acessar a pasta'], 403);
             }
 
@@ -186,7 +194,7 @@ class CloudController extends Controller
         $cloud = Cloud::encontrarAutorizadoPorSlugOuAbortar($slug);
 
         $grupoCloud = auth()->user()?->GrupoCloud;
-        if (!$grupoCloud) {
+        if (! $grupoCloud) {
             return response()->json(['msg' => 'Usuário sem grupo Cloud'], 403);
         }
 
@@ -198,7 +206,7 @@ class CloudController extends Controller
         ]);
 
         $termoBruto = trim($dados['q']);
-        $termoLike = '%' . addcslashes($termoBruto, '%_\\') . '%';
+        $termoLike = '%'.addcslashes($termoBruto, '%_\\').'%';
         $porPagina = (int) ($dados['porPagina'] ?? 30);
         $grupoId = (int) $grupoCloud->id;
 
@@ -215,7 +223,7 @@ class CloudController extends Controller
                 'Pertence:id,label,pertence',
             ]);
 
-        if (!empty($dados['tipo'])) {
+        if (! empty($dados['tipo'])) {
             $query->where('tipo', $dados['tipo']);
         }
 
@@ -256,7 +264,7 @@ class CloudController extends Controller
     /**
      * Monta o breadcrumb (pastas ancestrais) de um item a partir do mapa de pastas do Cloud.
      *
-     * @param  \Illuminate\Support\Collection<int, ItensCloud>  $mapaPastas
+     * @param  Collection<int, ItensCloud>  $mapaPastas
      * @return array<int, array{id:int,label:string,slug:string}>
      */
     protected function montarCaminhoItem(ItensCloud $item, $mapaPastas): array
@@ -267,7 +275,7 @@ class CloudController extends Controller
 
         while ($atualId && $guard < 64) {
             $pasta = $mapaPastas->get($atualId);
-            if (!$pasta) {
+            if (! $pasta) {
                 break;
             }
 
@@ -285,10 +293,9 @@ class CloudController extends Controller
     }
 
     /**
-     * @param Request $request
-     * @param int|string $cloud
-     * @param int|string|null $id
-     * @return \Illuminate\Http\JsonResponse
+     * @param  int|string  $cloud
+     * @param  int|string|null  $id
+     * @return JsonResponse
      */
     public function atualizar(Request $request, $cloud, $id = null)
     {
@@ -303,7 +310,7 @@ class CloudController extends Controller
                 'Editou:id,nome'
             );
 
-        if (!$id) {
+        if (! $id) {
             $resultado->whereNull('pertence');
         }
 
@@ -313,7 +320,7 @@ class CloudController extends Controller
                 ->whereKey($id)
                 ->first();
 
-            if (!$itemBusca) {
+            if (! $itemBusca) {
                 return response()->json(['msg' => 'Pasta ou Arquivo não encontrado!'], 404);
             }
 
@@ -333,11 +340,13 @@ class CloudController extends Controller
         $resultado->transform(function (ItensCloud $item) {
             $item->append('TemPermissao');
             $item->slug = Cloud::slugify($item->label);
+
             return $item;
         });
 
         $grupos = GrupoCloud::whereAtivo(true)->get()->transform(function ($item) {
             $item->permitido = false;
+
             return $item;
         });
 
@@ -346,7 +355,7 @@ class CloudController extends Controller
         return response()->json([
             'lista' => $resultado,
             'grupos' => $grupos,
-            'habilidades' => $habilidades
+            'habilidades' => $habilidades,
         ]);
     }
 
@@ -360,7 +369,7 @@ class CloudController extends Controller
         );
     }
 
-    //anexo ou foto
+    // anexo ou foto
     public function download($arquivo)
     {
         $this->autorizarArquivoCloud($arquivo);
@@ -382,7 +391,7 @@ class CloudController extends Controller
      */
     protected function respostaAnexoPrivado(mixed $response): mixed
     {
-        if (!method_exists($response, 'headers')) {
+        if (! method_exists($response, 'headers')) {
             return $response;
         }
 
@@ -400,7 +409,7 @@ class CloudController extends Controller
      */
     protected function autorizarArquivoCloud(string $arquivo): Arquivo
     {
-        if (!auth()->check()) {
+        if (! auth()->check()) {
             abort(401, 'Não autenticado');
         }
 
@@ -413,12 +422,12 @@ class CloudController extends Controller
             })
             ->first();
 
-        if (!$model) {
+        if (! $model) {
             abort(404);
         }
 
         $item = ItensCloud::query()->where('arquivo_id', $model->id)->first();
-        if (!$item) {
+        if (! $item) {
             abort(404);
         }
 
@@ -428,7 +437,7 @@ class CloudController extends Controller
             abort(403, 'Sem permissão para acessar este arquivo');
         }
 
-        if (!$item->TemPermissao) {
+        if (! $item->TemPermissao) {
             abort(403, 'Sem permissão para acessar este arquivo');
         }
 
@@ -440,7 +449,7 @@ class CloudController extends Controller
      */
     protected function resolverCaminhoAnexoCloud(string $arquivo, bool $forcarThumb = false): string
     {
-        if (!$forcarThumb) {
+        if (! $forcarThumb) {
             return $arquivo;
         }
 
@@ -460,13 +469,14 @@ class CloudController extends Controller
             return $arquivo;
         }
 
-        return substr($arquivo, 0, $pos) . '_p.' . substr($arquivo, $pos + 1);
+        return substr($arquivo, 0, $pos).'_p.'.substr($arquivo, $pos + 1);
     }
 
-    //CLOUD CADASTRO
+    // CLOUD CADASTRO
     public function indexCadastro()
     {
         $this->authorize('cloud_cadastro');
+
         return view('g.cloud.cadastro.index');
     }
 
@@ -478,7 +488,7 @@ class CloudController extends Controller
             ->orderBy('nome');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('nome', 'like', '%'.$request->campoBusca.'%');
         }
 
         $porPagina = (int) ($request->input('porPagina') ?: $request->input('pages') ?: 20);
@@ -506,10 +516,12 @@ class CloudController extends Controller
                 $cloud->Usuarios()->attach($uadmin);
             }
             DB::commit();
+
             return response()->json(['id' => $cloud->id, 'slug' => $cloud->slug], 201);
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::debug($e->getMessage());
+
             return response()->json([
                 'msg' => 'Erro ao cadastrar o Cloud',
             ], 400);
@@ -529,6 +541,7 @@ class CloudController extends Controller
             ->get(['id', 'nome', 'grupo_cloud_id'])
             ->map(function ($usuario) use ($adminIds) {
                 $ehAdmin = $adminIds->contains($usuario->id);
+
                 return [
                     'id' => $usuario->id,
                     'nome' => $usuario->nome,
@@ -646,10 +659,12 @@ class CloudController extends Controller
             }
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::debug($e->getMessage());
+
             return response()->json([
                 'msg' => 'Erro ao atualizar o Cloud',
             ], 400);
@@ -658,10 +673,11 @@ class CloudController extends Controller
 
     public function ativaDesativa(Cloud $cloud)
     {
-//        $this->authorize('cloud_cadastro_update');
-        $cloud->ativo = !$cloud->ativo;
+        //        $this->authorize('cloud_cadastro_update');
+        $cloud->ativo = ! $cloud->ativo;
         $cloud->save();
         $cloud->refresh();
+
         return response()->json(['ativo' => $cloud->ativo], 201);
     }
 }

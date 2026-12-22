@@ -6,7 +6,6 @@
  * Autor: Júnior Freitas
  * versao: 1.0.0
  * ultima atualização: 13/10/2023 10:48:00
- * @package MasterTag
  */
 
 namespace MasterTag;
@@ -21,12 +20,16 @@ use Illuminate\Support\Facades\Storage;
 class CsvExporter
 {
     private $headers;
+
     private $data;
+
     private $fileName;
+
     /**
      * @var User
      */
     private $user;
+
     /**
      * @var string
      */
@@ -34,17 +37,15 @@ class CsvExporter
 
     /**
      * Callable opcional para criar registro de exportação (ex.: em testes, para não persistir).
+     *
      * @var callable|null
      */
     private $exportacaoCreator;
 
     /**
      * CsvExporter constructor.
-     * @param User $user
-     * @param string $local
-     * @param array $headers
-     * @param $data
-     * @param callable|null $exportacaoCreator Se informado, chamado em vez de Exportacao::create() (útil em testes)
+     *
+     * @param  callable|null  $exportacaoCreator  Se informado, chamado em vez de Exportacao::create() (útil em testes)
      */
     public function __construct(User $user, string $local, array $headers, $data, ?callable $exportacaoCreator = null)
     {
@@ -58,18 +59,14 @@ class CsvExporter
 
     /**
      * Gera o nome do arquivo com base no nome passado por parâmetro
-     * @param string $fileName
-     * @return string
      */
     private function generateFileName(string $fileName): string
     {
-        return $fileName . "_{$this->user->id}_{$this->user->empresa_id}_" . date('YmdHis') . ".csv";
+        return $fileName."_{$this->user->id}_{$this->user->empresa_id}_".date('YmdHis').'.csv';
     }
 
     /**
      * Retorna o array de dados para ser inserido no arquivo
-     * @param array $row
-     * @return array
      */
     private function getDataRow(array $row): array
     {
@@ -78,22 +75,21 @@ class CsvExporter
 
     /**
      * Armazena o arquivo no S3
-     * @param string $localPath
-     * @param string $fileName
+     *
      * @return void
+     *
      * @throws \Exception
      */
     private function storeFileToS3(string $localPath, string $fileName)
     {
         $storage = Storage::disk(Arquivo::DISCO_EXPORTACAO)->putFileAs('', $localPath, $fileName, 'public');
-        if (!$storage) {
-            throw new \Exception("Erro ao armazenar o arquivo no S3");
+        if (! $storage) {
+            throw new \Exception('Erro ao armazenar o arquivo no S3');
         }
     }
 
     /**
      * Deleta o arquivo local
-     * @param string $localPath
      */
     private function deleteLocalFile(string $localPath): void
     {
@@ -104,7 +100,6 @@ class CsvExporter
 
     /**
      * Cria o registro de exportação
-     * @return void
      */
     private function createExportLog(): void
     {
@@ -116,6 +111,7 @@ class CsvExporter
         ];
         if ($this->exportacaoCreator !== null) {
             ($this->exportacaoCreator)($payload);
+
             return;
         }
         Exportacao::create($payload);
@@ -123,9 +119,8 @@ class CsvExporter
 
     /**
      * Dispara o evento de notificação
-     * @return void
      */
-    private function dispatchNotificationEvent():void
+    private function dispatchNotificationEvent(): void
     {
         Event::dispatch(new NotificacaoEvent([
             'user_id' => $this->user->id,
@@ -135,11 +130,12 @@ class CsvExporter
 
     /**
      * Exporta o arquivo
+     *
      * @return string|null
      */
     public function export()
     {
-        $filename = storage_path("app/" . $this->fileName);
+        $filename = storage_path('app/'.$this->fileName);
         $file = fopen($filename, 'w');
         fwrite($file, "\xEF\xBB\xBF"); // BOM para garantir o UTF-8
 
@@ -157,11 +153,12 @@ class CsvExporter
             $this->createExportLog();
             $this->deleteLocalFile($filename);
             $this->dispatchNotificationEvent();
+
             return $this->fileName;
         } catch (\Exception $e) {
-            \Log::error("Erro ao gerar CSV" . $e->getMessage());
+            \Log::error('Erro ao gerar CSV'.$e->getMessage());
+
             return null;
         }
     }
-
 }

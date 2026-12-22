@@ -22,7 +22,7 @@
 <template>
     <div class="preload-overlay">
         <div class="preload-spinner">
-            <i class="fa fa-spinner fa-pulse fa-3x"></i>
+            <i class="fa fa-spinner fa-pulse fa-3x"/>
             <br>
             {{ msg }}
         </div>

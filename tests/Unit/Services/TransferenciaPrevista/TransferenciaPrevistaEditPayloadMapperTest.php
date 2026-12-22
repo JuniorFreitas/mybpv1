@@ -74,7 +74,7 @@ class TransferenciaPrevistaEditPayloadMapperTest extends TestCase
         $item->setRelation('RhAprovacao', null);
         $item->setRelation('Anexos', collect([$anexo]));
 
-        $payload = (new TransferenciaPrevistaEditPayloadMapper())->map($item);
+        $payload = (new TransferenciaPrevistaEditPayloadMapper)->map($item);
 
         $this->assertSame(7, $payload['id']);
         $this->assertSame(10, $payload['colaborador_id']);

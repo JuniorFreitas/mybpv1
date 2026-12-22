@@ -4,8 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Cadastros\StoreEmpresaTemporariaRequest;
 use App\Http\Requests\Cadastros\UpdateEmpresaTemporariaRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\EmpresaTemporaria;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 class EmpresaTemporariaController extends Controller
@@ -13,7 +16,7 @@ class EmpresaTemporariaController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -23,7 +26,7 @@ class EmpresaTemporariaController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -33,8 +36,8 @@ class EmpresaTemporariaController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
     public function store(StoreEmpresaTemporariaRequest $request)
     {
@@ -43,8 +46,8 @@ class EmpresaTemporariaController extends Controller
         try {
             $bairro = $dados['dados']['endereco']['bairro'];
             $cep = $dados['dados']['endereco']['cep'];
-            $complemento = $dados['dados']['endereco']['complemento'] ? $dados['dados']['endereco']['complemento'] . ',' : '';
-            $end_numero = $dados['dados']['endereco']['end_numero'] ? "Nº " . $dados['dados']['endereco']['end_numero'] : ' S/N';
+            $complemento = $dados['dados']['endereco']['complemento'] ? $dados['dados']['endereco']['complemento'].',' : '';
+            $end_numero = $dados['dados']['endereco']['end_numero'] ? 'Nº '.$dados['dados']['endereco']['end_numero'] : ' S/N';
             $logradouro = $dados['dados']['endereco']['logradouro'];
             $municipio = $dados['dados']['endereco']['municipio'];
             $uf = $dados['dados']['endereco']['uf'];
@@ -54,31 +57,21 @@ class EmpresaTemporariaController extends Controller
             DB::beginTransaction();
             EmpresaTemporaria::create($dados);
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\EmpresaTemporaria $empresaTemporarium
-     * @return \Illuminate\Http\Response
-     */
-    public function show(EmpresaTemporaria $empresaTemporarium)
-    {
-
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\EmpresaTemporaria $empresaTemporarium
      * @return EmpresaTemporaria
      */
     public function edit(EmpresaTemporaria $empresaTemporarium)
@@ -89,9 +82,8 @@ class EmpresaTemporariaController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\EmpresaTemporaria $empresaTemporarium
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @return JsonResponse
      */
     public function update(UpdateEmpresaTemporariaRequest $request, EmpresaTemporaria $empresaTemporarium)
     {
@@ -100,8 +92,8 @@ class EmpresaTemporariaController extends Controller
         try {
             $bairro = $dados['dados']['endereco']['bairro'];
             $cep = $dados['dados']['endereco']['cep'];
-            $complemento = $dados['dados']['endereco']['complemento'] ? $dados['dados']['endereco']['complemento'] . ',' : '';
-            $end_numero = $dados['dados']['endereco']['end_numero'] ? "Nº " . $dados['dados']['endereco']['end_numero'] : ' S/N';
+            $complemento = $dados['dados']['endereco']['complemento'] ? $dados['dados']['endereco']['complemento'].',' : '';
+            $end_numero = $dados['dados']['endereco']['end_numero'] ? 'Nº '.$dados['dados']['endereco']['end_numero'] : ' S/N';
             $logradouro = $dados['dados']['endereco']['logradouro'];
             $municipio = $dados['dados']['endereco']['municipio'];
             $uf = $dados['dados']['endereco']['uf'];
@@ -111,12 +103,14 @@ class EmpresaTemporariaController extends Controller
             DB::beginTransaction();
             $empresaTemporarium->update($dados);
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
@@ -124,13 +118,12 @@ class EmpresaTemporariaController extends Controller
     /**
      * Remove the specified resource from storage.
      *
-     * @param \App\Models\EmpresaTemporaria $empresaTemporarium
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function destroy(EmpresaTemporaria $empresaTemporarium)
     {
         $empresaTemporarium->delete();
-//        return response()->json([],200);
+        //        return response()->json([],200);
     }
 
     public function ativaDesativa(Request $request)
@@ -138,11 +131,12 @@ class EmpresaTemporariaController extends Controller
 
         $this->authorize('cadastro_empresa_temporaria_update');
 
-        $empresa = EmpresaTemporaria::find($request->id);
+        $empresa = EmpresaTemporaria::findOrFail($request->id);
 
-        $empresa->ativo = !$empresa->ativo;
+        $empresa->ativo = ! $empresa->ativo;
         $empresa->save();
         $empresa->refresh();
+
         return response()->json(['ativo' => $empresa->ativo], 201);
     }
 
@@ -156,7 +150,7 @@ class EmpresaTemporariaController extends Controller
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
-            'dados' => ['itens' => $resultado->items()]
+            'dados' => ['itens' => $resultado->items()],
         ]);
     }
 }

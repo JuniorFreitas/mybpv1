@@ -17,8 +17,7 @@ class HistoricoApiService
 {
     public function __construct(
         private readonly AdmissaoApiAssembler $assembler
-    ) {
-    }
+    ) {}
 
     /**
      * @param  array<string, mixed>  $filtros
@@ -70,10 +69,10 @@ class HistoricoApiService
                     'demitido' => (bool) $row->demissao_id,
                     'data_desmobilizacao' => $row->data_desmobilizacao,
                     'links' => [
-                        'self' => url('/api/v3/historico/' . $pid),
-                        'processo' => url('/api/v3/processos/' . $pid),
-                        'medidas' => url('/api/v3/historico/' . $pid . '/medidas'),
-                        'afastamentos' => url('/api/v3/historico/' . $pid . '/afastamentos'),
+                        'self' => url('/api/v3/historico/'.$pid),
+                        'processo' => url('/api/v3/processos/'.$pid),
+                        'medidas' => url('/api/v3/historico/'.$pid.'/medidas'),
+                        'afastamentos' => url('/api/v3/historico/'.$pid.'/afastamentos'),
                     ],
                 ];
             });
@@ -101,9 +100,9 @@ class HistoricoApiService
 
         $pid = ApiExternaId::encode($feedbackId);
         $payload['links'] = array_merge($payload['links'] ?? [], [
-            'historico' => url('/api/v3/historico/' . $pid),
-            'medidas' => url('/api/v3/historico/' . $pid . '/medidas'),
-            'afastamentos' => url('/api/v3/historico/' . $pid . '/afastamentos'),
+            'historico' => url('/api/v3/historico/'.$pid),
+            'medidas' => url('/api/v3/historico/'.$pid.'/medidas'),
+            'afastamentos' => url('/api/v3/historico/'.$pid.'/afastamentos'),
         ]);
 
         return $payload;
@@ -134,7 +133,7 @@ class HistoricoApiService
                     'data_retorno' => $m->data_retorno,
                     'solicitante' => $m->solicitante,
                     'links' => [
-                        'self' => url('/api/v3/medidas-administrativas/' . ApiExternaId::encode((int) $m->id)),
+                        'self' => url('/api/v3/medidas-administrativas/'.ApiExternaId::encode((int) $m->id)),
                     ],
                 ])
                 ->all();
@@ -144,8 +143,8 @@ class HistoricoApiService
             'public_id' => $pid,
             'medidas' => $itens,
             'links' => [
-                'self' => url('/api/v3/historico/' . $pid . '/medidas'),
-                'historico' => url('/api/v3/historico/' . $pid),
+                'self' => url('/api/v3/historico/'.$pid.'/medidas'),
+                'historico' => url('/api/v3/historico/'.$pid),
             ],
         ];
     }
@@ -182,8 +181,8 @@ class HistoricoApiService
             'public_id' => $pid,
             'afastamentos' => $itens,
             'links' => [
-                'self' => url('/api/v3/historico/' . $pid . '/afastamentos'),
-                'historico' => url('/api/v3/historico/' . $pid),
+                'self' => url('/api/v3/historico/'.$pid.'/afastamentos'),
+                'historico' => url('/api/v3/historico/'.$pid),
             ],
         ];
     }
@@ -206,11 +205,11 @@ class HistoricoApiService
             $q = trim((string) $filtros['q']);
             $digits = preg_replace('/\D+/', '', $q) ?: '';
             $query->where(function ($inner) use ($q, $digits) {
-                $inner->where('c.nome', 'like', '%' . $q . '%')
-                    ->orWhere('a.matricula', 'like', '%' . $q . '%')
-                    ->orWhere('a.cargo', 'like', '%' . $q . '%');
+                $inner->where('c.nome', 'like', '%'.$q.'%')
+                    ->orWhere('a.matricula', 'like', '%'.$q.'%')
+                    ->orWhere('a.cargo', 'like', '%'.$q.'%');
                 if ($digits !== '') {
-                    $inner->orWhere('c.cpf', 'like', '%' . $digits . '%');
+                    $inner->orWhere('c.cpf', 'like', '%'.$digits.'%');
                 }
             });
         }
@@ -223,11 +222,11 @@ class HistoricoApiService
         }
 
         if (! empty($filtros['matricula'])) {
-            $query->where('a.matricula', 'like', '%' . $filtros['matricula'] . '%');
+            $query->where('a.matricula', 'like', '%'.$filtros['matricula'].'%');
         }
 
         if (! empty($filtros['cargo'])) {
-            $query->where('a.cargo', 'like', '%' . $filtros['cargo'] . '%');
+            $query->where('a.cargo', 'like', '%'.$filtros['cargo'].'%');
         }
 
         if (! empty($filtros['tipo_admissao'])) {

@@ -53,18 +53,21 @@ class AvaliacaoProrrogacao extends Model
     public function getDataFimPrazoAnteriorBrAttribute(): ?string
     {
         $raw = $this->attributes['data_fim_prazo_anterior'] ?? null;
+
         return $raw ? (new DataHora($raw))->dataCompleta() : null;
     }
 
     public function getDataFimPrazoNovaBrAttribute(): ?string
     {
         $raw = $this->attributes['data_fim_prazo_nova'] ?? null;
+
         return $raw ? (new DataHora($raw))->dataCompleta() : null;
     }
 
     public function getCreatedAtBrAttribute(): ?string
     {
         $raw = $this->attributes['created_at'] ?? null;
+
         return $raw ? (new DataHora($raw))->dataHoraCompleta() : null;
     }
 }

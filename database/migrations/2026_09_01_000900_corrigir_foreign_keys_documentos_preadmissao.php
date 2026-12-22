@@ -14,19 +14,19 @@ return new class extends Migration
 
     public function up(): void
     {
-        if (!Schema::hasTable('clientes')) {
+        if (! Schema::hasTable('clientes')) {
             return;
         }
 
         foreach (self::TABELAS as $tabela) {
-            if (!Schema::hasTable($tabela)) {
+            if (! Schema::hasTable($tabela)) {
                 continue;
             }
 
             $orfao = DB::table($tabela)
-                ->leftJoin('clientes', 'clientes.id', '=', $tabela . '.empresa_id')
+                ->leftJoin('clientes', 'clientes.id', '=', $tabela.'.empresa_id')
                 ->whereNull('clientes.id')
-                ->value($tabela . '.empresa_id');
+                ->value($tabela.'.empresa_id');
 
             if ($orfao !== null) {
                 throw new RuntimeException(
@@ -44,7 +44,7 @@ return new class extends Migration
     public function down(): void
     {
         foreach (array_reverse(self::TABELAS) as $tabela) {
-            if (!Schema::hasTable($tabela) || !Schema::hasTable('users')) {
+            if (! Schema::hasTable($tabela) || ! Schema::hasTable('users')) {
                 continue;
             }
 

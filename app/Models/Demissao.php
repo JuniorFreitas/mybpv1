@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use App\Support\RuntimePublicId;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\Demissao
@@ -31,6 +33,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property-read int|null $activities_count
  * @property-read MotivoRescisao $motivoRescisao
  * @property-read TipoAviso $tipoAviso
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Demissao newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Demissao newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Demissao query()
@@ -46,6 +49,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|Demissao whereTipoAvisoId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Demissao whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Demissao whereUserId($value)
+ *
  * @mixin \Eloquent
  */
 class Demissao extends Model
@@ -53,8 +57,11 @@ class Demissao extends Model
     use LogsActivity, HasActivitylogOptions;
 
     protected static bool $logFillable = true;
+
     protected static string $logName = 'demissão';
+
     protected static bool $logOnlyDirty = true;
+
     protected static bool $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -64,7 +71,7 @@ class Demissao extends Model
 
     public function tapActivity(Activity $activity, string $eventName): void
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $fillable = [
@@ -99,12 +106,12 @@ class Demissao extends Model
             return null;
         }
 
-        return \App\Support\RuntimePublicId::encode($id);
+        return RuntimePublicId::encode($id);
     }
 
     public function setDataDesmobilizacaoAttribute($value): void
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_desmobilizacao'] = $data->dataInsert();
         } else {
@@ -112,22 +119,22 @@ class Demissao extends Model
         }
     }
 
-    public function Feedback(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function Feedback(): BelongsTo
     {
         return $this->belongsTo(FeedbackCurriculo::class, 'feedback_id');
     }
 
-    public function motivoRescisao(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function motivoRescisao(): BelongsTo
     {
         return $this->belongsTo(MotivoRescisao::class, 'motivo_rescisao_id');
     }
 
-    public function tipoAviso(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function tipoAviso(): BelongsTo
     {
         return $this->belongsTo(TipoAviso::class, 'tipo_aviso_id');
     }
 
-    public function User(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function User(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }

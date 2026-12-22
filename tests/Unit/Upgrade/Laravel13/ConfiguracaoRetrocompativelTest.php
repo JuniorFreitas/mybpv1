@@ -40,15 +40,15 @@ class ConfiguracaoRetrocompativelTest extends TestCase
         $appSlug = Str::slug((string) env('APP_NAME', 'laravel'), '_');
 
         $this->assertSame(
-            env('CACHE_PREFIX', $appSlug . '_cache'),
+            env('CACHE_PREFIX', $appSlug.'_cache'),
             config('cache.prefix')
         );
         $this->assertSame(
-            env('REDIS_PREFIX', $appSlug . '_database_'),
+            env('REDIS_PREFIX', $appSlug.'_database_'),
             config('database.redis.options.prefix')
         );
         $this->assertSame(
-            env('SESSION_COOKIE', $appSlug . '_session'),
+            env('SESSION_COOKIE', $appSlug.'_session'),
             config('session.cookie')
         );
     }

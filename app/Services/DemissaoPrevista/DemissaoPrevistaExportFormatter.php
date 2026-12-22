@@ -18,6 +18,7 @@ class DemissaoPrevistaExportFormatter
     public function getHeaders(): array
     {
         $extra = $this->nomeAprovacaoExtra;
+
         return [
             'Quem Solicitou',
             'Data da Solicitação',
@@ -59,7 +60,7 @@ class DemissaoPrevistaExportFormatter
 
         return [
             $this->cleanText($row->UserCadastrou->nome ?? ''),
-            $this->cleanText($row->created_at ? (new DataHora($row->created_at))->dataCompleta() . ' ' . substr((new DataHora($row->created_at))->horaCompleta(), 0, 5) : ''),
+            $this->cleanText($row->created_at ? (new DataHora($row->created_at))->dataCompleta().' '.substr((new DataHora($row->created_at))->horaCompleta(), 0, 5) : ''),
             $this->cleanText($row->CentroCusto->label ?? ''),
             $this->cleanText($row->filial && $row->CentroCustoFilial ? (string) $row->centro_custo_filial_id : ''),
             $this->cleanText($colaboradorNome),
@@ -71,15 +72,15 @@ class DemissaoPrevistaExportFormatter
             $this->cleanText($row->obs ?? ''),
             $this->cleanText($row->status_aprovacao ?: 'aberto'),
             $this->cleanText($row->UserAprovacao->nome ?? 'aguardando'),
-            $this->cleanText($row->data_aprovacao ? (new DataHora($row->data_aprovacao))->dataCompleta() . ' ' . substr((new DataHora($row->data_aprovacao))->horaCompleta(), 0, 5) : ''),
+            $this->cleanText($row->data_aprovacao ? (new DataHora($row->data_aprovacao))->dataCompleta().' '.substr((new DataHora($row->data_aprovacao))->horaCompleta(), 0, 5) : ''),
             $this->cleanText($row->obs_aprovacao ?? ''),
             $this->cleanText($row->status_aprovacao_rh ?? ''),
             $this->cleanText($row->RhAprovacao->nome ?? ''),
-            $this->cleanText($row->data_aprovacao_rh ? (new DataHora($row->data_aprovacao_rh))->dataCompleta() . ' ' . substr((new DataHora($row->data_aprovacao_rh))->horaCompleta(), 0, 5) : ''),
+            $this->cleanText($row->data_aprovacao_rh ? (new DataHora($row->data_aprovacao_rh))->dataCompleta().' '.substr((new DataHora($row->data_aprovacao_rh))->horaCompleta(), 0, 5) : ''),
             $this->cleanText($row->obs_rh ?? ''),
             $this->cleanText($row->status_aprovacao_extra ?? ''),
             $this->cleanText($row->AprovacaoExtra->nome ?? ''),
-            $this->cleanText($row->data_aprovacao_extra ? (new DataHora($row->data_aprovacao_extra))->dataCompleta() . ' ' . substr((new DataHora($row->data_aprovacao_extra))->horaCompleta(), 0, 5) : ''),
+            $this->cleanText($row->data_aprovacao_extra ? (new DataHora($row->data_aprovacao_extra))->dataCompleta().' '.substr((new DataHora($row->data_aprovacao_extra))->horaCompleta(), 0, 5) : ''),
         ];
     }
 
@@ -96,6 +97,7 @@ class DemissaoPrevistaExportFormatter
             '√†' => 'ã', '√°' => 'á', '√≥' => 'ó', '√≠' => 'í',
             '√ß' => 'ç', '√£' => 'ã', '√µ' => 'õ', '√∫' => 'ú',
         ];
+
         return str_replace(array_keys($replacements), array_values($replacements), $text);
     }
 }

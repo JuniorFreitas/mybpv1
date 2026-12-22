@@ -2,17 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\Arquivo;
 use App\Models\LogoCliente;
 use DB;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class ClienteLogoSiteController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function index()
     {
@@ -20,24 +22,13 @@ class ClienteLogoSiteController extends Controller
     }
 
     /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function store(Request $request)
     {
-//        $this->authorize('site_galeria_site_insert');
+        //        $this->authorize('site_galeria_site_insert');
         $dados = $request->input();
         $cliente = LogoCliente::find(1);
         try {
@@ -45,7 +36,7 @@ class ClienteLogoSiteController extends Controller
 
             if (isset($dados['fotosDel'])) {
                 foreach ($dados['fotosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
+                    $arquivo = Arquivo::findOrFail($id_anexo);
                     $arquivo->excluir();
                 }
             }
@@ -63,50 +54,39 @@ class ClienteLogoSiteController extends Controller
             }
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\LogoCliente $cliente
-     * @return \Illuminate\Http\Response
-     */
-    public function show(LogoCliente $cliente)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\LogoCliente $cliente
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
-    public function edit(LogoCliente $cliente)
+    public function edit()
     {
-        $cliente = LogoCliente::find(1);
+        $cliente = LogoCliente::findOrFail(1);
+
         return $cliente->load('Fotos');
     }
 
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\LogoCliente $cliente
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
-    public function update(Request $request, LogoCliente $cliente)
+    public function update(Request $request)
     {
         $cliente2 = LogoCliente::find(1);
 
-//        $this->authorize('site_galeria_site_update');
+        //        $this->authorize('site_galeria_site_update');
         $dados = $request->input();
         try {
 
@@ -115,15 +95,15 @@ class ClienteLogoSiteController extends Controller
             // Fotos
             if (isset($dados['fotosDel'])) {
                 foreach ($dados['fotosDel'] as $id_foto) {
-                    $arquivo = Arquivo::find($id_foto);
+                    $arquivo = Arquivo::findOrFail($id_foto);
                     $arquivo->excluir();
                 }
             }
 
             if (isset($dados['fotos'])) {
                 foreach ($dados['fotos'] as $index => $foto) {
-//                    dd($foto);
-                    //Se nao tem chave, entao é uma foto que já estava cadastrada no banco
+                    //                    dd($foto);
+                    // Se nao tem chave, entao é uma foto que já estava cadastrada no banco
                     if ($foto['chave'] == null) {
                         Arquivo::whereId($foto['id'])->update([
                             'nome' => $foto['nome'],
@@ -143,25 +123,16 @@ class ClienteLogoSiteController extends Controller
             }
 
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\LogoCliente $cliente
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(LogoCliente $cliente)
-    {
-        //
     }
 
     public function fotoUpload(Request $request)
@@ -180,7 +151,7 @@ class ClienteLogoSiteController extends Controller
 
     }
 
-    //anexo ou foto
+    // anexo ou foto
     public function fotoDownload(Request $request, $arquivo)
     {
         return Arquivo::anexoDownload(Arquivo::DISCO_PUBLICO, $arquivo);
@@ -189,6 +160,6 @@ class ClienteLogoSiteController extends Controller
     public function atualizar()
     {
         return $logo = LogoCliente::get();
-//        return response()->json($logo, 200);
+        //        return response()->json($logo, 200);
     }
 }

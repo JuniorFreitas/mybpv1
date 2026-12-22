@@ -19,7 +19,7 @@ class AdmissaoCadastraMassaServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new AdmissaoCadastraMassaService();
+        $this->service = new AdmissaoCadastraMassaService;
 
         foreach (['activity_log', 'avaliacao_noventa_vencimentos', 'admissoes', 'feedback_curriculos', 'users'] as $tabela) {
             Schema::dropIfExists($tabela);
@@ -89,7 +89,7 @@ class AdmissaoCadastraMassaServiceTest extends TestCase
             $table->timestamps();
         });
 
-        $authUser = new User();
+        $authUser = new User;
         $authUser->forceFill(['id' => 1, 'empresa_id' => 10, 'nome' => 'RH']);
         Auth::setUser($authUser);
     }

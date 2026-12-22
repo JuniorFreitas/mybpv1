@@ -61,7 +61,7 @@ class EscopoTenantWhereAninhadoTest extends TestCase
             }
 
             $codigo = $arquivo->getContents();
-            if (!preg_match_all(self::PADRAO_WHERE_COM_CLOSURE, $codigo, $matches, PREG_OFFSET_CAPTURE)) {
+            if (! preg_match_all(self::PADRAO_WHERE_COM_CLOSURE, $codigo, $matches, PREG_OFFSET_CAPTURE)) {
                 continue;
             }
 
@@ -71,12 +71,12 @@ class EscopoTenantWhereAninhadoTest extends TestCase
 
                 if (preg_match(self::REMOCAO_DE_ESCOPO, $argumentos)) {
                     $linha = substr_count(substr($codigo, 0, $offset), "\n") + 1;
-                    $ocorrencias[] = $arquivo->getRelativePathname() . ':' . $linha;
+                    $ocorrencias[] = $arquivo->getRelativePathname().':'.$linha;
                 }
             }
         }
 
-        $this->assertSame([], $ocorrencias, "Remova o escopo no builder externo:\n" . implode("\n", $ocorrencias));
+        $this->assertSame([], $ocorrencias, "Remova o escopo no builder externo:\n".implode("\n", $ocorrencias));
     }
 
     private function trechoEntreParenteses(string $codigo, int $abertura): string

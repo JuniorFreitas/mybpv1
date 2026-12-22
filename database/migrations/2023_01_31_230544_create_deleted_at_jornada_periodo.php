@@ -11,13 +11,12 @@ class CreateDeletedAtJornadaPeriodo extends Migration
      *
      * @return void
      */
-
     const TABELAS = [
         'empresa_escalas',
         'periodo_jornadas',
         'periodo_ponto_eletronicos',
         'escala_jornadas',
-        'empresa_perimetros'
+        'empresa_perimetros',
     ];
 
     public function up()
@@ -37,8 +36,5 @@ class CreateDeletedAtJornadaPeriodo extends Migration
      *
      * @return void
      */
-    public function down()
-    {
-
-    }
+    public function down() {}
 }

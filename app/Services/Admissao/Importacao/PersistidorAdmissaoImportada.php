@@ -2,9 +2,14 @@
 
 namespace App\Services\Admissao\Importacao;
 
+use App\Domain\Recrutamento\Services\ProtecaoVinculoAtivo;
+use App\Domain\Shared\Contracts\TenantContext;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
+use App\Infrastructure\Shared\Tenant\ComoUsuario;
 use App\Models\Admissao;
 use App\Models\AdmissaoAso;
 use App\Models\Curriculo;
+use App\Models\FeedbackCurriculo;
 use App\Models\Sistema;
 use App\Models\User;
 use App\Models\VagasAbertas;
@@ -23,25 +28,36 @@ class PersistidorAdmissaoImportada
     /**
      * Persiste um item (curriculo + admissao) para a empresa.
      *
-     * @param array{curriculo: array, admissao: array} $item
-     * @param int $empresaId
-     * @param int|null $userId Usuário responsável (para Admissao.usuario_id e auth); se null, usa auth()->id() ou 1
+     * @param  array{curriculo: array, admissao: array}  $item
+     * @param  int|null  $userId  Usuário responsável (para Admissao.usuario_id e auth); se null, usa auth()->id() ou 1
      */
     public function persistir(array $item, int $empresaId, ?int $userId = null): array
     {
-        if ($userId !== null) {
-            Auth::loginUsingId($userId);
+        $usuario = $userId !== null ? User::find($userId) : null;
+        if ($usuario) {
+            return app(ComoUsuario::class)->executar($usuario, fn () => $this->persistirComContexto($item, $empresaId));
         }
 
+        return $this->persistirComContexto($item, $empresaId);
+    }
+
+    private function persistirComContexto(array $item, int $empresaId): array
+    {
+        return app(TenantContext::class)->executarNaEmpresa($empresaId, fn () => $this->persistirRegistro($item, $empresaId));
+    }
+
+    private function persistirRegistro(array $item, int $empresaId): array
+    {
         try {
             DB::transaction(function () use ($item, $empresaId) {
                 $this->executarPersistencia($item, $empresaId);
             });
+
             return ['sucesso' => true];
         } catch (Throwable $e) {
             return [
                 'sucesso' => false,
-                'erro' => $e->getMessage() . ' (linha ' . $e->getLine() . ')',
+                'erro' => MensagemErroSegura::paraGravar($e),
             ];
         }
     }
@@ -155,22 +171,27 @@ class PersistidorAdmissaoImportada
 
         $vagaId = $vagaAberta !== null ? $vagaAberta->vaga_id : null;
 
-        $curriculo->FeedBack()->updateOrCreate(
-            ['curriculo_id' => $curriculo->id],
-            [
-                'selecionado' => 'sim',
-                'vaga_id' => $vagaId,
-                'cliente_id' => $empresa_id,
-                'empresa_id' => $empresa_id,
-                'interesse' => true,
-                'contato_realizado' => true,
-                'telefone_id' => $telefone_id,
-                'vagas_abertas_id' => $item['curriculo']['vaga_pretendida'],
-            ]
-        );
+        $dadosFeedback = [
+            'selecionado' => 'sim',
+            'vaga_id' => $vagaId,
+            'cliente_id' => $empresa_id,
+            'empresa_id' => $empresa_id,
+            'interesse' => true,
+            'contato_realizado' => true,
+            'telefone_id' => $telefone_id,
+            'vagas_abertas_id' => $item['curriculo']['vaga_pretendida'],
+        ];
 
-        $curriculo->load('FeedBack');
-        $feedback = $curriculo->FeedBack;
+        // Busca o processo SEMPRE desta empresa (sem usuário logado o escopo de empresa não se
+        // aplica) e não altera vaga/status de quem já está em admissão ou admitido.
+        $feedback = $this->buscarFeedbackDaEmpresa((int) $curriculo->id, (int) $empresa_id);
+
+        if ($feedback !== null) {
+            app(ProtecaoVinculoAtivo::class)->garantirQuePodeAlterarFeedback((int) $feedback->getKey(), $feedback->getRawOriginal(), $dadosFeedback);
+            $feedback->update($dadosFeedback);
+        } else {
+            $feedback = FeedbackCurriculo::create(['curriculo_id' => $curriculo->id] + $dadosFeedback);
+        }
 
         $feedback->parecerRh()->firstOrCreate([], ['nota' => 9]);
         $feedback->parecerRota()->firstOrCreate([]);
@@ -238,10 +259,22 @@ class PersistidorAdmissaoImportada
         );
     }
 
+    private function buscarFeedbackDaEmpresa(int $curriculoId, int $empresaId): ?FeedbackCurriculo
+    {
+        return FeedbackCurriculo::withoutGlobalScopes()
+            ->where('curriculo_id', $curriculoId)
+            ->where(function ($q) use ($empresaId) {
+                $q->where('empresa_id', $empresaId)->orWhere('cliente_id', $empresaId);
+            })
+            ->whereNull('deleted_at')
+            ->orderByDesc('id')
+            ->first();
+    }
+
     /**
      * Garante data em Y-m-d para o banco/DataHora. Corrige formato yyyy-d-m (ex.: 1994-29-7).
      *
-     * @param string|mixed $valor
+     * @param  string|mixed  $valor
      */
     private function normalizarDataParaBanco($valor, bool $opcional = false): ?string
     {
@@ -271,6 +304,7 @@ class PersistidorAdmissaoImportada
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) {
             return $v;
         }
+
         return $opcional ? null : $v;
     }
 }

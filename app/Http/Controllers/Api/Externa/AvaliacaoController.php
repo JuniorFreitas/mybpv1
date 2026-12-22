@@ -14,9 +14,7 @@ class AvaliacaoController extends Controller
 {
     use ResolvesApiExternaContext;
 
-    public function __construct(private readonly AvaliacaoApiService $service)
-    {
-    }
+    public function __construct(private readonly AvaliacaoApiService $service) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -222,7 +220,7 @@ class AvaliacaoController extends Controller
     }
 
     /**
-     * @return array<string, mixed>|null  null = filtro public_id inválido
+     * @return array<string, mixed>|null null = filtro public_id inválido
      */
     private function filtrosFeedback(Request $request): ?array
     {

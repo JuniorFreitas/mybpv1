@@ -1,18 +1,18 @@
 <template>
     <div>
-        <p class="mt-2" v-if="preload"><i class="fa fa-spinner fa-pulse"></i> Aguarde ...</p>
+        <p class="mt-2" v-if="preload"><i class="fa fa-spinner fa-pulse"/> Aguarde ...</p>
         <div v-if="!preload" :id="`form_${hash}`">
-            <button class="btn btn-sm mr-1 btn-primary mb-3" @click="addLIMedida"><i class="fa fa-plus"></i> Adicionar Afastamento</button>
+            <button class="btn btn-sm mr-1 btn-primary mb-3" @click="addLIMedida"><i class="fa fa-plus"/> Adicionar Afastamento</button>
 
             <template v-if="form.afastamento.length > 0">
                 <fieldset class="mb-2" v-for="(obj, index) in form.afastamento" :key="obj.id || index">
                     <legend>#{{ index + 1 }}</legend>
                     <div class="row">
                         <div class="col-md-3">
-                            <date-picker label="Período" range v-model="obj.periodo" formsm :disabled="!obj.novo"></date-picker>
+                            <date-picker label="Período" range v-model="obj.periodo" formsm :disabled="!obj.novo"/>
                         </div>
 
-                        <div class="col-12"></div>
+                        <div class="col-12"/>
 
                         <div class="col-md-12 mb-3">
                             <label>Motivo</label>
@@ -27,7 +27,7 @@
 
                         <div class="col-md-12">
                             <label>Observação</label>
-                            <textarea type="text" rows="3" v-model="obj.observacao" :disabled="!obj.novo" class="form-control form-control-sm"></textarea>
+                            <textarea type="text" rows="3" v-model="obj.observacao" :disabled="!obj.novo" class="form-control form-control-sm"/>
                         </div>
 
                         <div class="col-12">
@@ -41,7 +41,7 @@
                                     :leitura="!obj.novo"
                                     @onProgresso="anexoUploadAndamento = true"
                                     @onFinalizado="anexoUploadAndamento = false"
-                                ></upload>
+                                />
                                 <div class="alert alert-warning mt-2 text-center mb-0" v-if="obj.anexos.length === 0 && !obj.novo">
                                     Nenhum anexo encontrado.
                                 </div>
@@ -49,9 +49,9 @@
                         </div>
 
                         <div class="col-12 mt-3" v-show="obj.novo">
-                            <button class="btn btn-sm mr-1 btn-danger" @click="removerLIMedida(index)"><i class="fa fa-times"></i> Remover</button>
+                            <button class="btn btn-sm mr-1 btn-danger" @click="removerLIMedida(index)"><i class="fa fa-times"/> Remover</button>
 
-                            <button class="btn btn-sm mr-1 btn-primary" v-if="obj.novo" @click="salvar"><i class="fa fa-save"></i> Salvar</button>
+                            <button class="btn btn-sm mr-1 btn-primary" v-if="obj.novo" @click="salvar"><i class="fa fa-save"/> Salvar</button>
 
                             <!--                        <button class="btn btn-sm mr-1 btn-primary mt" @click="addLIMedida" v-show="index >=1">-->
                             <!--                            <i class="fa fa-plus"></i> Adicionar-->

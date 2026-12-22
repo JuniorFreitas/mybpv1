@@ -11,6 +11,7 @@ use App\Models\Curriculo;
 use App\Models\Sistema;
 use App\Services\AcessoPublico\AuditoriaAcessoService;
 use App\Services\AssinaturaDigital\AssinaturaDigitalService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -32,15 +33,14 @@ class CartaOfertaAceiteService
         protected CartaOfertaPdfService $pdf,
         protected AuditoriaAcessoService $auditoria,
         protected AssinaturaDigitalService $assinatura,
-    ) {
-    }
+    ) {}
 
     /**
      * O aceite eletrônico vale para quem não usa a assinatura digital (que tem fluxo próprio).
      */
     public function habilitado(int $empresaId): bool
     {
-        return !Sistema::assinaturaDigitalHabilitada($empresaId);
+        return ! Sistema::assinaturaDigitalHabilitada($empresaId);
     }
 
     public function aceitar(CartaOferta $carta, Request $request): CartaOfertaAceite
@@ -55,7 +55,7 @@ class CartaOfertaAceiteService
 
     protected function registrar(CartaOferta $carta, string $decisao, Request $request, ?string $motivo): CartaOfertaAceite
     {
-        if (!$this->habilitado((int) $carta->empresa_id)) {
+        if (! $this->habilitado((int) $carta->empresa_id)) {
             throw new RuntimeException('Esta carta oferta deve ser assinada pelo link de assinatura digital.');
         }
         if ($carta->status !== CartaOferta::STATUS_PENDENTE_ANEXO) {
@@ -68,7 +68,7 @@ class CartaOfertaAceiteService
         $candidato = Curriculo::withoutGlobalScopes()
             ->select(['id', 'nome', 'email', 'cpf'])
             ->find($carta->curriculo_id);
-        if (!$candidato) {
+        if (! $candidato) {
             throw new RuntimeException('Carta oferta inválida.');
         }
 
@@ -122,10 +122,10 @@ class CartaOfertaAceiteService
 
             $logs = is_array($carta->logs) ? $carta->logs : (json_decode((string) $carta->getRawOriginal('logs'), true) ?: []);
             array_unshift($logs, [
-                'data' => (new DataHora())->dataHoraInsert(),
+                'data' => (new DataHora)->dataHoraInsert(),
                 'mensagem' => $aceito
                     ? 'Candidato aceitou a carta oferta eletronicamente'
-                    : 'Candidato recusou a carta oferta eletronicamente' . ($motivo ? ': ' . $motivo : ''),
+                    : 'Candidato recusou a carta oferta eletronicamente'.($motivo ? ': '.$motivo : ''),
                 'status' => $aceito ? 'Aceito pelo candidato' : CartaOferta::STATUS_RECUSADO_CANDIDATO,
                 'usuario' => $candidato->nome,
             ]);
@@ -176,7 +176,7 @@ class CartaOfertaAceiteService
             'cpf' => $aceite->cpf,
             'consentimento' => true,
             'consentimento_texto' => $aceite->consentimento_texto,
-            'data_utc' => \Carbon\Carbon::parse($aceite->getRawOriginal('data_decisao_utc'), 'UTC')->toIso8601String(),
+            'data_utc' => Carbon::parse($aceite->getRawOriginal('data_decisao_utc'), 'UTC')->toIso8601String(),
             'ip' => $aceite->ip,
             'user_agent' => $aceite->user_agent,
             'geolocalizacao' => $aceite->geolocalizacao ?? [],
@@ -190,8 +190,8 @@ class CartaOfertaAceiteService
     {
         $apelido = $apelido ?: (string) Cliente::withoutGlobalScopes()->where('id', $aceite->empresa_id)->value('apelido');
 
-        return rtrim((string) config('app.url'), '/') . '/' . $apelido . '/carta-oferta/verificacao'
-            . '?c=' . $aceite->codigo_verificacao . '&h=' . $aceite->hash_evidencia;
+        return rtrim((string) config('app.url'), '/').'/'.$apelido.'/carta-oferta/verificacao'
+            .'?c='.$aceite->codigo_verificacao.'&h='.$aceite->hash_evidencia;
     }
 
     /**
@@ -223,14 +223,14 @@ class CartaOfertaAceiteService
             ->map(function ($evento) use ($descricoes, $ipCompleto) {
                 $data = $evento->created_at->copy()->setTimezone('America/Sao_Paulo');
                 $ip = (string) $evento->ip;
-                if (!$ipCompleto && $ip !== '') {
+                if (! $ipCompleto && $ip !== '') {
                     $ip = preg_replace('/\.\d+\.\d+$/', '.***.***', $ip);
                 }
 
                 return [
                     'data_formatada' => $data->format('d/m/Y'),
                     'hora' => $data->format('H:i:s'),
-                    'descricao' => $descricoes[$evento->evento] . ($ip !== '' ? ' — IP ' . $ip : ''),
+                    'descricao' => $descricoes[$evento->evento].($ip !== '' ? ' — IP '.$ip : ''),
                 ];
             })
             ->values()

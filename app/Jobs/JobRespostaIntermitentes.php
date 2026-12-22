@@ -19,6 +19,7 @@ class JobRespostaIntermitentes implements ShouldQueue
      * @return void
      */
     public $mail;
+
     public $tries = 3;
 
     public function __construct($dados)
@@ -36,7 +37,7 @@ class JobRespostaIntermitentes implements ShouldQueue
     public function handle()
     {
         $dados = $this->mail['dados'];
-        if($dados['email_gestor'] != "sistema@mybp.com.br"){
+        if ($dados['email_gestor'] != 'sistema@mybp.com.br') {
             \Mail::send(new RespostaIntermitenteMail($dados));
         }
     }

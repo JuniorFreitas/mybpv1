@@ -14,6 +14,6 @@ class ScopeClientesEmpresa implements Scope
 {
     public function apply(Builder $builder, Model $model)
     {
-        (new \App\Scopes\ScopeClientesEmpresa())->apply($builder, $model);
+        (new \App\Scopes\ScopeClientesEmpresa)->apply($builder, $model);
     }
 }

@@ -21,11 +21,11 @@ class AssinaturaPublicaControllerTest extends TestCase
 
     public function testIndexRegistraEventoVisualizadoComEvidencias(): void
     {
-        $doc = new FakeDocumentoParaAssinaturaPublica();
+        $doc = new FakeDocumentoParaAssinaturaPublica;
         $doc->id = 55;
         $doc->status = DocumentoParaAssinatura::STATUS_EM_ASSINATURA;
 
-        $signatario = new FakeDocumentoAssinaturaSignatarioPublica();
+        $signatario = new FakeDocumentoAssinaturaSignatarioPublica;
         $signatario->id = 77;
         $signatario->status = DocumentoAssinaturaSignatario::STATUS_PENDENTE;
         $signatario->setRelation('documentoParaAssinatura', $doc);
@@ -41,6 +41,7 @@ class AssinaturaPublicaControllerTest extends TestCase
                 $this->assertSame('189.10.10.10', $payload['ip']);
                 $this->assertSame('TestAgent', $payload['user_agent']);
                 $this->assertArrayHasKey('data_utc', $payload);
+
                 return true;
             })
             ->andReturn(Mockery::mock(DocumentoAssinaturaEvento::class));
@@ -65,10 +66,6 @@ class AssinaturaPublicaControllerTest extends TestCase
     }
 }
 
-class FakeDocumentoAssinaturaSignatarioPublica extends DocumentoAssinaturaSignatario
-{
-}
+class FakeDocumentoAssinaturaSignatarioPublica extends DocumentoAssinaturaSignatario {}
 
-class FakeDocumentoParaAssinaturaPublica extends DocumentoParaAssinatura
-{
-}
+class FakeDocumentoParaAssinaturaPublica extends DocumentoParaAssinatura {}

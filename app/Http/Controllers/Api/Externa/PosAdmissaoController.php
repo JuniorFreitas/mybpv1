@@ -14,9 +14,7 @@ class PosAdmissaoController extends Controller
 {
     use ResolvesApiExternaContext;
 
-    public function __construct(private readonly PosAdmissaoApiService $service)
-    {
-    }
+    public function __construct(private readonly PosAdmissaoApiService $service) {}
 
     public function index(Request $request): JsonResponse
     {

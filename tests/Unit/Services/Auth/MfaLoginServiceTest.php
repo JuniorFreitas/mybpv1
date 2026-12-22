@@ -100,7 +100,7 @@ class MfaLoginServiceTest extends TestCase
 
         $this->assertContains('email', $resultado['canais']);
         $this->assertArrayHasKey('email', $resultado['destinos_mascarados']);
-        $this->assertNotNull(Cache::get('mfa_login:codigo:' . $user->id));
+        $this->assertNotNull(Cache::get('mfa_login:codigo:'.$user->id));
         Queue::assertPushed(JobEnvioCodigoMfaLoginEmail::class);
         Queue::assertNotPushed(JobSendNotificacaoWhatsApp::class);
         $this->assertSame($user->id, $session->get(MfaLoginService::SESSION_PENDING_KEY)['user_id']);
@@ -164,7 +164,7 @@ class MfaLoginServiceTest extends TestCase
         $this->assertTrue($this->service->validarCodigo($user, $valor));
         $this->assertFalse($this->service->validarCodigo($user, 'XXXXXXXX'));
         $this->assertGreaterThan(0, $this->service->segundosRestantesCodigo($user));
-        $registro = Cache::get('mfa_login:codigo:' . $user->id);
+        $registro = Cache::get('mfa_login:codigo:'.$user->id);
         $this->assertArrayHasKey('expira_em', $registro);
     }
 

@@ -13,16 +13,16 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('resultado_integrados', function (Blueprint $table) {
-            if (!Schema::hasColumn('resultado_integrados', 'public_id')) {
+            if (! Schema::hasColumn('resultado_integrados', 'public_id')) {
                 $table->uuid('public_id')->nullable()->unique()->after('feedback_id');
             }
-            if (!Schema::hasColumn('resultado_integrados', 'acesso_codigo_hash')) {
+            if (! Schema::hasColumn('resultado_integrados', 'acesso_codigo_hash')) {
                 $table->string('acesso_codigo_hash', 255)->nullable()->after('public_id');
             }
-            if (!Schema::hasColumn('resultado_integrados', 'acesso_codigo_expira_em')) {
+            if (! Schema::hasColumn('resultado_integrados', 'acesso_codigo_expira_em')) {
                 $table->timestamp('acesso_codigo_expira_em')->nullable()->after('acesso_codigo_hash');
             }
-            if (!Schema::hasColumn('resultado_integrados', 'acesso_codigo_usado_em')) {
+            if (! Schema::hasColumn('resultado_integrados', 'acesso_codigo_usado_em')) {
                 $table->timestamp('acesso_codigo_usado_em')->nullable()->after('acesso_codigo_expira_em');
             }
         });

@@ -2,7 +2,7 @@
     <div :id="hash">
         <modal id="janelaAvaliacaoFinal" :titulo="titulo_janela_final" :size="90" ref="modal_janelaAvaliacaoFinal">
             <template #conteudo>
-                <preload v-show="preloadAvalFinal"></preload>
+                <preload v-show="preloadAvalFinal"/>
                 <div v-if="!preloadAvalFinal">
                     <fieldset>
                         <legend>{{ formAvaliarFinal.tipo_pj ? 'Dados do fornecedor' : 'Dados do colaborador' }}</legend>
@@ -53,7 +53,7 @@
                     </fieldset>
 
                     <template v-if="formAvaliarFinal.result_topico_pai_agrupado && formAvaliarFinal.result_topico_pai_agrupado.length > 0">
-                        <h6 class="ma-modal-section-title mt-3 mb-2"><i class="fa fa-table mr-2 text-primary"></i>Resultado por competência</h6>
+                        <h6 class="ma-modal-section-title mt-3 mb-2"><i class="fa fa-table mr-2 text-primary"/>Resultado por competência</h6>
                         <p class="ma-modal-lead ma-modal-lead--tight mb-3">
                             Consolidado das notas informadas em cada etapa do fluxo, com a média calculada por critério.
                         </p>
@@ -107,7 +107,7 @@
                             formAvaliarFinal.result_topico_pai_agrupado[0][0].avaliadores
                         "
                     >
-                        <h6 class="ma-modal-section-title mt-4 mb-2"><i class="fa fa-comment-dots mr-2 text-primary"></i>Comentários por etapa</h6>
+                        <h6 class="ma-modal-section-title mt-4 mb-2"><i class="fa fa-comment-dots mr-2 text-primary"/>Comentários por etapa</h6>
                         <p class="ma-modal-lead ma-modal-lead--tight mb-3">Texto registrado por cada participante ao concluir a sua etapa no fluxo.</p>
                         <div class="ma-modal-comments-panel">
                             <div
@@ -117,7 +117,7 @@
                             >
                                 <div class="ma-modal-comment-item__head">
                                     <div class="ma-modal-comment-item__title">
-                                        <i class="fa fa-user mr-2 text-primary"></i>
+                                        <i class="fa fa-user mr-2 text-primary"/>
                                         <span>{{ tituloEtapaFluxoColuna(avalIndex, avaliador) }}</span>
                                     </div>
                                 </div>
@@ -132,7 +132,7 @@
                     <div class="row justify-content-center mt-5" v-if="formAvaliarFinal.resultChart && formAvaliarFinal.resultChart.length > 0">
                         <div class="col-12 text-center mb-3">
                             <h6 class="ma-modal-section-title mb-1">
-                                <i class="fa fa-chart-area mr-2 text-primary"></i>Visão gráfica por grupo de competências
+                                <i class="fa fa-chart-area mr-2 text-primary"/>Visão gráfica por grupo de competências
                             </h6>
                             <p class="ma-modal-lead ma-modal-lead--tight mb-0">Leitura rápida do perfil de desempenho em cada eixo avaliado.</p>
                         </div>
@@ -170,14 +170,14 @@
                     v-show="editando && !visualizando && !preloadAvalFinal && formAvaliarFinal.planos_acoes && formAvaliarFinal.planos_acoes.length > 0"
                     @click="salvarAvaliacaoFinal()"
                 >
-                    <i :class="isEditandoPdi ? 'fa fa-save' : 'fa fa-check'"></i> {{ textoBotaoSalvarPdi }}
+                    <i :class="isEditandoPdi ? 'fa fa-save' : 'fa fa-check'"/> {{ textoBotaoSalvarPdi }}
                 </button>
             </template>
         </modal>
 
         <modal id="janelaCadastrar" :titulo="titulo_janela" :fechar="!preload" :size="90" ref="modal_janelaCadastrar">
             <template #conteudo>
-                <preload v-show="preload"></preload>
+                <preload v-show="preload"/>
                 <div v-if="!preload">
                     <fieldset>
                         <legend>{{ formAvaliar.tipo_pj ? 'Dados do fornecedor' : 'Dados do colaborador' }}</legend>
@@ -229,7 +229,7 @@
 
                     <div class="escala-avaliacao-minhas" role="region" aria-label="Escala de avaliação de 1 a 5">
                         <div class="escala-cabecalho">
-                            <i class="fa fa-bar-chart" aria-hidden="true"></i>
+                            <i class="fa fa-bar-chart" aria-hidden="true"/>
                             <div class="escala-titulo">Escala de 1 a 5</div>
                         </div>
                         <p class="escala-intro">
@@ -312,12 +312,12 @@
                             </div>
                             <div v-if="painelReferenciaNotasVisivel(item, index)" class="ma-ref-panel">
                                 <div class="ma-ref-panel__head">
-                                    <i class="fa fa-chart-line" aria-hidden="true"></i>
+                                    <i class="fa fa-chart-line" aria-hidden="true"/>
                                     <span>Referência: notas das etapas anteriores para este critério</span>
                                 </div>
                                 <div v-if="hasSelfNotaReferencia(item, index)" class="ma-ref-line">
                                     <div class="ma-ref-line__who">
-                                        <span class="ma-ref-ico ma-ref-ico--self"><i class="fa fa-user" aria-hidden="true"></i></span>
+                                        <span class="ma-ref-ico ma-ref-ico--self"><i class="fa fa-user" aria-hidden="true"/></span>
                                         <div class="ma-ref-line__text">
                                             <span class="ma-ref-line__title">Colaborador</span>
                                             <span class="ma-ref-line__sub">Autoavaliação</span>
@@ -334,7 +334,7 @@
                                     class="ma-ref-line"
                                 >
                                     <div class="ma-ref-line__who">
-                                        <span class="ma-ref-ico ma-ref-ico--peer"><i class="fa fa-user-tie" aria-hidden="true"></i></span>
+                                        <span class="ma-ref-ico ma-ref-ico--peer"><i class="fa fa-user-tie" aria-hidden="true"/></span>
                                         <div class="ma-ref-line__text">
                                             <span class="ma-ref-line__title">{{ outra.tipo_avaliador_label || 'Avaliador' }}</span>
                                             <!-- <span class="ma-ref-line__sub">{{ outra.avaliador_nome }}</span> -->
@@ -358,7 +358,7 @@
                                 @change.prevent="valida_campo_vazio($event.target, 1)"
                                 placeholder="Ex.: resultados alcançados, desafios, necessidade de desenvolvimento ou outros comentários que complementem as notas."
                                 rows="4"
-                            ></textarea>
+                            />
                         </template>
 
                         <div
@@ -373,11 +373,11 @@
                             :class="visualizando ? 'mt-0' : 'mt-3'"
                         >
                             <div class="ma-ref-panel__head">
-                                <i class="fa fa-comments" aria-hidden="true"></i>
+                                <i class="fa fa-comments" aria-hidden="true"/>
                                 <span>Referência: comentários já enviados</span>
                             </div>
                             <div v-if="formAvaliar.comentario_funcionario" class="ma-ref-coment">
-                                <div class="ma-ref-coment__label"><i class="fa fa-user mr-1 text-primary"></i>Colaborador</div>
+                                <div class="ma-ref-coment__label"><i class="fa fa-user mr-1 text-primary"/>Colaborador</div>
                                 <p class="ma-ref-coment__text">{{ formAvaliar.comentario_funcionario }}</p>
                             </div>
                             <div
@@ -387,13 +387,13 @@
                                 class="ma-ref-coment"
                             >
                                 <div class="ma-ref-coment__label">
-                                    <i class="fa fa-user-tie mr-1 text-primary"></i>{{ outra.tipo_avaliador_label || 'Avaliador' }}
+                                    <i class="fa fa-user-tie mr-1 text-primary"/>{{ outra.tipo_avaliador_label || 'Avaliador' }}
                                     <span class="ma-ref-coment__nome">— {{ outra.avaliador_nome }}</span>
                                 </div>
                                 <p class="ma-ref-coment__text">{{ outra.comentario }}</p>
                             </div>
                             <div v-if="visualizando && temComentarioAvaliadorAtual" class="ma-ref-coment">
-                                <div class="ma-ref-coment__label"><i class="fa fa-pen mr-1 text-primary"></i>Minhas considerações</div>
+                                <div class="ma-ref-coment__label"><i class="fa fa-pen mr-1 text-primary"/>Minhas considerações</div>
                                 <p class="ma-ref-coment__text">{{ formAvaliar.comentario }}</p>
                             </div>
                         </div>
@@ -402,7 +402,7 @@
             </template>
             <template #rodape>
                 <button type="button" class="btn btn-sm mr-1 btn-primary" v-show="editando && !preload && !visualizando" @click="salvar()">
-                    <i class="fa fa-paper-plane"></i> Enviar avaliação
+                    <i class="fa fa-paper-plane"/> Enviar avaliação
                 </button>
             </template>
         </modal>
@@ -544,7 +544,7 @@
 
                 <template #acoes>
                     <button type="submit" class="btn btn-sm btn-success" :disabled="controle.carregando">
-                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-search'"></i>
+                        <i :class="controle.carregando ? 'fa fa-sync fa-spin' : 'fa fa-search'"/>
                         Buscar
                     </button>
                     <button
@@ -554,7 +554,7 @@
                         :disabled="controle.carregando || notificandoPendentes"
                         @click="notificarPendentes"
                     >
-                        <i :class="notificandoPendentes ? 'fa fa-bell fa-spin mr-1' : 'fa fa-bell mr-1'"></i>
+                        <i :class="notificandoPendentes ? 'fa fa-bell fa-spin mr-1' : 'fa fa-bell mr-1'"/>
                         Notificar pendentes
                     </button>
                 </template>
@@ -593,10 +593,10 @@
             </div>
 
             <div class="card ma-card ma-fluxo-card shadow border-0 mb-3" v-if="!controle.carregando && selecionadaAvaliacao && fluxoEtapasExibicao.length">
-                <div class="ma-fluxo-card__accent" aria-hidden="true"></div>
+                <div class="ma-fluxo-card__accent" aria-hidden="true"/>
                 <div class="card-body py-3 px-3">
                     <div class="mb-3">
-                        <h6 class="ma-fluxo-card__title mb-1"><i class="fa fa-project-diagram mr-2 text-primary"></i>Fluxo da avaliação</h6>
+                        <h6 class="ma-fluxo-card__title mb-1"><i class="fa fa-project-diagram mr-2 text-primary"/>Fluxo da avaliação</h6>
                         <p class="ma-fluxo-card__subtitle mb-0">
                             Ciclo
                             <span class="ma-fluxo-card__titulo-av">{{ selecionadaAvaliacao.titulo }}</span>
@@ -608,18 +608,18 @@
                                 <span class="ma-fluxo-chip__num">{{ idx + 1 }}</span>
                                 <span class="ma-fluxo-chip__txt">{{ etapa.label }}</span>
                             </div>
-                            <i v-if="idx < fluxoEtapasExibicao.length - 1" class="fa fa-chevron-right ma-fluxo-chip__sep" aria-hidden="true"></i>
+                            <i v-if="idx < fluxoEtapasExibicao.length - 1" class="fa fa-chevron-right ma-fluxo-chip__sep" aria-hidden="true"/>
                         </template>
                     </div>
                 </div>
             </div>
 
             <p class="mt-2 text-center py-4" v-if="controle.carregando">
-                <preload></preload>
+                <preload/>
             </p>
 
             <div class="alert alert-light border text-center ma-empty rounded shadow-sm" v-show="!controle.carregando && listaExibicao.length === 0">
-                <i class="fa fa-inbox fa-2x mb-2 d-block"></i>
+                <i class="fa fa-inbox fa-2x mb-2 d-block"/>
                 <span class="">Nenhum registro encontrado para os filtros selecionados.</span>
             </div>
 
@@ -637,7 +637,7 @@
                                         </div>
                                         <div class="mt-1">
                                             <span class="d-inline-block mr-2">{{ card.avaliacao.avaliacao_tipo.nome }}</span>
-                                            <span class="text-nowrap"><i class="fa fa-calendar-alt mr-1"></i>{{ card.avaliacao.data_fim_prazo }}</span>
+                                            <span class="text-nowrap"><i class="fa fa-calendar-alt mr-1"/>{{ card.avaliacao.data_fim_prazo }}</span>
                                         </div>
                                         <div class="mt-2 d-flex flex-wrap align-items-center">
                                             <span class="ma-status-inline mr-2 mb-1">{{ statusResumoCard(card) }}</span>
@@ -674,7 +674,7 @@
                                             class="btn btn-sm btn-primary ma-btn-atualizar mr-2 mb-2"
                                             @click="abrirModalAvaliacao(feedbackVisualizavelDoUsuario(card), true)"
                                         >
-                                            <i class="fa fa-eye mr-1"></i>
+                                            <i class="fa fa-eye mr-1"/>
                                             Visualizar sua avaliação
                                         </button>
                                         <button
@@ -683,7 +683,7 @@
                                             class="btn btn-sm btn-primary ma-btn-atualizar mr-2 mb-2"
                                             @click="abrirModalEdicaoPdi(card.principalItem)"
                                         >
-                                            <i class="fa fa-tasks mr-1"></i>
+                                            <i class="fa fa-tasks mr-1"/>
                                             Acompanhar PDI
                                         </button>
                                         <button
@@ -692,7 +692,7 @@
                                             class="btn btn-sm btn-primary ma-btn-atualizar mr-2 mb-2"
                                             @click="abrirModalAvaliacaoFinal(card.principalItem, true)"
                                         >
-                                            <i class="fa fa-clipboard-list mr-1"></i>
+                                            <i class="fa fa-clipboard-list mr-1"/>
                                             PDI
                                         </button>
                                         <a
@@ -701,7 +701,7 @@
                                             :href="`${urlImpressao}/${card.principalItem.token}`"
                                             target="_blank"
                                         >
-                                            <i class="fa fa-file-pdf mr-1"></i>
+                                            <i class="fa fa-file-pdf mr-1"/>
                                             Exportar PDF
                                         </a>
                                     </div>
@@ -722,7 +722,7 @@
                                             ]"
                                             @click="setEtapaAtiva(card, etapa)"
                                         >
-                                            <span class="ma-etapa-chip__dot"></span>
+                                            <span class="ma-etapa-chip__dot"/>
                                             <span class="ma-etapa-chip__label">{{ etapa.label }}</span>
                                             <span class="ma-etapa-chip__badge">{{ etapa.badge }}</span>
                                         </div>
@@ -786,8 +786,7 @@
                                                         <i
                                                             :class="iconeEstadoLinha(etapaAtivaColaborador(card), avaliacaoItem)"
                                                             class="ma-etapa-linha__icone mr-2"
-                                                        ></i
-                                                        >{{ avaliacaoItem.avaliador.nome }}
+                                                        />{{ avaliacaoItem.avaliador.nome }}
                                                     </span>
                                                     <span class="ma-etapa-linha__como">{{ rotuloComoEtapa(avaliacaoItem) }}</span>
                                                 </div>
@@ -804,7 +803,7 @@
                                                     >
                                                         <i
                                                             :class="notificandoFeedbackIds[avaliacaoItem.id] ? 'fa fa-bell fa-spin mr-1' : 'fa fa-bell mr-1'"
-                                                        ></i>
+                                                        />
                                                         Notificar
                                                     </button>
 
@@ -814,7 +813,7 @@
                                                         class="btn btn-sm btn-primary ma-btn-atualizar mr-1 mb-1"
                                                         @click="abrirModalAvaliacao(avaliacaoItem)"
                                                     >
-                                                        <i class="fa fa-pen mr-1"></i>
+                                                        <i class="fa fa-pen mr-1"/>
                                                         Avaliar
                                                     </button>
 
@@ -824,7 +823,7 @@
                                                         class="btn btn-sm btn-primary ma-btn-atualizar mr-1 mb-1"
                                                         @click="abrirModalAvaliacao(avaliacaoItem, true)"
                                                     >
-                                                        <i class="fa fa-eye mr-1"></i>
+                                                        <i class="fa fa-eye mr-1"/>
                                                         Visualizar
                                                     </button>
 
@@ -834,7 +833,7 @@
                                                         class="btn btn-sm btn-primary ma-btn-atualizar mr-1 mb-1"
                                                         @click="abrirModalAvaliacaoFinal(avaliacaoItem)"
                                                     >
-                                                        <i class="fa fa-route mr-1"></i>
+                                                        <i class="fa fa-route mr-1"/>
                                                         Plano de acao (PDI)
                                                     </button>
                                                 </div>
@@ -865,10 +864,10 @@
                 :url="urlPaginacao"
                 :por-pagina="qntPag"
                 :dados="controle.dados"
-                v-on:update:atual="onUpdatePagina"
-                v-on:carregou="carregou"
-                v-on:carregando="carregando"
-            ></controle-paginacao>
+                @update:atual="onUpdatePagina"
+                @carregou="carregou"
+                @carregando="carregando"
+            />
         </div>
     </div>
 </template>

@@ -10,9 +10,7 @@ use Illuminate\View\View;
 
 class EmpresaExameTipoPeriodicidadeController extends Controller
 {
-    public function __construct(private AsoPeriodicidadeService $service)
-    {
-    }
+    public function __construct(private AsoPeriodicidadeService $service) {}
 
     public function index(): View
     {
@@ -69,7 +67,7 @@ class EmpresaExameTipoPeriodicidadeController extends Controller
                 'erros' => $e->errors(),
             ], 422);
         } catch (\Throwable $e) {
-            \Log::error('Erro ao salvar periodicidade ASO: ' . $e->getMessage(), [
+            \Log::error('Erro ao salvar periodicidade ASO: '.$e->getMessage(), [
                 'empresa_id' => auth()->user()->empresa_id ?? null,
                 'user_id' => auth()->id(),
             ]);

@@ -21,6 +21,7 @@ class VerificaVencimentoFeriasJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $tries = 3;
+
     public $timeout = 300;
 
     /**
@@ -28,13 +29,9 @@ class VerificaVencimentoFeriasJob implements ShouldQueue
      *
      * @return void
      */
+    public function __construct() {}
 
-    public function __construct()
-    {
-
-    }
-
-    //Comentar esse metodo se for usar com Job
+    // Comentar esse metodo se for usar com Job
     public function __invoke()
     {
         $this->handle();
@@ -53,15 +50,15 @@ class VerificaVencimentoFeriasJob implements ShouldQueue
 
                 $cliente = ClienteConfig::whereClienteId($empresa_id)->first();
 
-                if (!empty($cliente)) {
+                if (! empty($cliente)) {
 
-                    $agora = new DataHora();
+                    $agora = new DataHora;
                     $agora->addMes($cliente->verifica_mes_vencimento);
                     $inicio = $agora->dataInsert();
                     $ultimoDiaMes = $agora->ultimoDiaMes();
                     $mes = $agora->mes();
                     $ano = $agora->ano();
-                    $dataHora = $ano . '-' . $mes . '-' . $ultimoDiaMes;
+                    $dataHora = $ano.'-'.$mes.'-'.$ultimoDiaMes;
                     $fim = new DataHora($dataHora);
                     $fim = $fim->dataInsert();
 
@@ -84,14 +81,14 @@ class VerificaVencimentoFeriasJob implements ShouldQueue
                         Mail::send(new VencimentoMail([
                             'usuario' => $usuario,
                             'vencimento' => $tarefaParaLembrar,
-                            'empresa_id' => $empresa_id
+                            'empresa_id' => $empresa_id,
                         ]));
                         \Log::info("E-mail de Verificar Vencimento de Ferias enviado com sucesso - {$usuario['nome']} - {$empresa_id} horario: {$agora}");
                     }
                 }
             }
         } catch (\Exception $e) {
-            \Log::error($e->getFile() . " - " . $e->getMessage() . " - " . $e->getCode() . ' Verifica Vencimento Ferias Job');
+            \Log::error($e->getFile().' - '.$e->getMessage().' - '.$e->getCode().' Verifica Vencimento Ferias Job');
         }
     }
 }

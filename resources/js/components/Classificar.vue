@@ -5,7 +5,7 @@
                 <preload
                     v-show="formClassificar.preload"
                     :label="formClassificar.enviarEmail ? 'Registrando e enviando a notificacao' : 'Registrando'"
-                ></preload>
+                />
                 <div v-show="!formClassificar.preload">
                     <fieldset>
                         <div class="form-group">
@@ -14,7 +14,7 @@
                             >
                             <br />
                             <label>Mensagem: <small class="text-danger">que será enviada como corpo do e-mail</small></label>
-                            <textarea class="form-control" cols="5" rows="5" v-model="formClassificar.mensagem"></textarea>
+                            <textarea class="form-control" cols="5" rows="5" v-model="formClassificar.mensagem"/>
                         </div>
 
                         <div class="form-group">
@@ -67,7 +67,7 @@
             </template>
             <template #rodape>
                 <button type="button" class="btn btn-sm mr-1 btn-primary" v-show="!formClassificar.preload" @click="classificar">
-                    <i class="fa fa-save"></i> Salvar e enviar mensagem
+                    <i class="fa fa-save"/> Salvar e enviar mensagem
                 </button>
             </template>
         </modal>
@@ -80,7 +80,7 @@
          ref="modal_`janelaDesclassificar_${hash}`">
             <template #conteudo>
                 <span v-show="formDesclassificar.preload"
-                    ><i class="fa fa-spinner fa-pulse"></i> Registrando<span v-show="formDesclassificar.enviarEmail"> e enviando o e-mail</span>...</span
+                    ><i class="fa fa-spinner fa-pulse"/> Registrando<span v-show="formDesclassificar.enviarEmail"> e enviando o e-mail</span>...</span
                 >
                 <div v-show="!formDesclassificar.preload">
                     <h4 class="text-center">

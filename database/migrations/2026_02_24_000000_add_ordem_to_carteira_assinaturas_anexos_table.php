@@ -15,7 +15,7 @@ class AddOrdemToCarteiraAssinaturasAnexosTable extends Migration
     public function up()
     {
         Schema::table('carteira_assinaturas_anexos', function (Blueprint $table) {
-            if (!Schema::hasColumn('carteira_assinaturas_anexos', 'ordem')) {
+            if (! Schema::hasColumn('carteira_assinaturas_anexos', 'ordem')) {
                 $table->unsignedInteger('ordem')->default(0)->after('arquivo_id');
             }
         });

@@ -3,7 +3,7 @@
         <modal id="modalNps" :titulo="mensagens.titulo" size="g" :fechar="!loading" :mostrar-botao-fechar-no-rodape="false" @fechou="onFechou" ref="modal_modalNps">
             <template #conteudo>
                 <div v-if="loading" class="nps-loading">
-                    <div class="nps-spinner"></div>
+                    <div class="nps-spinner"/>
                     <p class="nps-loading-text">Carregando...</p>
                 </div>
                 <div v-else class="nps-body">
@@ -13,7 +13,7 @@
                     </div>
                     <div class="nps-progress" v-if="perguntas.length > 0">
                         <div class="nps-progress-bar">
-                            <div class="nps-progress-fill" :style="{ width: progressoPercentual + '%' }"></div>
+                            <div class="nps-progress-fill" :style="{ width: progressoPercentual + '%' }"/>
                         </div>
                         <span class="nps-progress-text">{{ quantidadeRespondidas }} de {{ perguntas.length }} respondidas</span>
                     </div>
@@ -51,7 +51,7 @@
                             :disabled="!todasRespondidas || enviando"
                             @click="enviar"
                         >
-                            <span v-if="enviando" class="nps-btn-spinner"></span>
+                            <span v-if="enviando" class="nps-btn-spinner"/>
                             <template v-else>
                                 <span class="nps-btn-icon">{{ todasRespondidas ? '✓' : '' }}</span>
                                 {{ mensagens.botao_enviar }}

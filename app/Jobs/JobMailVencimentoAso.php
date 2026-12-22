@@ -6,11 +6,10 @@ use App\Mail\Admissao\Processo\VencimentoAsoMail;
 use App\Models\TipoRecebeEmail;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
-use MasterTag\DataHora;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobMailVencimentoAso implements ShouldQueue
 {
@@ -22,6 +21,7 @@ class JobMailVencimentoAso implements ShouldQueue
      * @return void
      */
     public $mail;
+
     public $tries = 3;
 
     public function __construct($dados)
@@ -38,7 +38,7 @@ class JobMailVencimentoAso implements ShouldQueue
     {
         $usuario = $this->mail['usuario'] ?? null;
         $usuarioId = (int) ($usuario->id ?? 0);
-        if ($usuarioId === 0 || !User::elegivelParaNotificacaoEmail($usuarioId, TipoRecebeEmail::VENCIMENTO_ASO)) {
+        if ($usuarioId === 0 || ! User::elegivelParaNotificacaoEmail($usuarioId, TipoRecebeEmail::VENCIMENTO_ASO)) {
             \Log::info('E-mail de Vencimento ASO não enviado: usuário sem check, inativo ou bloqueado', [
                 'usuario_id' => $usuarioId,
             ]);

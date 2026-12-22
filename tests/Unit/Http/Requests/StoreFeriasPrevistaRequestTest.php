@@ -60,7 +60,7 @@ class StoreFeriasPrevistaRequestTest extends TestCase
         ]);
         DB::table('periodos_aquisitivos')->insert(['id' => 1, 'label' => '2025/2026']);
 
-        $request = new StoreFeriasPrevistaRequest();
+        $request = new StoreFeriasPrevistaRequest;
         $validator = Validator::make([
             'qnt_dias' => 15,
             'dias_saldo' => 30,
@@ -82,7 +82,7 @@ class StoreFeriasPrevistaRequestTest extends TestCase
         ]);
         DB::table('periodos_aquisitivos')->insert(['id' => 1, 'label' => '2025/2026']);
 
-        $request = new StoreFeriasPrevistaRequest();
+        $request = new StoreFeriasPrevistaRequest;
         $validator = Validator::make([
             'qnt_dias' => 15,
             'dias_saldo' => 30,
@@ -107,7 +107,7 @@ class StoreFeriasPrevistaRequestTest extends TestCase
         ]);
         DB::table('periodos_aquisitivos')->insert(['id' => 1, 'label' => '2025/2026']);
 
-        $request = new StoreFeriasPrevistaRequest();
+        $request = new StoreFeriasPrevistaRequest;
         $validator = Validator::make([
             'qnt_dias' => 15,
             'dias_saldo' => 30,
@@ -124,7 +124,7 @@ class StoreFeriasPrevistaRequestTest extends TestCase
 
     public function test_regras_rejeitam_sem_colaborador_e_gestor(): void
     {
-        $request = new StoreFeriasPrevistaRequest();
+        $request = new StoreFeriasPrevistaRequest;
         $validator = Validator::make([
             'qnt_dias' => 15,
             'dias_saldo' => 30,

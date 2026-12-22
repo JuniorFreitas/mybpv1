@@ -2,14 +2,20 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\Tarefa
@@ -21,30 +27,31 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string $titulo
  * @property string|null $descricao
  * @property int $ordem
- * @property \Illuminate\Support\Carbon|null $datahora_inicio
- * @property \Illuminate\Support\Carbon|null $datahora_entrega
+ * @property Carbon|null $datahora_inicio
+ * @property Carbon|null $datahora_entrega
  * @property string|null $lembrete
  * @property bool $concluido
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property \Illuminate\Support\Carbon|null $deleted_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Anexos
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
+ * @property-read Collection<int, Arquivo> $Anexos
  * @property-read int|null $anexos_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ChecklistsTarefa> $Checklists
+ * @property-read Collection<int, ChecklistsTarefa> $Checklists
  * @property-read int|null $checklists_count
- * @property-read \App\Models\ListaTarefa|null $Lista
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\LogWeekly> $Logs
+ * @property-read ListaTarefa|null $Lista
+ * @property-read Collection<int, LogWeekly> $Logs
  * @property-read int|null $logs_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\User> $Membros
+ * @property-read Collection<int, User> $Membros
  * @property-read int|null $membros_count
- * @property-read \App\Models\User|null $Usuario
- * @property-read \App\Models\User|null $QuemDeletou
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read User|null $Usuario
+ * @property-read User|null $QuemDeletou
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $data_hora_entrega_formatada
  * @property-read mixed $data_hora_inicio_formatada
  * @property-read mixed $em_atraso
  * @property-read mixed $lembrete_text
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Tarefa newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Tarefa newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Tarefa query()
@@ -60,22 +67,29 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|Tarefa whereTitulo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Tarefa whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Tarefa whereUserId($value)
+ *
  * @mixin \Eloquent
  */
-class Tarefa extends Model {
+class Tarefa extends Model
+{
     use HasFactory, SoftDeletes, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'Tarefa';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
-    public function getDescriptionForEvent(string $eventName): string {
+    public function getDescriptionForEvent(string $eventName): string
+    {
         return $eventName;
     }
 
-    public function tapActivity(Activity $activity, string $eventName) {
-        $activity->descricao = "";
+    public function tapActivity(Activity $activity, string $eventName)
+    {
+        $activity->descricao = '';
     }
 
     protected $table = 'tarefas';
@@ -110,7 +124,8 @@ class Tarefa extends Model {
         'deleted_at' => 'datetime:d/m/Y à\s H:i:s',
     ];
 
-    protected function serializeDate(DateTimeInterface $date) {
+    protected function serializeDate(DateTimeInterface $date)
+    {
         return $date->format('Y-m-d H:i:s');
     }
 
@@ -118,12 +133,13 @@ class Tarefa extends Model {
 
     protected $appends = [
         'emAtraso',
-        'lembreteText'
+        'lembreteText',
     ];
 
     public $timestamps = true;
 
-    protected static function booted() {
+    protected static function booted()
+    {
         static::creating(function ($model) {
             $model->user_id = auth()->user()->id;
         });
@@ -133,7 +149,7 @@ class Tarefa extends Model {
                 return;
             }
             $userId = (int) auth()->id();
-            if (!$userId) {
+            if (! $userId) {
                 return;
             }
             $model->quem_deletou_id = $userId;
@@ -146,53 +162,73 @@ class Tarefa extends Model {
         return $this->deleted_at?->format('d/m/Y \à\s H:i');
     }
 
-    public function Lista() {
+    /** @return HasOne<ListaTarefa, $this> */
+    public function Lista()
+    {
         return $this->hasOne(ListaTarefa::class, 'id', 'lista_id');
     }
 
-    public function Membros() {
+    /** @return BelongsToMany<User, $this> */
+    public function Membros()
+    {
         return $this->belongsToMany(User::class, 'membros_tarefa', 'tarefa_id', 'user_id')
             ->select(['users.id', 'users.nome']);
     }
 
-    public function Checklists() {
+    /** @return HasMany<ChecklistsTarefa, $this> */
+    public function Checklists()
+    {
         return $this->hasMany(ChecklistsTarefa::class, 'tarefa_id', 'id')->orderBy('ordem');
     }
 
-    public function Usuario() {
+    /** @return HasOne<User, $this> */
+    public function Usuario()
+    {
         return $this->hasOne(User::class, 'id', 'user_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function QuemDeletou()
     {
         return $this->belongsTo(User::class, 'quem_deletou_id', 'id');
     }
 
-    public function Anexos() {
+    /** @return BelongsToMany<Arquivo, $this> */
+    public function Anexos()
+    {
         return $this->belongsToMany(Arquivo::class, 'tarefa_anexos', 'tarefa_id', 'arquivo_id');
     }
 
-    public function Logs() {
+    /** @return HasMany<LogWeekly, $this> */
+    public function Logs()
+    {
         return $this->hasMany(LogWeekly::class, 'tarefa_id', 'id')
             ->with('Usuario:id,nome')
             ->orderByDesc('created_at');
     }
 
-    public function Comentarios() {
+    /** @return HasMany<TarefaComentario, $this> */
+    public function Comentarios()
+    {
         return $this->hasMany(TarefaComentario::class, 'tarefa_id', 'id')
             ->orderByDesc('created_at');
     }
 
-    public function ComentariosBloqueio() {
+    /** @return HasMany<TarefaComentario, $this> */
+    public function ComentariosBloqueio()
+    {
         return $this->hasMany(TarefaComentario::class, 'tarefa_id', 'id')
             ->where('tipo', TarefaComentario::TIPO_BLOQUEIO);
     }
 
-    public function getDataHoraInicioFormatadaAttribute() {
+    public function getDataHoraInicioFormatadaAttribute()
+    {
         if ($this->datahora_inicio) {
             $datahora = new DataHora($this->datahora_inicio);
-            return $datahora->dataCompleta() . ' às ' . $datahora->horaCompleta();
+
+            return $datahora->dataCompleta().' às '.$datahora->horaCompleta();
         }
+
         return null;
 
     }
@@ -206,7 +242,7 @@ class Tarefa extends Model {
         }
 
         $entregaRaw = $this->attributes['datahora_entrega'] ?? null;
-        if ($entregaRaw instanceof \DateTimeInterface) {
+        if ($entregaRaw instanceof DateTimeInterface) {
             $entregaRaw = $entregaRaw->format('Y-m-d H:i:s');
         } elseif (is_string($entregaRaw) && $entregaRaw !== '') {
             $convertida = DataHora::converterDatePicker($entregaRaw) ?: $entregaRaw;
@@ -259,14 +295,14 @@ class Tarefa extends Model {
     {
         $lembreteRaw = $this->attributes['lembrete'] ?? null;
         $entregaRaw = $this->attributes['datahora_entrega'] ?? null;
-        if (!$lembreteRaw || !$entregaRaw) {
+        if (! $lembreteRaw || ! $entregaRaw) {
             return null;
         }
 
-        if ($entregaRaw instanceof \DateTimeInterface) {
+        if ($entregaRaw instanceof DateTimeInterface) {
             $entregaRaw = $entregaRaw->format('Y-m-d H:i:s');
         }
-        if ($lembreteRaw instanceof \DateTimeInterface) {
+        if ($lembreteRaw instanceof DateTimeInterface) {
             $lembreteRaw = $lembreteRaw->format('Y-m-d H:i:s');
         }
 
@@ -318,34 +354,35 @@ class Tarefa extends Model {
         return null;
     }
 
-    public function getDataHoraEntregaFormatadaAttribute() {
+    public function getDataHoraEntregaFormatadaAttribute()
+    {
         if ($this->datahora_entrega) {
             $datahora = new DataHora($this->datahora_entrega);
-            //return $datahora->dataCompleta() . ' às ' . $datahora->horaCompleta();
-            return $datahora->dataCompleta() . ' às ' . $datahora->hora().":".$datahora->minuto();
+
+            // return $datahora->dataCompleta() . ' às ' . $datahora->horaCompleta();
+            return $datahora->dataCompleta().' às '.$datahora->hora().':'.$datahora->minuto();
         }
+
         return null;
     }
 
     public function getEmAtrasoAttribute()
     {
-        if (!empty($this->concluido)) {
+        if (! empty($this->concluido)) {
             return false;
         }
 
         $entregaRaw = $this->attributes['datahora_entrega'] ?? null;
-        if (!$entregaRaw) {
+        if (! $entregaRaw) {
             return false;
         }
-        if ($entregaRaw instanceof \DateTimeInterface) {
+        if ($entregaRaw instanceof DateTimeInterface) {
             $entregaRaw = $entregaRaw->format('Y-m-d H:i:s');
         }
 
-        $agora = new DataHora();
+        $agora = new DataHora;
         $dataDeEntrega = new DataHora($entregaRaw);
 
         return (int) $agora->toTimeStamp() > (int) $dataDeEntrega->toTimeStamp();
     }
-
-
 }

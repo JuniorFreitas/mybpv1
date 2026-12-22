@@ -140,7 +140,7 @@ class ColaboradorExameIdentificacao
             return ['nome' => '', 'cnpj' => ''];
         }
 
-        $lista = (new CentroCusto())->listaCentroCustoPorCnpj($empresaId);
+        $lista = (new CentroCusto)->listaCentroCustoPorCnpj($empresaId);
         if ($lista instanceof JsonResponse) {
             $lista = [];
         }

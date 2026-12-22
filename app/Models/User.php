@@ -2,20 +2,28 @@
 
 namespace App\Models;
 
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
+use App\Models\Concerns\HasActivitylogOptions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Notifications\DatabaseNotificationCollection;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
+use Laravel\Sanctum\PersonalAccessToken;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
-
 
 /**
  * App\Models\User
@@ -36,78 +44,79 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string|null $cadastrou
  * @property bool $ativo
  * @property bool $temp
- * @property \Illuminate\Support\Carbon|null $ultimo_acesso
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $ultimo_acesso
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property string|null $remember_token
  * @property bool|null $termos
  * @property string|null $device_token
  * @property string|null $api_token
  * @property int|null $empresa_id
  * @property bool|null $gestor
- * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property Carbon|null $deleted_at
  * @property bool $privilegio_gestor_area
  * @property bool $privilegio_gestor_centro_custo
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $ArquivamentoDossie
+ * @property-read Collection<int, Arquivo> $ArquivamentoDossie
  * @property-read int|null $arquivamento_dossie_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\AvaliacaoFeedback> $Avaliadores
+ * @property-read Collection<int, AvaliacaoFeedback> $Avaliadores
  * @property-read int|null $avaliadores_count
- * @property-read \App\Models\UsuarioConta|null $BancoConta
- * @property-read \App\Models\Cliente|null $Cliente
- * @property-read \Illuminate\Database\Eloquent\Collection<int, User> $ClienteFuncionarios
+ * @property-read UsuarioConta|null $BancoConta
+ * @property-read Cliente|null $Cliente
+ * @property-read Collection<int, User> $ClienteFuncionarios
  * @property-read int|null $cliente_funcionarios_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, User> $ClientesEmpresa
+ * @property-read Collection<int, User> $ClientesEmpresa
  * @property-read int|null $clientes_empresa_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $ClientesLogo
+ * @property-read Collection<int, Arquivo> $ClientesLogo
  * @property-read int|null $clientes_logo_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $ClientesMascote
+ * @property-read Collection<int, Arquivo> $ClientesMascote
  * @property-read int|null $clientes_mascote_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Cloud> $Clouds
+ * @property-read Collection<int, Cloud> $Clouds
  * @property-read int|null $clouds_count
- * @property-read \App\Models\EmpresaConfig|null $ConfigEmpresa
- * @property-read \App\Models\Curriculo|null $Curriculo
- * @property-read \App\Models\Cliente|null $DadosEmpresa
- * @property-read \App\Models\Cliente|null $Empresa
- * @property-read \App\Models\ClienteConfig|null $EmpresaConfiguracoes
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\EmpresaEscala> $EmpresaEscalas
+ * @property-read EmpresaConfig|null $ConfigEmpresa
+ * @property-read Curriculo|null $Curriculo
+ * @property-read Cliente|null $DadosEmpresa
+ * @property-read Cliente|null $Empresa
+ * @property-read ClienteConfig|null $EmpresaConfiguracoes
+ * @property-read Collection<int, EmpresaEscala> $EmpresaEscalas
  * @property-read int|null $empresa_escalas_count
- * @property-read \App\Models\EmpresaExame|null $EmpresaExame
- * @property-read \Illuminate\Database\Eloquent\Collection<int, User> $EmpresaFuncionarios
+ * @property-read EmpresaExame|null $EmpresaExame
+ * @property-read Collection<int, User> $EmpresaFuncionarios
  * @property-read int|null $empresa_funcionarios_count
- * @property-read \App\Models\EmpresaConfig|null $EmpresaPontoConfiguracoes
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\EmpresaEscala> $EscalasFuncionario
+ * @property-read EmpresaConfig|null $EmpresaPontoConfiguracoes
+ * @property-read Collection<int, EmpresaEscala> $EscalasFuncionario
  * @property-read int|null $escalas_funcionario_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Exportacao> $Exportacoes
+ * @property-read Collection<int, Exportacao> $Exportacoes
  * @property-read int|null $exportacoes_count
- * @property-read \App\Models\FeedbackCurriculo|null $Feedback
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\FormaPagamento> $FormasPagamento
+ * @property-read FeedbackCurriculo|null $Feedback
+ * @property-read Collection<int, FormaPagamento> $FormasPagamento
  * @property-read int|null $formas_pagamento_count
- * @property-read \App\Models\Fornecedor|null $Fornecedor
- * @property-read \Illuminate\Database\Eloquent\Collection<int, User> $FornecedoresEmpresa
+ * @property-read Fornecedor|null $Fornecedor
+ * @property-read Collection<int, User> $FornecedoresEmpresa
  * @property-read int|null $fornecedores_empresa_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $FotoPerfil
+ * @property-read Collection<int, Arquivo> $FotoPerfil
  * @property-read int|null $foto_perfil_count
- * @property-read \App\Models\GrupoCloud|null $GrupoCloud
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\GrupoCloud> $GrupoClouds
+ * @property-read GrupoCloud|null $GrupoCloud
+ * @property-read Collection<int, GrupoCloud> $GrupoClouds
  * @property-read int|null $grupo_clouds_count
- * @property-read \App\Models\Papel|null $Papel
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\EmpresaPerimetro> $PerimetrosEmpresa
+ * @property-read Papel|null $Papel
+ * @property-read Collection<int, EmpresaPerimetro> $PerimetrosEmpresa
  * @property-read int|null $perimetros_empresa_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\EmpresaPerimetro> $PerimetrosFuncionario
+ * @property-read Collection<int, EmpresaPerimetro> $PerimetrosFuncionario
  * @property-read int|null $perimetros_funcionario_count
- * @property-read \App\Models\RecuperacaoSenha|null $RecuperacaoSenha
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\TipoRecebeEmail> $UserRecebeEmail
+ * @property-read RecuperacaoSenha|null $RecuperacaoSenha
+ * @property-read Collection<int, TipoRecebeEmail> $UserRecebeEmail
  * @property-read int|null $user_recebe_email_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Avaliacao> $avaliadoresFuncionario
+ * @property-read Collection<int, Avaliacao> $avaliadoresFuncionario
  * @property-read int|null $avaliadores_funcionario_count
  * @property mixed $loginl
  * @property-read mixed $privilegios
- * @property-read \Illuminate\Notifications\DatabaseNotificationCollection<int, \Illuminate\Notifications\DatabaseNotification> $notifications
+ * @property-read DatabaseNotificationCollection<int, DatabaseNotification> $notifications
  * @property-read int|null $notifications_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \Laravel\Sanctum\PersonalAccessToken> $tokens
+ * @property-read Collection<int, PersonalAccessToken> $tokens
  * @property-read int|null $tokens_count
+ *
  * @method static Builder|User ativoNaoExcluido()
  * @method static \Database\Factories\UserFactory factory(...$parameters)
  * @method static Builder|User newModelQuery()
@@ -145,17 +154,22 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static Builder|User whereUpdatedAt($value)
  * @method static Builder|User withTrashed()
  * @method static Builder|User withoutTrashed()
+ *
  * @property bool $require_password_reset Habilita/desabilita reset forçado de senha
  * @property int|null $password_reset_days Quantidade de dias para forçar reset de senha
- * @property \Illuminate\Support\Carbon|null $password_changed_at Data da última alteração de senha
- * @property-read Collection<int, \App\Models\UsuarioTelefone> $Telefones
+ * @property Carbon|null $password_changed_at Data da última alteração de senha
+ * @property-read Collection<int, UsuarioTelefone> $Telefones
  * @property-read int|null $telefones_count
+ *
  * @method static Builder|User wherePasswordChangedAt($value)
  * @method static Builder|User wherePasswordResetDays($value)
  * @method static Builder|User whereRequirePasswordReset($value)
- * @property-read Collection<int, \App\Models\Papel> $UserHabilidades
+ *
+ * @property-read Collection<int, Papel> $UserHabilidades
  * @property-read int|null $user_habilidades_count
+ *
  * @method static Builder<static>|User usuariosPrivilegioRh()
+ *
  * @mixin \Eloquent
  */
 class User extends Authenticatable
@@ -163,8 +177,11 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable, LogsActivity, HasActivitylogOptions, SoftDeletes;
 
     protected static $logFillable = true;
+
     protected static $logName = 'user';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -174,7 +191,7 @@ class User extends Authenticatable
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     /**
@@ -195,7 +212,7 @@ class User extends Authenticatable
         'tipo',
         'grupo_id',
         'grupo_cloud_id',
-//        'cliente_id',
+        //        'cliente_id',
         'cadastrou',
         'ativo',
         'temp',
@@ -211,7 +228,7 @@ class User extends Authenticatable
         'require_password_reset',
         'password_reset_days',
         'password_changed_at',
-//        'privilegios'
+        //        'privilegios'
     ];
 
     /**
@@ -237,7 +254,7 @@ class User extends Authenticatable
         'password' => 'string',
         'grupo_id' => 'int',
         'grupo_cloud_id' => 'int',
-//        'cliente_id' => 'int',
+        //        'cliente_id' => 'int',
         'tipo' => 'string',
         'email' => 'string',
         'email_verified_at' => 'datetime',
@@ -265,17 +282,29 @@ class User extends Authenticatable
     ];
 
     private $listaDeHabilidade = [];
+
     public const BPSE = 104; // Empresa BPSE
+
     public const MYBP_EMPRESA_ID = 100; // Empresa MYBP_EMPRESA_ID
-    public const SUPORTE = "Suporte";
-    public const ADMINISTRADOR = "Administrador";
-    public const FUNCIONARIO = "Funcionario";
-    public const EMPRESA = "Empresa";
-    public const GESTOR = "Gestor";
-    public const FORNECEDOR = "Fornecedor";
-    public const CANDIDATO = "Candidato";
-    public const CLINICA_EXAME = "ClinicaExame";
-    public const API = "Api";
+
+    public const SUPORTE = 'Suporte';
+
+    public const ADMINISTRADOR = 'Administrador';
+
+    public const FUNCIONARIO = 'Funcionario';
+
+    public const EMPRESA = 'Empresa';
+
+    public const GESTOR = 'Gestor';
+
+    public const FORNECEDOR = 'Fornecedor';
+
+    public const CANDIDATO = 'Candidato';
+
+    public const CLINICA_EXAME = 'ClinicaExame';
+
+    public const API = 'Api';
+
     public const LISTA_SUPORTE = [1, 54831];
 
     public const TIPOS_USUARIOS_GERENCIAIS = [
@@ -283,22 +312,22 @@ class User extends Authenticatable
         self::ADMINISTRADOR,
         self::FUNCIONARIO,
         self::GESTOR,
-        self::FORNECEDOR
+        self::FORNECEDOR,
     ];
 
     public const TIPOS_USUARIOS_COMUNS = [
         self::ADMINISTRADOR,
         self::FUNCIONARIO,
         self::FORNECEDOR,
-        self::GESTOR
+        self::GESTOR,
     ];
-
 
     public static function getUser($fields = null)
     {
         if ($fields) {
             return User::find(auth()->id(), $fields);
         }
+
         return User::find(auth()->id());
     }
 
@@ -316,11 +345,11 @@ class User extends Authenticatable
             // buscar no banco qual é o papel dele. e dair fazer o array com todas as habilidades que ele tem
             $lista = collect([]);
 
-            //foreach ($this->papel as $papel) {
+            // foreach ($this->papel as $papel) {
 
-            //$habilidades = $papel->habilidades->pluck('nome');
+            // $habilidades = $papel->habilidades->pluck('nome');
 
-            if (!$this->papel) {
+            if (! $this->papel) {
                 return [];
             }
             if ($this->papel->empresa_id !== null && (int) $this->papel->empresa_id !== (int) $this->empresa_id) {
@@ -336,14 +365,14 @@ class User extends Authenticatable
                 }
             }
 
-            //}
+            // }
             $this->listaDeHabilidade = $lista->toArray();
         }
-
 
         return $this->listaDeHabilidade;
     }
 
+    /** @return HasMany<Papel, $this> */
     public function UserHabilidades()
     {
         return $this->hasMany(Papel::class, 'id', 'grupo_id');
@@ -360,9 +389,9 @@ class User extends Authenticatable
         $this->attributes['ultimo_acesso'] = $datahora->dataHoraInsert();
     }
 
-    //relacionamento Tokens() esta dentro de HasApiTokens::class
+    // relacionamento Tokens() esta dentro de HasApiTokens::class
 
-    //Modificador ->nascimento
+    // Modificador ->nascimento
     public function setLoginlAttribute($value)
     {
         $this->attributes['login'] = trim(mb_strtolower($value));
@@ -373,48 +402,56 @@ class User extends Authenticatable
         return json_decode($value);
     }
 
+    /** @return HasOne<Curriculo, $this> */
     public function Curriculo()
     {
         return $this->hasOne(Curriculo::class, 'id', 'id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function GestorSuperior()
     {
         return $this->belongsTo(User::class, 'gestor_superior_id', 'id')
             ->select(['id', 'nome', 'login', 'ativo', 'gestor_superior_id']);
     }
 
+    /** @return HasOne<Cliente, $this> */
     public function Cliente()
     {
         return $this->hasOne(Cliente::class, 'id', 'id');
     }
 
+    /** @return HasOne<Cliente, $this> */
     public function Empresa()
     {
         return $this->hasOne(Cliente::class, 'id', 'empresa_id');
     }
 
+    /** @return HasOne<Fornecedor, $this> */
     public function Fornecedor()
     {
         return $this->hasOne(Fornecedor::class, 'id', 'id');
     }
 
-
+    /** @return HasOne<Papel, $this> */
     public function Papel()
     {
         return $this->hasOne(Papel::class, 'id', 'grupo_id');
     }
 
+    /** @return HasOne<GrupoCloud, $this> */
     public function GrupoCloud()
     {
         return $this->hasOne(GrupoCloud::class, 'id', 'grupo_cloud_id');
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function Feedback()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'curriculo_id', 'id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function ArquivamentoDossie()
     {
         return $this->belongsToMany(Arquivo::class, 'dossie', 'feedback_id', 'arquivo_id')
@@ -422,14 +459,16 @@ class User extends Authenticatable
             ->whereTipo('ArquivamentoDossie');
     }
 
+    /** @return BelongsToMany<User, $this> */
     public function ClientesEmpresa()
     {
         return $this->belongsToMany(User::class, 'empresa_clientes', 'empresa_id', 'cliente_id', 'empresa_id');
     }
 
+    /** @return BelongsToMany<TipoRecebeEmail, $this> */
     public function UserRecebeEmail()
     {
-        return $this->belongsToMany(TipoRecebeEmail::class, 'user_recebe_email', 'user_id', 'tipo_email_id')->withPivot(['ativo']);;
+        return $this->belongsToMany(TipoRecebeEmail::class, 'user_recebe_email', 'user_id', 'tipo_email_id')->withPivot(['ativo']);
     }
 
     /**
@@ -505,78 +544,93 @@ class User extends Authenticatable
         return $usuario ?: $base->clone()->first();
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function ClientesLogo()
     {
         return $this->belongsToMany(Arquivo::class, 'cliente_logotipo', 'cliente_id', 'arquivo_id', 'empresa_id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function ClientesMascote()
     {
         return $this->belongsToMany(Arquivo::class, 'cliente_mascote', 'cliente_id', 'arquivo_id', 'empresa_id');
     }
 
+    /** @return BelongsToMany<User, $this> */
     public function ClienteFuncionarios()
     {
         return $this->belongsToMany(User::class, 'cliente_funcionarios', 'funcionario_id', 'cliente_id');
     }
 
+    /** @return BelongsToMany<User, $this> */
     public function EmpresaFuncionarios()
     {
         return $this->belongsToMany(User::class, 'empresa_funcionarios', 'empresa_id', 'funcionario_id');
     }
 
+    /** @return BelongsToMany<User, $this> */
     public function FornecedoresEmpresa()
     {
         return $this->belongsToMany(User::class, 'empresa_fornecedores', 'empresa_id', 'fornecedor_id', 'empresa_id');
     }
 
+    /** @return HasMany<FormaPagamento, $this> */
     public function FormasPagamento()
     {
         return $this->hasMany(FormaPagamento::class, 'empresa_id', 'id');
     }
 
-    //--------------------------------
+    // --------------------------------
 
+    /** @return HasOne<Cliente, $this> */
     public function DadosEmpresa()
     {
         return $this->hasOne(Cliente::class, 'id', 'empresa_id');
     }
 
+    /** @return HasOne<EmpresaConfig, $this> */
     public function ConfigEmpresa()
     {
         return $this->hasOne(EmpresaConfig::class, 'empresa_id', 'empresa_id');
     }
 
+    /** @return HasMany<EmpresaPerimetro, $this> */
     public function PerimetrosEmpresa()
     {
         return $this->hasMany(EmpresaPerimetro::class, 'empresa_id', 'empresa_id');
     }
 
+    /** @return BelongsToMany<EmpresaPerimetro, $this> */
     public function PerimetrosFuncionario()
     {
         return $this->belongsToMany(EmpresaPerimetro::class, 'funcionario_perimetros', 'funcionario_id', 'perimetro_id');
     }
 
+    /** @return HasMany<EmpresaEscala, $this> */
     public function EmpresaEscalas()
     {
         return $this->hasMany(EmpresaEscala::class, 'empresa_id', 'empresa_id');
     }
 
+    /** @return BelongsToMany<EmpresaEscala, $this> */
     public function EscalasFuncionario()
     {
         return $this->belongsToMany(EmpresaEscala::class, 'funcionario_escalas', 'funcionario_id', 'escala_id');
     }
 
+    /** @return BelongsToMany<Avaliacao, $this> */
     public function avaliadoresFuncionario()
     {
         return $this->belongsToMany(Avaliacao::class, 'avaliacoes', 'funcionario_id', 'avaliador_id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function FotoPerfil()
     {
         return $this->belongsToMany(Arquivo::class, 'user_anexos', 'user_id', 'arquivo_id');
     }
 
+    /** @return HasOne<UsuarioConta, $this> */
     public function BancoConta()
     {
         return $this->hasOne(UsuarioConta::class, 'user_id', 'id');
@@ -584,6 +638,8 @@ class User extends Authenticatable
 
     /**
      * Relacionamento com os clouds para o usuário referente a empresa que ele faz parte.
+     *
+     * @return BelongsToMany<Cloud, $this>
      */
     public function Clouds()
     {
@@ -595,32 +651,37 @@ class User extends Authenticatable
         return $this->Clouds()->where('ativo', true);
     }
 
+    /** @return BelongsToMany<GrupoCloud, $this> */
     public function GrupoClouds()
     {
         return $this->belongsToMany(GrupoCloud::class, 'user_grupo_cloud', 'grupo_cloud_id', 'user_id');
     }
 
-
+    /** @return HasOne<RecuperacaoSenha, $this> */
     public function RecuperacaoSenha()
     {
         return $this->hasOne(RecuperacaoSenha::class, 'user_id', 'id');
     }
 
+    /** @return HasMany<Exportacao, $this> */
     public function Exportacoes()
     {
         return $this->hasMany(Exportacao::class, 'user_id', 'id')->whereRemovido(false)->orderBy('created_at', 'desc');
     }
 
+    /** @return HasOne<ClienteConfig, $this> */
     public function EmpresaConfiguracoes()
     {
         return $this->hasOne(ClienteConfig::class, 'cliente_id', 'empresa_id');
     }
 
+    /** @return HasOne<EmpresaConfig, $this> */
     public function EmpresaPontoConfiguracoes()
     {
         return $this->hasOne(EmpresaConfig::class, 'empresa_id', 'empresa_id');
     }
 
+    /** @return HasOne<EmpresaExame, $this> */
     public function EmpresaExame()
     {
         return $this->hasOne(EmpresaExame::class, 'user_id', 'id');
@@ -628,8 +689,7 @@ class User extends Authenticatable
 
     /**
      * Sincronizamento de Empresa e Funcionario e Funcionario Empresa
-     * @param $empresa_id
-     * @param $colaborador_id
+     *
      * @return void
      */
     public static function SincronizaEmpresaFuncionario($empresa_id, $colaborador_id)
@@ -644,6 +704,7 @@ class User extends Authenticatable
         $Colaborador->ClienteFuncionarios()->sync($Empresa->id);
     }
 
+    /** @return HasMany<AvaliacaoFeedback, $this> */
     public function Avaliadores()
     {
         return $this->hasMany(AvaliacaoFeedback::class, 'funcionario_id', 'id')->where('origem_feedback', AvaliacaoFeedback::ORIGEM_AVALIADOR);
@@ -666,7 +727,6 @@ class User extends Authenticatable
      * Demitido continua excluído.
      *
      * @param  Builder  $query
-     * @param  int  $empresaId
      * @param  bool  $incluirFornecedorAtivo  Inclui fornecedor ativo (autocomplete de avaliadores).
      */
     public function scopeElegivelAvaliacaoPorAdmissao($query, int $empresaId, bool $incluirFornecedorAtivo = false)
@@ -735,13 +795,13 @@ class User extends Authenticatable
             return false;
         }
 
-        return app(\App\Domain\Whatsapp\Services\WhatsappNotificationGateService::class)
+        return app(WhatsappNotificationGateService::class)
             ->empresaPermiteWhatsapp($empresaId);
     }
 
     public function temPrivilegioGestaoRh(): bool
     {
-        return (bool)$this->can('privilegio_gestao_rh');
+        return (bool) $this->can('privilegio_gestao_rh');
     }
 
     /**
@@ -755,19 +815,20 @@ class User extends Authenticatable
         }
 
         // Se não está habilitado o reset forçado, não precisa alterar
-        if (!$this->require_password_reset || !$this->password_reset_days) {
+        if (! $this->require_password_reset || ! $this->password_reset_days) {
             return false;
         }
 
         // Se nunca alterou a senha, considera a data de criação
         $lastPasswordChange = $this->password_changed_at ?? $this->created_at;
 
-        if (!$lastPasswordChange) {
+        if (! $lastPasswordChange) {
             return true; // Se não tem data de referência, força a alteração
         }
 
         // Verifica se passou do prazo
         $daysPassed = now()->diffInDays($lastPasswordChange);
+
         return $daysPassed >= $this->password_reset_days;
     }
 
@@ -804,6 +865,7 @@ class User extends Authenticatable
             $lastPasswordChange = $this->password_changed_at ?? $this->created_at;
             if ($lastPasswordChange) {
                 $daysPassed = now()->diffInDays($lastPasswordChange);
+
                 return "Sua senha expirou há {$daysPassed} dias. É necessário alterá-la para continuar.";
             }
         }
@@ -819,11 +881,11 @@ class User extends Authenticatable
         $this->update(['password_changed_at' => now()]);
     }
 
+    /** @return HasMany<UsuarioTelefone, $this> */
     public function Telefones()
     {
         return $this->hasMany(UsuarioTelefone::class, 'user_id', 'id');
     }
-
 
     protected static function booted()
     {
@@ -838,11 +900,11 @@ class User extends Authenticatable
                 $model->setAttribute('password_reset_days', 120);
             }
         });
-//        static::created(function ($model) {
-//            \Cache::forget("contatosEmpresa" . auth()->user()->empresa_id);
-//        });
-//        static::updated(function ($model) {
-//            \Cache::forget("contatosEmpresa" . auth()->user()->empresa_id);
-//        });
+        //        static::created(function ($model) {
+        //            \Cache::forget("contatosEmpresa" . auth()->user()->empresa_id);
+        //        });
+        //        static::updated(function ($model) {
+        //            \Cache::forget("contatosEmpresa" . auth()->user()->empresa_id);
+        //        });
     }
 }

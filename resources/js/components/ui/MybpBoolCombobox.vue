@@ -11,7 +11,7 @@
             :max-results="5"
             @opening="$emit('opening', inputId)"
             @select="$emit('select', inputId)"
-        ></combobox-auto-complete>
+        />
     </div>
 </template>
 

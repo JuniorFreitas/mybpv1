@@ -26,6 +26,7 @@ class TransferenciaPrevistaExportQueryBuilder
         ])->where('empresa_id', $user->empresa_id);
 
         (new TransferenciaPrevistaFilterApplier($filtros, $user))->apply($query);
+
         return $query;
     }
 }

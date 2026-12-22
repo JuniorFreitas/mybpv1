@@ -24,8 +24,8 @@ class ControleUsuariosController extends Controller
     public function dadosusuarioSistema(Request $request)
     {
 
-        $dataInicio = (new DataHora($request->data_inicio . ' 00:00:00'))->dataHoraInsert();
-        $dataFim = (new DataHora($request->data_fim . ' 23:59:59'))->dataHoraInsert();
+        $dataInicio = (new DataHora($request->data_inicio.' 00:00:00'))->dataHoraInsert();
+        $dataFim = (new DataHora($request->data_fim.' 23:59:59'))->dataHoraInsert();
 
         if ($request->tipo == 'curriculos_abertos') {
             $curriculosAbertos = Curriculo::whereUsuarioLido($request->usuario_id)
@@ -38,7 +38,7 @@ class ControleUsuariosController extends Controller
                 'data' => $curriculosAbertos->orderBy('updated_at')->get(),
                 'tipo' => 'curriculos_abertos',
                 'usuario_nome' => $request->autocomplete_label_usuario_modal,
-                'total' => $conta
+                'total' => $conta,
             ], 200);
         }
 
@@ -54,7 +54,7 @@ class ControleUsuariosController extends Controller
                 'data' => $feedback->orderBy('updated_at')->get(),
                 'tipo' => 'curriculos_feedback',
                 'usuario_nome' => $request->autocomplete_label_usuario_modal,
-                'total' => $conta
+                'total' => $conta,
             ], 200);
         }
 
@@ -70,7 +70,7 @@ class ControleUsuariosController extends Controller
                 'data' => $admissao->orderBy('updated_at')->get(),
                 'tipo' => 'admissao',
                 'usuario_nome' => $request->autocomplete_label_usuario_modal,
-                'total' => $conta
+                'total' => $conta,
             ], 200);
         }
 
@@ -82,11 +82,12 @@ class ControleUsuariosController extends Controller
 
             $conta = $parecerRh->count();
             $resultado = $parecerRh->orderBy('created_at')->get();
+
             return response()->json([
                 'data' => $resultado,
                 'tipo' => 'parecer_rh',
                 'usuario_nome' => $request->autocomplete_label_usuario_modal,
-                'total' => $conta
+                'total' => $conta,
             ], 200);
         }
 
@@ -98,11 +99,12 @@ class ControleUsuariosController extends Controller
 
             $conta = $parecerRota->count();
             $resultado = $parecerRota->orderBy('created_at')->get();
+
             return response()->json([
                 'data' => $resultado,
                 'tipo' => 'parecer_rota',
                 'usuario_nome' => $request->autocomplete_label_usuario_modal,
-                'total' => $conta
+                'total' => $conta,
             ], 200);
         }
 
@@ -114,11 +116,12 @@ class ControleUsuariosController extends Controller
 
             $conta = $parecerTecnica->count();
             $resultado = $parecerTecnica->orderBy('created_at')->get();
+
             return response()->json([
                 'data' => $resultado,
                 'tipo' => 'parecer_tecnica',
                 'usuario_nome' => $request->autocomplete_label_usuario_modal,
-                'total' => $conta
+                'total' => $conta,
             ], 200);
 
         }
@@ -131,11 +134,12 @@ class ControleUsuariosController extends Controller
 
             $conta = $parecerTeste->count();
             $resultado = $parecerTeste->orderBy('created_at')->get();
+
             return response()->json([
                 'data' => $resultado,
                 'tipo' => 'parecer_teste',
                 'usuario_nome' => $request->autocomplete_label_usuario_modal,
-                'total' => $conta
+                'total' => $conta,
             ], 200);
         }
 
@@ -147,11 +151,12 @@ class ControleUsuariosController extends Controller
 
             $conta = $resultadoIntegrado->count();
             $resultado = $resultadoIntegrado->orderBy('created_at')->get();
+
             return response()->json([
                 'data' => $resultado,
                 'tipo' => 'resultado_integrado',
                 'usuario_nome' => $request->autocomplete_label_usuario_modal,
-                'total' => $conta
+                'total' => $conta,
             ], 200);
         }
 
@@ -163,11 +168,12 @@ class ControleUsuariosController extends Controller
 
             $conta = $treinamentos->count();
             $resultado = $treinamentos->orderBy('created_at')->get();
+
             return response()->json([
                 'data' => $resultado,
                 'tipo' => 'treinamentos',
                 'usuario_nome' => $request->autocomplete_label_usuario_modal,
-                'total' => $conta
+                'total' => $conta,
             ], 200);
         }
 

@@ -2,14 +2,17 @@
 
 namespace App\Models;
 
-use App\Models\User;
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\Intermitente
@@ -39,19 +42,20 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int|null $centro_custo_id
  * @property int|null $prazo_resposta
  * @property string|null $prazo_resposta_expiracao
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Arquivo> $Anexos
+ * @property-read Collection<int, Arquivo> $Anexos
  * @property-read int|null $anexos_count
- * @property-read \App\Models\AreaEtiqueta|null $Area
- * @property-read \App\Models\CentroCusto|null $CentroDeCusto
- * @property-read \App\Models\Cliente|null $Cliente
- * @property-read \App\Models\FeedbackCurriculo|null $Colaborador
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\IntermitenteProrrogacao> $Prorrogacao
+ * @property-read AreaEtiqueta|null $Area
+ * @property-read CentroCusto|null $CentroDeCusto
+ * @property-read Cliente|null $Cliente
+ * @property-read FeedbackCurriculo|null $Colaborador
+ * @property-read Collection<int, IntermitenteProrrogacao> $Prorrogacao
  * @property-read int|null $prorrogacao_count
  * @property-read User|null $ResponsavelAprovacao
  * @property-read User|null $ResponsavelLancamento
- * @property-read \App\Models\IntermitenteTipo|null $Tipo
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read IntermitenteTipo|null $Tipo
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|Intermitente newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Intermitente newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Intermitente query()
@@ -80,6 +84,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|Intermitente whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Intermitente whereUserAprovacaoId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|Intermitente whereUserLancamentoId($value)
+ *
  * @mixin \Eloquent
  */
 class Intermitente extends Model
@@ -87,8 +92,11 @@ class Intermitente extends Model
     use LogsActivity, HasActivitylogOptions, TenantTrait;
 
     protected static $logFillable = true;
+
     protected static $logName = 'intermitente';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName)
@@ -98,7 +106,7 @@ class Intermitente extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $fillable = [
@@ -152,24 +160,27 @@ class Intermitente extends Model
     ];
 
     const STATUS_EXPIRADO = 'Expirado';
+
     const STATUS_ABERTO = 'Aberto';
+
     const STATUS_ENCERRADO = 'Encerrado';
 
     const LISTA_STATUS = [
         self::STATUS_ABERTO,
         self::STATUS_ENCERRADO,
-        self::STATUS_EXPIRADO
+        self::STATUS_EXPIRADO,
     ];
 
     public function getDataLancamentoAttribute($value)
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_lancamento']);
-            return $data->dataCompleta() . ' às ' . $data->horaCompleta();
+
+            return $data->dataCompleta().' às '.$data->horaCompleta();
         }
     }
 
-    //Modificador ->data_fim
+    // Modificador ->data_fim
     public function setDataLancamentoAttribute($value)
     {
         if ($value) {
@@ -180,18 +191,19 @@ class Intermitente extends Model
 
     public function getDataAprovacaoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['data_aprovacao']);
-            return $data->dataCompleta() . ' às ' . $data->horaCompleta();
+
+            return $data->dataCompleta().' às '.$data->horaCompleta();
         } else {
             return null;
         }
     }
 
-    //Modificador ->data_fim
+    // Modificador ->data_fim
     public function setDataAprovacaoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_aprovacao'] = $data->dataHoraInsert();
         } else {
@@ -203,59 +215,69 @@ class Intermitente extends Model
     {
         if ($value) {
             $data = new DataHora($this->attributes['data_resposta_colaborador']);
-            return $data->dataCompleta() . ' às ' . $data->horaCompleta();
+
+            return $data->dataCompleta().' às '.$data->horaCompleta();
         }
     }
 
+    /** @return HasOne<Cliente, $this> */
     public function Cliente()
     {
         return $this->hasOne(Cliente::class, 'id', 'cliente_id');
     }
 
+    /** @return HasOne<IntermitenteTipo, $this> */
     public function Tipo()
     {
         return $this->hasOne(IntermitenteTipo::class, 'id', 'tipo_id');
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function Colaborador()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function ResponsavelLancamento()
     {
         return $this->hasOne(User::class, 'id', 'user_lancamento_id');
     }
 
+    /** @return HasOne<AreaEtiqueta, $this> */
     public function Area()
     {
         return $this->hasOne(AreaEtiqueta::class, 'id', 'area_id');
     }
 
+    /** @return HasOne<CentroCusto, $this> */
     public function CentroDeCusto()
     {
         return $this->hasOne(CentroCusto::class, 'id', 'centro_custo_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function ResponsavelAprovacao()
     {
         return $this->hasOne(User::class, 'id', 'user_aprovacao_id');
     }
 
+    /** @return HasMany<IntermitenteProrrogacao, $this> */
     public function Prorrogacao()
     {
         return $this->hasMany(IntermitenteProrrogacao::class, 'intermitente_id', 'id');
     }
 
+    /** @return BelongsToMany<Arquivo, $this> */
     public function Anexos()
     {
         return $this->belongsToMany(Arquivo::class, 'intermitente_evidencias', 'intermitente_id', 'arquivo_id');
     }
 
-    protected static function booted() {
+    protected static function booted()
+    {
         static::creating(function ($model) {
             $model->prazo_resposta_expiracao = Carbon::now()->addHours($model->prazo_resposta)->addSeconds(0);
         });
     }
-
 }

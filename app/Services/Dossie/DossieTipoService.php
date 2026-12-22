@@ -47,7 +47,7 @@ class DossieTipoService
         return $this->ativos($empresaId)->map(function (DossieTipo $tipo) {
             return [
                 'comum' => $tipo->chave,
-                'del' => $tipo->chave . 'Del',
+                'del' => $tipo->chave.'Del',
             ];
         })->values()->all();
     }
@@ -70,7 +70,7 @@ class DossieTipoService
     public function listarRelacionamentosEager(?int $empresaId = null): array
     {
         return $this->ativos($this->resolverEmpresaId($empresaId))
-            ->map(fn (DossieTipo $tipo) => 'getDocumentoRelacionado' . $tipo->tipo)
+            ->map(fn (DossieTipo $tipo) => 'getDocumentoRelacionado'.$tipo->tipo)
             ->all();
     }
 
@@ -80,7 +80,7 @@ class DossieTipoService
     public function tiposModeloAssinatura(?int $empresaId = null): array
     {
         $empresaId = $this->resolverEmpresaId($empresaId);
-        if (!$this->empresaComAssinaturaDigital($empresaId)) {
+        if (! $this->empresaComAssinaturaDigital($empresaId)) {
             return [];
         }
 
@@ -93,7 +93,7 @@ class DossieTipoService
     public function tiposDocumentoAssinatura(?int $empresaId = null): array
     {
         $empresaId = $this->resolverEmpresaId($empresaId);
-        if (!$this->empresaComAssinaturaDigital($empresaId)) {
+        if (! $this->empresaComAssinaturaDigital($empresaId)) {
             return [];
         }
 
@@ -122,7 +122,7 @@ class DossieTipoService
     public function permiteAssinatura(string $tipoModelo, ?int $empresaId = null): bool
     {
         $empresaId = $this->resolverEmpresaId($empresaId);
-        if (!$this->empresaComAssinaturaDigital($empresaId)) {
+        if (! $this->empresaComAssinaturaDigital($empresaId)) {
             return false;
         }
 
@@ -143,7 +143,7 @@ class DossieTipoService
     public function modeloArquivo(string $tipoModelo, ?int $empresaId = null): ?Arquivo
     {
         $tipo = $this->porTipoModelo($tipoModelo, $empresaId);
-        if (!$tipo?->modelo_arquivo_id) {
+        if (! $tipo?->modelo_arquivo_id) {
             return null;
         }
 

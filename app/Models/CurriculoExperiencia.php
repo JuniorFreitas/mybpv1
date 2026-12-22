@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\CurriculoExperiencia
@@ -21,9 +23,10 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string|null $data_fim
  * @property string|null $referencia_nome
  * @property string|null $referencia_telefone
- * @property-read \App\Models\Curriculo|null $Curriculo
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Curriculo|null $Curriculo
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|CurriculoExperiencia newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|CurriculoExperiencia newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|CurriculoExperiencia query()
@@ -36,6 +39,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|CurriculoExperiencia wherePrincipaisAtv($value)
  * @method static \Illuminate\Database\Eloquent\Builder|CurriculoExperiencia whereReferenciaNome($value)
  * @method static \Illuminate\Database\Eloquent\Builder|CurriculoExperiencia whereReferenciaTelefone($value)
+ *
  * @mixin \Eloquent
  */
 class CurriculoExperiencia extends Model
@@ -43,8 +47,11 @@ class CurriculoExperiencia extends Model
     use HasFactory, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'curriculo_experiencia';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -54,7 +61,7 @@ class CurriculoExperiencia extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     public function usesTimestamps(): bool
@@ -63,6 +70,7 @@ class CurriculoExperiencia extends Model
     }
 
     protected $table = 'curriculo_experiencias';
+
     protected $fillable = [
         'curriculo_id',
         'empresa',
@@ -73,6 +81,7 @@ class CurriculoExperiencia extends Model
         'referencia_nome',
         'referencia_telefone',
     ];
+
     protected $casts = [
         'id' => 'int',
         'curriculo_id' => 'int',
@@ -85,41 +94,43 @@ class CurriculoExperiencia extends Model
         'referencia_telefone' => 'string',
     ];
 
+    /** @return HasOne<Curriculo, $this> */
     public function Curriculo()
     {
         return $this->hasOne(Curriculo::class, 'id', 'curriculo');
     }
 
-    //Acessor ->data_inicio
+    // Acessor ->data_inicio
     public function getDataInicioAttribute($value)
     {
         $data = new DataHora($this->attributes['data_inicio']);
+
         return $data->dataCompleta();
     }
 
-    //Modificador ->data_inicio
+    // Modificador ->data_inicio
     public function setDataInicioAttribute($value)
     {
         $data = new DataHora($value);
         $this->attributes['data_inicio'] = $data->dataInsert();
     }
 
-    //Acessor ->data_fim
+    // Acessor ->data_fim
     public function getDataFimAttribute($value)
     {
         $data = new DataHora($this->attributes['data_fim']);
+
         return $data->dataCompleta();
     }
 
-    //Modificador ->data_fim
+    // Modificador ->data_fim
     public function setDataFimAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($value);
             $this->attributes['data_fim'] = $data->dataInsert();
         } else {
             $this->attributes['data_fim'] = null;
         }
     }
-
 }

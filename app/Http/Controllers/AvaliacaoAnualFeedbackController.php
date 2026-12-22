@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Avaliacao\StoreAvaliacaoAnualFeedbackRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\AvaliacaoAnualFeedback;
 use App\Models\AvaliacaoAnualFeedbackQuantidade;
 use App\Models\Topicos;
 use App\Models\User;
 use DB;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use MasterTag\DataHora;
 use PDF;
 
@@ -17,8 +20,8 @@ class AvaliacaoAnualFeedbackController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @return JsonResponse
      */
     public function store(StoreAvaliacaoAnualFeedbackRequest $request)
     {
@@ -51,28 +54,32 @@ class AvaliacaoAnualFeedbackController extends Controller
                 }
             }
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error STORE AVALIACAO NOVENTA FEEDBACK:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error STORE AVALIACAO NOVENTA FEEDBACK:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
-            return response()->json(['msg' => $msg], 400);
+
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
     /**
      * Display the specified resource.
      *
-     * @param int $id
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  int  $id
+     * @return JsonResponse|Response
      */
     public function show($id)
     {
         $topicos = Topicos::with('Perguntas')->get()->transform(function ($item) {
             $item->Perguntas->transform(function ($tem) {
                 $tem->nota = '';
+
                 return $tem;
             });
+
             return $item;
         });
 
@@ -87,17 +94,17 @@ class AvaliacaoAnualFeedbackController extends Controller
     /**
      * Show the form for editing the specified resource.
      *
-     * @param int $id
-     * @return \Illuminate\Http\Response
+     * @param  int  $id
+     * @return Response
      */
-
     public function avaliacaoAnualPDF($quantidade_avaliacao, $feedback_id)
     {
-        $informacoes = AvaliacaoAnualFeedbackQuantidade::whereFeedbackId($feedback_id)->whereQuantidadeAvaliacao($quantidade_avaliacao)->first();
+        $informacoes = AvaliacaoAnualFeedbackQuantidade::whereFeedbackId($feedback_id)->whereQuantidadeAvaliacao($quantidade_avaliacao)->firstOrFail();
         $avaliacao = AvaliacaoAnualFeedback::whereFeedbackId($feedback_id)->whereQuantidadeAvaliacao($quantidade_avaliacao)->get();
 
         $pdf = PDF::loadView('pdf.admissao.historico.avaliacaoanual.avaliacao', compact('avaliacao', 'informacoes'));
         $pdf->setPaper('A4', 'portrait');
-        return $pdf->stream((new DataHora())->nomeUnico() . ".pdf");
+
+        return $pdf->stream((new DataHora)->nomeUnico().'.pdf');
     }
 }

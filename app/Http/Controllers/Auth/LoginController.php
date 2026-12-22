@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\User;
 use App\Providers\RouteServiceProvider;
 use App\Rules\Recaptcha;
@@ -67,8 +68,8 @@ class LoginController extends Controller
             'password' => 'required',
         ];
 
-        if (!app()->environment(['local', 'testing'])) {
-            $regras['g-recaptcha-response'] = ['required', new Recaptcha()];
+        if (! app()->environment(['local', 'testing'])) {
+            $regras['g-recaptcha-response'] = ['required', new Recaptcha];
         }
 
         $this->validate($request, $regras);
@@ -86,7 +87,7 @@ class LoginController extends Controller
         }
 
         $user = $this->retrieveActiveUser($request);
-        if (!$user || !Hash::check($request->password, $user->password)) {
+        if (! $user || ! Hash::check($request->password, $user->password)) {
             $this->incrementLoginAttempts($request);
 
             return $this->sendFailedLoginResponse($request);
@@ -109,7 +110,7 @@ class LoginController extends Controller
             } catch (RuntimeException $e) {
                 return redirect()->back()
                     ->withInput($request->only($this->username()))
-                    ->withErrors([$this->username() => $e->getMessage()]);
+                    ->withErrors([$this->username() => MensagemErroSegura::paraUsuario($e)]);
             }
 
             $this->clearLoginAttempts($request);
@@ -134,7 +135,7 @@ class LoginController extends Controller
     public function showMfaForm(Request $request, MfaLoginService $mfa)
     {
         $user = $mfa->userPendente($request);
-        if (!$user) {
+        if (! $user) {
             return redirect()->route('login')
                 ->withErrors([$this->username() => 'Sessão de verificação expirada. Faça login novamente.']);
         }
@@ -149,7 +150,7 @@ class LoginController extends Controller
             'ttlMinutos' => $mfa->ttlMinutos(),
             'codigoSegundos' => $mfa->segundosRestantesCodigo($user),
             'reenvioSegundos' => (int) ($cooldown['segundos_restantes'] ?? 0),
-            'bloqueioSegundos' => !empty($tentativas['bloqueado'])
+            'bloqueioSegundos' => ! empty($tentativas['bloqueado'])
                 ? (int) ($tentativas['segundos_restantes'] ?? 0)
                 : 0,
         ]);
@@ -158,7 +159,7 @@ class LoginController extends Controller
     public function verificarMfa(Request $request, MfaLoginService $mfa)
     {
         $user = $mfa->userPendente($request);
-        if (!$user) {
+        if (! $user) {
             return redirect()->route('login')
                 ->withErrors([$this->username() => 'Sessão de verificação expirada. Faça login novamente.']);
         }
@@ -174,13 +175,13 @@ class LoginController extends Controller
             'codigo' => 'required|string|max:8',
         ]);
 
-        if (!$mfa->validarCodigo($user, (string) $request->input('codigo'))) {
+        if (! $mfa->validarCodigo($user, (string) $request->input('codigo'))) {
             $status = $mfa->registrarFalha($user);
             $msg = 'Código inválido ou expirado.';
             if ($status['bloqueado']) {
                 $msg = 'Muitas tentativas inválidas. Aguarde o tempo indicado para tentar novamente.';
             } elseif ($status['tentativas_restantes'] > 0) {
-                $msg .= ' Tentativas restantes: ' . $status['tentativas_restantes'] . '.';
+                $msg .= ' Tentativas restantes: '.$status['tentativas_restantes'].'.';
             }
 
             return redirect()->route('login.mfa.show')->withErrors(['codigo' => $msg]);
@@ -204,7 +205,7 @@ class LoginController extends Controller
     public function reenviarMfa(Request $request, MfaLoginService $mfa)
     {
         $user = $mfa->userPendente($request);
-        if (!$user) {
+        if (! $user) {
             return redirect()->route('login')
                 ->withErrors([$this->username() => 'Sessão de verificação expirada. Faça login novamente.']);
         }
@@ -212,7 +213,7 @@ class LoginController extends Controller
         try {
             $resultado = $mfa->reenviarCodigo($user);
         } catch (RuntimeException $e) {
-            return redirect()->back()->withErrors(['codigo' => $e->getMessage()]);
+            return redirect()->back()->withErrors(['codigo' => MensagemErroSegura::paraUsuario($e)]);
         }
 
         if (empty($resultado['enviado'])) {
@@ -221,7 +222,7 @@ class LoginController extends Controller
             ]);
         }
 
-        if (!empty($resultado['destinos_mascarados'])) {
+        if (! empty($resultado['destinos_mascarados'])) {
             $pending = $request->session()->get(MfaLoginService::SESSION_PENDING_KEY, []);
             if (is_array($pending)) {
                 $pending['canais'] = $resultado['canais'] ?? ($pending['canais'] ?? []);
@@ -246,41 +247,42 @@ class LoginController extends Controller
         \DB::table('acessos')->insert([
             'user_id' => \Auth::user()->id,
             'ip' => $request->ip(),
-            'created_at' => (new DataHora())->dataHoraInsert(),
-            'updated_at' => (new DataHora())->dataHoraInsert(),
+            'created_at' => (new DataHora)->dataHoraInsert(),
+            'updated_at' => (new DataHora)->dataHoraInsert(),
         ]);
-        
+
         $user = \Auth::user();
-        $user->update(['ultimo_acesso' => (new DataHora())->dataHoraInsert()]);
-        
+        $user->update(['ultimo_acesso' => (new DataHora)->dataHoraInsert()]);
+
         // Verifica se é primeiro acesso ou tem senha temporária
         $isFirstAccess = is_null($user->password_changed_at);
         $hasTemporaryPassword = $user->temp == true;
-        
+
         // Se é primeiro acesso ou tem senha temporária, obriga mudança de senha
         if ($isFirstAccess || $hasTemporaryPassword) {
             // Define que precisa alterar senha
             $user->update([
                 'require_password_reset' => true,
                 'password_reset_days' => 0, // Força alteração imediata
-                'password_changed_at' => $user->password_changed_at ?? $user->created_at
+                'password_changed_at' => $user->password_changed_at ?? $user->created_at,
             ]);
-            
+
             // Se for requisição JSON (API), retorna erro específico
             if ($request->wantsJson()) {
                 return new JsonResponse([
                     'msg' => $isFirstAccess ? 'Primeiro acesso detectado. É obrigatório alterar a senha.' : 'Senha temporária detectada. É obrigatório alterar a senha.',
                     'require_password_reset' => true,
                     'first_access' => $isFirstAccess,
-                    'temporary_password' => $hasTemporaryPassword
+                    'temporary_password' => $hasTemporaryPassword,
                 ], 403);
             }
-            
+
             // Redireciona para alteração de senha
             $message = $isFirstAccess ? 'Primeiro acesso detectado. É obrigatório alterar sua senha.' : 'Senha temporária detectada. É obrigatório alterar sua senha.';
+
             return redirect()->route('alterar-senha.index')->with('warning', $message);
         }
-        
+
         // Se nunca definiu a data de alteração de senha, define agora
         if (is_null($user->password_changed_at)) {
             $user->update(['password_changed_at' => now()]);
@@ -311,11 +313,11 @@ class LoginController extends Controller
         }
 
         if ($segundos < 60) {
-            return $segundos . ' segundo' . ($segundos === 1 ? '' : 's');
+            return $segundos.' segundo'.($segundos === 1 ? '' : 's');
         }
 
         $minutos = (int) ceil($segundos / 60);
 
-        return $minutos . ' minuto' . ($minutos === 1 ? '' : 's');
+        return $minutos.' minuto'.($minutos === 1 ? '' : 's');
     }
 }

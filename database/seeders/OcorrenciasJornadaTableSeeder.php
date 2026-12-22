@@ -6,13 +6,15 @@ use App\Models\OcorrenciaJornada;
 use DB;
 use Illuminate\Database\Seeder;
 
-class OcorrenciasJornadaTableSeeder extends Seeder {
+class OcorrenciasJornadaTableSeeder extends Seeder
+{
     /**
      * Run the database seeds.
      *
      * @return void
      */
-    public function run() {
+    public function run()
+    {
         $lista[] = ['descricao' => 'Abono', 'trabalhado' => false, 'conta_horas' => false, 'ativo' => true];
         $lista[] = ['descricao' => 'Afastado', 'trabalhado' => false, 'conta_horas' => false, 'ativo' => true];
         $lista[] = ['descricao' => 'Atestado', 'trabalhado' => false, 'conta_horas' => false, 'ativo' => true];
@@ -38,8 +40,7 @@ class OcorrenciasJornadaTableSeeder extends Seeder {
             DB::commit();
         } catch (\Exception $e) {
             DB::rollBack();
-            dd($e->getMessage(),$e->getCode(),$e->getLine(),$e->getTraceAsString());
+            dd($e->getMessage(), $e->getCode(), $e->getLine(), $e->getTraceAsString());
         }
     }
-
 }

@@ -28,7 +28,7 @@ class ApiExternaModulosExtrasTest extends TestCase
         ]);
         $seed = $this->seedBase($empresaId);
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
-        $auth = ['Authorization' => 'Bearer ' . $token];
+        $auth = ['Authorization' => 'Bearer '.$token];
 
         $vaga = $this->withHeaders($auth)
             ->getJson('/api/v3/vagas-abertas')
@@ -44,7 +44,7 @@ class ApiExternaModulosExtrasTest extends TestCase
             ->assertJsonPath('data.0.titulo', 'Operador - São Luís');
 
         $detalheVa = $this->withHeaders($auth)
-            ->getJson('/api/v3/vagas-abertas/' . $vaga['public_id'])
+            ->getJson('/api/v3/vagas-abertas/'.$vaga['public_id'])
             ->assertOk()
             ->json('data');
         $this->assertCount(1, $detalheVa['simulados']);
@@ -57,7 +57,7 @@ class ApiExternaModulosExtrasTest extends TestCase
         $this->assertSame('CC Operações', $cc['label']);
 
         $detalheCc = $this->withHeaders($auth)
-            ->getJson('/api/v3/centros-custo/' . $cc['public_id'])
+            ->getJson('/api/v3/centros-custo/'.$cc['public_id'])
             ->assertOk()
             ->json('data');
         $this->assertCount(1, $detalheCc['filiais']);
@@ -78,7 +78,7 @@ class ApiExternaModulosExtrasTest extends TestCase
         ]);
         $seed = $this->seedBase($empresaId);
         $token = $this->bearerToken($cred['client_id'], $cred['client_secret']);
-        $auth = ['Authorization' => 'Bearer ' . $token];
+        $auth = ['Authorization' => 'Bearer '.$token];
 
         $cih = $this->withHeaders($auth)
             ->getJson('/api/v3/cih')
@@ -93,7 +93,7 @@ class ApiExternaModulosExtrasTest extends TestCase
             ->assertJsonPath('data.0.label', 'Segurança');
 
         $cols = $this->withHeaders($auth)
-            ->getJson('/api/v3/cih/' . $cih['public_id'] . '/colaboradores')
+            ->getJson('/api/v3/cih/'.$cih['public_id'].'/colaboradores')
             ->assertOk()
             ->json('data');
         $this->assertCount(1, $cols['colaboradores']);
@@ -107,7 +107,7 @@ class ApiExternaModulosExtrasTest extends TestCase
         $this->assertArrayNotHasKey('motivo', $medida);
 
         $medidaDetalhe = $this->withHeaders($auth)
-            ->getJson('/api/v3/medidas-administrativas/' . $medida['public_id'])
+            ->getJson('/api/v3/medidas-administrativas/'.$medida['public_id'])
             ->assertOk()
             ->json('data');
         $this->assertSame('Conduta inadequada', $medidaDetalhe['motivo']);
@@ -120,13 +120,13 @@ class ApiExternaModulosExtrasTest extends TestCase
         $this->assertFalse($hist['demitido']);
 
         $medidasHist = $this->withHeaders($auth)
-            ->getJson('/api/v3/historico/' . $hist['public_id'] . '/medidas')
+            ->getJson('/api/v3/historico/'.$hist['public_id'].'/medidas')
             ->assertOk()
             ->json('data');
         $this->assertCount(1, $medidasHist['medidas']);
 
         $afast = $this->withHeaders($auth)
-            ->getJson('/api/v3/historico/' . $hist['public_id'] . '/afastamentos')
+            ->getJson('/api/v3/historico/'.$hist['public_id'].'/afastamentos')
             ->assertOk()
             ->json('data');
         $this->assertCount(1, $afast['afastamentos']);
@@ -150,7 +150,7 @@ class ApiExternaModulosExtrasTest extends TestCase
         ]);
 
         $ent = $this->withHeaders($auth)
-            ->getJson('/api/v3/pos-admissao/' . $pos['public_id'] . '/entrevista-desligamento')
+            ->getJson('/api/v3/pos-admissao/'.$pos['public_id'].'/entrevista-desligamento')
             ->assertOk()
             ->json('data');
         $this->assertSame('Pessoal', $ent['entrevista']['motivo']);
@@ -209,7 +209,7 @@ class ApiExternaModulosExtrasTest extends TestCase
 
         $gestorId = DB::table('users')->insertGetId([
             'nome' => 'Gestor CC',
-            'login' => 'gestor_cc_' . $empresaId,
+            'login' => 'gestor_cc_'.$empresaId,
             'password' => 'x',
             'empresa_id' => $empresaId,
             'ativo' => true,

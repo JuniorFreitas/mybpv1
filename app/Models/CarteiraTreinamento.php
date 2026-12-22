@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\HasActivitylogOptions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -56,6 +57,7 @@ class CarteiraTreinamento extends Model
         $activity->descricao = '';
     }
 
+    /** @return BelongsTo<Cliente, $this> */
     public function Empresa()
     {
         return $this->belongsTo(Cliente::class, 'empresa_id', 'id');

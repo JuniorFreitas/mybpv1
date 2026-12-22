@@ -16,7 +16,7 @@ class AdmissaoCpfLookupServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new AdmissaoCpfLookupService();
+        $this->service = new AdmissaoCpfLookupService;
 
         foreach (['admissoes', 'feedback_curriculos', 'curriculos', 'users'] as $tabela) {
             Schema::dropIfExists($tabela);
@@ -58,7 +58,7 @@ class AdmissaoCpfLookupServiceTest extends TestCase
 
         // Autentica um usuário fictício: Curriculo e FeedbackCurriculo aplicam escopo
         // multi-tenant (empresa_id) nas global scopes do model.
-        $usuario = (new User())->forceFill(['id' => 1, 'empresa_id' => 10, 'nome' => 'RH']);
+        $usuario = (new User)->forceFill(['id' => 1, 'empresa_id' => 10, 'nome' => 'RH']);
         Auth::setUser($usuario);
     }
 

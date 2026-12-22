@@ -4,8 +4,8 @@ namespace Tests\Unit\Domain\Whatsapp;
 
 use App\Classes\ZapNotificacao;
 use App\Domain\Whatsapp\Enums\TipoMensagemWhatsapp;
-use App\Domain\Whatsapp\Services\WhatsappBloqueioMetrics;
-use App\Domain\Whatsapp\Services\WhatsappNotificationGateService;
+use App\Infrastructure\Whatsapp\WhatsappBloqueioMetrics;
+use App\Infrastructure\Whatsapp\WhatsappNotificationGateService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Mockery;
@@ -27,7 +27,7 @@ class WhatsappBloqueioMetricsTest extends TestCase
 
     public function test_registrar_incrementa_total_empresa_e_motivo(): void
     {
-        $metrics = new WhatsappBloqueioMetrics();
+        $metrics = new WhatsappBloqueioMetrics;
 
         $metrics->registrar(WhatsappBloqueioMetrics::MOTIVO_MODULO, 104, [
             'tipo' => 'recrutamento_selecao',
@@ -44,7 +44,7 @@ class WhatsappBloqueioMetricsTest extends TestCase
     {
         Queue::fake();
 
-        (new ZapNotificacao())->enviar([
+        (new ZapNotificacao)->enviar([
             'enviado_id' => 1,
             'telefone' => '5511999999999',
             'mensagem' => 'teste',
@@ -73,7 +73,7 @@ class WhatsappBloqueioMetricsTest extends TestCase
         });
         $this->app->instance(WhatsappNotificationGateService::class, $gate);
 
-        (new ZapNotificacao())->enviar([
+        (new ZapNotificacao)->enviar([
             'enviado_id' => 1,
             'telefone' => '5511999999999',
             'mensagem' => 'teste',

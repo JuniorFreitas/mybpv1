@@ -5,7 +5,6 @@ namespace App\Mail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
 class ProvaMail extends Mailable
 {
@@ -23,7 +22,7 @@ class ProvaMail extends Mailable
         $this->dados = $dados;
         $this->to($this->dados['email'], $this->dados['nome']);
         $this->from('naoresponda@mybp.com.br', 'BPSE');
-        $this->subject = "BPSE - LINKS DE PROVA";
+        $this->subject = 'BPSE - LINKS DE PROVA';
         $this->assunto = $this->subject;
     }
 

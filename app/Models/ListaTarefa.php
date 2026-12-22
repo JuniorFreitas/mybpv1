@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\ListaTarefa
@@ -17,14 +21,15 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property int $user_id
  * @property string $titulo
  * @property int $ordem
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \App\Models\Quadro|null $Quadro
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Tarefa> $Tarefas
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Quadro|null $Quadro
+ * @property-read Collection<int, Tarefa> $Tarefas
  * @property-read int|null $tarefas_count
- * @property-read \App\Models\User|null $Usuario
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read User|null $Usuario
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|ListaTarefa newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ListaTarefa newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ListaTarefa query()
@@ -35,6 +40,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|ListaTarefa whereTitulo($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ListaTarefa whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ListaTarefa whereUserId($value)
+ *
  * @mixin \Eloquent
  */
 class ListaTarefa extends Model
@@ -42,17 +48,24 @@ class ListaTarefa extends Model
     use HasFactory, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'ListaTarefas';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
-    public $timestamps=true;
+
+    public $timestamps = true;
+
     protected $table = 'lista_tarefas';
+
     protected $fillable = [
         'titulo',
         'quadro_id',
         'ordem',
         'user_id',
     ];
+
     protected $casts = [
         'id' => 'int',
         'titulo' => 'string',
@@ -62,10 +75,10 @@ class ListaTarefa extends Model
         'updated_at' => 'datetime:d/m/Y à\s H:i:s',
     ];
 
-    protected function serializeDate(DateTimeInterface $date) {
+    protected function serializeDate(DateTimeInterface $date)
+    {
         return $date->format('Y-m-d H:i:s');
     }
-
 
     protected $with = [];
 
@@ -83,18 +96,24 @@ class ListaTarefa extends Model
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
-    public function Quadro(){
-        return $this->hasOne(Quadro::class,'id','quadro_id');
+    /** @return HasOne<Quadro, $this> */
+    public function Quadro()
+    {
+        return $this->hasOne(Quadro::class, 'id', 'quadro_id');
     }
 
-    public function Usuario(){
-        return $this->hasOne(User::class,'id','user_id');
+    /** @return HasOne<User, $this> */
+    public function Usuario()
+    {
+        return $this->hasOne(User::class, 'id', 'user_id');
     }
 
-    public function Tarefas(){
-        return $this->hasMany(Tarefa::class,'lista_id','id')->orderBy('ordem');
+    /** @return HasMany<Tarefa, $this> */
+    public function Tarefas()
+    {
+        return $this->hasMany(Tarefa::class, 'lista_id', 'id')->orderBy('ordem');
     }
 }

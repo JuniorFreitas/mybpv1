@@ -19,7 +19,7 @@ class AddCampoPeriodoFeriasTable extends Migration
         });
 
         Schema::table('ferias_previstas', function (Blueprint $table) {
-            $table->renameColumn('utima_data','ultima_data');
+            $table->renameColumn('utima_data', 'ultima_data');
         });
     }
 

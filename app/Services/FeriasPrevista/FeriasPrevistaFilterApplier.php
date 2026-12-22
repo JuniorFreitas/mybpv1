@@ -17,6 +17,7 @@ class FeriasPrevistaFilterApplier
     use AppliesApprovalFlowStatusFilter;
 
     private array $filtros;
+
     private User $user;
 
     public function __construct(array $filtros, User $user)
@@ -63,23 +64,24 @@ class FeriasPrevistaFilterApplier
     private function applyPeriodo(Builder $query): void
     {
         $filtroPeriodo = ($this->filtros['filtroPeriodo'] ?? '') === 'true' || ($this->filtros['filtroPeriodo'] ?? false) === true;
-        if (!$filtroPeriodo) {
+        if (! $filtroPeriodo) {
             return;
         }
         $dataInicio = $this->filtros['dataInicio'] ?? null;
         $dataFim = $this->filtros['dataFim'] ?? null;
         if ($dataInicio && $dataFim) {
-            $inicio = new DataHora($dataInicio . ' 00:00:00');
-            $fim = new DataHora($dataFim . ' 23:59:59');
+            $inicio = new DataHora($dataInicio.' 00:00:00');
+            $fim = new DataHora($dataFim.' 23:59:59');
             $query->where('data_solicitacao', '>=', $inicio->dataHoraInsert())
                 ->where('data_solicitacao', '<=', $fim->dataHoraInsert());
+
             return;
         }
-        if (!empty($this->filtros['periodo'])) {
+        if (! empty($this->filtros['periodo'])) {
             $periodo = explode(' até ', $this->filtros['periodo']);
             if (count($periodo) === 2) {
-                $inicio = new DataHora(trim($periodo[0]) . ' 00:00:00');
-                $fim = new DataHora(trim($periodo[1]) . ' 23:59:59');
+                $inicio = new DataHora(trim($periodo[0]).' 00:00:00');
+                $fim = new DataHora(trim($periodo[1]).' 23:59:59');
                 $query->where('data_solicitacao', '>=', $inicio->dataHoraInsert())
                     ->where('data_solicitacao', '<=', $fim->dataHoraInsert());
             }
@@ -95,17 +97,18 @@ class FeriasPrevistaFilterApplier
         $dataInicioVenc = $this->filtros['dataInicioVencimento'] ?? null;
         $dataFimVenc = $this->filtros['dataFimVencimento'] ?? null;
         if ($dataInicioVenc && $dataFimVenc) {
-            $inicio = new DataHora($dataInicioVenc . ' 00:00:00');
-            $fim = new DataHora($dataFimVenc . ' 23:59:59');
+            $inicio = new DataHora($dataInicioVenc.' 00:00:00');
+            $fim = new DataHora($dataFimVenc.' 23:59:59');
             $query->where('ultima_data', '>=', $inicio->dataHoraInsert())
                 ->where('ultima_data', '<=', $fim->dataHoraInsert());
+
             return;
         }
-        if (!empty($this->filtros['vencimento'])) {
+        if (! empty($this->filtros['vencimento'])) {
             $periodoVenc = explode(' até ', $this->filtros['vencimento']);
             if (count($periodoVenc) === 2) {
-                $inicio = new DataHora(trim($periodoVenc[0]) . ' 00:00:00');
-                $fim = new DataHora(trim($periodoVenc[1]) . ' 23:59:59');
+                $inicio = new DataHora(trim($periodoVenc[0]).' 00:00:00');
+                $fim = new DataHora(trim($periodoVenc[1]).' 23:59:59');
                 $query->where('ultima_data', '>=', $inicio->dataHoraInsert())
                     ->where('ultima_data', '<=', $fim->dataHoraInsert());
             }
@@ -121,17 +124,18 @@ class FeriasPrevistaFilterApplier
         $dataInicioFer = $this->filtros['dataInicioFerias'] ?? null;
         $dataFimFer = $this->filtros['dataFimFerias'] ?? null;
         if ($dataInicioFer && $dataFimFer) {
-            $inicio = new DataHora($dataInicioFer . ' 00:00:00');
-            $fim = new DataHora($dataFimFer . ' 23:59:59');
+            $inicio = new DataHora($dataInicioFer.' 00:00:00');
+            $fim = new DataHora($dataFimFer.' 23:59:59');
             $query->where('data_saida', '>=', $inicio->dataInsert())
                 ->where('data_saida', '<=', $fim->dataInsert());
+
             return;
         }
-        if (!empty($this->filtros['inicioFerias'])) {
+        if (! empty($this->filtros['inicioFerias'])) {
             $periodoFer = explode(' até ', $this->filtros['inicioFerias']);
             if (count($periodoFer) === 2) {
-                $inicio = new DataHora(trim($periodoFer[0]) . ' 00:00:00');
-                $fim = new DataHora(trim($periodoFer[1]) . ' 23:59:59');
+                $inicio = new DataHora(trim($periodoFer[0]).' 00:00:00');
+                $fim = new DataHora(trim($periodoFer[1]).' 23:59:59');
                 $query->where('data_saida', '>=', $inicio->dataHoraInsert())
                     ->where('data_saida', '<=', $fim->dataHoraInsert());
             }
@@ -146,7 +150,7 @@ class FeriasPrevistaFilterApplier
         $busca = $this->filtros['campoBusca'];
         $query->where(function ($q) use ($busca) {
             $q->whereHas('Admissao.Feedback.Curriculo', function ($c) use ($busca) {
-                $c->where('nome', 'like', '%' . $busca . '%')->orWhere('id', $busca);
+                $c->where('nome', 'like', '%'.$busca.'%')->orWhere('id', $busca);
             })->orWhere('id', $busca);
         });
     }
@@ -161,10 +165,10 @@ class FeriasPrevistaFilterApplier
             return;
         }
         $query->whereHas('Admissao.Feedback.Curriculo', function ($c) use ($cpfDigits) {
-            $c->where('cpf', 'like', '%' . $cpfDigits . '%')
+            $c->where('cpf', 'like', '%'.$cpfDigits.'%')
                 ->orWhereRaw(
                     "REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(cpf,''), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ?",
-                    ['%' . $cpfDigits . '%']
+                    ['%'.$cpfDigits.'%']
                 );
         });
     }
@@ -176,7 +180,7 @@ class FeriasPrevistaFilterApplier
         $temCnpj = $campoCnpj !== null && $campoCnpj !== '';
         $temCentro = $campoCentroCusto !== null && $campoCentroCusto !== '' && $campoCentroCusto !== 'todos';
 
-        if (!$temCnpj && !$temCentro) {
+        if (! $temCnpj && ! $temCentro) {
             return;
         }
 
@@ -215,7 +219,7 @@ class FeriasPrevistaFilterApplier
 
     private function applyPermissoes(Builder $query): void
     {
-        if (!empty($this->filtros['_full_export_access'])) {
+        if (! empty($this->filtros['_full_export_access'])) {
             return;
         }
         if ($this->user->can('privilegio_gestao_rh') || $this->user->can('privilegio_aprovar_por_rh') || $this->user->can('privilegio_aprovar_rh')) {
@@ -228,7 +232,7 @@ class FeriasPrevistaFilterApplier
 
     private function applyPeriodoAquisitivo(Builder $query): void
     {
-        if (!empty($this->filtros['filtroPeriodoAquisitivo'])) {
+        if (! empty($this->filtros['filtroPeriodoAquisitivo'])) {
             $query->whereHas('PeriodoAquisitivo', function ($q) {
                 $q->where('id', $this->filtros['filtroPeriodoAquisitivo']);
             });

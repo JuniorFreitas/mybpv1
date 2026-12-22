@@ -1,9 +1,9 @@
 <template>
     <div>
-        <p class="mt-2" v-if="preload"><i class="fa fa-spinner fa-pulse"></i> Aguarde ...</p>
+        <p class="mt-2" v-if="preload"><i class="fa fa-spinner fa-pulse"/> Aguarde ...</p>
         <modal ref="modalBeneficio" :fechar="!preload" id="janelaBeneficio" size="g" modal-pai="janelaHistorico" titulo="Benefício">
             <template #conteudo>
-                <p class="mt-2" v-if="preload"><i class="fa fa-spinner fa-pulse"></i> Salvando aguarde ...</p>
+                <p class="mt-2" v-if="preload"><i class="fa fa-spinner fa-pulse"/> Salvando aguarde ...</p>
                 <fieldset v-show="!preload">
                     <legend>Outras Informações</legend>
                     <div class="row">
@@ -23,12 +23,12 @@
                 </fieldset>
             </template>
             <template #rodape>
-                <button class="btn btn-primary" v-if="!preload" @click="salvar"><i class="fa fa-save"></i> Salvar</button>
+                <button class="btn btn-primary" v-if="!preload" @click="salvar"><i class="fa fa-save"/> Salvar</button>
             </template>
         </modal>
 
         <div v-if="!preload" :id="`form_${hash}`">
-            <button class="btn btn-primary mb-3" @click="addBeneficio"><i class="fa fa-plus"></i> Adicionar Benefício</button>
+            <button class="btn btn-primary mb-3" @click="addBeneficio"><i class="fa fa-plus"/> Adicionar Benefício</button>
 
             <fieldset v-if="listaBeneficio.length > 0">
                 <legend>Benefício</legend>

@@ -2,7 +2,6 @@
 
 namespace App\Jobs;
 
-
 use App\Classes\ZapNotificacao;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -20,6 +19,7 @@ class JobEnviaZap implements ShouldQueue
      * @return void
      */
     public $dados;
+
     public $tries = 3;
 
     public function __construct($dados)
@@ -35,7 +35,7 @@ class JobEnviaZap implements ShouldQueue
      */
     public function handle()
     {
-        $zap = new ZapNotificacao();
+        $zap = new ZapNotificacao;
         $dados = $zap->normalizarDadosEnvio($this->dados);
         $zap->send($dados);
     }

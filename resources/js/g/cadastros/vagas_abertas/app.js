@@ -4,19 +4,21 @@ import autocomplete from '../../../components/AutoComplete'
 import MixinConfig from '../../../mixins/Configuracoes'
 import ComboboxAutoComplete from '../../../components/ComboboxAutoComplete'
 import FiltroListagem from '../../../components/ui/FiltroListagem'
-import { lerFiltrosDaUrl, lerPaginacaoDaUrl, sincronizarFiltrosNaUrl, criarWatchQueryParams, montarExtrasPaginacao, aplicarPaginaInicialListagem, buscarListagem, temFiltrosPreenchidos, limparFiltrosListagem } from '../../../utils/listagemQueryParams'
+import {
+    lerFiltrosDaUrl,
+    lerPaginacaoDaUrl,
+    sincronizarFiltrosNaUrl,
+    criarWatchQueryParams,
+    montarExtrasPaginacao,
+    aplicarPaginaInicialListagem,
+    buscarListagem,
+    temFiltrosPreenchidos,
+    limparFiltrosListagem
+} from '../../../utils/listagemQueryParams'
 import { lerVisualizacaoListagem } from '../../../utils/visualizacaoListagem'
 import { posicionarMenuAcoes } from '../../../utils/posicionarMenuAcoes'
 
-const CAMPOS_FILTRO_URL = [
-    'campoBusca',
-    'campoAtivoSite',
-    'campoAtivoSistema',
-    'campoCargoId',
-    'campoMunicipioId',
-    'campoComProvas',
-    'campoProjetoId'
-]
+const CAMPOS_FILTRO_URL = ['campoBusca', 'campoAtivoSite', 'campoAtivoSistema', 'campoCargoId', 'campoMunicipioId', 'campoComProvas', 'campoProjetoId']
 const PAGES_DEFAULT = 100
 
 const app = createApp({
@@ -150,10 +152,7 @@ const app = createApp({
             ]
         },
         filtroProjetoOpcoes() {
-            const fonte =
-                this.listaProjetos && this.listaProjetos.length
-                    ? this.listaProjetos
-                    : this.filtroOpcoes.projetos || []
+            const fonte = this.listaProjetos && this.listaProjetos.length ? this.listaProjetos : this.filtroOpcoes.projetos || []
 
             const projetos = fonte.map((projeto) => {
                 const disponivel = this.quantidadeLivreProjeto(projeto)
@@ -162,9 +161,7 @@ const app = createApp({
                     value: projeto.id,
                     label: projeto.nome,
                     meta:
-                        disponivel > 0
-                            ? `${disponivel} vaga${disponivel === 1 ? '' : 's'} disponível${disponivel === 1 ? '' : 'eis'}`
-                            : 'sem vagas disponíveis'
+                        disponivel > 0 ? `${disponivel} vaga${disponivel === 1 ? '' : 's'} disponível${disponivel === 1 ? '' : 'eis'}` : 'sem vagas disponíveis'
                 }
             })
 
@@ -213,11 +210,7 @@ const app = createApp({
             lerFiltrosDaUrl(this.controle.dados, CAMPOS_FILTRO_URL)
         },
         syncUrlFiltros() {
-            sincronizarFiltrosNaUrl(
-                this.controle.dados,
-                CAMPOS_FILTRO_URL,
-                montarExtrasPaginacao(this, { pagesDefault: PAGES_DEFAULT })
-            )
+            sincronizarFiltrosNaUrl(this.controle.dados, CAMPOS_FILTRO_URL, montarExtrasPaginacao(this, { pagesDefault: PAGES_DEFAULT }))
         },
         onSubmitFiltro() {
             this.atualizar()
@@ -291,9 +284,7 @@ const app = createApp({
             }
 
             if (vinculados === 0 && globais > 0) {
-                return globais === 1
-                    ? '1 treinamento (todos os cargos)'
-                    : `${globais} treinamentos (todos os cargos)`
+                return globais === 1 ? '1 treinamento (todos os cargos)' : `${globais} treinamentos (todos os cargos)`
             }
 
             if (globais === 0) {
@@ -325,7 +316,8 @@ const app = createApp({
             }
 
             if (navigator.clipboard?.writeText) {
-                navigator.clipboard.writeText(texto)
+                navigator.clipboard
+                    .writeText(texto)
                     .then(() => {
                         if (typeof toastr !== 'undefined') {
                             toastr.success(mensagem)
@@ -383,10 +375,7 @@ const app = createApp({
             return `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(this.urlVagaPublica(vaga))}`
         },
         compartilharInstagram(vaga) {
-            this.copiarTexto(
-                this.urlVagaPublica(vaga),
-                'Link copiado! Cole no Instagram para compartilhar.'
-            )
+            this.copiarTexto(this.urlVagaPublica(vaga), 'Link copiado! Cole no Instagram para compartilhar.')
         },
         resumoDescricao(vaga) {
             if (vaga?.descricao_tem_conteudo && vaga?.descricao_resumo) {
@@ -618,9 +607,7 @@ const app = createApp({
         labelOpcaoProjeto(projeto) {
             const disponivel = this.quantidadeLivreProjeto(projeto)
             const sufixo =
-                disponivel > 0
-                    ? ` (${disponivel} vaga${disponivel === 1 ? '' : 's'} disponível${disponivel === 1 ? '' : 'eis'})`
-                    : ' (sem vagas disponíveis)'
+                disponivel > 0 ? ` (${disponivel} vaga${disponivel === 1 ? '' : 's'} disponível${disponivel === 1 ? '' : 'eis'})` : ' (sem vagas disponíveis)'
 
             return `${projeto.nome}${sufixo}`
         },
@@ -761,19 +748,13 @@ const app = createApp({
             }
 
             if (qnt < minimo) {
-                mostraErro(
-                    '',
-                    `Quantidade mínima para "${this.nomeProjetoPorId(linha.projeto_id, linha)}": ${minimo} vaga(s) preenchida(s).`
-                )
+                mostraErro('', `Quantidade mínima para "${this.nomeProjetoPorId(linha.projeto_id, linha)}": ${minimo} vaga(s) preenchida(s).`)
                 linha.qnt_total = minimo
                 return
             }
 
             if (qnt > maximo) {
-                mostraErro(
-                    '',
-                    `Quantidade máxima para "${this.nomeProjetoPorId(linha.projeto_id, linha)}": ${maximo} vaga(s) livre(s) no projeto.`
-                )
+                mostraErro('', `Quantidade máxima para "${this.nomeProjetoPorId(linha.projeto_id, linha)}": ${maximo} vaga(s) livre(s) no projeto.`)
                 linha.qnt_total = maximo > 0 ? maximo : minimo
             }
         },
@@ -799,10 +780,7 @@ const app = createApp({
                 }
 
                 if (qnt > maximo) {
-                    mostraErro(
-                        '',
-                        `A quantidade na linha #${index + 1} não pode ser maior que ${maximo} (livre do projeto).`
-                    )
+                    mostraErro('', `A quantidade na linha #${index + 1} não pode ser maior que ${maximo} (livre do projeto).`)
                     return false
                 }
             }
@@ -1029,9 +1007,7 @@ const app = createApp({
                 .then((response) => {
                     Object.assign(this.form, response.data)
                     this.form.descricao = response.data.descricao || ''
-                    this.form.simulados = this.normalizarSimuladosFormulario(
-                        response.data.simulados || response.data.Simulados || []
-                    )
+                    this.form.simulados = this.normalizarSimuladosFormulario(response.data.simulados || response.data.Simulados || [])
                     this.form.simuladosDelete = []
                     this.form.projetos = response.data.projetos || response.data.Projetos || []
                     this.form.projetosDelete = []
@@ -1049,14 +1025,12 @@ const app = createApp({
                         padrao_treinamento: (() => {
                             const padroes = v.padroes_treinamento || v.PadroesTreinamento || []
                             const nomes = (Array.isArray(padroes) ? padroes : []).map((p) => p?.nome).filter(Boolean)
-                            return nomes.length ? nomes.join(', ') : (v.padrao_treinamento || 'Geral')
+                            return nomes.length ? nomes.join(', ') : v.padrao_treinamento || 'Geral'
                         })(),
                         todos_cargos: !!v.vinculo_todos_cargos
                     }))
 
-                    this.form.autocomplete_label_municipio_modal = municipio.nome
-                        ? `${municipio.nome} - ${municipio.uf}`
-                        : ''
+                    this.form.autocomplete_label_municipio_modal = municipio.nome ? `${municipio.nome} - ${municipio.uf}` : ''
                     this.form.autocomplete_label_municipio_modal_anterior = this.form.autocomplete_label_municipio_modal
                     this.preencherCargoCboResumoDeVaga(vaga)
                     this.inicializarProjetosFormulario()

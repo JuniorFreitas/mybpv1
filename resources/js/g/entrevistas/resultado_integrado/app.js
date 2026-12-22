@@ -297,16 +297,9 @@ const app = createApp({
         },
         totalFiltrosAtivos() {
             const d = this.controle.dados
-            let total = [
-                d.campoBusca,
-                d.campoCPF,
-                d.campoVaga,
-                d.campoUf,
-                d.parecer_individual,
-                d.entrevista_rh,
-                d.campoRh,
-                d.entrevista_rh_nota
-            ].filter((v) => v !== '' && v !== null && v !== undefined).length
+            let total = [d.campoBusca, d.campoCPF, d.campoVaga, d.campoUf, d.parecer_individual, d.entrevista_rh, d.campoRh, d.entrevista_rh_nota].filter(
+                (v) => v !== '' && v !== null && v !== undefined
+            ).length
             if (d.filtroPeriodo && d.dataInicio && d.dataFim) total++
             if (Number(d.pages) !== 20) total++
             return total
@@ -327,9 +320,33 @@ const app = createApp({
         },
         filtroUfOpcoes() {
             const ufs = [
-                'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA',
-                'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN',
-                'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'
+                'AC',
+                'AL',
+                'AP',
+                'AM',
+                'BA',
+                'CE',
+                'DF',
+                'ES',
+                'GO',
+                'MA',
+                'MT',
+                'MS',
+                'MG',
+                'PA',
+                'PB',
+                'PR',
+                'PE',
+                'PI',
+                'RJ',
+                'RN',
+                'RS',
+                'RO',
+                'RR',
+                'SC',
+                'SP',
+                'SE',
+                'TO'
             ]
             return [{ value: '', label: 'Todos os estados' }, ...ufs.map((uf) => ({ value: uf, label: uf }))]
         },
@@ -418,7 +435,9 @@ const app = createApp({
             }, 600)
         },
         formatarCpfDigitos(valor) {
-            const d = String(valor || '').replace(/\D/g, '').slice(0, 11)
+            const d = String(valor || '')
+                .replace(/\D/g, '')
+                .slice(0, 11)
             if (d.length <= 3) return d
             if (d.length <= 6) return `${d.slice(0, 3)}.${d.slice(3)}`
             if (d.length <= 9) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`

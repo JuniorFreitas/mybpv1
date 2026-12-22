@@ -7,14 +7,19 @@ use App\Http\Requests\Treinamentos\UpdateTreinamentoIndustriaRequest;
 use App\Models\User;
 use App\Models\Vencimento;
 use DB;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class TreinamentoIndustriaController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View|\Illuminate\Http\Response
+     * @return Application|Factory|View|Response
      */
     public function index()
     {
@@ -24,7 +29,7 @@ class TreinamentoIndustriaController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -34,8 +39,8 @@ class TreinamentoIndustriaController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
     public function store(StoreTreinamentoIndustriaRequest $request)
     {
@@ -48,7 +53,7 @@ class TreinamentoIndustriaController extends Controller
         try {
             DB::beginTransaction();
 
-            if(!$dados['exibir_na_carteira']){
+            if (! $dados['exibir_na_carteira']) {
                 $dados['label_reduzida'] = null;
             }
 
@@ -57,31 +62,22 @@ class TreinamentoIndustriaController extends Controller
             $vencimento->PadroesTreinamento()->sync($padraoIds);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error STORE TREINAMENTO INDUSTRIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error STORE TREINAMENTO INDUSTRIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\Vencimento $vencimento
-     * @return \Illuminate\Http\Response
-     */
-    public function show(Vencimento $vencimento)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\Vencimento $vencimento
-     * @return Vencimento|\Illuminate\Http\Response
+     * @param  Vencimento  $vencimento
+     * @return Vencimento|Response
      */
     public function edit($id)
     {
@@ -89,7 +85,7 @@ class TreinamentoIndustriaController extends Controller
             'PadroesTreinamento:id,nome,slug,ativo',
             'Vagas:id,nome',
         ])->whereId($id)->first();
-        if (!$vencimento) {
+        if (! $vencimento) {
             return $vencimento;
         }
 
@@ -102,9 +98,9 @@ class TreinamentoIndustriaController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\Vencimento $vencimento
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @param  Vencimento  $vencimento
+     * @return JsonResponse
      */
     public function update(UpdateTreinamentoIndustriaRequest $request, $id)
     {
@@ -119,7 +115,7 @@ class TreinamentoIndustriaController extends Controller
 
             $vencimento = Vencimento::whereId($id)->first();
 
-            if(!$dados['exibir_na_carteira']){
+            if (! $dados['exibir_na_carteira']) {
                 $dados['label_reduzida'] = null;
             }
 
@@ -128,24 +124,15 @@ class TreinamentoIndustriaController extends Controller
             $vencimento->PadroesTreinamento()->sync($padraoIds);
 
             DB::commit();
+
             return response()->json([], 201);
         } catch (\Exception $e) {
             DB::rollback();
-            $msg = "error UPDATE TREINAMENTO INDUSTRIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: " . User::find(auth()->id())->nome;
+            $msg = "error UPDATE TREINAMENTO INDUSTRIA:  {$e->getMessage()} , {$e->getCode()}, {$e->getLine()} | Usuario: ".User::findOrFail(auth()->id())->nome;
             \Log::debug($msg);
+
             return response()->json(['msg' => 'Houve um erro por favor tente novamente!'], 400);
         }
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\Vencimento $vencimento
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(Vencimento $vencimento)
-    {
-        //
     }
 
     public function atualizar(Request $request)
@@ -160,8 +147,8 @@ class TreinamentoIndustriaController extends Controller
         if ($request->filled('campoBusca')) {
             $termo = trim((string) $request->campoBusca);
             $resultado->where(function ($query) use ($termo) {
-                $query->where('label', 'like', '%' . $termo . '%')
-                    ->orWhere('descricao', 'like', '%' . $termo . '%');
+                $query->where('label', 'like', '%'.$termo.'%')
+                    ->orWhere('descricao', 'like', '%'.$termo.'%');
 
                 if (is_numeric($termo)) {
                     $query->orWhere('id', (int) $termo);
@@ -189,9 +176,8 @@ class TreinamentoIndustriaController extends Controller
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
-            'dados' =>
-                ['items' => $resultado->items()
-                ]
+            'dados' => ['items' => $resultado->items(),
+            ],
         ]);
     }
 
@@ -199,12 +185,12 @@ class TreinamentoIndustriaController extends Controller
     {
         $this->authorize('cadastro_treinamento_industria');
 
-        $treinamento = Vencimento::find($request->id);
+        $treinamento = Vencimento::findOrFail($request->id);
 
-        $treinamento->ativo = !$treinamento->ativo;
+        $treinamento->ativo = ! $treinamento->ativo;
         $treinamento->save();
         $treinamento->refresh();
+
         return response()->json(['ativo' => $treinamento->ativo], 201);
     }
-
 }

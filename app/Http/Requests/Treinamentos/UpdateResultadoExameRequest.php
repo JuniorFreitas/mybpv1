@@ -18,7 +18,7 @@ class UpdateResultadoExameRequest extends FormRequest
 
     public function rules(): array
     {
-        if (!$this->boolean('exame_realizado')) {
+        if (! $this->boolean('exame_realizado')) {
             return [];
         }
 

@@ -2,13 +2,12 @@
 
 namespace App\Jobs\Movimentacao\AdmissaoPrevista;
 
-
 use App\Mail\Movimentacao\AdmissaoPrevista\AprovacaoRhMail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class JobAdmissaoPrevistaAprovarRH implements ShouldQueue
 {
@@ -20,8 +19,11 @@ class JobAdmissaoPrevistaAprovarRH implements ShouldQueue
      * @return void
      */
     public $mail;
+
     public $mailGestor;
+
     public $tries = 3;
+
     public $timeout = 300;
 
     public function __construct($dados)

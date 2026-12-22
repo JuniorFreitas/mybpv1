@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Ai;
 
-use App\Application\UseCases\GenerateVagaAbertaDescription;
+use App\Application\Recrutamento\UseCases\GerarDescricaoVagaAbertaUseCase;
 use App\Models\CategoriaVagas;
 use App\Models\Cbo;
 use App\Models\CboFamilia;
@@ -99,8 +99,8 @@ class VagaAbertaAiDescriptionTest extends TestCase
 
         $response->assertOk();
 
-        $minWords = (new \ReflectionClassConstant(GenerateVagaAbertaDescription::class, 'MIN_WORDS'))->getValue();
-        $maxWords = (new \ReflectionClassConstant(GenerateVagaAbertaDescription::class, 'MAX_WORDS'))->getValue();
+        $minWords = (new \ReflectionClassConstant(GerarDescricaoVagaAbertaUseCase::class, 'MIN_WORDS'))->getValue();
+        $maxWords = (new \ReflectionClassConstant(GerarDescricaoVagaAbertaUseCase::class, 'MAX_WORDS'))->getValue();
 
         Http::assertSent(function ($request) use ($minWords, $maxWords) {
             $body = $request->data();

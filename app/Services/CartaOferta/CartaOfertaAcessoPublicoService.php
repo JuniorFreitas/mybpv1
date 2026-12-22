@@ -4,6 +4,7 @@ namespace App\Services\CartaOferta;
 
 use App\Jobs\JobEnvioCodigoAcessoCartaOferta;
 use App\Models\CartaOferta;
+use App\Models\CartaOfertaAceite;
 use App\Models\Cliente;
 use App\Services\AcessoPublico\CodigoAcessoService;
 use RuntimeException;
@@ -13,14 +14,16 @@ class CartaOfertaAcessoPublicoService
     public const CONTEXTO = 'carta_oferta_acesso';
 
     public const CODIGO_TAMANHO = CodigoAcessoService::CODIGO_TAMANHO;
+
     public const CODIGO_TTL_MINUTOS = CodigoAcessoService::CODIGO_TTL_MINUTOS;
+
     public const CODIGO_MAX_TENTATIVAS = CodigoAcessoService::CODIGO_MAX_TENTATIVAS;
+
     public const CODIGO_BLOQUEIO_MINUTOS = CodigoAcessoService::CODIGO_BLOQUEIO_MINUTOS;
+
     public const CODIGO_REENVIO_COOLDOWN_SEGUNDOS = CodigoAcessoService::CODIGO_REENVIO_COOLDOWN_SEGUNDOS;
 
-    public function __construct(protected CodigoAcessoService $codigos)
-    {
-    }
+    public function __construct(protected CodigoAcessoService $codigos) {}
 
     public function encontrarPorPublicId(string $apelido, string $publicId): ?CartaOferta
     {
@@ -29,7 +32,7 @@ class CartaOfertaAcessoPublicoService
             ->where('apelido', $apelido)
             ->first();
 
-        if (!$empresa) {
+        if (! $empresa) {
             return null;
         }
 
@@ -134,7 +137,7 @@ class CartaOfertaAcessoPublicoService
      */
     protected function payloadAceite(CartaOferta $carta): array
     {
-        $aceite = \App\Models\CartaOfertaAceite::query()->where('carta_oferta_id', $carta->id)->first();
+        $aceite = CartaOfertaAceite::query()->where('carta_oferta_id', $carta->id)->first();
         $habilitado = app(CartaOfertaAceiteService::class)->habilitado((int) $carta->empresa_id);
 
         return [
@@ -187,13 +190,13 @@ class CartaOfertaAcessoPublicoService
 
     protected function conferirCpf(CartaOferta $carta, string $cpfInformado): void
     {
-        if (!$this->codigos->cpfValido($cpfInformado)) {
+        if (! $this->codigos->cpfValido($cpfInformado)) {
             throw new RuntimeException('CPF inválido.');
         }
 
         $this->carregarCurriculo($carta);
 
-        if (!$this->codigos->cpfConfere($cpfInformado, (string) $carta->Curriculo->cpf)) {
+        if (! $this->codigos->cpfConfere($cpfInformado, (string) $carta->Curriculo->cpf)) {
             throw new RuntimeException('CPF não confere com o cadastro desta carta oferta.');
         }
     }
@@ -231,7 +234,7 @@ class CartaOfertaAcessoPublicoService
             },
         ]);
 
-        if (!$carta->Curriculo) {
+        if (! $carta->Curriculo) {
             throw new RuntimeException('Carta oferta inválida.');
         }
     }
@@ -273,7 +276,7 @@ class CartaOfertaAcessoPublicoService
 
     public function sessionKey(string $publicId): string
     {
-        return 'carta_oferta_auth_' . $publicId;
+        return 'carta_oferta_auth_'.$publicId;
     }
 
     /**
@@ -281,6 +284,6 @@ class CartaOfertaAcessoPublicoService
      */
     public function sessionKeyCpfConfirmado(string $publicId): string
     {
-        return 'carta_oferta_cpf_ok_' . $publicId;
+        return 'carta_oferta_cpf_ok_'.$publicId;
     }
 }

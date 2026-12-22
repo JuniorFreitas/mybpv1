@@ -3,7 +3,10 @@
 namespace App\Console\Commands;
 
 use App\Models\Cliente;
+use App\Models\FeedbackCurriculo;
+use App\Models\Treinamento;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 
 class TreinamentoDuplicaddos extends Command
 {
@@ -12,22 +15,23 @@ class TreinamentoDuplicaddos extends Command
     public function handle()
     {
         $empresas = $this->buscarEmpresas($this->option('empresa_id'));
-        $this->info('Empresas encontradas: ' . count($empresas));
+        $this->info('Empresas encontradas: '.count($empresas));
 
         $totalGeral = [
             'ids_para_remover' => [],
             'total_duplicatas' => 0,
-            'duplicatas_detalhadas' => []
+            'duplicatas_detalhadas' => [],
         ];
 
         foreach ($empresas as $empresa) {
-            $this->info('Processando empresa: ' . $empresa['razao_social'] . ' (ID: ' . $empresa['id'] . ')');
+            $this->info('Processando empresa: '.$empresa['razao_social'].' (ID: '.$empresa['id'].')');
 
             $todosFeedbacksDaEmpresa = $this->buscaTodosFeedbacksDaEmpresa($empresa['id']);
-            $this->info('Total de Feedbacks: ' . count($todosFeedbacksDaEmpresa));
+            $this->info('Total de Feedbacks: '.count($todosFeedbacksDaEmpresa));
 
             if ($todosFeedbacksDaEmpresa->isEmpty()) {
                 $this->warn('Nenhum feedback encontrado para esta empresa.');
+
                 continue;
             }
 
@@ -40,29 +44,29 @@ class TreinamentoDuplicaddos extends Command
             $totalGeral['duplicatas_detalhadas'] = array_merge($totalGeral['duplicatas_detalhadas'], $resultado['duplicatas_detalhadas']);
 
             // Exibir resultados desta empresa
-            $this->info("  - Duplicatas encontradas: " . count($resultado['duplicatas_detalhadas']));
-            $this->info("  - IDs para remover: " . count($resultado['ids_para_remover']));
+            $this->info('  - Duplicatas encontradas: '.count($resultado['duplicatas_detalhadas']));
+            $this->info('  - IDs para remover: '.count($resultado['ids_para_remover']));
 
-            if (!empty($resultado['duplicatas_detalhadas'])) {
-                $this->warn("  Detalhes das duplicatas:");
+            if (! empty($resultado['duplicatas_detalhadas'])) {
+                $this->warn('  Detalhes das duplicatas:');
                 foreach ($resultado['duplicatas_detalhadas'] as $duplicata) {
                     $this->line("    Vencimento: {$duplicata['vencimento_label']} (ID: {$duplicata['vencimento_id']})");
                     $this->line("    Mantido: Treinamento {$duplicata['mantido']['treinamento_id']} (Data: {$duplicata['mantido']['data_vencimento']})");
                     foreach ($duplicata['removidos'] as $removido) {
                         $this->line("    Remover: Treinamento {$removido['treinamento_id']} (Data: {$removido['data_vencimento']})");
                     }
-                    $this->line("    ---");
+                    $this->line('    ---');
                 }
             }
         }
 
         // Resultados finais
         $this->info('=== RESUMO GERAL ===');
-        $this->info('Total de treinamentos para remover: ' . count($totalGeral['ids_para_remover']));
-        $this->info('Total de vencimentos duplicados: ' . count($totalGeral['duplicatas_detalhadas']));
+        $this->info('Total de treinamentos para remover: '.count($totalGeral['ids_para_remover']));
+        $this->info('Total de vencimentos duplicados: '.count($totalGeral['duplicatas_detalhadas']));
 
         // Executar remoção se não for dry-run
-        if (!$this->option('dry-run') && !empty($totalGeral['ids_para_remover'])) {
+        if (! $this->option('dry-run') && ! empty($totalGeral['ids_para_remover'])) {
             if ($this->confirm('Deseja executar a remoção dos treinamentos duplicados?')) {
                 $this->executarRemocao($totalGeral['ids_para_remover']);
             }
@@ -84,9 +88,9 @@ class TreinamentoDuplicaddos extends Command
         return $empresa->get()->toArray();
     }
 
-    private function buscaTodosFeedbacksDaEmpresa($empresa_id): \Illuminate\Support\Collection
+    private function buscaTodosFeedbacksDaEmpresa($empresa_id): Collection
     {
-        return \App\Models\FeedbackCurriculo::select(['empresa_id', 'id', 'curriculo_id'])
+        return FeedbackCurriculo::select(['empresa_id', 'id', 'curriculo_id'])
             ->withoutGlobalScopes()
             ->where('empresa_id', $empresa_id)
             ->orderByDesc('id')
@@ -101,9 +105,9 @@ class TreinamentoDuplicaddos extends Command
         // Processar feedbacks em chunks de 500 para evitar estouro de memória
         $todosFeedbacksDaEmpresa->chunk(500)->each(function ($chunkFeedbacks) use (&$idsParaRemover, &$duplicatasEncontradas, $empresa_id) {
 
-            $this->line("    Processando chunk de " . count($chunkFeedbacks) . " feedbacks...");
+            $this->line('    Processando chunk de '.count($chunkFeedbacks).' feedbacks...');
 
-            $treinamentosFeedback = \App\Models\Treinamento::withoutGlobalScopes()
+            $treinamentosFeedback = Treinamento::withoutGlobalScopes()
                 ->whereIn('feedback_id', $chunkFeedbacks)
                 ->orderBy('feedback_id')
                 ->with('Vencimentos')
@@ -143,14 +147,14 @@ class TreinamentoDuplicaddos extends Command
                             'feedback_id' => $feedbackId,
                             'mantido' => [
                                 'treinamento_id' => $vencimentoMantido['treinamento_id'],
-                                'data_vencimento' => $vencimentoMantido['data_vencimento_default']
+                                'data_vencimento' => $vencimentoMantido['data_vencimento_default'],
                             ],
                             'removidos' => $vencimentosParaRemover->map(function ($vencimento) {
                                 return [
                                     'treinamento_id' => $vencimento['treinamento_id'],
-                                    'data_vencimento' => $vencimento['data_vencimento_default']
+                                    'data_vencimento' => $vencimento['data_vencimento_default'],
                                 ];
-                            })->values()->toArray()
+                            })->values()->toArray(),
                         ];
 
                         foreach ($vencimentosParaRemover as $vencimento) {
@@ -170,21 +174,21 @@ class TreinamentoDuplicaddos extends Command
         return [
             'ids_para_remover' => $idsParaRemover,
             'total_duplicatas' => count($idsParaRemover),
-            'duplicatas_detalhadas' => $duplicatasEncontradas
+            'duplicatas_detalhadas' => $duplicatasEncontradas,
         ];
     }
 
     private function executarRemocao(array $idsParaRemover)
     {
-        $this->info('Iniciando remoção de ' . count($idsParaRemover) . ' treinamentos...');
+        $this->info('Iniciando remoção de '.count($idsParaRemover).' treinamentos...');
 
         // Remover em chunks para evitar problemas com queries muito grandes
         collect($idsParaRemover)->chunk(100)->each(function ($chunk) {
-            \App\Models\Treinamento::withoutGlobalScopes()
+            Treinamento::withoutGlobalScopes()
                 ->whereIn('id', $chunk->toArray())
                 ->delete();
 
-            $this->line('Removidos ' . count($chunk) . ' treinamentos...');
+            $this->line('Removidos '.count($chunk).' treinamentos...');
         });
 
         $this->info('Remoção concluída!');

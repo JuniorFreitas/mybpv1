@@ -2,11 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
 use App\Tenant\Traits\TenantTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\AvaliacaoAvaliadoresTipos
@@ -16,8 +17,9 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string $label
  * @property string|null $descricao
  * @property bool $ativo
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoAvaliadoresTipos newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoAvaliadoresTipos newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoAvaliadoresTipos query()
@@ -26,8 +28,11 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoAvaliadoresTipos whereEmpresaId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoAvaliadoresTipos whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoAvaliadoresTipos whereLabel($value)
+ *
  * @property bool $tipo_pj
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|AvaliacaoAvaliadoresTipos whereTipoPj($value)
+ *
  * @mixin \Eloquent
  */
 class AvaliacaoAvaliadoresTipos extends Model
@@ -35,9 +40,13 @@ class AvaliacaoAvaliadoresTipos extends Model
     use TenantTrait, LogsActivity, HasActivitylogOptions;
 
     protected static bool $logFillable = true;
+
     protected static string $logName = 'avaliacao_avaliadores_tipos';
+
     protected static bool $logOnlyDirty = true;
+
     protected static bool $submitEmptyLogs = false;
+
     public $timestamps = false;
 
     public function getDescriptionForEvent(string $eventName): string
@@ -47,7 +56,7 @@ class AvaliacaoAvaliadoresTipos extends Model
 
     public function tapActivity(Activity $activity, string $eventName): void
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'avaliacao_avaliadores_tipos';
@@ -57,7 +66,7 @@ class AvaliacaoAvaliadoresTipos extends Model
         'label',
         'descricao',
         'ativo',
-        'tipo_pj'
+        'tipo_pj',
     ];
 
     protected $casts = [
@@ -66,6 +75,6 @@ class AvaliacaoAvaliadoresTipos extends Model
         'label' => 'string',
         'descricao' => 'string',
         'ativo' => 'boolean',
-        'tipo_pj' => 'boolean'
+        'tipo_pj' => 'boolean',
     ];
 }

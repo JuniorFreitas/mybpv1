@@ -12,8 +12,7 @@ class NotificacaoEngine
 {
     public function __construct(
         private readonly NotificacaoDestinatarioResolver $resolver
-    ) {
-    }
+    ) {}
 
     /**
      * @param  array{centro_custo_id?: int|null, matriz?: bool|null}  $contexto

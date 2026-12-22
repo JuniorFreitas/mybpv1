@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Arquivo;
 use DB;
 use Exception;
 use Illuminate\Database\Seeder;
@@ -21,12 +22,12 @@ class ArquivoTableSeeder extends Seeder
             $table = DB::connection('mysql_antes')
                 ->table('arquivos')->get();
             foreach ($table as $tabela) {
-                \App\Models\Arquivo::create(
+                Arquivo::create(
                     [
                         'id' => $tabela->id,
                         'quem_enviou' => $tabela->quem_enviou,
                         'nome' => $tabela->nome,
-                        //'url' => $tabela->/,
+                        // 'url' => $tabela->/,
                         'local' => $tabela->local,
                         'imagem' => $tabela->imagem,
                         'layout' => $tabela->layout,
@@ -44,7 +45,8 @@ class ArquivoTableSeeder extends Seeder
             DB::commit();
         } catch (Exception $e) {
             DB::rollBack();
-            return $e->getTrace() . ' - ' . $e->getCode() . ' - ' . $e->getCode() . ' - ' . $e->getLine();
+
+            return $e->getTrace().' - '.$e->getCode().' - '.$e->getCode().' - '.$e->getLine();
         }
     }
 }

@@ -9,18 +9,18 @@ class DivisorRelatorioImportacaoTreinamentoTest extends TestCase
 {
     public function testDividirSeparaSucessoEErro(): void
     {
-        $dir = storage_path('app/test_divisor_' . uniqid());
+        $dir = storage_path('app/test_divisor_'.uniqid());
         mkdir($dir, 0755, true);
-        $origem = $dir . '/completo.csv';
+        $origem = $dir.'/completo.csv';
         file_put_contents(
             $origem,
             "\xEF\xBB\xBFNome;CPF;Treinamento;Data Treinamento;Data Vencimento;Status;Mensagem;ID Treinamento\n"
-            . "A;1;T1;01/01/2026;01/01/2027;SUCESSO;ok;10\n"
-            . "B;2;T2;01/01/2026;01/01/2027;ERRO;falhou;\n"
-            . "C;3;T3;01/01/2026;01/01/2027;SUCESSO;ok;11\n"
+            ."A;1;T1;01/01/2026;01/01/2027;SUCESSO;ok;10\n"
+            ."B;2;T2;01/01/2026;01/01/2027;ERRO;falhou;\n"
+            ."C;3;T3;01/01/2026;01/01/2027;SUCESSO;ok;11\n"
         );
 
-        $divisor = new DivisorRelatorioImportacaoTreinamento();
+        $divisor = new DivisorRelatorioImportacaoTreinamento;
         $resultado = $divisor->dividir($origem, $dir, 'uuid-x');
 
         $this->assertSame(3, $resultado['total']);

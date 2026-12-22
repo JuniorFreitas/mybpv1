@@ -57,7 +57,7 @@ class NotificacaoConfigController extends Controller
 
         if ($busca !== '') {
             $query->where(function ($q) use ($busca) {
-                $q->where('nome', 'like', '%' . $busca . '%');
+                $q->where('nome', 'like', '%'.$busca.'%');
                 if (ctype_digit($busca)) {
                     $q->orWhere('id', (int) $busca);
                 }
@@ -150,7 +150,7 @@ class NotificacaoConfigController extends Controller
         $tipo = $request->query('tipo_codigo', NotificacaoTipo::APROVACAO_RH);
 
         $tipoModel = NotificacaoTipo::query()->where('codigo', $tipo)->first();
-        if (!$tipoModel) {
+        if (! $tipoModel) {
             return response()->json(['candidatos' => []]);
         }
 
@@ -160,7 +160,7 @@ class NotificacaoConfigController extends Controller
                     'id' => (int) $u->id,
                     'nome' => $u->nome,
                     'login' => $u->login,
-                    'label' => $u->nome . ' (' . $u->login . ')',
+                    'label' => $u->nome.' ('.$u->login.')',
                 ])
                 ->values();
 
@@ -196,7 +196,7 @@ class NotificacaoConfigController extends Controller
         $temFiliais = count($filiaisSet) > 0;
 
         $opcoes = $ccs->map(function ($cc) use ($filiaisSet, $temFiliais) {
-            $matriz = !isset($filiaisSet[(int) $cc->id]);
+            $matriz = ! isset($filiaisSet[(int) $cc->id]);
             $sufixo = '';
             if ($temFiliais) {
                 $sufixo = $matriz ? ' (Matriz)' : ' (Filial)';
@@ -204,7 +204,7 @@ class NotificacaoConfigController extends Controller
 
             return [
                 'value' => (string) $cc->id,
-                'label' => $cc->label . $sufixo,
+                'label' => $cc->label.$sufixo,
                 'matriz' => $matriz,
             ];
         })->values();
@@ -236,7 +236,7 @@ class NotificacaoConfigController extends Controller
                     'id' => (int) $u->id,
                     'nome' => $u->nome,
                     'login' => $u->login,
-                    'label' => $u->nome . ' (' . $u->login . ')',
+                    'label' => $u->nome.' ('.$u->login.')',
                 ])->values()
                 : [],
             'centros_custo' => $grupo->relationLoaded('centrosCusto')

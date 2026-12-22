@@ -61,7 +61,7 @@ const components = {
     'whatsapp-preferencias-usuario': WhatsappPreferenciasUsuario,
     'whatsapp-preview-modal': WhatsappPreviewModal,
     'mybp-visualizacao-listagem': MybpVisualizacaoListagem,
-    'tiny-mce-editor': TinyMceEditor,
+    'tiny-mce-editor': TinyMceEditor
 }
 
 function initSideMenuMetis() {

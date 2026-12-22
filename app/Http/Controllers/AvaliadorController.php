@@ -3,20 +3,25 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Avaliacao\UpdateAvaliadorRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\Avaliacao;
 use App\Models\AvaliacaoFeedback;
 use App\Models\User;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HigherOrderWhenProxy;
+use Illuminate\View\View;
 
 class AvaliadorController extends Controller
 {
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View|\Illuminate\View\View
+     * @return Application|Factory|\Illuminate\Contracts\View\View|View
      */
     public function index()
     {
@@ -26,52 +31,26 @@ class AvaliadorController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
-    public function create()
-    {
-
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
-     */
-    public function store(Request $request)
-    {
-
-    }
+    public function create() {}
 
     /**
      * Display the specified resource.
      *
-     * @param \App\Models\AvaliacaoFeedback $avaliador
      * @return AvaliacaoFeedback
      */
     public function show(AvaliacaoFeedback $avaliador)
     {
         $this->authorize('cadastro_avaliacao_vincular_avaliadores');
-        return $avaliador;
-    }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param \App\Models\AvaliacaoFeedback $avaliador
-     * @return \Illuminate\Http\Response
-     */
-    public function edit(AvaliacaoFeedback $avaliador)
-    {
-        //
+        return $avaliador;
     }
 
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\AvaliacaoFeedback $avaliador
+     * @param  Request  $request
      * @return JsonResponse
      */
     public function update(UpdateAvaliadorRequest $request, AvaliacaoFeedback $avaliador)
@@ -83,30 +62,20 @@ class AvaliadorController extends Controller
             \DB::beginTransaction();
             $avaliador->update($dados);
             \DB::commit();
+
             return response()->json([], 200);
         } catch (\Exception $e) {
             \DB::rollBack();
             \Log::error($e->getMessage());
+
             return response()->json([
                 'msg' => 'Erro ao salvar as configuraçôes da empresa',
-                'erros' => $e->getMessage()
+                'erros' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
 
     /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\AvaliacaoFeedback $avaliador
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(AvaliacaoFeedback $avaliador)
-    {
-    }
-
-
-    /**
-     * @param Request $request
      * @return array
      */
     public function AvaliadorAssociadoSingle(Request $request)
@@ -134,15 +103,13 @@ class AvaliadorController extends Controller
                 ];
             });
 
-
         return [
             'avaliadores' => $avaliadores,
-            'fluxo' => $fluxo
+            'fluxo' => $fluxo,
         ];
     }
 
     /**
-     * @param Request $request
      * @return Collection|HigherOrderWhenProxy|mixed
      */
     private function fluxoAvaliacao(Request $request)
@@ -151,13 +118,15 @@ class AvaliadorController extends Controller
     }
 
     /**
-     * @param Request $request
      * @return JsonResponse
+     *
      * @throws \Throwable
      */
     public function associar(Request $request)
     {
         $this->authorize('cadastro_avaliacao_vincular_avaliadores');
+        // Com a lista vazia nada era gravado, nada era respondido e a transação ficava aberta.
+        $request->validate(['funcionarios' => 'required|array|min:1']);
         $dados = $request->input();
         try {
             \DB::beginTransaction();
@@ -170,7 +139,7 @@ class AvaliadorController extends Controller
                 if ($avaliacaoFuncionario) {
                     if (isset($request['avaliadoresDelete'])) {
                         foreach ($request['avaliadoresDelete'] as $id) {
-                            AvaliacaoFeedback::find($id)->delete();
+                            AvaliacaoFeedback::findOrFail($id)->delete();
                         }
                     }
                     foreach ($request['avaliadores'] as $item) {
@@ -182,10 +151,10 @@ class AvaliadorController extends Controller
                                 'avaliacao_id' => $request->avaliacao_id,
                                 'funcionario_id' => $dados['funcionarios'][0],
                                 'origem_feedback' => AvaliacaoFeedback::ORIGEM_AVALIADOR,
-                                'status' => AvaliacaoFeedback::STATUS_AGUARDANDO
+                                'status' => AvaliacaoFeedback::STATUS_AGUARDANDO,
                             ]);
                         } else {
-                            $avaliadorFeedback = AvaliacaoFeedback::find($item['id']);
+                            $avaliadorFeedback = AvaliacaoFeedback::findOrFail($item['id']);
                             $avaliadorFeedback->update([
                                 'principal' => $item['avaliador']['tipo_avaliador_principal'],
                                 'avaliador_id' => $item['avaliador']['id'],
@@ -201,7 +170,7 @@ class AvaliadorController extends Controller
                         'avaliador_id' => $dados['funcionarios'][0],
                         'principal' => false,
                         'origem_feedback' => AvaliacaoFeedback::ORIGEM_FUNCIONARIO,
-                        'status' => AvaliacaoFeedback::STATUS_AGUARDANDO
+                        'status' => AvaliacaoFeedback::STATUS_AGUARDANDO,
                     ]);
                     foreach ($request['avaliadores'] as $avaliador) {
                         if (isset($avaliador['novo'])) {
@@ -213,7 +182,7 @@ class AvaliadorController extends Controller
                                     'avaliador_id' => $avaliador['avaliador']['id'],
                                     'avaliacao_tipo_id' => $avaliador['avaliador']['tipo_avaliador_id'],
                                     'origem_feedback' => AvaliacaoFeedback::ORIGEM_AVALIADOR,
-                                    'status' => AvaliacaoFeedback::STATUS_AGUARDANDO
+                                    'status' => AvaliacaoFeedback::STATUS_AGUARDANDO,
                                 ]
                             );
                         }
@@ -221,6 +190,7 @@ class AvaliadorController extends Controller
                 }
 
                 \DB::commit();
+
                 return response()->json(['Unica seleção'], 200);
 
             }
@@ -241,7 +211,7 @@ class AvaliadorController extends Controller
                         'funcionario_id' => $funcionario_id,
                         'principal' => false,
                         'origem_feedback' => AvaliacaoFeedback::ORIGEM_FUNCIONARIO,
-                        'status' => AvaliacaoFeedback::STATUS_AGUARDANDO
+                        'status' => AvaliacaoFeedback::STATUS_AGUARDANDO,
                     ]);
                     foreach ($request['avaliadores'] as $avaliador) {
                         AvaliacaoFeedback::create([
@@ -251,7 +221,7 @@ class AvaliadorController extends Controller
                             'avaliador_id' => $avaliador['avaliador']['id'],
                             'avaliacao_tipo_id' => $avaliador['avaliador']['tipo_avaliador_id'],
                             'origem_feedback' => AvaliacaoFeedback::ORIGEM_AVALIADOR,
-                            'status' => AvaliacaoFeedback::STATUS_AGUARDANDO
+                            'status' => AvaliacaoFeedback::STATUS_AGUARDANDO,
                         ]);
                     }
                 } else {
@@ -264,22 +234,23 @@ class AvaliadorController extends Controller
                                 'avaliador_id' => $avaliador['avaliador']['id'],
                                 'avaliacao_tipo_id' => $avaliador['avaliador']['tipo_avaliador_id'],
                                 'origem_feedback' => AvaliacaoFeedback::ORIGEM_AVALIADOR,
-                                'status' => AvaliacaoFeedback::STATUS_AGUARDANDO
+                                'status' => AvaliacaoFeedback::STATUS_AGUARDANDO,
                             ]
                         );
                     }
                 }
-
-                \DB::commit();
-                return response()->json(['Multi seleção'], 200);
             }
-        } catch
-        (\Exception $e) {
+
+            \DB::commit();
+
+            return response()->json(['Multi seleção'], 200);
+        } catch (\Exception $e) {
             \DB::rollBack();
             \Log::error($e->getMessage());
+
             return response()->json([
                 'msg' => 'Erro ao associar o avaliador',
-                'erros' => $e->getMessage()
+                'erros' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
@@ -287,6 +258,7 @@ class AvaliadorController extends Controller
     public function atualizarFuncionarios(Request $request)
     {
         $this->authorize('cadastro_avaliacao_vincular_avaliadores');
+        $request->validate(['avaliacao_id' => ['required', 'integer']]);
 
         $fluxo = $this->fluxoAvaliacao($request);
 
@@ -309,15 +281,15 @@ class AvaliadorController extends Controller
         if ($request->filled('campoBusca')) {
             $busca = $request->get('campoBusca');
             $resultado->where(function ($query) use ($busca) {
-                $query->where('nome', 'like', '%' . $busca . '%')
+                $query->where('nome', 'like', '%'.$busca.'%')
                     ->orWhereHas('Curriculo', function ($q) use ($busca) {
                         // Buscar em campos do Curriculo - ajuste os nomes dos campos conforme necessário
-                        $q->where('nome', 'like', '%' . $busca . '%');
+                        $q->where('nome', 'like', '%'.$busca.'%');
                     })
                     ->orWhereHas('Fornecedor', function ($q) use ($busca) {
                         // Buscar em campos do Fornecedor - ajuste os nomes dos campos conforme necessário
-                        $q->where('nome', 'like', '%' . $busca . '%')
-                            ->orWhere('razao_social', 'like', '%' . $busca . '%');
+                        $q->where('nome', 'like', '%'.$busca.'%')
+                            ->orWhere('razao_social', 'like', '%'.$busca.'%');
                     });
             });
         }
@@ -340,6 +312,7 @@ class AvaliadorController extends Controller
                 $avaliador->tipo_avaliador_id = $fluxoAvaliador['id'];
                 $avaliador->tipo_avaliador_label = $fluxoAvaliador['label'];
                 $avaliador->tipo_avaliador_principal = $fluxoAvaliador['principal'];
+
                 return $avaliador;
             });
 
@@ -347,6 +320,7 @@ class AvaliadorController extends Controller
             $avaliadores = $avaliadores->sortByDesc('tipo_avaliador_principal')->values();
 
             $item->avaliadores = $avaliadores;
+
             return $item;
         });
 
@@ -356,7 +330,7 @@ class AvaliadorController extends Controller
             'total' => $resultado->total(),
             'dados' => [
                 'funcionarios' => $funcionarios,
-                'fluxo' => $fluxo
+                'fluxo' => $fluxo,
             ],
         ]);
     }

@@ -26,13 +26,9 @@ class AvaliacaoNoventaVencimentoJob implements ShouldQueue
      *
      * @return void
      */
+    public function __construct() {}
 
-    public function __construct()
-    {
-
-    }
-
-    //Comentar esse metodo se for usar com Job
+    // Comentar esse metodo se for usar com Job
     public function __invoke()
     {
         $this->handle();
@@ -46,7 +42,7 @@ class AvaliacaoNoventaVencimentoJob implements ShouldQueue
     public function handle()
     {
         try {
-            $agora = new DataHora();
+            $agora = new DataHora;
             $agora = $agora->dataCompleta();
 
             $listaDeEmprasaID = Sistema::listaEmpresasParaScheduleAvaliacaoExperiencia();
@@ -67,8 +63,8 @@ class AvaliacaoNoventaVencimentoJob implements ShouldQueue
                     ->get();
 
                 foreach ($usuarios as $usuario) {
-                    $vencimentos = array();
-                    $dados = array();
+                    $vencimentos = [];
+                    $dados = [];
                     foreach ($vencimentoParaLembrar as $vencimento) {
 
                         $dados['colaborador'] = $vencimento['FeedbackCurriculo']['Curriculo']->nome;
@@ -86,13 +82,13 @@ class AvaliacaoNoventaVencimentoJob implements ShouldQueue
                             $dados['prazo_vencido'] = $vencimento['prazo_dia_final'];
 
                         }
-                        if (!empty($dados['prazo_vencido'])) {
+                        if (! empty($dados['prazo_vencido'])) {
                             array_push($vencimentos, $dados);
                         }
                     }
 
-                    if (!empty($vencimentos)) {
-                        \Mail::send(new AvaliacaoNoventaVencimentoMail([
+                    if (! empty($vencimentos)) {
+                        Mail::send(new AvaliacaoNoventaVencimentoMail([
                             'usuario' => $usuario,
                             'vencimentos' => $vencimentos,
                             'empresa_id' => $empresa_id,
@@ -103,7 +99,7 @@ class AvaliacaoNoventaVencimentoJob implements ShouldQueue
                 }
             }
         } catch (\Exception $e) {
-            \Log::error($e->getFile() . " - " . $e->getMessage() . " - " . $e->getCode() . ' Avaliacaao Noventa Vencimento');
+            \Log::error($e->getFile().' - '.$e->getMessage().' - '.$e->getCode().' Avaliacaao Noventa Vencimento');
         }
     }
 }

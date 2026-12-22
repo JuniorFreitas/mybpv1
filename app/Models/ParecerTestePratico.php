@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasActivitylogOptions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use MasterTag\DataHora;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Traits\LogsActivity;
-use App\Models\Concerns\HasActivitylogOptions;
 
 /**
  * App\Models\ParecerTestePratico
@@ -23,15 +26,16 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @property string|null $parecer_final_teste
  * @property int|null $entrevistador
  * @property string|null $quem_entrevistou
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $formulario_id
- * @property-read \App\Models\Curriculo|null $Curriculo
- * @property-read \App\Models\User|null $Entrevistador
- * @property-read \App\Models\FeedbackCurriculo|null $FeedbackCurriculo
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Activity> $activities
+ * @property-read Curriculo|null $Curriculo
+ * @property-read User|null $Entrevistador
+ * @property-read FeedbackCurriculo|null $FeedbackCurriculo
+ * @property-read Collection<int, Activity> $activities
  * @property-read int|null $activities_count
  * @property-read mixed $nota_teste_format
+ *
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerTestePratico newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerTestePratico newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerTestePratico query()
@@ -49,6 +53,7 @@ use App\Models\Concerns\HasActivitylogOptions;
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerTestePratico whereResponsavelPeloTeste($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerTestePratico whereResultadoTeste($value)
  * @method static \Illuminate\Database\Eloquent\Builder|ParecerTestePratico whereUpdatedAt($value)
+ *
  * @mixin \Eloquent
  */
 class ParecerTestePratico extends Model
@@ -56,17 +61,21 @@ class ParecerTestePratico extends Model
     use HasFactory, LogsActivity, HasActivitylogOptions;
 
     protected static $logFillable = true;
+
     protected static $logName = 'parecer_teste_pratico';
+
     protected static $logOnlyDirty = true;
+
     protected static $submitEmptyLogs = false;
 
-    public function getDescriptionForEvent(string $eventName): string {
+    public function getDescriptionForEvent(string $eventName): string
+    {
         return $eventName;
     }
 
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->descricao = "";
+        $activity->descricao = '';
     }
 
     protected $table = 'parecer_teste_pratico';
@@ -82,7 +91,7 @@ class ParecerTestePratico extends Model
         'nota_teste',
         'parecer_final_teste',
         'entrevistador',
-        'quem_entrevistou'
+        'quem_entrevistou',
     ];
 
     protected $casts = [
@@ -102,27 +111,27 @@ class ParecerTestePratico extends Model
 
     protected $appends = ['NotaTesteFormat'];
 
-    //Modificador ->horario_realizacao
+    // Modificador ->horario_realizacao
     public function setDataHorarioRealizacaoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $newTime = explode(' às ', $value);
-            $newDH = $newTime[0] . ' ' . $newTime[1].':00';
+            $newDH = $newTime[0].' '.$newTime[1].':00';
             $data = new DataHora($newDH);
             $this->attributes['data_horario_realizacao'] = $data->dataHoraInsert();
-        }
-        else{
+        } else {
             $this->attributes['data_horario_realizacao'] = null;
         }
     }
 
-    //Acessor ->horario_realizacao
+    // Acessor ->horario_realizacao
     public function getDataHorarioRealizacaoAttribute($value)
     {
-        if (!is_null($value)) {
+        if (! is_null($value)) {
             $data = new DataHora($this->attributes['data_horario_realizacao']);
-            return $data->dataCompleta() . ' às ' . $data->hora() . ':' . $data->minuto();
-        }else {
+
+            return $data->dataCompleta().' às '.$data->hora().':'.$data->minuto();
+        } else {
             return null;
         }
     }
@@ -130,19 +139,22 @@ class ParecerTestePratico extends Model
     public function getNotaTesteFormatAttribute($value)
     {
         return $this->attributes['nota_teste'] == 0 ? 'Não se aplica' : $this->attributes['nota_teste'];
-//        return $this->nota_teste == 0 ? 'Não se aplica' : $this->nota_teste;
+        //        return $this->nota_teste == 0 ? 'Não se aplica' : $this->nota_teste;
     }
 
+    /** @return HasOne<FeedbackCurriculo, $this> */
     public function FeedbackCurriculo()
     {
         return $this->hasOne(FeedbackCurriculo::class, 'id', 'feedback_id');
     }
 
+    /** @return HasOne<Curriculo, $this> */
     public function Curriculo()
     {
         return $this->hasOne(Curriculo::class, 'id', 'curriculo_id');
     }
 
+    /** @return HasOne<User, $this> */
     public function Entrevistador()
     {
         return $this->hasOne(User::class, 'id', 'entrevistador');

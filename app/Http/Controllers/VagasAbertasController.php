@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Cadastros\StoreVagasAbertasRequest;
 use App\Http\Requests\Cadastros\UpdateVagasAbertasRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\Municipio;
 use App\Models\Projeto;
 use App\Models\Simulado;
@@ -12,8 +13,12 @@ use App\Models\Vaga;
 use App\Models\VagaProjeto;
 use App\Models\VagasAbertas;
 use App\Models\Vencimento;
-use Barryvdh\DomPDF\PDF;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use MasterTag\DataHora;
@@ -23,11 +28,12 @@ class VagasAbertasController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View|\Illuminate\Http\Response
+     * @return Application|Factory|View|Response
      */
     public function index()
     {
         $this->authorize('cadastro_vagas_abertas');
+
         return view('g.cadastros.vagas_abertas.index', [
             'descricaoVagaIaHabilitada' => Sistema::descricaoVagaIaHabilitada(),
         ]);
@@ -36,7 +42,7 @@ class VagasAbertasController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function create()
     {
@@ -46,8 +52,8 @@ class VagasAbertasController extends Controller
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request
+     * @return JsonResponse
      */
     public function store(StoreVagasAbertasRequest $request)
     {
@@ -58,78 +64,68 @@ class VagasAbertasController extends Controller
 
             $vagas_aberta = VagasAbertas::create($dados);
 
-                if (isset($dados['simulados'])) {
-                    foreach ($dados['simulados'] as $simulado) {
-                        $tipoProva = $simulado['tipo_prova']
-                            ?? data_get($simulado, 'simulado.tipo_prova')
-                            ?? data_get($simulado, 'Simulado.tipo_prova');
+            if (isset($dados['simulados'])) {
+                foreach ($dados['simulados'] as $simulado) {
+                    $tipoProva = $simulado['tipo_prova']
+                        ?? data_get($simulado, 'simulado.tipo_prova')
+                        ?? data_get($simulado, 'Simulado.tipo_prova');
 
-                        if ($tipoProva === 'subjetiva') {
-                            $simulado['online'] = false;
-                            $simulado['duracao'] = 0;
-                        } else {
-                            $simulado['online'] = filter_var($simulado['online'] ?? false, FILTER_VALIDATE_BOOLEAN);
-                        }
+                    if ($tipoProva === 'subjetiva') {
+                        $simulado['online'] = false;
+                        $simulado['duracao'] = 0;
+                    } else {
+                        $simulado['online'] = filter_var($simulado['online'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                    }
 
-                        $simulado['data_inicio'] = (new DataHora())->dataHoraInsert();
-                        $simulado['data_fim'] = (new DataHora())->dataHoraInsert();
-                        $simulado['ativo'] = filter_var($simulado['ativo'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                    $simulado['data_inicio'] = (new DataHora)->dataHoraInsert();
+                    $simulado['data_fim'] = (new DataHora)->dataHoraInsert();
+                    $simulado['ativo'] = filter_var($simulado['ativo'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
-                        if (!empty($simulado['novo'])) {
-                            $vagas_aberta->Simulados()->create($simulado);
-                        } else {
-                            $vinculo = $vagas_aberta->Simulados->find($simulado['id'] ?? null);
-                            if ($vinculo) {
-                                $vinculo->update($simulado);
-                            }
+                    if (! empty($simulado['novo'])) {
+                        $vagas_aberta->Simulados()->create($simulado);
+                    } else {
+                        $vinculo = $vagas_aberta->Simulados->find($simulado['id'] ?? null);
+                        if ($vinculo) {
+                            $vinculo->update($simulado);
                         }
                     }
                 }
+            }
 
-                if ($erroProjetos = $this->validarProjetosVaga($dados['projetos'] ?? [])) {
-                    DB::rollBack();
+            if ($erroProjetos = $this->validarProjetosVaga($dados['projetos'] ?? [])) {
+                DB::rollBack();
 
-                    return $erroProjetos;
-                }
+                return $erroProjetos;
+            }
 
-                if (isset($dados['projetos'])) {
-                    foreach ($dados['projetos'] as $projetos) {
-                        if (isset($projetos['novo'])) {
-                            $projetos['vaga_aberta_id'] = $vagas_aberta->id;
-                            $projetos['qnt_preenchida'] = 0;
-                            VagaProjeto::create($projetos);
-                            $this->sincronizarRestanteProjeto((int) $projetos['projeto_id']);
-                        }
+            if (isset($dados['projetos'])) {
+                foreach ($dados['projetos'] as $projetos) {
+                    if (isset($projetos['novo'])) {
+                        $projetos['vaga_aberta_id'] = $vagas_aberta->id;
+                        $projetos['qnt_preenchida'] = 0;
+                        VagaProjeto::create($projetos);
+                        $this->sincronizarRestanteProjeto((int) $projetos['projeto_id']);
                     }
                 }
+            }
 
-                DB::commit();
-                return response()->json([], 201);
+            DB::commit();
+
+            return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\VagasAbertas $vagas_aberta
-     * @return \Illuminate\Http\Response
-     */
-    public function show(VagasAbertas $vagas_aberta)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\VagasAbertas $vagas_aberta
-     * @return VagasAbertas|\Illuminate\Http\Response
+     * @return VagasAbertas|Response
      */
     public function edit(VagasAbertas $vagas_aberta)
     {
@@ -145,12 +141,13 @@ class VagasAbertasController extends Controller
 
         $vagas_aberta->Simulados->transform(function ($item) {
             $item->tipo_prova = $item->Simulado?->tipo_prova ?? $item->simulado?->tipo_prova;
+
             return $item;
         });
 
         $vagas_aberta->Projetos->transform(function (VagaProjeto $vagaProjeto) {
             $projeto = $vagaProjeto->Projeto;
-            if (!$projeto) {
+            if (! $projeto) {
                 return $vagaProjeto;
             }
 
@@ -189,122 +186,111 @@ class VagasAbertasController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\VagasAbertas $vagas_aberta
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
     public function update(UpdateVagasAbertasRequest $request, VagasAbertas $vagas_aberta)
     {
         $dados = $request->all();
 
-        {
-            if ($erroProjetosDelete = $this->validarProjetosDelete($dados['projetosDelete'] ?? [], $vagas_aberta->id)) {
-                return $erroProjetosDelete;
-            }
+        if ($erroProjetosDelete = $this->validarProjetosDelete($dados['projetosDelete'] ?? [], $vagas_aberta->id)) {
+            return $erroProjetosDelete;
+        }
 
-            if ($erroProjetos = $this->validarProjetosVaga($dados['projetos'] ?? [], $vagas_aberta->id)) {
-                return $erroProjetos;
-            }
+        if ($erroProjetos = $this->validarProjetosVaga($dados['projetos'] ?? [], $vagas_aberta->id)) {
+            return $erroProjetos;
+        }
 
-            try {
-                DB::beginTransaction();
-                $vagas_aberta->update($dados);
-                if (isset($dados['simuladosDelete'])) {
-                    foreach ($dados['simuladosDelete'] as $id) {
-                        $vagas_aberta->Simulados->find($id)->delete();
-                    }
+        try {
+            DB::beginTransaction();
+            $vagas_aberta->update($dados);
+            if (isset($dados['simuladosDelete'])) {
+                foreach ($dados['simuladosDelete'] as $id) {
+                    $vagas_aberta->Simulados->find($id)->delete();
                 }
+            }
 
-                if (isset($dados['simulados'])) {
-                    foreach ($dados['simulados'] as $simulado) {
-                        $tipoProva = $simulado['tipo_prova']
-                            ?? data_get($simulado, 'simulado.tipo_prova')
-                            ?? data_get($simulado, 'Simulado.tipo_prova');
+            if (isset($dados['simulados'])) {
+                foreach ($dados['simulados'] as $simulado) {
+                    $tipoProva = $simulado['tipo_prova']
+                        ?? data_get($simulado, 'simulado.tipo_prova')
+                        ?? data_get($simulado, 'Simulado.tipo_prova');
 
-                        if ($tipoProva === 'subjetiva') {
-                            $simulado['online'] = false;
-                            $simulado['duracao'] = 0;
-                        } else {
-                            $simulado['online'] = filter_var($simulado['online'] ?? false, FILTER_VALIDATE_BOOLEAN);
-                        }
+                    if ($tipoProva === 'subjetiva') {
+                        $simulado['online'] = false;
+                        $simulado['duracao'] = 0;
+                    } else {
+                        $simulado['online'] = filter_var($simulado['online'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                    }
 
-                        $simulado['data_inicio'] = (new DataHora())->dataHoraInsert();
-                        $simulado['data_fim'] = (new DataHora())->dataHoraInsert();
-                        $simulado['ativo'] = filter_var($simulado['ativo'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                    $simulado['data_inicio'] = (new DataHora)->dataHoraInsert();
+                    $simulado['data_fim'] = (new DataHora)->dataHoraInsert();
+                    $simulado['ativo'] = filter_var($simulado['ativo'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
-                        if (!empty($simulado['novo'])) {
-                            $vagas_aberta->Simulados()->create($simulado);
-                        } else {
-                            $vinculo = $vagas_aberta->Simulados->find($simulado['id'] ?? null);
-                            if ($vinculo) {
-                                $vinculo->update($simulado);
-                            }
+                    if (! empty($simulado['novo'])) {
+                        $vagas_aberta->Simulados()->create($simulado);
+                    } else {
+                        $vinculo = $vagas_aberta->Simulados->find($simulado['id'] ?? null);
+                        if ($vinculo) {
+                            $vinculo->update($simulado);
                         }
                     }
                 }
+            }
 
-                if (isset($dados['projetosDelete'])) {
-                    foreach ($dados['projetosDelete'] as $id) {
-                        $vagaProjetos = VagaProjeto::whereId($id)->whereVagaAbertaId($vagas_aberta->id)->first();
-                        if (!$vagaProjetos) {
+            if (isset($dados['projetosDelete'])) {
+                foreach ($dados['projetosDelete'] as $id) {
+                    $vagaProjetos = VagaProjeto::whereId($id)->whereVagaAbertaId($vagas_aberta->id)->first();
+                    if (! $vagaProjetos) {
+                        continue;
+                    }
+                    $projetoId = (int) $vagaProjetos->projeto_id;
+                    $vagaProjetos->delete();
+                    $this->sincronizarRestanteProjeto($projetoId);
+                }
+            }
+
+            if (isset($dados['projetos'])) {
+                foreach ($dados['projetos'] as $projetos) {
+                    $qnt_total = intval($projetos['qnt_total']);
+                    if (isset($projetos['novo'])) {
+                        $projetos['vaga_aberta_id'] = $vagas_aberta->id;
+                        $projetos['qnt_preenchida'] = 0;
+                        VagaProjeto::create($projetos);
+                        $this->sincronizarRestanteProjeto((int) $projetos['projeto_id']);
+                    } else {
+                        $vagaProjeto = VagaProjeto::whereId($projetos['id'])
+                            ->whereVagaAbertaId($vagas_aberta->id)
+                            ->first();
+
+                        if (! $vagaProjeto) {
+                            DB::rollBack();
+
+                            return response()->json(['msg' => 'Vínculo de projeto não encontrado.'], 422);
+                        }
+
+                        if ((int) $vagaProjeto->qnt_total === $qnt_total) {
                             continue;
                         }
-                        $projetoId = (int) $vagaProjetos->projeto_id;
-                        $vagaProjetos->delete();
-                        $this->sincronizarRestanteProjeto($projetoId);
+
+                        $vagaProjeto->update(['qnt_total' => $qnt_total]);
+                        $this->sincronizarRestanteProjeto((int) $vagaProjeto->projeto_id);
                     }
                 }
-
-                if (isset($dados['projetos'])) {
-                    foreach ($dados['projetos'] as $projetos) {
-                        $qnt_total = intval($projetos['qnt_total']);
-                        if (isset($projetos['novo'])) {
-                            $projetos['vaga_aberta_id'] = $vagas_aberta->id;
-                            $projetos['qnt_preenchida'] = 0;
-                            VagaProjeto::create($projetos);
-                            $this->sincronizarRestanteProjeto((int) $projetos['projeto_id']);
-                        } else {
-                            $vagaProjeto = VagaProjeto::whereId($projetos['id'])
-                                ->whereVagaAbertaId($vagas_aberta->id)
-                                ->first();
-
-                            if (!$vagaProjeto) {
-                                DB::rollBack();
-
-                                return response()->json(['msg' => 'Vínculo de projeto não encontrado.'], 422);
-                            }
-
-                            if ((int) $vagaProjeto->qnt_total === $qnt_total) {
-                                continue;
-                            }
-
-                            $vagaProjeto->update(['qnt_total' => $qnt_total]);
-                            $this->sincronizarRestanteProjeto((int) $vagaProjeto->projeto_id);
-                        }
-                    }
-                }
-
-                DB::commit();
-                return response()->json([], 201);
-
-            } catch (\Exception $e) {
-                DB::rollBack();
-                return response()->json([
-                    'msg' => $e->getMessage(),
-                ], 400);
             }
-        }
-    }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\VagasAbertas $vagas_aberta
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(VagasAbertas $vagas_aberta)
-    {
-        //
+            DB::commit();
+
+            return response()->json([], 201);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'msg' => MensagemErroSegura::paraUsuario($e),
+            ], 400);
+        }
+
     }
 
     public function atualizar(Request $request)
@@ -332,13 +318,13 @@ class VagasAbertasController extends Controller
         if ($request->filled('campoBusca')) {
             $termo = $request->campoBusca;
             $resultado->where(function ($query) use ($termo) {
-                $query->where('titulo', 'like', '%' . $termo . '%')
+                $query->where('titulo', 'like', '%'.$termo.'%')
                     ->orWhere('id', $termo)
                     ->orWhereHas('Vaga', function ($q) use ($termo) {
-                        $q->where('nome', 'like', '%' . $termo . '%');
+                        $q->where('nome', 'like', '%'.$termo.'%');
                     })
                     ->orWhereHas('Municipio', function ($q) use ($termo) {
-                        $q->where('nome', 'like', '%' . $termo . '%');
+                        $q->where('nome', 'like', '%'.$termo.'%');
                     });
             });
         }
@@ -395,7 +381,7 @@ class VagasAbertasController extends Controller
             });
 
         $items = collect($resultado->items())->map(function (VagasAbertas $item) use ($treinamentosGlobaisCount) {
-            $item->slug = "{$item->id}/" . Str::slug($item->titulo);
+            $item->slug = "{$item->id}/".Str::slug($item->titulo);
             $item->municipio_label = $item->Municipio
                 ? "{$item->Municipio->nome} - {$item->Municipio->uf}"
                 : null;
@@ -424,7 +410,7 @@ class VagasAbertasController extends Controller
             $item->simulados_ativos_count = $simuladosVaga->where('ativo', true)->count();
             $item->simulados_titulos = $simuladosVaga->map(function ($simuladoVaga) {
                 $titulo = $simuladoVaga->Simulado?->titulo;
-                if (!$titulo) {
+                if (! $titulo) {
                     return null;
                 }
 
@@ -435,7 +421,7 @@ class VagasAbertasController extends Controller
             $item->projetos_count = $projetosVaga->count();
             $item->projetos_titulos = $projetosVaga->map(function (VagaProjeto $vagaProjeto) {
                 $nome = $vagaProjeto->Projeto?->nome;
-                if (!$nome) {
+                if (! $nome) {
                     return null;
                 }
 
@@ -462,7 +448,7 @@ class VagasAbertasController extends Controller
                 'simulados' => $simulados,
                 'projetos' => $projetos,
                 'filtros' => $this->opcoesFiltroVagasAbertas(),
-            ]
+            ],
         ]);
     }
 
@@ -554,42 +540,45 @@ class VagasAbertasController extends Controller
     public function ativaDesativa(VagasAbertas $vagas_aberta)
     {
         $this->authorize('cadastro_vagas_abertas_update');
-        $vagas_aberta->ativo = !$vagas_aberta->ativo;
+        $vagas_aberta->ativo = ! $vagas_aberta->ativo;
         $vagas_aberta->save();
         $vagas_aberta->refresh();
+
         return response()->json(['ativo' => $vagas_aberta->ativo], 201);
     }
 
     public function ativaDesativaSistema(VagasAbertas $vagas_aberta)
     {
         $this->authorize('cadastro_vagas_abertas_update');
-        $vagas_aberta->ativo_sistema = !$vagas_aberta->ativo_sistema;
+        $vagas_aberta->ativo_sistema = ! $vagas_aberta->ativo_sistema;
         $vagas_aberta->save();
         $vagas_aberta->refresh();
+
         return response()->json(['ativo_sistema' => $vagas_aberta->ativo_sistema], 201);
     }
 
     public function vagaAbertaSimulado($simulado, $vaga_aberta)
     {
 
-        $vaga = VagasAbertas::find($vaga_aberta)->load('Vaga');
+        $vaga = VagasAbertas::findOrFail($vaga_aberta)->load('Vaga');
 
-        $prova = Simulado::find($simulado)->load('Perguntas');
+        $prova = Simulado::findOrFail($simulado)->load('Perguntas');
 
         $pdf = \PDF::loadView('pdf.cadastro.prova.provasubjetiva', compact('prova', 'vaga'));
         $pdf->setPaper('A4', 'portrait');
-        return $pdf->stream("prova.pdf");
+
+        return $pdf->stream('prova.pdf');
     }
 
     /**
      * Valida remoção de vínculos de projetos na edição da vaga aberta.
      */
-    private function validarProjetosDelete(array $ids, int $vagaAbertaId): ?\Illuminate\Http\JsonResponse
+    private function validarProjetosDelete(array $ids, int $vagaAbertaId): ?JsonResponse
     {
         foreach ($ids as $id) {
             $vagaProjeto = VagaProjeto::whereId($id)->whereVagaAbertaId($vagaAbertaId)->first();
 
-            if (!$vagaProjeto) {
+            if (! $vagaProjeto) {
                 continue;
             }
 
@@ -608,7 +597,7 @@ class VagasAbertasController extends Controller
     /**
      * Valida vínculos de projetos antes de persistir na vaga aberta.
      */
-    private function validarProjetosVaga(array $projetos, ?int $vagaAbertaId = null): ?\Illuminate\Http\JsonResponse
+    private function validarProjetosVaga(array $projetos, ?int $vagaAbertaId = null): ?JsonResponse
     {
         if ($projetos === []) {
             return null;
@@ -637,14 +626,14 @@ class VagasAbertasController extends Controller
                 return response()->json(['msg' => "Informe a quantidade de vagas na linha #{$linha}."], 422);
             }
 
-            $isNovo = !empty($item['novo']) || empty($item['id']);
+            $isNovo = ! empty($item['novo']) || empty($item['id']);
 
-            if (!$isNovo) {
+            if (! $isNovo) {
                 $vagaProjeto = VagaProjeto::whereId($item['id'])
                     ->when($vagaAbertaId, fn ($query) => $query->whereVagaAbertaId($vagaAbertaId))
                     ->first();
 
-                if (!$vagaProjeto) {
+                if (! $vagaProjeto) {
                     return response()->json(['msg' => "Vínculo de projeto da linha #{$linha} não encontrado."], 422);
                 }
 
@@ -658,7 +647,7 @@ class VagasAbertasController extends Controller
 
                 $projeto = Projeto::find($projetoId);
 
-                if (!$projeto) {
+                if (! $projeto) {
                     return response()->json(['msg' => "Projeto da linha #{$linha} não encontrado."], 422);
                 }
 
@@ -675,7 +664,7 @@ class VagasAbertasController extends Controller
 
             $projeto = Projeto::find($projetoId);
 
-            if (!$projeto) {
+            if (! $projeto) {
                 return response()->json(['msg' => "Projeto da linha #{$linha} não encontrado."], 422);
             }
 
@@ -690,7 +679,7 @@ class VagasAbertasController extends Controller
                     continue;
                 }
 
-                if (!empty($outro['novo']) || empty($outro['id'])) {
+                if (! empty($outro['novo']) || empty($outro['id'])) {
                     $livreProjeto -= (int) ($outro['qnt_total'] ?? 0);
                 }
             }
@@ -730,6 +719,7 @@ class VagasAbertasController extends Controller
 
     /**
      * Capacidade máxima desta vaga dentro do projeto, com base na configuração real do projeto.
+     *
      * @deprecated Usar quantidadeMaximaLinhaProjeto()
      */
     private function quantidadeMaximaVagaProjeto(Projeto $projeto, ?int $vagaProjetoId = null, int $qntPreenchida = 0): int
@@ -744,7 +734,7 @@ class VagasAbertasController extends Controller
     {
         $projeto = Projeto::find($projetoId);
 
-        if (!$projeto) {
+        if (! $projeto) {
             return;
         }
 

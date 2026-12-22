@@ -4,9 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Cadastros\StoreVagaRequest;
 use App\Http\Requests\Cadastros\UpdateVagaRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\Vaga;
 use App\Models\Vencimento;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 class VagaController extends Controller
@@ -14,29 +20,27 @@ class VagaController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View|\Illuminate\Http\Response
+     * @return Application|Factory|View|Response
      */
     public function index()
     {
         $this->authorize('cadastro_vagas');
+
         return view('g.cadastros.vagas.index');
     }
 
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
-    public function create()
-    {
-
-    }
+    public function create() {}
 
     /**
      * Store a newly created resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
     public function store(StoreVagaRequest $request)
     {
@@ -47,32 +51,22 @@ class VagaController extends Controller
             DB::beginTransaction();
             $vaga = Vaga::create($dados);
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param \App\Models\Vaga $vaga
-     * @return \Illuminate\Http\Response
-     */
-    public function show(Vaga $vaga)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
-     * @param \App\Models\Vaga $vaga
-     * @return \Illuminate\Http\Response
+     * @return Response
      */
     public function edit(Vaga $vaga)
     {
@@ -105,9 +99,8 @@ class VagaController extends Controller
     /**
      * Update the specified resource in storage.
      *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\Vaga $vaga
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\Response
+     * @param  Request  $request
+     * @return JsonResponse|Response
      */
     public function update(UpdateVagaRequest $request, Vaga $vaga)
     {
@@ -118,25 +111,16 @@ class VagaController extends Controller
             DB::beginTransaction();
             $vaga->update($dados);
             DB::commit();
+
             return response()->json([], 201);
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param \App\Models\Vaga $vaga
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(Vaga $vaga)
-    {
-        //
     }
 
     public function atualizar(Request $request)
@@ -152,7 +136,7 @@ class VagaController extends Controller
         if ($request->filled('campoBusca')) {
             $termo = $request->campoBusca;
             $resultado->where(function ($query) use ($termo) {
-                $query->where('nome', 'like', '%' . $termo . '%')
+                $query->where('nome', 'like', '%'.$termo.'%')
                     ->orWhere('id', $termo);
             });
         }
@@ -194,22 +178,23 @@ class VagaController extends Controller
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
-            'dados' => $dados
+            'dados' => $dados,
         ]);
     }
 
     public function ativaDesativa(Vaga $vaga)
     {
         $this->authorize('cadastro_vagas_update');
-        $vaga->ativo = !$vaga->ativo;
+        $vaga->ativo = ! $vaga->ativo;
         $vaga->save();
         $vaga->refresh();
+
         return response()->json(['ativo' => $vaga->ativo], 201);
     }
 
     private function normalizeIds($ids): array
     {
-        if (!is_array($ids)) {
+        if (! is_array($ids)) {
             return [];
         }
 

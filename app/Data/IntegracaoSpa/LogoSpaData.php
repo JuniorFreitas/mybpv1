@@ -15,8 +15,7 @@ final class LogoSpaData
         public readonly ?string $layout,
         /** UTC `Y-m-d\TH:i:s\Z` a partir de `arquivos.updated_at` (ou `created_at`). */
         public readonly ?string $logo_date,
-    ) {
-    }
+    ) {}
 
     /**
      * Reidrata a partir do array serializado no cache da listagem SPA.

@@ -36,23 +36,25 @@ class JobEnvioEmailAssinatura implements ShouldQueue
             ->with('signatarios')
             ->find($this->documentoParaAssinaturaId);
 
-        if (!$doc) {
+        if (! $doc) {
             Log::warning('JobEnvioEmailAssinatura: documento não encontrado', ['documento_id' => $this->documentoParaAssinaturaId]);
+
             return;
         }
         if ($doc->status === DocumentoParaAssinatura::STATUS_CANCELADO) {
             Log::info('JobEnvioEmailAssinatura: documento cancelado, ignorando envio', ['documento_id' => $doc->id]);
+
             return;
         }
 
         $empresa = Cliente::withoutGlobalScopes()->find($doc->empresa_id);
         $apelido = $empresa && $empresa->apelido ? $empresa->apelido : 'empresa';
-        $baseUrl = rtrim(config('app.url'), '/') . '/' . $apelido . '/assinatura/';
+        $baseUrl = rtrim(config('app.url'), '/').'/'.$apelido.'/assinatura/';
         $nomeDocumento = DocumentoParaAssinatura::labelTipoDocumento($doc->tipo_documento);
         $nomeEmpresa = $empresa ? ($empresa->razao_social ?? $empresa->nome_fantasia ?? '') : '';
 
         $totalSignatarios = $doc->signatarios->count();
-        $pendentes = $doc->signatarios->filter(fn ($s) => $s->status === DocumentoAssinaturaSignatario::STATUS_PENDENTE && !empty($s->email));
+        $pendentes = $doc->signatarios->filter(fn ($s) => $s->status === DocumentoAssinaturaSignatario::STATUS_PENDENTE && ! empty($s->email));
         Log::info('JobEnvioEmailAssinatura: documento carregado', [
             'documento_id' => $doc->id,
             'tipo' => $doc->tipo_documento,
@@ -62,15 +64,16 @@ class JobEnvioEmailAssinatura implements ShouldQueue
         ]);
 
         foreach ($doc->signatarios as $signatario) {
-            if ($signatario->status !== DocumentoAssinaturaSignatario::STATUS_PENDENTE || !$signatario->email) {
+            if ($signatario->status !== DocumentoAssinaturaSignatario::STATUS_PENDENTE || ! $signatario->email) {
                 Log::debug('JobEnvioEmailAssinatura: signatário ignorado', [
                     'signatario_id' => $signatario->id,
                     'email' => $signatario->email,
                     'status' => $signatario->status,
                 ]);
+
                 continue;
             }
-            $linkAssinatura = $baseUrl . $signatario->token;
+            $linkAssinatura = $baseUrl.$signatario->token;
             try {
                 Log::info('JobEnvioEmailAssinatura: enviando e-mail', [
                     'para' => $signatario->email,

@@ -10,7 +10,7 @@
           :aria-selected="aba === 'importacao'"
           @click.prevent="aba = 'importacao'"
         >
-          <i class="fas fa-file-import mr-1" aria-hidden="true"></i>
+          <i class="fas fa-file-import mr-1" aria-hidden="true"/>
           Importação
         </a>
       </li>
@@ -23,7 +23,7 @@
           :aria-selected="aba === 'importados'"
           @click.prevent="abrirImportados"
         >
-          <i class="fas fa-history mr-1" aria-hidden="true"></i>
+          <i class="fas fa-history mr-1" aria-hidden="true"/>
           Importados
         </a>
       </li>
@@ -38,9 +38,9 @@
       </header>
 
       <div class="imp-dicas" role="region" aria-label="Dicas rápidas">
-        <span class="imp-chip"><i class="fas fa-calendar-alt" aria-hidden="true"></i> Datas em <code>dd/mm/aaaa</code></span>
-        <span class="imp-chip"><i class="fas fa-list" aria-hidden="true"></i> Use os dropdowns da planilha</span>
-        <span class="imp-chip"><i class="fas fa-clock" aria-hidden="true"></i> <code>data_vencimento</code> opcional</span>
+        <span class="imp-chip"><i class="fas fa-calendar-alt" aria-hidden="true"/> Datas em <code>dd/mm/aaaa</code></span>
+        <span class="imp-chip"><i class="fas fa-list" aria-hidden="true"/> Use os dropdowns da planilha</span>
+        <span class="imp-chip"><i class="fas fa-clock" aria-hidden="true"/> <code>data_vencimento</code> opcional</span>
       </div>
 
       <div class="imp-manual card mb-3">
@@ -102,7 +102,7 @@
             <div class="card-body imp-card-body">
               <div class="imp-card-topo mb-3">
                 <span class="imp-card-icone" aria-hidden="true">
-                  <i class="fas fa-download"></i>
+                  <i class="fas fa-download"/>
                 </span>
                 <div>
                   <h2 class="imp-card-titulo">1. Baixar modelo</h2>
@@ -115,11 +115,11 @@
               <div class="imp-card-conteudo">
                 <div class="imp-card-ajuda">
                   <span class="imp-card-ajuda-item">
-                    <i class="fas fa-list" aria-hidden="true"></i>
+                    <i class="fas fa-list" aria-hidden="true"/>
                     Dropdowns de colaborador e treinamento
                   </span>
                   <span class="imp-card-ajuda-item">
-                    <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+                    <i class="fas fa-calendar-alt" aria-hidden="true"/>
                     Datas em <code>dd/mm/aaaa</code>
                   </span>
                 </div>
@@ -133,7 +133,7 @@
                   role="button"
                   @click="onBaixarModelo"
                 >
-                  <i class="fas fa-file-excel" aria-hidden="true"></i>
+                  <i class="fas fa-file-excel" aria-hidden="true"/>
                   <span>{{ baixandoModelo ? 'Baixando…' : 'Baixar modelo Excel' }}</span>
                 </a>
               </div>
@@ -146,7 +146,7 @@
             <div class="card-body imp-card-body">
               <div class="imp-card-topo mb-3">
                 <span class="imp-card-icone imp-card-icone-destaque" aria-hidden="true">
-                  <i class="fas fa-cloud-upload-alt"></i>
+                  <i class="fas fa-cloud-upload-alt"/>
                 </span>
                 <div>
                   <h2 class="imp-card-titulo">2. Enviar planilha</h2>
@@ -180,7 +180,7 @@
                       @keydown.space.prevent="abrirSeletor"
                     >
                       <div class="upload-dropzone-icone">
-                        <i class="fas fa-file-excel" aria-hidden="true"></i>
+                        <i class="fas fa-file-excel" aria-hidden="true"/>
                       </div>
                       <div class="upload-dropzone-corpo">
                         <strong class="upload-dropzone-titulo">
@@ -202,7 +202,7 @@
                         :disabled="enviando"
                         @click.stop="abrirSeletor"
                       >
-                        <i class="fas fa-folder-open" aria-hidden="true"></i>
+                        <i class="fas fa-folder-open" aria-hidden="true"/>
                         <span>{{ arquivoSelecionado ? 'Trocar' : 'Escolher' }}</span>
                       </button>
                       <button
@@ -212,7 +212,7 @@
                         title="Remover arquivo"
                         @click.stop="limparArquivo"
                       >
-                        <i class="fas fa-times" aria-hidden="true"></i>
+                        <i class="fas fa-times" aria-hidden="true"/>
                         <span>Remover</span>
                       </button>
                     </div>
@@ -238,7 +238,7 @@
                         class="fas"
                         :class="mensagemTipo === 'erro' ? 'fa-exclamation-circle' : 'fa-check-circle'"
                         aria-hidden="true"
-                      ></i>
+                      />
                       <span>{{ mensagem }}</span>
                     </div>
                     <button
@@ -262,7 +262,7 @@
                       class="fas"
                       :class="enviando ? 'fa-spinner fa-spin' : 'fa-upload'"
                       aria-hidden="true"
-                    ></i>
+                    />
                     <span>{{ enviando ? 'Enviando…' : 'Enviar para importação' }}</span>
                   </button>
                 </div>

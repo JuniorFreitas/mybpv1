@@ -5,6 +5,7 @@ namespace App\Jobs\RequisicaoVaga;
 use App\Mail\RequisicaoVagas\NotificacaoAprovacaoMail;
 use App\Models\RequisicaoVaga;
 use App\Models\User;
+use App\Models\Vaga;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -19,11 +20,17 @@ class JobNotificacaoAprovacao implements ShouldQueue
     public $tries = 3;
 
     protected $requisicaoId;
+
     protected $usuarioParaId;
+
     protected $usuarioDeId;
+
     protected $etapa;
+
     protected $tipo;
+
     protected $status;
+
     protected $empresaId;
 
     public function __construct($requisicaoId, $usuarioParaId, $usuarioDeId, $etapa, $empresaId, $tipo = null, $status = null)
@@ -43,7 +50,7 @@ class JobNotificacaoAprovacao implements ShouldQueue
             ->select('id', 'cargo_id', 'quantidade', 'tipo_contratacao')
             ->find($this->requisicaoId);
 
-        if (!$requisicao) {
+        if (! $requisicao) {
             return;
         }
 
@@ -51,7 +58,7 @@ class JobNotificacaoAprovacao implements ShouldQueue
             ->select('id', 'nome', 'login')
             ->find($this->usuarioParaId);
 
-        if (!$usuarioPara || !$usuarioPara->login) {
+        if (! $usuarioPara || ! $usuarioPara->login) {
             return;
         }
 
@@ -59,11 +66,11 @@ class JobNotificacaoAprovacao implements ShouldQueue
             ->select('id', 'nome')
             ->find($this->usuarioDeId);
 
-        if (!$usuarioDe) {
+        if (! $usuarioDe) {
             return;
         }
 
-        $cargo = \App\Models\Vaga::select('id', 'nome')
+        $cargo = Vaga::select('id', 'nome')
             ->where('id', $requisicao->cargo_id)
             ->first();
 

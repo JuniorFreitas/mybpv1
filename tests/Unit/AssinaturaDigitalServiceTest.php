@@ -33,12 +33,12 @@ class AssinaturaDigitalServiceTest extends TestCase
 
     public function testAssinarRetornaErroQuandoDocumentoExpirado(): void
     {
-        $doc = new FakeDocumentoParaAssinatura();
+        $doc = new FakeDocumentoParaAssinatura;
         $doc->id = 12;
         $doc->status = DocumentoParaAssinatura::STATUS_EM_ASSINATURA;
         $doc->data_expiracao = now()->subDay();
 
-        $signatario = new FakeDocumentoAssinaturaSignatario();
+        $signatario = new FakeDocumentoAssinaturaSignatario;
         $signatario->id = 22;
         $signatario->status = DocumentoAssinaturaSignatario::STATUS_PENDENTE;
         $signatario->setRelation('documentoParaAssinatura', $doc);
@@ -55,11 +55,11 @@ class AssinaturaDigitalServiceTest extends TestCase
 
     public function testAssinarRetornaErroQuandoDocumentoJaConcluido(): void
     {
-        $doc = new FakeDocumentoParaAssinatura();
+        $doc = new FakeDocumentoParaAssinatura;
         $doc->id = 13;
         $doc->status = DocumentoParaAssinatura::STATUS_CONCLUIDO;
 
-        $signatario = new FakeDocumentoAssinaturaSignatario();
+        $signatario = new FakeDocumentoAssinaturaSignatario;
         $signatario->id = 23;
         $signatario->status = DocumentoAssinaturaSignatario::STATUS_PENDENTE;
         $signatario->setRelation('documentoParaAssinatura', $doc);
@@ -76,11 +76,11 @@ class AssinaturaDigitalServiceTest extends TestCase
 
     public function testAssinarRetornaErroQuandoDocumentoCancelado(): void
     {
-        $doc = new FakeDocumentoParaAssinatura();
+        $doc = new FakeDocumentoParaAssinatura;
         $doc->id = 15;
         $doc->status = DocumentoParaAssinatura::STATUS_CANCELADO;
 
-        $signatario = new FakeDocumentoAssinaturaSignatario();
+        $signatario = new FakeDocumentoAssinaturaSignatario;
         $signatario->id = 25;
         $signatario->status = DocumentoAssinaturaSignatario::STATUS_PENDENTE;
         $signatario->setRelation('documentoParaAssinatura', $doc);
@@ -97,11 +97,11 @@ class AssinaturaDigitalServiceTest extends TestCase
 
     public function testAssinarRetornaErroQuandoSignatarioNaoEstaPendente(): void
     {
-        $doc = new FakeDocumentoParaAssinatura();
+        $doc = new FakeDocumentoParaAssinatura;
         $doc->id = 14;
         $doc->status = DocumentoParaAssinatura::STATUS_EM_ASSINATURA;
 
-        $signatario = new FakeDocumentoAssinaturaSignatario();
+        $signatario = new FakeDocumentoAssinaturaSignatario;
         $signatario->id = 24;
         $signatario->status = DocumentoAssinaturaSignatario::STATUS_ASSINADO;
         $signatario->setRelation('documentoParaAssinatura', $doc);
@@ -122,11 +122,11 @@ class AssinaturaDigitalServiceTest extends TestCase
             return $callback();
         });
 
-        $doc = new FakeDocumentoParaAssinatura();
+        $doc = new FakeDocumentoParaAssinatura;
         $doc->id = 10;
         $doc->status = DocumentoParaAssinatura::STATUS_EM_ASSINATURA;
 
-        $signatario = new FakeDocumentoAssinaturaSignatario();
+        $signatario = new FakeDocumentoAssinaturaSignatario;
         $signatario->id = 20;
         $signatario->status = DocumentoAssinaturaSignatario::STATUS_PENDENTE;
         $signatario->email = 'teste@mybp.com.br';
@@ -153,6 +153,7 @@ class AssinaturaDigitalServiceTest extends TestCase
                 $this->assertTrue($payload['consentimento_assinatura']);
                 $this->assertArrayHasKey('geolocalizacao', $payload);
                 $this->assertArrayHasKey('hash_evidencia', $payload);
+
                 return true;
             })
             ->andReturn(Mockery::mock(DocumentoAssinaturaEvento::class));
@@ -177,10 +178,10 @@ class AssinaturaDigitalServiceTest extends TestCase
             return $callback();
         });
 
-        $doc = new FakeDocumentoParaAssinatura();
+        $doc = new FakeDocumentoParaAssinatura;
         $doc->id = 11;
 
-        $signatario = new FakeDocumentoAssinaturaSignatario();
+        $signatario = new FakeDocumentoAssinaturaSignatario;
         $signatario->id = 30;
         $signatario->status = DocumentoAssinaturaSignatario::STATUS_PENDENTE;
         $signatario->email = 'teste@mybp.com.br';
@@ -204,6 +205,7 @@ class AssinaturaDigitalServiceTest extends TestCase
                 $this->assertSame('TestAgent', $payload['user_agent']);
                 $this->assertArrayHasKey('data_utc', $payload);
                 $this->assertArrayHasKey('geolocalizacao', $payload);
+
                 return true;
             })
             ->andReturn(Mockery::mock(DocumentoAssinaturaEvento::class));
@@ -231,6 +233,7 @@ class FakeDocumentoAssinaturaSignatario extends DocumentoAssinaturaSignatario
         foreach ($attributes as $key => $value) {
             $this->setAttribute($key, $value);
         }
+
         return true;
     }
 }
@@ -245,6 +248,7 @@ class FakeDocumentoParaAssinatura extends DocumentoParaAssinatura
         foreach ($attributes as $key => $value) {
             $this->setAttribute($key, $value);
         }
+
         return true;
     }
 }

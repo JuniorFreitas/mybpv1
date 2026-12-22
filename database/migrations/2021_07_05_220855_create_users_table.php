@@ -26,7 +26,7 @@ class CreateUsersTable extends Migration
             $table->string('password')->nullable();
             $table->string('tipo');
             $table->unsignedBigInteger('grupo_id')->nullable();
-//            $table->unsignedBigInteger('grupo_cloud_id')->nullable()->index('users_grupo_cloud_id_foreign');
+            //            $table->unsignedBigInteger('grupo_cloud_id')->nullable()->index('users_grupo_cloud_id_foreign');
             $table->string('cadastrou')->nullable();
             $table->boolean('ativo');
             $table->boolean('temp')->default(0);

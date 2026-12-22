@@ -6,6 +6,7 @@ use App\Events\WeeklyReport\CheckListTarefaEvent;
 use App\Http\Controllers\Concerns\GuardsWeeklyReportTenant;
 use App\Http\Requests\Operacional\StoreChecklistsTarefaRequest;
 use App\Http\Requests\Operacional\UpdateChecklistsTarefaRequest;
+use App\Infrastructure\Shared\Errors\MensagemErroSegura;
 use App\Models\ChecklistsTarefa;
 use App\Models\ChecklistsTarefaItem;
 use App\Models\ListaTarefa;
@@ -50,7 +51,7 @@ class ChecklistsTarefaController extends Controller
         } catch (\Exception $e) {
             \DB::rollBack();
 
-            return response()->json(['msg' => $e->getMessage()], 400);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
@@ -70,7 +71,7 @@ class ChecklistsTarefaController extends Controller
                 $dados['datahora_entrega'] = null;
             } elseif ($request->filled('datahora_entrega') || $request->input('acao') === 'add') {
                 $convertida = DataHora::converterDatePicker($request->input('datahora_entrega'));
-                if (!$convertida) {
+                if (! $convertida) {
                     \DB::rollBack();
 
                     return response()->json(['msg' => 'Data/hora de entrega inválida'], 422);
@@ -112,7 +113,7 @@ class ChecklistsTarefaController extends Controller
         } catch (\Exception $e) {
             \DB::rollBack();
 
-            return response()->json(['msg' => $e->getMessage()], 400);
+            return response()->json(['msg' => MensagemErroSegura::paraUsuario($e)], 400);
         }
     }
 
@@ -155,7 +156,7 @@ class ChecklistsTarefaController extends Controller
             \DB::rollBack();
 
             return response()->json([
-                'msg' => $e->getMessage(),
+                'msg' => MensagemErroSegura::paraUsuario($e),
             ], 400);
         }
     }
@@ -167,7 +168,7 @@ class ChecklistsTarefaController extends Controller
         if ($request->evento == 'moveu') {
             foreach ($request->novaLista ?? [] as $obj) {
                 $id = $obj['id'] ?? null;
-                if (!$id) {
+                if (! $id) {
                     continue;
                 }
                 $payload = array_intersect_key($obj, array_flip(['ordem', 'checklist_id', 'titulo', 'concluido']));
@@ -179,11 +180,11 @@ class ChecklistsTarefaController extends Controller
         if ($request->evento == 'adicionar') {
             foreach ($request->novaChecklist ?? [] as $obj) {
                 $id = $obj['id'] ?? null;
-                if (!$id) {
+                if (! $id) {
                     continue;
                 }
                 $payload = array_intersect_key($obj, array_flip(['ordem', 'checklist_id', 'titulo', 'concluido']));
-                if (!isset($payload['checklist_id'])) {
+                if (! isset($payload['checklist_id'])) {
                     $payload['checklist_id'] = $checklist->id;
                 }
                 ChecklistsTarefaItem::whereId($id)->update($payload);
@@ -194,7 +195,7 @@ class ChecklistsTarefaController extends Controller
         if ($request->evento == 'remover') {
             foreach ($request->antigaChecklist ?? [] as $obj) {
                 $id = $obj['id'] ?? null;
-                if (!$id) {
+                if (! $id) {
                     continue;
                 }
                 $payload = array_intersect_key($obj, array_flip(['ordem', 'checklist_id', 'titulo', 'concluido']));
