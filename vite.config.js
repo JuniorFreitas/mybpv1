@@ -156,6 +156,7 @@ export default defineConfig(({ mode }) => {
                 'lodash',
                 'axios',
                 'moment',
+                'moment/dist/locale/pt-br',
                 'toastr',
                 'pusher-js',
                 'laravel-echo',

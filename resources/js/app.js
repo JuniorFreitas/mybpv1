@@ -9,7 +9,7 @@ import './Globals'
 import { registerGlobals } from './registerGlobals'
 import * as Vue from 'vue'
 import toastr from 'toastr'
-import moment from 'moment'
+import moment from './utils/momentPtBr'
 import './ensure-daterangepicker'
 
 // Vue 3 exposto globalmente para blades que usam Vue.createApp() em script inline (ex.: dashboard, login)
@@ -19,4 +19,3 @@ window.registerGlobals = registerGlobals
 window.toastr = toastr
 toastr.options.closeButton = true
 window.moment = moment
-moment.locale('pt-BR')

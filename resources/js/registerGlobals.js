@@ -6,7 +6,7 @@ import 'metismenu'
 import { plugin as TippyPlugin } from 'vue-tippy'
 import 'tippy.js/dist/tippy.css'
 import toastr from 'toastr'
-import moment from 'moment'
+import moment from './utils/momentPtBr'
 import './ensure-daterangepicker'
 import { popoverDirective } from './diretivas/popover'
 import { mascaraDirective } from './diretivas/mascaras'
@@ -29,7 +29,6 @@ import TinyMceEditor from './components/TinyMceEditor.vue'
 window.toastr = toastr
 toastr.options.closeButton = true
 window.moment = moment
-moment.locale('pt-BR')
 
 const tippyOptions = {
     directive: 'tippy',
