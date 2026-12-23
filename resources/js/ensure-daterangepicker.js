@@ -1,5 +1,5 @@
 import $ from './jquery-global'
-import moment from 'moment'
+import moment from './utils/momentPtBr'
 import DateRangePicker from 'bootstrap-daterangepicker'
 
 /**

@@ -11,6 +11,7 @@
     "homol": "test -f .env.homol || (echo 'Falta .env.homol — rode: .deploy/generate-env-build.sh homol' && exit 1); FRONTEND_ENV_FILE=.env.homol NODE_OPTIONS=--max-old-space-size=8192 dotenv -e .env.homol -- vite build && node scripts/assert-frontend-bundle-safe.mjs",
     "prod": "test -f .env.prod || (echo 'Falta .env.prod — rode: .deploy/generate-env-build.sh prod' && exit 1); FRONTEND_ENV_FILE=.env.prod NODE_OPTIONS=--max-old-space-size=8192 dotenv -e .env.prod -- vite build && node scripts/assert-frontend-bundle-safe.mjs",
     "production": "NODE_OPTIONS=--max-old-space-size=8192 vite build && node scripts/assert-frontend-bundle-safe.mjs",
+    "test:js": "node --test tests/js/*.test.mjs",
     "build:funcoes": "node scripts/build-funcoes.mjs",
     "build:legacy-globals": "node scripts/build-legacy-globals.mjs",
     "build:legacy": "node scripts/build-funcoes.mjs && node scripts/build-legacy-globals.mjs",
