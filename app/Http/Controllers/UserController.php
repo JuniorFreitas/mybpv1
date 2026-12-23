@@ -74,8 +74,7 @@ class UserController extends Controller
      */
     public function store(StoreUserRequest $request)
     {
-        $dados = $request->all();
-//            $dados['tipo'] = Papel::find($dados['grupo_id'])->nome;
+        $dados = $this->dadosSegurosCadastroUsuario($request);
         $password = \Str::random(8);
         $dados['password'] = bcrypt($password);
         $dados['cadastrou'] = auth()->id();
@@ -125,6 +124,7 @@ class UserController extends Controller
     public function edit(User $usuario)
     {
         $this->authorize('usuario_usuarios_update');
+        $this->assertUsuarioGerenciavel($usuario);
         $usuario->load('papel:id,nome', 'Empresa', 'UserRecebeEmail', 'GestorSuperior:id,nome');
         $usuario->setRelation(
             'telefones',
@@ -157,7 +157,8 @@ class UserController extends Controller
 
     public function update(UpdateUserRequest $request, User $usuario)
     {
-        $dados = $request->all();
+        $this->assertUsuarioGerenciavel($usuario);
+        $dados = $this->dadosSegurosAtualizacaoUsuario($request, $usuario);
 
         try {
             DB::beginTransaction();
@@ -184,6 +185,7 @@ class UserController extends Controller
                 $this->processarTelefones($usuario, $dados['telefones'] ?? []);
                 $this->salvarWhatsappPreferenciasAdmin($usuario, $dados['whatsapp_preferencias'] ?? null);
 
+                // Nunca mass-assign de password/api_token/empresa_id via request cru.
                 $usuario->update($dados);
 
                 DB::commit();
@@ -207,6 +209,7 @@ class UserController extends Controller
     public function destroy(User $usuario)
     {
         $this->authorize('usuario_usuarios_delete');
+        $this->assertUsuarioGerenciavel($usuario);
         $usuario->delete();
     }
 
@@ -256,7 +259,8 @@ class UserController extends Controller
     {
 
         $this->authorize('usuario_usuarios_update');
-        $user = User::select('id', 'ativo', 'empresa_id')->find($request->id);
+        $user = User::select('id', 'ativo', 'empresa_id')->findOrFail($request->id);
+        $this->assertUsuarioGerenciavel($user);
         $user->ativo = !$user->ativo;
         $user->save();
         $user->refresh();
@@ -397,7 +401,11 @@ class UserController extends Controller
 
         if (isset($dados['foto_perfilDel'])) {
             foreach ($dados['foto_perfilDel'] as $id_anexo) {
-                $arquivo = Arquivo::find($id_anexo);
+                $arquivo = Arquivo::query()
+                    ->whereKey((int) $id_anexo)
+                    ->where('disco', Arquivo::DISCO_PERFIL_USUARIO)
+                    ->where('quem_enviou', auth()->id())
+                    ->first();
                 if ($arquivo) {
                     $arquivo->excluir();
                 }
@@ -406,7 +414,17 @@ class UserController extends Controller
 
         if (isset($dados['foto_perfil'])) {
             foreach ($dados['foto_perfil'] as $anexo) {
-                $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
+                $chave = trim((string) ($anexo['chave'] ?? ''));
+                if ($chave === '') {
+                    continue;
+                }
+                $arquivo = Arquivo::query()
+                    ->whereKey((int) ($anexo['id'] ?? 0))
+                    ->where('chave', $chave)
+                    ->where('temporario', true)
+                    ->where('disco', Arquivo::DISCO_PERFIL_USUARIO)
+                    ->where('quem_enviou', auth()->id())
+                    ->first();
                 if ($arquivo) {
                     $arquivo->temporario = false;
                     $arquivo->chave = '';
@@ -551,6 +569,8 @@ class UserController extends Controller
 
     public function anexoShow(Request $request, $arquivo)
     {
+        $this->assertAnexoPerfilProprio($arquivo);
+
         return Arquivo::anexoShow(Arquivo::DISCO_PERFIL_USUARIO, $arquivo);
     }
 
@@ -559,6 +579,7 @@ class UserController extends Controller
      */
     public function anexoShowBase64(Request $request, $arquivo)
     {
+        $this->assertAnexoPerfilProprio($arquivo);
         $data = Arquivo::getPerfilAnexoContentAndMime($arquivo);
         if ($data === null) {
             abort(404);
@@ -571,12 +592,16 @@ class UserController extends Controller
 
     public function anexoDelete(Request $request, $arquivo)
     {
+        $this->assertAnexoPerfilProprio($arquivo);
+
         return Arquivo::anexoDelete(Arquivo::DISCO_PERFIL_USUARIO, $arquivo);
     }
 
     //anexo ou foto
     public function download(Request $request, $arquivo)
     {
+        $this->assertAnexoPerfilProprio($arquivo);
+
         return Arquivo::anexoDownload(Arquivo::DISCO_PERFIL_USUARIO, $arquivo);
     }
 
@@ -875,5 +900,88 @@ class UserController extends Controller
     private function cpfPlaceholderUsuario(int $userId): string
     {
         return '9' . str_pad((string) $userId, 10, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Impede IDOR/BOLA cross-tenant em usuários. Empresa MyBP (master) pode gerenciar qualquer tenant.
+     */
+    private function assertUsuarioGerenciavel(User $usuario): void
+    {
+        $ator = auth()->user();
+        if ((int) $ator->empresa_id === User::MYBP_EMPRESA_ID) {
+            return;
+        }
+
+        abort_unless((int) $usuario->empresa_id === (int) $ator->empresa_id, 404);
+    }
+
+    /**
+     * Campos permitidos no create — nunca aceita password/api_token do cliente.
+     *
+     * @return array<string, mixed>
+     */
+    private function dadosSegurosCadastroUsuario(StoreUserRequest $request): array
+    {
+        $dados = $request->safe()->only(['nome', 'login', 'tipo', 'ativo', 'empresa_id']);
+        $extras = $request->only([
+            'logradouro', 'complemento', 'bairro', 'municipio', 'uf', 'cep',
+            'grupo_id', 'grupo_cloud_id', 'gestor', 'gestor_superior_id',
+            'privilegio_gestor_area', 'privilegio_gestor_centro_custo',
+            'user_recebe_email', 'telefones', 'whatsapp_preferencias',
+        ]);
+
+        $dados = array_merge($extras, $dados);
+
+        if ((int) auth()->user()->empresa_id !== User::MYBP_EMPRESA_ID) {
+            $dados['empresa_id'] = (int) auth()->user()->empresa_id;
+        } else {
+            $dados['empresa_id'] = (int) ($dados['empresa_id'] ?? auth()->user()->empresa_id);
+        }
+
+        unset($dados['password'], $dados['api_token']);
+
+        return $dados;
+    }
+
+    /**
+     * Campos permitidos no update — bloqueia privilege escalation via mass assignment.
+     *
+     * @return array<string, mixed>
+     */
+    private function dadosSegurosAtualizacaoUsuario(UpdateUserRequest $request, User $usuario): array
+    {
+        $dados = $request->safe()->only(['nome', 'login', 'tipo', 'ativo']);
+        $extras = $request->only([
+            'logradouro', 'complemento', 'bairro', 'municipio', 'uf', 'cep',
+            'grupo_id', 'grupo_cloud_id', 'gestor', 'gestor_superior_id',
+            'privilegio_gestor_area', 'privilegio_gestor_centro_custo',
+            'user_recebe_email', 'telefones', 'telefonesDelete', 'whatsapp_preferencias',
+        ]);
+
+        $dados = array_merge($extras, $dados);
+
+        // Tenant do alvo permanece; só master MyBP pode mover empresa.
+        if ((int) auth()->user()->empresa_id === User::MYBP_EMPRESA_ID && $request->filled('empresa_id')) {
+            $dados['empresa_id'] = (int) $request->input('empresa_id');
+        } else {
+            $dados['empresa_id'] = (int) $usuario->empresa_id;
+        }
+
+        unset($dados['password'], $dados['api_token']);
+
+        return $dados;
+    }
+
+    private function assertAnexoPerfilProprio(string $arquivo): Arquivo
+    {
+        $model = Arquivo::findByArquivo(Arquivo::sanitizarPathStorage($arquivo));
+        abort_unless(
+            $model
+            && $model->disco === Arquivo::DISCO_PERFIL_USUARIO
+            && (int) $model->quem_enviou === (int) auth()->id(),
+            404
+        );
+
+        return $model;
     }
 }

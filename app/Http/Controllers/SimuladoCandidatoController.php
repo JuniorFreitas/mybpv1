@@ -13,6 +13,8 @@ use MasterTag\DataHora;
 
 class SimuladoCandidatoController extends Controller
 {
+    private const SESSAO_PROVA = 'prova_candidato';
+
     public function index($empresa_id, $vagas_abertas_id, $simulado_id)
     {
         $simulado = SimuladoVaga::with('Simulado')
@@ -49,12 +51,29 @@ class SimuladoCandidatoController extends Controller
             return response()->json(['msg' => 'Não foi possivel autenticar, CPF e/ou Data de Nascimento inválido!', 'autenticado' => false], 400);
         } else {
             $candidato = $candidato->first();
+            $feedbackIds = $candidato->FeedBack
+                ->where('empresa_id', (int) $request->empresa_id)
+                ->where('vagas_abertas_id', (int) $request->vagas_abertas_id)
+                ->pluck('id')
+                ->map(static fn ($id) => (int) $id)
+                ->values()
+                ->all();
+
+            $request->session()->put(self::SESSAO_PROVA, [
+                'curriculo_id' => (int) $candidato->id,
+                'feedback_ids' => $feedbackIds,
+                'empresa_id' => (int) $request->empresa_id,
+                'vagas_abertas_id' => (int) $request->vagas_abertas_id,
+            ]);
+
             return response()->json(['curriculo' => $candidato, 'autenticado' => true]);
         }
     }
 
     public function getSimulado(Request $request)
     {
+        $this->assertProvaSessao($request);
+
         $simuladoCandidato = SimuladoCandidato::whereSimuladoVagaId($request->simulado_vaga_id)
             ->whereFeedbackId($request->feedback_id)
             ->whereHas('SimuladoVaga', function ($q) use ($request) {
@@ -66,7 +85,10 @@ class SimuladoCandidatoController extends Controller
             });
 
         if ($simuladoCandidato->count() == 0) {
-            $simuladoVaga = SimuladoVaga::whereId($request->simulado_vaga_id)->first();
+            $simuladoVaga = SimuladoVaga::whereId($request->simulado_vaga_id)
+                ->whereEmpresaId($request->empresa_id)
+                ->whereVagasAbertasId($request->vagas_abertas_id)
+                ->firstOrFail();
 
             $simuladoCandidato->create([
                 'simulado_vaga_id' => $request->simulado_vaga_id,
@@ -84,6 +106,8 @@ class SimuladoCandidatoController extends Controller
 
     public function gravaTempo(Request $request)
     {
+        $this->assertProvaSessao($request);
+
         SimuladoCandidato::whereSimuladoVagaId($request->simulado_vaga_id)
             ->whereFeedbackId($request->feedback_id)
             ->whereHas('SimuladoVaga', function ($q) use ($request) {
@@ -98,6 +122,8 @@ class SimuladoCandidatoController extends Controller
 
     public function responder(Request $request)
     {
+        $this->assertProvaSessao($request);
+
         $simuladoRespCandidato = SimuladoCandidatoResposta::whereFeedbackId($request->feedback_id)
             ->whereSimuladoVagaId($request->simulado_vaga_id)
             ->whereSimuladoPerguntaId($request->simulado_pergunta_id);
@@ -120,6 +146,8 @@ class SimuladoCandidatoController extends Controller
 
     public function finalizar(Request $request)
     {
+        $this->assertProvaSessao($request);
+
         $agora = (new DataHora())->dataHoraInsert();
 
 
@@ -165,9 +193,34 @@ class SimuladoCandidatoController extends Controller
 
     public function salvarVinculo(Request $request)
     {
-        $dados = $request->input();
+        $this->assertProvaSessao($request);
+
+        $dados = $request->only([
+            'empresa_id',
+            'vagas_abertas_id',
+            'feedback_id',
+            'vinculo',
+        ]);
         Vinculo::create($dados);
         return response()->json([], 201);
+    }
+
+    /**
+     * Prova pública exige autenticação prévia (CPF + nascimento) na mesma sessão.
+     * feedback_id do corpo precisa pertencer ao candidato autenticado.
+     */
+    private function assertProvaSessao(Request $request): void
+    {
+        $sessao = $request->session()->get(self::SESSAO_PROVA);
+        abort_unless(is_array($sessao), 403, 'Autentique-se na prova antes de continuar.');
+
+        abort_unless(
+            (int) ($sessao['empresa_id'] ?? 0) === (int) $request->empresa_id
+            && (int) ($sessao['vagas_abertas_id'] ?? 0) === (int) $request->vagas_abertas_id
+            && in_array((int) $request->feedback_id, array_map('intval', $sessao['feedback_ids'] ?? []), true),
+            403,
+            'Sessão da prova inválida para este candidato.'
+        );
     }
 
 }

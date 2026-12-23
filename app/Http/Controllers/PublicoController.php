@@ -6,6 +6,7 @@ use App\Models\AreaEtiqueta;
 use App\Models\CentroCusto;
 use App\Models\Cliente;
 use App\Models\Sistema;
+use App\Models\User;
 use App\Models\Vaga;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -62,6 +63,13 @@ class PublicoController extends Controller
 
     public function listaAreasEtiquetasCliente(Request $request, Cliente $cliente)
     {
+        abort_unless(auth()->check(), 401, 'Não autenticado');
+        $atorEmpresa = (int) auth()->user()->empresa_id;
+        abort_unless(
+            $atorEmpresa === User::MYBP_EMPRESA_ID || (int) $cliente->id === $atorEmpresa,
+            404
+        );
+
         return response()->json($cliente->AreasEtiquetas()->whereAtivo(true)->get());
     }
 
@@ -105,7 +113,10 @@ class PublicoController extends Controller
 
     public function listaCentroCustoPorCnpj(Request $request)
     {
-        return (new CentroCusto())->listaCentroCustoPorCnpj($request);
+        // Auth + tenant: getEmpresaId() usa a empresa da sessão quando autenticado.
+        $empresaId = $this->empresaIdObrigatorio($request);
+
+        return (new CentroCusto())->listaCentroCustoPorCnpj($empresaId);
     }
 
     public function cnpjbusca(Request $request)
@@ -115,11 +126,18 @@ class PublicoController extends Controller
 
     private function empresaIdObrigatorio(Request $request): int
     {
+        // Catálogo organizacional não é público anônimo — evita enumeração cross-tenant.
+        abort_unless(auth()->check(), 401, 'Não autenticado');
+
+        $atorEmpresa = (int) auth()->user()->empresa_id;
         $empresaId = (int) $request->input('empresa_id', $request->query('empresa_id', 0));
 
-        // Telas autenticadas (/g/*) chamam /publico/lista-* sem query; usa a empresa da sessão.
-        if ($empresaId <= 0 && auth()->check()) {
-            $empresaId = (int) auth()->user()->empresa_id;
+        // Clientes comuns: ignora empresa_id do request (anti-IDOR).
+        // Master MyBP pode consultar outra empresa ativa.
+        if ($atorEmpresa !== User::MYBP_EMPRESA_ID) {
+            $empresaId = $atorEmpresa;
+        } elseif ($empresaId <= 0) {
+            $empresaId = $atorEmpresa;
         }
 
         abort_unless($empresaId > 0, 400, 'empresa_id é obrigatório');

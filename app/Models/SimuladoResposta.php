@@ -45,7 +45,9 @@ class SimuladoResposta extends Model
         $activity->descricao = "";
     }
 
-//    protected $hidden = ['correto'];
+    /** Gabarito nunca vai para o JSON da prova do candidato. */
+    protected $hidden = ['correto'];
+
     protected $fillable = [
         'simulado_pergunta_id',
         'resposta',

@@ -7,6 +7,21 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [2.3.2] - 2026-12-14
+
+### Security
+
+- Hardening IDOR/BOLA: usuários (tenant + whitelist sem password/api_token), portal de vagas (sessão + redação de docs), prova do candidato (sessão + gabarito oculto), anexos pré-admissão, downloads S3/perfil por dono, catálogo `/publico/lista-*` autenticado e `ScopeEmpresa` fail-closed. Referencias: `app/Http/Controllers/UserController.php`, `PortalVagasBffController.php`, `SimuladoCandidatoController.php`, `PublicoController.php`, `StorageS3Controller.php`, `app/Scopes/ScopeEmpresa.php`, `AnexoPreAdmissaoAcessoService.php`.
+- Rota local `__local/smoke-login/{userId}` só com `APP_ENV=local` + `APP_DEBUG=true`. Referencias: `routes/web.php`.
+
+### Corrigido
+
+- Smoke 5xx: `/g/cloud` redireciona ao cloud ativo/cadastro; resources SPA com `except(['create','show'])` (e index onde aplicável) para evitar `/novo` colidir com `show`. Referencias: `CloudController.php`, `routes/web.php`, `tests/Feature/Smoke5xxRotasCorrigidasTest.php`.
+
+### Changed
+
+- Suíte E2E de regressão ampliada (módulos + IDOR) e inventário completo via `PLAYWRIGHT_COMPLETA=1`. Referencias: `tests/e2e/regressao/`, `docs/E2E_REGRESSAO_PLATAFORMA.md`, `package.json`.
+
 ## [2.3.1] - 2026-12-14
 
 ### Corrigido
