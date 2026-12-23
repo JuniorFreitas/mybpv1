@@ -1,0 +1,47 @@
+<?php
+
+// E2-14 — stub só para o PHPStan/Larastan: acrescenta ao docblock do model do Spatie a coluna
+// `descricao`, que é própria do MyBP. O Larastan não liga este model à migration porque o nome da
+// tabela só é definido no construtor (config('activitylog.table_name')). Não afeta a execução.
+// Docblock copiado de spatie/laravel-activitylog 4.12.1, com ajustes para o validador de stubs (que roda
+// sem o vendor/): `\DateTimeInterface` no lugar de `Carbon\Carbon` (o app
+// não lê as datas de Activity; o Carbon implementa a interface), sem o alias `Eloquent` e sem o
+// `implements` (a hierarquia vem da classe real; o stub só sobrepõe o docblock). Ao atualizar o pacote, conferir.
+
+namespace Spatie\Activitylog\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Spatie\Activitylog\Models\Activity.
+ *
+ * @property int $id
+ * @property string|null $log_name
+ * @property string $description
+ * @property string|null $subject_type
+ * @property int|null $subject_id
+ * @property string|null $causer_type
+ * @property int|null $causer_id
+ * @property string|null $event
+ * @property string|null $batch_uuid
+ * @property \Illuminate\Support\Collection<array-key, mixed>|null $properties
+ * @property \DateTimeInterface|null $created_at
+ * @property \DateTimeInterface|null $updated_at
+ * @property string $descricao Coluna própria do MyBP (migration create_activity_log_table), gravada no tapActivity() dos models.
+ * @property-read \Illuminate\Database\Eloquent\Model|null $causer
+ * @property-read \Illuminate\Support\Collection<array-key, mixed> $changes
+ * @property-read \Illuminate\Database\Eloquent\Model|null $subject
+ *
+ * @method static \Illuminate\Database\Eloquent\Builder|\Spatie\Activitylog\Models\Activity causedBy(\Illuminate\Database\Eloquent\Model $causer)
+ * @method static \Illuminate\Database\Eloquent\Builder|\Spatie\Activitylog\Models\Activity forBatch(string $batchUuid)
+ * @method static \Illuminate\Database\Eloquent\Builder|\Spatie\Activitylog\Models\Activity forEvent(string $event)
+ * @method static \Illuminate\Database\Eloquent\Builder|\Spatie\Activitylog\Models\Activity forSubject(\Illuminate\Database\Eloquent\Model $subject)
+ * @method static \Illuminate\Database\Eloquent\Builder|\Spatie\Activitylog\Models\Activity hasBatch()
+ * @method static \Illuminate\Database\Eloquent\Builder|\Spatie\Activitylog\Models\Activity inLog($logNames)
+ * @method static \Illuminate\Database\Eloquent\Builder|\Spatie\Activitylog\Models\Activity newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder|\Spatie\Activitylog\Models\Activity newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder|\Spatie\Activitylog\Models\Activity query()
+ */
+class Activity extends Model
+{
+}

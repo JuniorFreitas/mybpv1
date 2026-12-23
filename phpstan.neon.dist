@@ -1,0 +1,19 @@
+# E2-01 — Análise estática (Larastan). A baseline congela os erros que já existem na branch:
+# o CI falha só com erro NOVO. Ao corrigir um erro antigo, regenere a baseline (ver docs/roadmap).
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+    paths:
+        - app
+        - bootstrap/app.php
+        - config
+        - routes
+    tmpDir: storage/framework/cache/phpstan
+    reportUnmatchedIgnoredErrors: false
+    treatPhpDocTypesAsCertain: false
+    # E2-14: docblocks extras só para a análise (não afetam a execução).
+    stubFiles:
+        - stubs/phpstan/SpatieActivity.stub

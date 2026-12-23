@@ -1,0 +1,8 @@
+# Bibliotecas de terceiros copiadas para o projeto
+*.min.js
+resources/js/components/Select2/depends/
+resources/js/g/controle-ponto/camera/adapter-latest.js
+resources/js/jquery.mask.js
+resources/js/jquery.maskMoney.js
+resources/js/bootstraptable.js
+resources/js/tinymce/

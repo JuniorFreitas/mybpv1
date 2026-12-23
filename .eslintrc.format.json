@@ -1,0 +1,53 @@
+{
+    "root": true,
+    "parser": "vue-eslint-parser",
+    "parserOptions": {
+        "ecmaVersion": "latest",
+        "sourceType": "module",
+        "ecmaFeatures": {
+            "jsx": true
+        }
+    },
+    "env": {
+        "browser": true,
+        "es2022": true,
+        "node": true
+    },
+    "plugins": [
+        "vue",
+        "prettier"
+    ],
+    "rules": {
+        "vue/first-attribute-linebreak": "error",
+        "vue/v-on-style": "error",
+        "vue/html-self-closing": [
+            "error",
+            {
+                "html": {
+                    "void": "any",
+                    "normal": "always",
+                    "component": "always"
+                }
+            }
+        ]
+    },
+    "overrides": [
+        {
+            "files": [
+                "*.js"
+            ],
+            "rules": {
+                "prettier/prettier": "error"
+            }
+        }
+    ],
+    "ignorePatterns": [
+        "resources/js/components/AutoComplete.vue",
+        "resources/js/components/FormularioDefault.vue",
+        "resources/js/components/DatePicker.vue",
+        "resources/js/components/controle-exames/ControleExames.vue",
+        "resources/js/components/vagas-abertas/VagasAbertas.vue",
+        "resources/js/g/**/app_old.js",
+        "resources/js/g/planejamento/requisicao-vagas/campos-custom.js"
+    ]
+}

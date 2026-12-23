@@ -1,0 +1,19 @@
+{
+    "preset": "laravel",
+    "rules": {
+        "ordered_traits": false,
+        "php_unit_method_casing": false
+    },
+    "exclude": [
+        "bootstrap/cache",
+        "storage",
+        "vendor",
+        "node_modules",
+        "public",
+        "scripts",
+        "docs",
+        "_ide_helper.php",
+        "_ide_helper_models.php",
+        ".phpstorm.meta.php"
+    ]
+}

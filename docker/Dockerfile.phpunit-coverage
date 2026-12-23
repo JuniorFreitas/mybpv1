@@ -1,0 +1,27 @@
+FROM php:8.5-cli
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libsqlite3-dev \
+        libzip-dev \
+        libicu-dev \
+        libpng-dev \
+        libjpeg-dev \
+        libfreetype6-dev \
+        unzip \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j"$(nproc)" \
+        pdo_sqlite \
+        zip \
+        intl \
+        gd \
+        bcmath \
+    && pecl install pcov \
+    && docker-php-ext-enable pcov \
+    && { \
+        echo "pcov.enabled=1"; \
+        echo "pcov.directory=/usr/share/nginx/html/app"; \
+        echo "memory_limit=512M"; \
+    } > /usr/local/etc/php/conf.d/zz-coverage.ini \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /usr/share/nginx/html

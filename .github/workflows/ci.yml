@@ -1,0 +1,229 @@
+name: CI
+
+# Testes e qualidade em todo PR e push. Não faz deploy (ver deploy-*.yml).
+# Bloqueia: Pint, Larastan (erros novos além da baseline), autoload PSR-4 estrito, PHPUnit (suíte inteira), cobertura de 80% nos contextos DDD,
+#           ESLint em arquivos NOVOS e build de produção do front.
+# Só informa: ESLint em arquivos modificados.
+on:
+  pull_request:
+    branches: [main, master, develop, homolog, "featur/*"]
+  push:
+    branches: [main, master, develop, homolog, "featur/*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PHP_VERSION: "8.5"   # mesma versão da imagem de produção (Dockerfile)
+  PHP_EXTENSIONS: pdo_sqlite, sqlite3, mbstring, xml, zip, intl, gd, bcmath, exif, pcntl, posix
+  NODE_VERSION: "24"   # .nvmrc
+
+jobs:
+  testes-php:
+    name: PHPUnit (SQLite em memória)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+          tools: composer:v2
+
+      - name: Cache do Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Dependências PHP
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Chave de aplicação descartável
+        run: echo "APP_KEY=base64:$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+
+      # Classe fora do PSR-4 (nome do arquivo diferente do nome da classe) não é carregada pelo autoload.
+      - name: Autoload PSR-4 estrito
+        run: composer dump-autoload --strict-psr --strict-ambiguous --no-scripts
+
+      # phpunit.xml força DB_CONNECTION=sqlite e DB_DATABASE=:memory: (AGENTS.md §16).
+      - name: PHPUnit
+        run: php -d memory_limit=1G vendor/bin/phpunit
+
+      - name: Pendências da regressão não podem crescer
+        env:
+          EVENT_BEFORE: ${{ github.event.before }}
+        run: .github/scripts/pendencias-nao-crescem.sh
+
+  analise-php:
+    name: Pint + Larastan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+          tools: composer:v2
+
+      - name: Cache do Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Dependências PHP
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      # O PHP do projeto está todo formatado: qualquer arquivo fora do padrão bloqueia (exclusões no pint.json).
+      - name: Pint
+        run: vendor/bin/pint --test
+
+      # Só falha com erro novo; os antigos estão em phpstan-baseline.neon.
+      - name: Larastan (nível 5 + baseline)
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=2G
+
+  cobertura-ddd:
+    name: Cobertura dos contextos DDD
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: pcov
+          tools: composer:v2
+
+      - name: Cache do Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Dependências PHP
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Chave de aplicação descartável
+        run: echo "APP_KEY=base64:$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+
+      - name: Validar cobertura mínima de 80% nos Bounded Contexts DDD
+        run: |
+          php ./vendor/bin/phpunit --coverage-clover=/tmp/mybp-clover.xml \
+            tests/Unit/Domain/Shared tests/Unit/Infrastructure/Shared \
+            tests/Unit/Domain/Afastamento tests/Unit/Application/Afastamento tests/Unit/Infrastructure/Afastamento \
+            tests/Unit/Domain/Anexo tests/Unit/Application/Anexo tests/Unit/Infrastructure/Anexo \
+            tests/Unit/Domain/Movimentacao tests/Unit/Application/Movimentacao tests/Unit/Infrastructure/Movimentacao \
+            tests/Unit/Domain/Cih tests/Unit/Application/Cih tests/Unit/Infrastructure/Cih \
+            tests/Unit/Domain/SaudeOcupacional tests/Unit/Application/SaudeOcupacional tests/Unit/Infrastructure/SaudeOcupacional \
+            tests/Unit/Domain/PontoEletronico tests/Unit/Application/PontoEletronico tests/Unit/Infrastructure/PontoEletronico \
+            tests/Unit/Domain/Recrutamento tests/Unit/Application/Recrutamento tests/Unit/Infrastructure/Recrutamento \
+            tests/Unit/Domain/Admissao tests/Unit/Application/Admissao tests/Unit/Infrastructure/Admissao \
+            tests/Unit/Domain/Avaliacao tests/Unit/Application/Avaliacao tests/Unit/Infrastructure/Avaliacao \
+            tests/Unit/Domain/AssinaturaDigital tests/Unit/Application/AssinaturaDigital tests/Unit/Infrastructure/AssinaturaDigital \
+            tests/Unit/Domain/Identidade tests/Unit/Application/Identidade tests/Unit/Infrastructure/Identidade \
+            tests/Unit/Domain/Whatsapp/TelefoneEModulosWhatsappTest.php
+          php scripts/check-coverage-threshold.php /tmp/mybp-clover.xml 80 \
+            app/Domain/Shared app/Infrastructure/Shared \
+            app/Domain/Afastamento app/Application/Afastamento app/Infrastructure/Afastamento \
+            app/Domain/Anexo app/Application/Anexo app/Infrastructure/Anexo \
+            app/Domain/Movimentacao app/Application/Movimentacao app/Infrastructure/Movimentacao \
+            app/Domain/Cih app/Application/Cih app/Infrastructure/Cih \
+            app/Domain/SaudeOcupacional app/Application/SaudeOcupacional app/Infrastructure/SaudeOcupacional \
+            app/Domain/PontoEletronico app/Application/PontoEletronico app/Infrastructure/PontoEletronico \
+            app/Domain/Recrutamento app/Application/Recrutamento app/Infrastructure/Recrutamento \
+            app/Domain/Admissao app/Application/Admissao app/Infrastructure/Admissao \
+            app/Domain/Avaliacao app/Application/Avaliacao app/Infrastructure/Avaliacao \
+            app/Domain/AssinaturaDigital app/Application/AssinaturaDigital app/Infrastructure/AssinaturaDigital \
+            app/Domain/Identidade app/Application/Identidade app/Infrastructure/Identidade \
+            app/Domain/Whatsapp/ValueObjects app/Domain/Whatsapp/Contracts
+
+  frontend:
+    name: ESLint + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Dependências JS
+        run: npm ci --no-audit --no-fund
+
+      - name: Formatação do front
+        run: npm run formatar:conferir
+
+      - name: ESLint — arquivos novos
+        env:
+          EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          novos=$(.github/scripts/arquivos-alterados.sh A 'resources/js/*.js' 'resources/js/*.vue')
+          if [ -z "$novos" ]; then echo "Nenhum arquivo JS/Vue novo."; exit 0; fi
+          echo "$novos" | xargs npx eslint --max-warnings=0
+
+      - name: ESLint — arquivos modificados (não bloqueia)
+        continue-on-error: true
+        env:
+          EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          alterados=$(.github/scripts/arquivos-alterados.sh M 'resources/js/*.js' 'resources/js/*.vue')
+          if [ -z "$alterados" ]; then echo "Nenhum arquivo JS/Vue modificado."; exit 0; fi
+          echo "$alterados" | xargs npx eslint
+
+      # Mesmo build do deploy + verificação de segredos no bundle.
+      - name: Build de produção
+        run: npm run production
+
+  telas:
+    name: Telas por perfil (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}, pdo_sqlite
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Dependências
+        run: |
+          composer install --prefer-dist --no-interaction --no-progress
+          npm ci --no-audit --no-fund
+
+      - name: Build do front
+        run: npm run production
+
+      - name: Testes de tela (banco descartável)
+        run: npm run test:telas
+
