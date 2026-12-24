@@ -61,6 +61,16 @@ RUN --mount=type=secret,id=frontend_env,required=true \
     && mkdir -p public/css
 
 # -----------------------------------------------------------------------------
+# source — código da app sem o que só serve ao build do frontend. Remover aqui
+# (e não no runtime) para os arquivos não ficarem numa camada da imagem final.
+# -----------------------------------------------------------------------------
+FROM ${BASE_IMAGE} AS source
+
+USER root
+COPY . /src/
+RUN rm -rf /src/resources/js /src/resources/template
+
+# -----------------------------------------------------------------------------
 # runtime — imagem da app (sem Composer)
 # -----------------------------------------------------------------------------
 FROM ${BASE_IMAGE}
@@ -74,7 +84,7 @@ COPY .deploy/php/fpm-pool.d/zz-cve-2026-115560.conf /etc/php-fpm.d/zz-cve-2026-1
 COPY .deploy/php/fpm-pool.d/zz-mybp-fpm-harden.conf /etc/php-fpm.d/zz-mybp-fpm-harden.conf
 COPY .deploy/php/php.ini-production /etc/php.ini
 
-COPY --chown=101:101 . /usr/share/nginx/html/
+COPY --from=source --chown=101:101 /src/ /usr/share/nginx/html/
 COPY --from=vendor --chown=101:101 /app/vendor /usr/share/nginx/html/vendor
 COPY --from=assets --chown=101:101 /app/public/build /usr/share/nginx/html/public/build
 COPY --from=assets --chown=101:101 /app/public/js /usr/share/nginx/html/public/js

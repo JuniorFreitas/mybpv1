@@ -11,6 +11,9 @@
 .notebook
 .specs
 .dev
+.devteam
+.harness
+.specs
 
 .env
 .env.*
@@ -55,3 +58,25 @@ public/build
 public/js
 public/css
 public/hot
+
+# Documentação e arquivos de desenvolvimento que o app não lê.
+# Em docs/ o runtime usa: manual-completo (manual.html, img, base-conhecimento) e openapi.
+docs/*
+!docs/manual-completo
+!docs/openapi
+docs/manual-completo/*.pdf
+docs/manual-completo/*.py
+docs/manual-completo/*.sh
+docs/manual-completo/paginas.json
+docs/manual-completo/ferramentas
+docs/manual-completo/modelo
+docs/manual-completo/secoes
+*.md
+test-results
+opencode.json
+playwright.config.ts
+deploy-full.sh
+deployDocker.sh
+docker-compose*.yml
+**/.DS_Store
+.
