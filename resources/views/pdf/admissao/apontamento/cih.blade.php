@@ -1,9 +1,17 @@
 @extends('layouts.pdf')
 @section('title','RELATÓRIO CIH PERÍODO')
+@php
+    // Relatórios grandes são renderizados em partes e mesclados: só a primeira
+    // parte leva cabeçalho/título (o rodapé é desenhado na última por CihRelatorioPdfGerador)
+    $primeiraParte = $dados['primeira_parte'] ?? true;
+@endphp
 @section('empresa')
-    @include('layouts.cabecalioEmpresaJob')
+    @if($primeiraParte)
+        @include('layouts.cabecalioEmpresaJob')
+    @endif
 @endsection
 @section('conteudo')
+    @if($primeiraParte)
     <h5 class="text-center text-uppercase" style="margin-top: 30px">
         {{$usuario['razao_social']}} <br> REGISTRO DE JUSTIFICATIVA DE PONTO
         @if($dados['filtro_periodo'])
@@ -11,14 +19,20 @@
             à {{(new \MasterTag\DataHora($dados['data_fim']))->dataCompleta()}} <br>
         @endif
     </h5>
+    @endif
 
-    <table class="dados tabela-cih" border="0" style="margin-top: 20px">
+    @php
+        $usaArea = $dados['modelo_cih_config'] === 'area';
+        $cont = $dados['numero_inicial'] ?? 1;
+    @endphp
+
+    <table class="dados tabela-cih" border="0" style="margin-top: {{ $primeiraParte ? '20px' : '0' }};">
         <thead>
             <tr class="bg-default">
                 <th class="text-center" style="width: 3%;">N</th>
                 <th class="text-center" style="width: 9%;">Colaborador</th>
                 <th class="text-center" style="width: 10%;">Cargo</th>
-                <th class="text-center" style="width: 9%;">{{ $dados['modelo_cih_config'] == "area" ? "Área" : "Centro de Custo" }}</th>
+                <th class="text-center" style="width: 9%;">{{ $usaArea ? "Área" : "Centro de Custo" }}</th>
                 <th class="text-center" style="width: 8%;">Data ocorrência</th>
                 <th class="text-center" style="width: 8%;">Ocorrência</th>
                 <th class="text-center" style="width: 8%;">Responsável Lançamento</th>
@@ -30,29 +44,21 @@
             </tr>
         </thead>
         <tbody>
-        <?php $cont = 1; ?>
         @foreach($dados['rows'] as $cih)
             <tr>
-                <td class="text-center">{{ $cont }}</td>
-                <td class="text-center">{{ $cih['colaborador'] }}</td>
-                <td class="text-center">{{ $cih['cargo'] }}</td>
-                <td class="text-center">{{ $dados['modelo_cih_config'] === "area" ? $cih['area'] : $cih['centro_de_custo'] }}</td>
-                <td class="text-center">{{$cih['data_ocorrencia']}}</td>
-                <td class="text-center" style="text-transform: uppercase">{{ $cih['tag'] }}</td>
-                <td class="text-center" style="text-transform: uppercase">{{ $cih['responsavel_lancamento'] }}</td>
-                <td class="text-center" style="text-transform: uppercase">{{ $cih['acao'] }}</td>
-                <td class="text-center" style="text-transform: uppercase">
-                    {{ $cih['status'] }}<br>
-                    {{ $cih['data_aprovacao'] }}
-                </td>
-                <td class="text-center" style="text-transform: uppercase">{{ $cih['responsavel_aprovacao'] }}</td>
-                <td class="text-center" style="text-transform: uppercase">
-                    {{ $cih['resposta_rh'] }}<br>
-                    {{ $cih['data_aprovacao_rh'] }}
-                </td>
-                <td class="text-center" style="text-transform: uppercase">{{ $cih['rh_aprovacao'] }}</td>
+                <td>{{ $cont++ }}</td>
+                <td>{{ $cih['colaborador'] }}</td>
+                <td>{{ $cih['cargo'] }}</td>
+                <td>{{ $usaArea ? $cih['area'] : $cih['centro_de_custo'] }}</td>
+                <td>{{ $cih['data_ocorrencia'] }}</td>
+                <td class="up">{{ $cih['tag'] }}</td>
+                <td class="up">{{ $cih['responsavel_lancamento'] }}</td>
+                <td class="up">{{ $cih['acao'] }}</td>
+                <td class="up">{{ $cih['status'] }}<br>{{ $cih['data_aprovacao'] }}</td>
+                <td class="up">{{ $cih['responsavel_aprovacao'] }}</td>
+                <td class="up">{{ $cih['resposta_rh'] }}<br>{{ $cih['data_aprovacao_rh'] }}</td>
+                <td class="up">{{ $cih['rh_aprovacao'] }}</td>
             </tr>
-            <?php $cont++; ?>
         @endforeach
         </tbody>
     </table>
@@ -68,6 +74,20 @@
             border-collapse: collapse;
             font-family: Helvetica, Arial, sans-serif;
             font-size: 7.5pt;
+        }
+
+        /* layout pdf aplica padding na própria table.dados, o que separa os blocos */
+        table.dados.tabela-cih {
+            padding: 0;
+            margin-bottom: 0;
+        }
+
+        .tabela-cih td {
+            text-align: center;
+        }
+
+        .tabela-cih td.up {
+            text-transform: uppercase;
         }
 
         .tabela-cih thead {

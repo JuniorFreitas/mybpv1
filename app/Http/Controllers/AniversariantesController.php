@@ -231,7 +231,7 @@ class AniversariantesController extends Controller
             $usuario['logo'] = auth()->user()->ClientesLogo[0]->urlThumb;
         }
 
-        JobExportaPdf::dispatch($usuario, "Relatório - Aniversariantes de " . $mes . " (PDF)", $dados, $nameArquivo, $view);
+        JobExportaPdf::dispatch($usuario, "Relatório - Aniversariantes de " . $mes . " (PDF)", $dados, $nameArquivo, $view, comRodape: true);
         return response()->json(['msg' => 'Estamos gerando seu arquivo pdf, assim que finalizado você será notificado.']);
     }
 

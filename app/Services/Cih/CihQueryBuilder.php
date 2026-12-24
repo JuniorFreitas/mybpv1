@@ -149,6 +149,23 @@ class CihQueryBuilder
         ];
     }
 
+    /**
+     * Relacionamentos do relatório PDF (Colaboradores já traz Curriculo e Admissao).
+     */
+    private function getPdfReportRelationships(): array
+    {
+        return [
+            'Colaboradores.VagaAberta:id,vaga_id',
+            'Colaboradores.VagaAberta.Vaga:id,nome',
+            'Tag:id,label',
+            'Area:id,label',
+            'CentroDeCusto:id,label',
+            'ResponsavelLancamento:id,nome',
+            'ResponsavelAprovacao:id,nome',
+            'RhAprovacao:id,nome',
+        ];
+    }
+
     private function applyFilters(Builder $query): void
     {
         (new CihFilterApplier($this->filtros))->apply($query);
@@ -157,6 +174,19 @@ class CihQueryBuilder
     public static function forListing(User $user, array $filtros = []): Builder
     {
         return (new self($user, $filtros, false))->build();
+    }
+
+    /**
+     * Relatório PDF: mesmo escopo de visibilidade da listagem, sem ordenação
+     * (o consumidor pagina por id com chunkByIdDesc).
+     */
+    public static function forPdfReport(User $user, array $filtros = []): Builder
+    {
+        $builder = new self($user, $filtros, false);
+        $query = $builder->acessoService->queryBaseComEscopo($user, $builder->getPdfReportRelationships());
+        $builder->applyFilters($query);
+
+        return $query->select(self::LISTING_COLUMNS);
     }
 
     public static function forExport(User $user, array $filtros = []): Builder

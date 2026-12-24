@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Events\Notificacoes\NotificacaoEvent;
 use App\Models\Exportacao;
+use App\Support\Pdf\RodapeDocumentoPdf;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -31,7 +32,7 @@ class JobExportaPdf implements ShouldQueue
      *
      * @return void
      */
-    public function __construct($usuario, $local, $model, $nome_arquivo, $view)
+    public function __construct($usuario, $local, $model, $nome_arquivo, $view, public bool $comRodape = false)
     {
         $this->model = $model;
         $this->nome_arquivo = $nome_arquivo;
@@ -53,6 +54,11 @@ class JobExportaPdf implements ShouldQueue
             'tempDir' => storage_path('logs/')
         ])->loadView($this->view, [ 'dados' => $this->model, 'usuario' => $this->usuario])
                     ->setPaper('A4', 'landscape');
+
+        // Views que incluem layouts.rodapePdfJob reservam a faixa; o texto é desenhado aqui
+        if ($this->comRodape) {
+            app(RodapeDocumentoPdf::class)->desenharNaUltimaPagina($pdf, $this->usuario);
+        }
 
         \Storage::disk('disco-exportacao')->put($this->nome_arquivo, $pdf->output());
 
