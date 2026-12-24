@@ -33,4 +33,29 @@ class PontoEletronicoFormataTempoTest extends TestCase
         $this->assertSame('0h:00m', PontoEletronico::formataTempo(0));
         $this->assertSame('0h:00m', PontoEletronico::formataTempo(null));
     }
+
+    #[Test]
+    public function saldo_negativo_mantem_o_sinal(): void
+    {
+        $this->assertSame('-15h:20m', PontoEletronico::formataTempo(-920));
+        $this->assertSame('-0h:05m', PontoEletronico::formataTempo('-5'));
+    }
+
+    #[Test]
+    public function fracao_negativa_menor_que_um_minuto_vira_zero_sem_sinal(): void
+    {
+        $this->assertSame('0h:00m', PontoEletronico::formataTempo(-0.5));
+    }
+
+    #[Test]
+    public function soma_horas_acima_de_um_mes(): void
+    {
+        $this->assertSame('1000h:00m', PontoEletronico::formataTempo(60000));
+    }
+
+    #[Test]
+    public function descarta_fracao_de_minuto(): void
+    {
+        $this->assertSame('2h:05m', PontoEletronico::formataTempo(125.9));
+    }
 }

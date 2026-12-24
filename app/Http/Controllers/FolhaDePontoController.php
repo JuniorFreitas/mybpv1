@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Ponto\RelatorioSinteticoExportacaoRequest;
+use App\Models\Admissao;
+use App\Models\CentroCusto;
 use App\Models\EmpresaConfig;
 use App\Models\EmpresaEscala;
 use App\Models\FeedbackCurriculo;
@@ -12,6 +15,7 @@ use App\Models\Sistema;
 use App\Models\User;
 use Carbon\CarbonInterval;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use MasterTag\DataHora;
 use PDF;
@@ -419,22 +423,39 @@ class FolhaDePontoController extends Controller
 
     public function relatoriosintetico(Request $request)
     {
-        return view('g.controle-ponto.relatorio-sintetico.index');
+        $empresaId = auth()->user()->empresa_id;
+        $listaCcs = (new CentroCusto())->listaCentroCustoPorCnpj($empresaId);
+        $listaCnpjs = $listaCcs instanceof \Illuminate\Support\Collection
+            ? $listaCcs->get('cnpjs', collect())
+            : [];
+
+        return view('g.controle-ponto.relatorio-sintetico.index', compact('listaCnpjs'));
     }
 
-    public function relatoriosinteticoexportacao(Request $request)
+    public function relatoriosinteticoexportacao(RelatorioSinteticoExportacaoRequest $request)
     {
-
         $empresa_id = auth()->user()->empresa_id;
         $usuario_id = auth()->id();
-        $request->status = 'admitidos';
+        $status = $request->input('status', 'admitidos');
+        $admitido = $status === 'admitidos';
+        $statusAdmissao = $admitido ? Admissao::STATUS_ADMISSAO_ADMITIDO : Admissao::STATUS_DEMITIDO;
 
+        $dia_inicial_frequencia = str_pad(
+            (string) max(1, (int) (EmpresaConfig::whereEmpresaId($empresa_id)->value('dia_nova_frequencia') ?: 1)),
+            2,
+            '0',
+            STR_PAD_LEFT
+        );
 
-        $dia_inicial_frequencia = EmpresaConfig::whereEmpresaId($empresa_id)->first(['dia_nova_frequencia'])->dia_nova_frequencia;
+        $campoCnpj = trim((string) $request->input('campo_cnpj', ''));
+        $centroCustoFilialId = $request->filled('centro_custo_filial_id') ? (int) $request->input('centro_custo_filial_id') : null;
+        $chaveLotacao = $campoCnpj !== '' ? $campoCnpj : ($centroCustoFilialId ?? 'matriz');
 
-        $correlation_id = "{$empresa_id}_{$usuario_id}_{$dia_inicial_frequencia}_" . date('m_Y') . "_{$request->status}_{$request->centro_custo_filial_id}";
+        $correlation_id = "{$empresa_id}_{$usuario_id}_{$dia_inicial_frequencia}_" . date('m_Y') . "_{$status}_{$chaveLotacao}";
 
-        $dataInicialMes = new DataHora("{$dia_inicial_frequencia}/" . $request->mes . "/" . $request->ano . " 00:00:00");
+        $mes = str_pad((string) (int) $request->input('mes'), 2, '0', STR_PAD_LEFT);
+        $ano = (int) $request->input('ano');
+        $dataInicialMes = new DataHora("{$dia_inicial_frequencia}/{$mes}/{$ano} 00:00:00");
         $dataFimMes = clone $dataInicialMes;
         $dataFimMes->addDia(30);
 
@@ -443,24 +464,82 @@ class FolhaDePontoController extends Controller
         $inicio = new DataHora($intervalo[0] . " 00:00:00");
         $fim = new DataHora($intervalo[1] . " 23:59:59");
 
-        $dadosDaEmpresa = !is_null($request->centro_custo_filial_id) ? Sistema::getFilial($empresa_id, $request->centro_custo_filial_id) : Sistema::getEmpresa($empresa_id);
+        $filialIdsFiltro = null;
+        $filtrarApenasMatriz = false;
+        $dadosDaEmpresa = Sistema::getEmpresa($empresa_id);
+
+        if ($campoCnpj !== '') {
+            $centroCustoModel = new CentroCusto();
+            $listaCcs = $centroCustoModel->listaCentroCustoPorCnpj($empresa_id);
+            $cnpjsMapa = $listaCcs instanceof \Illuminate\Support\Collection ? collect($listaCcs->get('cnpjs', [])) : collect();
+            $cnpjKey = preg_replace('/[^0-9]/', '', $campoCnpj) ?? '';
+            $lotacaoInfo = $cnpjsMapa->get($campoCnpj) ?? ($cnpjKey !== '' ? $cnpjsMapa->get($cnpjKey) : null);
+
+            if (!$lotacaoInfo) {
+                abort(403, 'A lotação informada não pertence à empresa autenticada.');
+            }
+
+            if (!empty($lotacaoInfo['matriz'])) {
+                $filtrarApenasMatriz = true;
+            } else {
+                $centrosDoCnpj = $centroCustoModel->centrosDoCnpj($listaCcs, $campoCnpj);
+                $filialIdsFiltro = $centrosDoCnpj
+                    ? $centrosDoCnpj->pluck('filial_id')->filter()->map(fn ($id) => (int) $id)->values()->all()
+                    : [];
+
+                if (!empty($filialIdsFiltro)) {
+                    $dadosDaEmpresa = Sistema::getFilial($empresa_id, $filialIdsFiltro[0]);
+                } elseif ($lotacaoInfo) {
+                    $dadosDaEmpresa = array_merge($dadosDaEmpresa, [
+                        'razao_social' => $lotacaoInfo['razao_social'] ?? ($dadosDaEmpresa['razao_social'] ?? ''),
+                        'nome_fantasia' => $lotacaoInfo['nome_fantasia'] ?? ($dadosDaEmpresa['nome_fantasia'] ?? ''),
+                        'cnpj' => $lotacaoInfo['cnpj'] ?? ($dadosDaEmpresa['cnpj'] ?? ''),
+                    ]);
+                }
+            }
+        } elseif (!is_null($centroCustoFilialId)) {
+            $filialPertenceEmpresa = DB::table('centro_custo_filials')
+                ->where('id', $centroCustoFilialId)
+                ->where('empresa_id', $empresa_id)
+                ->whereNull('deleted_at')
+                ->exists();
+
+            if (!$filialPertenceEmpresa) {
+                abort(403, 'A lotação informada não pertence à empresa autenticada.');
+            }
+
+            $filialIdsFiltro = [$centroCustoFilialId];
+            $dadosDaEmpresa = Sistema::getFilial($empresa_id, $centroCustoFilialId);
+        } else {
+            $filtrarApenasMatriz = true;
+        }
+
+        $inicioSql = $inicio->dataHoraInsert();
+        $fimSql = $fim->dataHoraInsert();
 
         $funcionarios = PontoEletronico::selectRaw('funcionario_id, COUNT(funcionario_id) as funcionario_count')
-            ->whereBetween('created_at', [$inicio->dataHoraInsert(), $fim->dataHoraInsert()])
+            ->whereBetween('created_at', [$inicioSql, $fimSql])
             ->where('empresa_id', $empresa_id)
-            ->whereHas('Funcionario.Feedback', function ($q) use ($request) {
-                if ($request->filled('status')) {
-                    $q->when($request->status == 'admitidos', function ($query) {
+            ->whereHas('Funcionario.Feedback', function ($q) use ($empresa_id, $admitido, $statusAdmissao, $filtrarApenasMatriz, $filialIdsFiltro) {
+                $q->where('empresa_id', $empresa_id)
+                    ->when($admitido, function ($query) {
                         $query->admitidos();
                     }, function ($query) {
                         $query->demitidos();
+                    })
+                    ->whereHas('Admissao', function ($q) use ($statusAdmissao, $filtrarApenasMatriz, $filialIdsFiltro) {
+                        $q->where('status', $statusAdmissao)
+                            ->when($filtrarApenasMatriz, function ($query) {
+                                $query->whereNull('centro_custo_filial_id');
+                            })
+                            ->when(is_array($filialIdsFiltro), function ($query) use ($filialIdsFiltro) {
+                                if (empty($filialIdsFiltro)) {
+                                    $query->whereRaw('1 = 0');
+                                } else {
+                                    $query->whereIn('centro_custo_filial_id', $filialIdsFiltro);
+                                }
+                            });
                     });
-                }
-                $q->whereHas('Admissao', function ($q) use ($request) {
-                    $q->when($request->filled('centro_custo_filial_id'), function ($query) use ($request) {
-                        $query->where('centro_custo_filial_id', $request->centro_custo_filial_id);
-                    });
-                });
             })
             ->groupBy('funcionario_id')
             ->havingRaw('funcionario_count > 1')
@@ -469,40 +548,50 @@ class FolhaDePontoController extends Controller
 
         $ll = [];
 
-        foreach ($funcionarios as $funcionario_id) {
-            $consulta = PontoEletronico::whereBetween('created_at', [$inicio->dataHoraInsert(), $fim->dataHoraInsert()])
-                ->whereFuncionarioId($funcionario_id)
-                ->orderBy('created_at');
+        if ($funcionarios->isNotEmpty()) {
+            $semPeriodoAbertoSql = 'NOT EXISTS (SELECT 1 FROM periodo_ponto_eletronicos ppe WHERE ppe.ponto_id = ponto_eletronicos.id AND ppe.saida IS NULL AND ppe.deleted_at IS NULL)';
+            $ocorrenciaFalta = (int) OcorrenciaJornada::FALTA;
+            $ocorrenciaDiaTrabalhado = (int) OcorrenciaJornada::DIA_TRABALHADO;
 
-            //Total horas normais
-            $totalFaltas = clone $consulta;
-            $totalDiasTrabalhados = clone $consulta;
-            $totalHorasNormais = clone $consulta;
-            $totalHorasNoturnas = clone $consulta;
-            $totalHorasExtra = clone $consulta;
-            $totalHorasNegativas = clone $consulta;
+            $totaisPorFuncionario = DB::table('ponto_eletronicos')
+                ->selectRaw("
+                    funcionario_id,
+                    SUM(CASE WHEN ocorrencia_id = {$ocorrenciaFalta} THEN 1 ELSE 0 END) as total_faltas,
+                    SUM(CASE WHEN ocorrencia_id = {$ocorrenciaDiaTrabalhado} THEN 1 ELSE 0 END) as total_dias_trabalhados,
+                    SUM(CASE WHEN {$semPeriodoAbertoSql} THEN COALESCE(duracao_normal, 0) ELSE 0 END) as total_horas_normais,
+                    SUM(CASE WHEN {$semPeriodoAbertoSql} THEN COALESCE(duracao_noturna, 0) ELSE 0 END) as total_horas_noturnas,
+                    SUM(CASE WHEN {$semPeriodoAbertoSql} AND duracao_extra > 0 THEN duracao_extra ELSE 0 END) as total_horas_extra,
+                    SUM(CASE WHEN {$semPeriodoAbertoSql} AND duracao_extra < 0 THEN ABS(duracao_extra) ELSE 0 END) as total_horas_negativas
+                ")
+                ->where('empresa_id', $empresa_id)
+                ->whereBetween('created_at', [$inicioSql, $fimSql])
+                ->whereIn('funcionario_id', $funcionarios->all())
+                ->groupBy('funcionario_id')
+                ->get()
+                ->keyBy('funcionario_id');
 
-            $totalHorasNormais = $totalHorasNormais->whereDoesntHave('PeriodosEmAberto')->sum('duracao_normal');
-            $totalHorasNoturnas = $totalHorasNoturnas->whereDoesntHave('PeriodosEmAberto')->sum('duracao_noturna');
-            $totalHorasExtra = $totalHorasExtra->whereDoesntHave('PeriodosEmAberto')->where('duracao_extra', '>', 0)->sum('duracao_extra');
-            $totalHorasNegativas = abs($totalHorasNegativas->whereDoesntHave('PeriodosEmAberto')->where('duracao_extra', '<', 0)->sum('duracao_extra'));
+            foreach ($funcionarios as $funcionario_id) {
+                $totais = $totaisPorFuncionario->get($funcionario_id);
+                $totalHorasNormais = (float) ($totais->total_horas_normais ?? 0);
+                $totalHorasNoturnas = (float) ($totais->total_horas_noturnas ?? 0);
+                $totalHorasExtra = (float) ($totais->total_horas_extra ?? 0);
+                $totalHorasNegativas = (float) ($totais->total_horas_negativas ?? 0);
 
-            $admitido = $request->status == 'admitidos';
+                $dadosDoFuncionario = Sistema::getColaboradorDados($funcionario_id, $empresa_id, $admitido);
 
-            $dadosDoFuncionario = Sistema::getColaboradorDados($funcionario_id, $empresa_id, $admitido);
-
-            $ll[] = [
-                'funcionario_id' => (int)$funcionario_id,
-                'empresa_id' => (int)$empresa_id,
-                'funcionario' => $dadosDoFuncionario,
-                'total_faltas' => $totalFaltas->whereOcorrenciaId(OcorrenciaJornada::FALTA)->count(),
-                'total_dias_trabalhados' => $totalDiasTrabalhados->whereOcorrenciaId(OcorrenciaJornada::DIA_TRABALHADO)->count(),
-                'total_horas_normais' => PontoEletronico::formataTempo($totalHorasNormais),
-                'total_horas_noturnas' => PontoEletronico::formataTempo($totalHorasNoturnas),
-                'total_horas_extra' => PontoEletronico::formataTempo($totalHorasExtra),
-                'total_horas_negativas' => PontoEletronico::formataTempo($totalHorasNegativas),
-                'saldo_horas' => PontoEletronico::formataTempo(($totalHorasExtra + $totalHorasNoturnas) - $totalHorasNegativas),
-            ];
+                $ll[] = [
+                    'funcionario_id' => (int)$funcionario_id,
+                    'empresa_id' => (int)$empresa_id,
+                    'funcionario' => $dadosDoFuncionario,
+                    'total_faltas' => (int) ($totais->total_faltas ?? 0),
+                    'total_dias_trabalhados' => (int) ($totais->total_dias_trabalhados ?? 0),
+                    'total_horas_normais' => PontoEletronico::formataTempo($totalHorasNormais),
+                    'total_horas_noturnas' => PontoEletronico::formataTempo($totalHorasNoturnas),
+                    'total_horas_extra' => PontoEletronico::formataTempo($totalHorasExtra),
+                    'total_horas_negativas' => PontoEletronico::formataTempo($totalHorasNegativas),
+                    'saldo_horas' => PontoEletronico::formataTempo(($totalHorasExtra + $totalHorasNoturnas) - $totalHorasNegativas),
+                ];
+            }
         }
 
         $linhas = collect($ll)->sortBy('funcionario.nome')->values()->all();

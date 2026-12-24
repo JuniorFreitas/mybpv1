@@ -579,22 +579,19 @@ class PontoEletronico extends Model {
         return $total;
     }*/
     public static function formataTempo($quantidadeMinutos) {
+        // SUM() no MySQL retorna string; frações de minuto são descartadas.
+        $minutosTotais = (float) $quantidadeMinutos;
+        $sinal = $minutosTotais < 0 ? '-' : '';
+        $minutosAbsolutos = (int) floor(abs($minutosTotais));
 
-        $data = Carbon::now();
-        $data->setSecond(0);
-        $dataComparar = $data->copy();
-        // SUM() no MySQL retorna string; Carbon só aceita int|float em addMinutes.
-        $data->addMinutes((float) $quantidadeMinutos);
-        $dataComparar->setSecond(0);
+        $horas = intdiv($minutosAbsolutos, 60);
+        $minutos = str_pad((string) ($minutosAbsolutos % 60), 2, '0', STR_PAD_LEFT);
 
-        $objeto = $data->diffAsCarbonInterval($dataComparar);
-        $horas = $objeto->d > 0 ? $objeto->d * 24 : 0;
-        $horas += $objeto->h;
-        $minutos = $objeto->i;
-        //$horas = $horas < 10 ? "0".$horas:$horas;
-        $minutos = $minutos < 10 ? "0" . $minutos : $minutos;
-        return "{$horas}h:{$minutos}m";
+        if ($horas === 0 && $minutos === '00') {
+            $sinal = '';
+        }
 
+        return "{$sinal}{$horas}h:{$minutos}m";
     }
 
     public static function duracaoJornada(EscalaJornada $jornada) {

@@ -34,7 +34,7 @@
                 <td style="text-align: center">{{$ponto['total_horas_noturnas']}}</td>
                 <td style="text-align: center">{{$ponto['total_horas_extra']}}</td>
                 <td style="text-align: center">{{$ponto['total_horas_negativas']}}</td>
-                <td style="text-align: center">{{$ponto['saldo_horas']}}</td>
+                <td style="text-align: center; white-space: nowrap">{{$ponto['saldo_horas']}}</td>
                 <td style="text-align: center">{{$ponto['total_dias_trabalhados']}}</td>
             </tr>
         @endforeach

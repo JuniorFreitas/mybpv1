@@ -84,7 +84,12 @@ class JobExportaRelatorioSinteticoPdf implements ShouldQueue
         $usuario_id = $this->usuario_id;
         $empresa_id = $this->empresa_id;
 
-        $dia_inicial_frequencia = EmpresaConfig::whereEmpresaId($empresa_id)->first(['dia_nova_frequencia'])->dia_nova_frequencia;
+        $dia_inicial_frequencia = str_pad(
+            (string) max(1, (int) (EmpresaConfig::whereEmpresaId($empresa_id)->value('dia_nova_frequencia') ?: 1)),
+            2,
+            '0',
+            STR_PAD_LEFT
+        );
 
         $correlation_id = "{$empresa_id}_{$usuario_id}_{$dia_inicial_frequencia}_" . date('m_Y') . "_{$request->status}_{$request->centro_custo_filial_id}";
 

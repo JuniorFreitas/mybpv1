@@ -268,32 +268,49 @@ class CentroCustoController extends Controller
 
     public function getFiliais(Request $request)
     {
-        $resposta = CentroCustoFilial::where('ativo', $request->ativo ?? true)
-            ->where('empresa_id', auth()->user()->empresa_id ?? $request->empresa_id)
-            ->with('Filial')
-            ->get()->map(function ($item) {
-                return [
-                    'id' => $item->id,
-                    'razao_social' => $item->Filial->dados->razao_social,
-                ];
-            });
+        $empresaId = auth()->user()?->empresa_id;
+        if (!$empresaId) {
+            return response()->json([], 200);
+        }
+
+        $resposta = $this->queryFiliaisDaEmpresa((int) $empresaId)
+            ->where('ccf.ativo', $request->boolean('ativo', true))
+            ->get();
 
         return response()->json($resposta, 200);
     }
 
     public function getFiliaisCentroDeCusto(Request $request)
     {
+        $empresaId = auth()->user()?->empresa_id;
+        if (!$empresaId) {
+            return response()->json([], 200);
+        }
 
-        $resposta = CentroCustoFilial::where('ativo',true)->where('centro_custo_id', $request->centro_custo_id)
-            ->where('empresa_id', auth()->user()->empresa_id ?? $request->empresa_id)
-            ->with('Filial')
-            ->get()->map(function ($item) {
-                return [
-                    'id' => $item->id,
-                    'razao_social' => $item->Filial->dados->razao_social,
-                ];
-            });
+        $resposta = $this->queryFiliaisDaEmpresa((int) $empresaId)
+            ->where('ccf.ativo', true)
+            ->where('ccf.centro_custo_id', (int) $request->input('centro_custo_id'))
+            ->get();
 
         return response()->json($resposta, 200);
+    }
+
+    /**
+     * Query Builder não aplica o ScopeEmpresa do TenantTrait: o empresa_id do usuário logado é obrigatório.
+     */
+    private function queryFiliaisDaEmpresa(int $empresaId): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('centro_custo_filials as ccf')
+            ->join('cliente_filials as cf', function ($join) use ($empresaId) {
+                $join->on('cf.id', '=', 'ccf.cliente_filial_id')
+                    ->where('cf.empresa_id', $empresaId)
+                    ->whereNull('cf.deleted_at');
+            })
+            ->whereNull('ccf.deleted_at')
+            ->where('ccf.empresa_id', $empresaId)
+            ->select([
+                'ccf.id',
+                DB::raw("JSON_UNQUOTE(JSON_EXTRACT(cf.dados, '$.razao_social')) as razao_social"),
+            ]);
     }
 }
