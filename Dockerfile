@@ -1,16 +1,20 @@
-# MyBP — runtime lean (php-nginx) + Composer só no stage builder
+# MyBP — runtime lean (php-nginx); Composer e Node só nos stages builder
 # Mantém entrypoint .deploy/scripts/start-phpnginx (Horizon/schedule/migrate).
 #
-# Build local (imagens da base já tagueadas):
-#   docker build -t mybp:local .
+# Build local (imagens da base já tagueadas). O segredo frontend_env é o arquivo
+# com as VITE_* (.env local, .env.prod ou .env.homol); só chaves públicas
+# entram no bundle (scripts/load-frontend-env.mjs):
+#   docker build --secret id=frontend_env,src=.env -t mybp:local .
 # Com args:
 #   docker build \
 #     --build-arg BASE_IMAGE=php-nginx:8.5-mybp \
 #     --build-arg COMPOSER_IMAGE=php-nginx:8.5-composer \
+#     --secret id=frontend_env,src=.env \
 #     -t mybp:local .
 
 ARG COMPOSER_IMAGE=juniorfreitas/php-nginx:8.5-composer
 ARG BASE_IMAGE=juniorfreitas/php-nginx:8.5
+ARG NODE_IMAGE=node:24-alpine
 
 # -----------------------------------------------------------------------------
 # vendor — composer install (não entra no runtime)
@@ -31,6 +35,32 @@ RUN composer install \
     && chown -R 101:101 /app/vendor
 
 # -----------------------------------------------------------------------------
+# assets — build do Vite (Node e node_modules não entram no runtime)
+# A saída é estática, então roda na plataforma de quem constrói (sem emulação).
+# -----------------------------------------------------------------------------
+FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS assets
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY vite.config.js ./
+COPY scripts ./scripts
+COPY resources ./resources
+
+# Mudar o segredo não invalida o cache; o hash do arquivo sim.
+ARG FRONTEND_ENV_HASH=
+RUN --mount=type=secret,id=frontend_env,required=true \
+    echo "frontend env: ${FRONTEND_ENV_HASH}" \
+    && FRONTEND_ENV_FILE=/run/secrets/frontend_env \
+       npx --no-install dotenv -e /run/secrets/frontend_env -- npm run production \
+    && { ! grep -qE '^VITE_(PUSHER|REVERB)_APP_KEY="?[A-Za-z0-9]' /run/secrets/frontend_env \
+         || grep -qE 'broadcaster:"(pusher|reverb)"' public/js/legacy-globals.js \
+         || { echo "Chave de broadcasting definida, mas o Echo ficou fora do bundle" >&2; exit 1; }; } \
+    && mkdir -p public/css
+
+# -----------------------------------------------------------------------------
 # runtime — imagem da app (sem Composer)
 # -----------------------------------------------------------------------------
 FROM ${BASE_IMAGE}
@@ -46,6 +76,9 @@ COPY .deploy/php/php.ini-production /etc/php.ini
 
 COPY --chown=101:101 . /usr/share/nginx/html/
 COPY --from=vendor --chown=101:101 /app/vendor /usr/share/nginx/html/vendor
+COPY --from=assets --chown=101:101 /app/public/build /usr/share/nginx/html/public/build
+COPY --from=assets --chown=101:101 /app/public/js /usr/share/nginx/html/public/js
+COPY --from=assets --chown=101:101 /app/public/css /usr/share/nginx/html/public/css
 COPY --chown=101:101 .deploy/scripts/start-phpnginx /start-app.sh
 
 RUN sed -i 's/\r$//' /start-app.sh /usr/share/nginx/html/.deploy/scripts/start-phpnginx \

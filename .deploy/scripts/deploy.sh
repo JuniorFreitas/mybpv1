@@ -98,57 +98,19 @@ generate_tag() {
 # Função para preparar assets
 prepare_assets() {
     local environment=$1
-    
-    echo -e "${GREEN}Preparando assets...${NC}"
-    
-    # Verificar se nvm está disponível
-    if command -v nvm &> /dev/null; then
-        echo "Usando nvm para definir versão do Node.js..."
-        nvm use
-    elif [ -f ~/.nvm/nvm.sh ]; then
-        echo "Carregando nvm..."
-        source ~/.nvm/nvm.sh
-        nvm use
-    else
-        echo -e "${YELLOW}Aviso: nvm não encontrado. Usando Node.js atual.${NC}"
-    fi
-    
-    # Verificar se node_modules existe
-    if [ ! -d "node_modules" ]; then
-        echo "Instalando dependências npm..."
-        npm install
-    fi
 
-    # .env.prod / .env.homol são gitignored — gera a partir do SSM antes do Vite
+    # O Vite roda no stage "assets" do Dockerfile; aqui só geramos as VITE_*.
     case $environment in
         "homol"|"prod")
-            echo "Gerando .env.${environment} a partir do SSM..."
+            echo -e "${GREEN}Gerando .env.${environment} a partir do SSM...${NC}"
             chmod +x ./.deploy/generate-env-build.sh
             ./.deploy/generate-env-build.sh "${environment}"
-            ;;
-    esac
-    
-    # Executar build baseado no ambiente
-    case $environment in
-        "dev")
-            echo "Executando npm run dev..."
-            npm run dev
-            ;;
-        "homol")
-            echo "Executando npm run homol..."
-            npm run homol
-            ;;
-        "prod")
-            echo "Executando npm run prod..."
-            npm run prod
+            frontend_env_file=".env.${environment}"
             ;;
         *)
-            echo "Executando npm run dev (padrão)..."
-            npm run dev
+            frontend_env_file=".env"
             ;;
     esac
-    
-    echo -e "${GREEN}Assets preparados!${NC}"
 }
 
 # Função para build da imagem Docker
@@ -173,6 +135,8 @@ build_image() {
     # Build da imagem com buildx
     docker buildx build \
         --build-arg APP_URL="${app_url}" \
+        --secret "id=frontend_env,src=${frontend_env_file}" \
+        --build-arg FRONTEND_ENV_HASH="$(git hash-object "${frontend_env_file}")" \
         --load \
         -t "${full_image_name}" \
         .
