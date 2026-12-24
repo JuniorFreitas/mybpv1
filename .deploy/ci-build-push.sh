@@ -44,26 +44,10 @@ if ! command -v aws >/dev/null 2>&1; then
 fi
 
 prepare_assets() {
-    echo "Preparando assets (npm run ${NPM_SCRIPT})..."
-    if command -v nvm >/dev/null 2>&1; then
-        nvm use || true
-    elif [[ -f "${HOME}/.nvm/nvm.sh" ]]; then
-        # shellcheck disable=SC1091
-        source "${HOME}/.nvm/nvm.sh"
-        nvm use || true
-    fi
-
-    # node_modules pode existir e ainda assim estar incompleto (ex.: sem vite)
-    if [[ ! -d node_modules ]] || [[ ! -x node_modules/.bin/vite ]]; then
-        npm install
-    fi
-
+    # O Vite roda no stage "assets" do Dockerfile; aqui só geramos as VITE_*.
     # .env.prod / .env.homol são gitignored — gera a partir do SSM
     chmod +x .deploy/generate-env-build.sh
     .deploy/generate-env-build.sh "${ENV_NAME}"
-
-    npm run "${NPM_SCRIPT}"
-    echo "Assets preparados."
 }
 
 REGISTRY_ID=$(aws ecr describe-registry --region "${AWS_REGION}" --query 'registryId' --output text)
@@ -95,6 +79,10 @@ aws ecr get-login-password --region "${AWS_REGION}" \
 echo "Build e push da imagem..."
 BUILD_ARGS=(
     --build-arg "APP_URL=${APP_URL}"
+    --secret "id=frontend_env,src=.env.${ENV_NAME}"
+    --build-arg "FRONTEND_ENV_HASH=$(git hash-object ".env.${ENV_NAME}")"
+    --provenance=false
+    --sbom=false
     --push
     -t "${FULL_IMAGE}"
     .

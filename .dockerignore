@@ -49,3 +49,9 @@ bootstrap/cache/*.php
 **/*.map
 .deploy/storage
 storage/evidencias
+
+# Gerados pelo stage assets do Dockerfile
+public/build
+public/js
+public/css
+public/hot

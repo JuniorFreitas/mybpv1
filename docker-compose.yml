@@ -6,6 +6,8 @@ services:
       args:
         BASE_IMAGE: ${BASE_IMAGE:-juniorfreitas/php-nginx:8.5}
         COMPOSER_IMAGE: ${COMPOSER_IMAGE:-juniorfreitas/php-nginx:8.5-composer}
+      secrets:
+        - frontend_env
     container_name: mybpdp
     restart: unless-stopped
     environment:
@@ -38,6 +40,10 @@ services:
       retries: 3
     networks:
       - dev
+
+secrets:
+  frontend_env:
+    file: ./.env
 
 networks:
   dev:
