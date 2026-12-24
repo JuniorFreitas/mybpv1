@@ -3,6 +3,7 @@
 namespace Tests\Unit\Services\Cih;
 
 use App\Services\Cih\CihRelatorioPdfGerador;
+use App\Support\Pdf\GeradorPdfEmPartes;
 use App\Support\Pdf\MescladorPdf;
 use App\Support\Pdf\RodapeDocumentoPdf;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
@@ -22,7 +23,7 @@ class CihRelatorioPdfGeradorTest extends TestCase
         $rodape = $this->createMock(RodapeDocumentoPdf::class);
         $rodape->expects($this->once())->method('desenharNaUltimaPagina');
 
-        $arquivo = (new CihRelatorioPdfGerador($mesclador, $rodape))->gerar($this->linhas(10), $this->dados(), $this->usuario());
+        $arquivo = (new CihRelatorioPdfGerador(new GeradorPdfEmPartes($mesclador, $rodape)))->gerar($this->linhas(10), $this->dados(), $this->usuario());
 
         try {
             $this->assertStringStartsWith('%PDF', file_get_contents($arquivo, false, null, 0, 4));
@@ -131,6 +132,6 @@ class CihRelatorioPdfGeradorTest extends TestCase
 
     private function temporarios(): int
     {
-        return count(glob(sys_get_temp_dir() . '/cih_pdf_*') ?: []);
+        return count(glob(sys_get_temp_dir() . '/pdf_partes_*') ?: []);
     }
 }

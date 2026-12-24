@@ -10,6 +10,7 @@ use App\Services\Cih\CihQueryBuilder;
 use App\Services\Cih\CihRelatorioPdfGerador;
 use App\Services\Cih\CihRelatorioPdfLinhas;
 use App\Support\Autorizacao\RegistradorHabilidades;
+use App\Support\Pdf\ArmazenamentoExportacaoPdf;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -18,7 +19,6 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Gera o relatório PDF de CIH na fila: o payload leva só filtros, a consulta
@@ -55,6 +55,7 @@ class JobExportaCihPdf implements ShouldQueue, ShouldBeUnique
         CihRelatorioPdfLinhas $linhasService,
         CihRelatorioPdfGerador $gerador,
         RegistradorHabilidades $habilidades,
+        ArmazenamentoExportacaoPdf $armazenamento,
     ): void
     {
         $user = User::find($this->userId);
@@ -85,7 +86,7 @@ class JobExportaCihPdf implements ShouldQueue, ShouldBeUnique
             ], $this->dadosCabecalho($user));
             unset($linhas);
 
-            $this->enviarArquivo($arquivo);
+            $armazenamento->enviar($arquivo, $this->nomeArquivo);
 
             Exportacao::create([
                 'user_id' => $user->id,
@@ -106,20 +107,6 @@ class JobExportaCihPdf implements ShouldQueue, ShouldBeUnique
         } finally {
             // O worker reaproveita o processo: não pode vazar o usuário para o próximo job
             $guard->forgetUser();
-        }
-    }
-
-    private function enviarArquivo(string $arquivo): void
-    {
-        $stream = fopen($arquivo, 'rb');
-
-        try {
-            Storage::disk('disco-exportacao')->put($this->nomeArquivo, $stream);
-        } finally {
-            if (is_resource($stream)) {
-                fclose($stream);
-            }
-            @unlink($arquivo);
         }
     }
 

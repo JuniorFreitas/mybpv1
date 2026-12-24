@@ -1,12 +1,20 @@
 @extends('layouts.pdf')
 @section('title','RELATÓRIO ANIVERSARIANTES DE'.mb_strtoupper($dados['mes']))
+@php
+    // Renderizado em partes (GeradorPdfEmPartes): cabeçalho e título só na primeira
+    $primeiraParte = $dados['primeira_parte'] ?? true;
+@endphp
 @section('empresa')
-    @include('layouts.cabecalioEmpresaJob')
+    @if($primeiraParte)
+        @include('layouts.cabecalioEmpresaJob')
+    @endif
 @endsection
 @section('conteudo')
+    @if($primeiraParte)
     <h5 class="text-center text-uppercase" style="margin-top: 30px">
         {{ mb_strtoupper("Aniversariantes de ".$dados['mes']) }}
     </h5>
+    @endif
 
     <table width="100%" border="0" class="dados">
         <thead>

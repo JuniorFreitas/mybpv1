@@ -273,7 +273,10 @@
             </p>
         </div>
     </div>
-    <div style="page-break-after: always;"></div>
+    {{-- Renderizado em partes (GeradorPdfEmPartes): cada parte já começa em página nova --}}
+    @if(!$loop->last)
+        <div style="page-break-after: always;"></div>
+    @endif
 @endforeach
 </body>
 </html>
