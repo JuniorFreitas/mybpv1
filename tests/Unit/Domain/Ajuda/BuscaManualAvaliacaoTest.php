@@ -21,7 +21,7 @@ class BuscaManualAvaliacaoTest extends TestCase
 {
     private const BASE = __DIR__.'/../../../../docs/manual-completo/base-conhecimento/chunks.jsonl';
 
-    private const PERGUNTAS = __DIR__.'/../../../Fixtures/assistente-manual-perguntas.json';
+    private const PERGUNTAS = __DIR__.'/../../../fixtures/assistente-manual-perguntas.json';
 
     /** Mínimo de perguntas com a seção certa entre as 3 primeiras / em primeiro lugar. */
     private const MINIMO_TOP3 = 0.95;
