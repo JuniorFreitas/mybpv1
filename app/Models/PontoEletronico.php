@@ -583,7 +583,8 @@ class PontoEletronico extends Model {
         $data = Carbon::now();
         $data->setSecond(0);
         $dataComparar = $data->copy();
-        $data->addMinutes($quantidadeMinutos);
+        // SUM() no MySQL retorna string; Carbon só aceita int|float em addMinutes.
+        $data->addMinutes((float) $quantidadeMinutos);
         $dataComparar->setSecond(0);
 
         $objeto = $data->diffAsCarbonInterval($dataComparar);
