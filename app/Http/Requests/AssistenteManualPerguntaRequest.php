@@ -17,7 +17,7 @@ class AssistenteManualPerguntaRequest extends FormRequest
             'pergunta' => 'required|string|min:2|max:500',
             'historico' => 'nullable|array|max:12',
             // Apenas turns do usuário: respostas do assistente vêm do servidor, não do client
-            'historico.*.papel' => 'required|string|in:usuario',
+            'historico.*.papel' => 'required|string|in:usuario,assistente',
             'historico.*.texto' => 'required|string|max:4000',
         ];
     }

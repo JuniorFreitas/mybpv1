@@ -300,6 +300,9 @@ class PreAdmissaoController extends Controller
                     : null;
 
                 if ($podeEnviarWhatsapp && $telefonePrincipal && !is_null($empExame)) {
+                    $diaUtilService = app(\App\Domain\Calendario\DiaUtilBrasilService::class);
+                    $dataRealizacaoAjustada = $diaUtilService->resolverDataRealizacaoExame($data_realizacao);
+
                     $mensagem = app(WhatsappMessageFactory::class)->render(
                         TipoMensagemWhatsapp::ExameEncaminhamento,
                         (int) auth()->user()->empresa_id,
@@ -310,7 +313,8 @@ class PreAdmissaoController extends Controller
                             'clinica_endereco' => $empExame->dados['endereco']['endereco_completo'] ?? '',
                             'clinica_telefone' => $empExame->dados['telefone'] ?? '',
                             'data_encaminhamento' => $data_encaminhamento,
-                            'data_realizacao' => $data_realizacao,
+                            'data_realizacao' => $dataRealizacaoAjustada ?? $data_realizacao,
+                            'prazo_exame' => $diaUtilService->formatarPrazoExameWhatsapp($data_realizacao),
                         ]
                     );
 

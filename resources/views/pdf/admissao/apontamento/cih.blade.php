@@ -12,23 +12,24 @@
         @endif
     </h5>
 
-    <table width="100%" border="0" class="dados" style="margin-top: 30px">
+    <table class="dados tabela-cih" border="0" style="margin-top: 20px">
         <thead>
-            <tr class="bg-default f12">
-                <th class="text-center">N</th>
-                <th class="text-center">Colaborador</th>
-                <th class="text-center">Cargo</th>
-                <th class="text-center">{{ $dados['modelo_cih_config'] == "area" ? "Área" : "Centro de Custo" }}</th>
-                <th class="text-center">Data ocorrência</th>
-                <th class="text-center">Ocorrência</th>
-                <th class="text-center">Responsável Lançamento</th>
-                <th class="text-center">Ação</th>
-                <th class="text-center">Status Aprovação Gestor</th>
-                <th class="text-center">Responsável Aprovação Gestor</th>
-                <th class="text-center">Status Aprovação Rh</th>
-                <th class="text-center">Responsável Aprovação Rh</th>
+            <tr class="bg-default">
+                <th class="text-center" style="width: 3%;">N</th>
+                <th class="text-center" style="width: 9%;">Colaborador</th>
+                <th class="text-center" style="width: 10%;">Cargo</th>
+                <th class="text-center" style="width: 9%;">{{ $dados['modelo_cih_config'] == "area" ? "Área" : "Centro de Custo" }}</th>
+                <th class="text-center" style="width: 8%;">Data ocorrência</th>
+                <th class="text-center" style="width: 8%;">Ocorrência</th>
+                <th class="text-center" style="width: 8%;">Responsável Lançamento</th>
+                <th class="text-center" style="width: 13%;">Ação</th>
+                <th class="text-center" style="width: 8%;">Status Aprovação Gestor</th>
+                <th class="text-center" style="width: 8%;">Responsável Aprovação Gestor</th>
+                <th class="text-center" style="width: 8%;">Status Aprovação RH</th>
+                <th class="text-center" style="width: 8%;">Responsável Aprovação RH</th>
             </tr>
         </thead>
+        <tbody>
         <?php $cont = 1; ?>
         @foreach($dados['rows'] as $cih)
             <tr>
@@ -53,7 +54,7 @@
             </tr>
             <?php $cont++; ?>
         @endforeach
-
+        </tbody>
     </table>
 
     @include('layouts.rodapePdfJob')
@@ -61,31 +62,35 @@
 
 @push('style')
     <style type="text/css">
-        .tabela {
-            font-family: Helvetica, Arial, sans-serif;
-            font-size: 9pt;
+        .tabela-cih {
+            width: 100%;
+            table-layout: fixed;
             border-collapse: collapse;
-        }
-
-        tr.topo td {
-            border-bottom: 1px solid #ddd;
-            font-weight: bold;
-            text-transform: uppercase;
             font-family: Helvetica, Arial, sans-serif;
-            color: #000;
-            padding: 3px;
-            background-color: #ccc;
-
+            font-size: 7.5pt;
         }
 
-        tr.linha {
-            color: #000;
-            background-color: #F0F0F0;
+        .tabela-cih thead {
+            display: table-header-group;
         }
 
-        tr.linha td {
-            border-bottom: 1px solid #acacac;
-            padding: 4px;
+        .tabela-cih tr {
+            page-break-inside: avoid;
+        }
+
+        .tabela-cih th,
+        .tabela-cih td {
+            padding: 3px 2px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            white-space: normal;
+            vertical-align: middle;
+            line-height: 1.2;
+        }
+
+        .tabela-cih th {
+            font-size: 7.5pt;
+            font-weight: bold;
         }
 
         .proximaPagina {

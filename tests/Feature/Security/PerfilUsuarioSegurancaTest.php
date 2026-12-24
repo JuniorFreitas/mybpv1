@@ -74,9 +74,10 @@ class PerfilUsuarioSegurancaTest extends TestCase
         $this->assertSame('Vítima', $vitima->fresh()->nome);
     }
 
-    public function test_regressao_usuario_atualiza_o_proprio_nome_e_login(): void
+    public function test_regressao_usuario_atualiza_o_proprio_nome_sem_alterar_login(): void
     {
         $usuario = $this->criarUsuario();
+        $loginOriginal = $usuario->login;
         $this->actingAs($usuario);
 
         $response = $this->putJson("/g/perfil/{$usuario->id}", [
@@ -87,7 +88,7 @@ class PerfilUsuarioSegurancaTest extends TestCase
         $response->assertStatus(201);
         $usuario->refresh();
         $this->assertSame('Novo Nome', $usuario->nome);
-        $this->assertSame('novo.login', $usuario->login);
+        $this->assertSame($loginOriginal, $usuario->login);
     }
 
     // ---------- Vuln 2: exposição do api_token / IDOR em perfilUsuario ----------

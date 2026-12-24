@@ -14,7 +14,7 @@ class LoginController extends Controller
         $usuario = User::whereLogin($request->login)->whereEmpresaId($request->empresa_id)->first();
 
         if ($usuario && $usuario->ativo && password_verify($request->senha, $usuario->password)) {
-            $habilidades = $usuario->Papel->Habilidades->pluck('nome')->toArray();
+            $habilidades = $usuario->listaDeHabilidades();
             $token = $usuario->createToken($usuario->tipo, $habilidades);
 
             $usuario->update(['api_token' => $token->plainTextToken]);

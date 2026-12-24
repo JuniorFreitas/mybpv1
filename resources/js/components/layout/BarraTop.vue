@@ -25,7 +25,8 @@
                             class="form-control form-control-sm"
                             placeholder="Login"
                             autocomplete="off"
-                            onblur="valida_campo_vazio(this, 3)"
+                            disabled
+                            readonly
                         />
                     </div>
                     <fieldset>

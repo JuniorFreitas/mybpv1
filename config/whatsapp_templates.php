@@ -41,7 +41,7 @@ TXT,
         'exame_encaminhamento' => <<<'TXT'
 Prezado(a) sr(a) *{{nome_destinatario}}*, Tudo bem?
 
-Estamos encaminhando para realização de *Exame de ordem {{tipo_exame}}*, no primeiro dia útil após recebimento dessa notificação (considerar de segunda à sábado).
+Estamos encaminhando para a realização de *Exame de ordem {{tipo_exame}}*, {{prazo_exame}}.
 
 🏥 Local do Exame:
 *{{clinica_nome}}*.
@@ -80,7 +80,7 @@ TXT,
         'admissao_exame' => <<<'TXT'
 Prezado(a) sr(a) *{{nome_destinatario}}*, Tudo bem?
 
-Estamos encaminhando para realização de *Exame de ordem admissional*, no primeiro dia útil após recebimento dessa notificação (considerar de segunda à sábado).
+Estamos encaminhando para a realização de *Exame de ordem admissional*, {{prazo_exame}}.
 
 🏥 Local do Exame:
 *{{clinica_nome}}*.
