@@ -108,6 +108,7 @@ class WhatsappMessageFactory
             'mensagem_notificacao' => 'Uma nova solicitação foi registrada e está aguardando sua análise. Acesse o sistema para aprovar ou reprovar.',
             'modulo_movimentacao' => 'Férias',
             'url_sistema' => 'https://mybp.exemplo/movimentacao',
+            'prazo_exame' => 'no dia *25/06/2026*',
         ];
 
         if ($tipo === TipoMensagemWhatsapp::AdmissaoDocumentos) {

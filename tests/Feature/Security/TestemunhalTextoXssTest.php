@@ -22,6 +22,7 @@ class TestemunhalTextoXssTest extends TestCase
         config(['activitylog.enabled' => false]);
         $this->garantirTabelas();
         $this->withoutMiddleware();
+        $this->actingAs(new \App\Models\User(['id' => 1, 'nome' => 'Teste', 'empresa_id' => 1]));
     }
 
     public function test_seguranca_payload_xss_no_texto_nao_preserva_atributos_perigosos(): void

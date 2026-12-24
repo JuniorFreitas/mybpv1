@@ -1,10 +1,16 @@
 @extends('layouts.pdf_filial')
 @section('title','Relatorio de ponto')
+@php
+    // Renderizado em partes (GeradorPdfEmPartes): cabeçalho e título só na primeira
+    $primeiraParte = $dados['primeira_parte'] ?? true;
+@endphp
 @section('conteudo')
-    @include('layouts.cabecalioFilialEmpresaJob')
-    <h2 style="text-align: center">
-        RELATÓRIO SINTÉTICO DE PONTO {{ mb_strtoupper($dados['periodo']) }}
-    </h2>
+    @if($primeiraParte)
+        @include('layouts.cabecalioFilialEmpresaJob')
+        <h2 style="text-align: center">
+            RELATÓRIO SINTÉTICO DE PONTO {{ mb_strtoupper($dados['periodo']) }}
+        </h2>
+    @endif
     <table class="dados3" style="width: 98%;">
         <thead>
         <tr>
@@ -34,5 +40,5 @@
         @endforeach
         </tbody>
     </table>
-    @include('layouts.rodapePdfFilialJob')
+    @include('layouts.rodapePdfJob')
 @stop

@@ -12,11 +12,14 @@ use App\Models\ClienteFilial;
 use App\Models\FeedbackCurriculo;
 use App\Models\ResultadoIntegrado;
 use App\Models\Sistema;
+use App\Support\Pdf\LinhasAgrupadasPdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class EfetivoController extends Controller
 {
+    private const PDF_LINHAS_POR_PARTE = 80;
+
     /**
      * Display a listing of the resource.
      *
@@ -363,8 +366,30 @@ class EfetivoController extends Controller
      */
     public function exportPdf(Request $request)
     {
-        $dados = self::filtro($request)->get()->toArray();
-        $view = 'pdf.relatorio.centrosdecusto.centrosdecusto';
+        // lazy() pagina por offset: admissoes.id desempata a ordenação para não repetir/pular registros
+        $admissoes = self::filtro($request)->orderBy('admissoes.id')->lazy(500);
+
+        $linhas = [];
+        foreach ($admissoes as $admissao) {
+            $curriculo = $admissao->Feedback?->Curriculo;
+            $linhas[] = [
+                'grupo' => $admissao->centro_custo_id ?? 0,
+                'centro' => $admissao->CentroCusto?->label ?? 'SEM CENTRO DE CUSTO',
+                'codigo' => $curriculo?->id,
+                'nome' => $curriculo?->nome ?? 'NÃO INFORMADO',
+                'cargo' => $admissao->cargo ?: 'NÃO INFORMADO',
+                'salario' => $admissao->salario ?: '0,00',
+                'tipo_admissao' => $admissao->tipo_admissao ?: 'NÃO INFORMADA',
+                'data_admissao' => $admissao->data_admissao ?: 'NÃO INFORMADA',
+            ];
+        }
+
+        $dados = [
+            'rows' => LinhasAgrupadasPdf::marcar($linhas, 'grupo'),
+            'total_geral' => count($linhas),
+        ];
+        unset($linhas);
+        $view = 'pdf.relatorio.efetivo.efetivo';
         $nameArquivo = "relatorio_centro_de_custo_" . rand(1000, 9999) . "_" . date('YmdHis') . ".pdf";
 
         $usuario['empresa_id'] = auth()->user()->empresa_id;
@@ -378,7 +403,7 @@ class EfetivoController extends Controller
             $usuario['logo'] = auth()->user()->ClientesLogo[0]->urlThumb;
         }
 
-        JobExportaPdf::dispatch($usuario, "Relatório - Centro de Custo (PDF)", $dados, $nameArquivo, $view);
+        JobExportaPdf::dispatch($usuario, "Relatório - Efetivo (PDF)", $dados, $nameArquivo, $view, comRodape: true, linhasPorParte: self::PDF_LINHAS_POR_PARTE);
         return response()->json(['msg' => 'Estamos gerando seu arquivo pdf, assim que finalizado você será notificado.']);
     }
 

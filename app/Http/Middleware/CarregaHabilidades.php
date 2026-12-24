@@ -2,12 +2,10 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\Habilidade;
 use App\Models\Papel;
-use App\Models\User;
+use App\Support\Autorizacao\RegistradorHabilidades;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 
 class CarregaHabilidades
 {
@@ -23,16 +21,7 @@ class CarregaHabilidades
         if (!auth()->user()->ativo || !$this->verificaSeGrupoEstaAtivo()) {
             return redirect()->route('logout');
         }
-        $listaDeHabilidadesSistema = Habilidade::select('nome')->pluck('nome')->toArray();
-
-        foreach ($listaDeHabilidadesSistema as $habilidade) {
-            Gate::define($habilidade, function (User $usuario) use ($habilidade) {
-                if (collect($usuario->listaDeHabilidades())->search($habilidade) !== false) {
-                    return true;
-                }
-                return false;
-            });
-        }
+        (new RegistradorHabilidades())->registrar();
 
         return $next($request);
     }

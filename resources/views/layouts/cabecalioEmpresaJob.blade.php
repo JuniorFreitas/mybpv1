@@ -2,9 +2,15 @@
     <thead>
     <tr>
         <th style="font-size: 17pt; font-weight: normal !important; padding-right: 10px; width: 60px">
-            @if(!is_null($usuario['logo']))
+            @php
+                // Logo pode estar ausente/inacessível no storage: não pode derrubar o PDF
+                $logoBase64 = !empty($usuario['logo'])
+                    ? \App\Models\Sistema::convertBase3($usuario['logo'], true)
+                    : '';
+            @endphp
+            @if(!empty($logoBase64))
                 <img
-                    src="{{ \App\Models\Sistema::convertBase($usuario['logo'],true) }}"
+                    src="{{ $logoBase64 }}"
                     alt="BPSE" title="BPSE" style="height: 70px; margin-top: 0px;">
                 <br>
             @endif

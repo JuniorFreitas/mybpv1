@@ -293,6 +293,21 @@ class User extends Authenticatable
         self::GESTOR
     ];
 
+    public const HABILIDADES_AUTOMATICAS_GESTOR = [
+        'privilegio_aprovar_por_gestor',
+    ];
+
+    public const HABILIDADES_AUTOMATICAS_ADMIN_SUPORTE = [
+        'privilegio_aprovar_por_gestor',
+        'admissao_cih_privilegio_adm',
+        'admissao_cih_ver_todas',
+        'privilegio_gestao_rh',
+        'privilegio_aprovar_por_rh',
+        'privilegio_aprovar_rh',
+        'privilegio_processo_demitir',
+        'privilegio_realizar-lancamento',
+    ];
+
 
     public static function getUser($fields = null)
     {
@@ -309,6 +324,19 @@ class User extends Authenticatable
         $this->unsetRelation('Papel');
     }
 
+    public function habilidadesAutomaticasPorTipo(): array
+    {
+        if (in_array($this->tipo, [self::ADMINISTRADOR, self::SUPORTE], true)) {
+            return self::HABILIDADES_AUTOMATICAS_ADMIN_SUPORTE;
+        }
+
+        if ($this->tipo === self::GESTOR) {
+            return self::HABILIDADES_AUTOMATICAS_GESTOR;
+        }
+
+        return [];
+    }
+
     // retorna um array de habilidades
     public function listaDeHabilidades()
     {
@@ -316,27 +344,23 @@ class User extends Authenticatable
             // buscar no banco qual é o papel dele. e dair fazer o array com todas as habilidades que ele tem
             $lista = collect([]);
 
-            //foreach ($this->papel as $papel) {
-
-            //$habilidades = $papel->habilidades->pluck('nome');
-
-            if (!$this->papel) {
-                return [];
-            }
-            $habilidades = $this->papel->habilidades->pluck('nome');
-            foreach ($habilidades as $habilidade) {
-
-                if ($lista->search($habilidade) === false) {
-
-                    $lista->push($habilidade);
-
+            if ($this->papel) {
+                $habilidades = $this->papel->habilidades->pluck('nome');
+                foreach ($habilidades as $habilidade) {
+                    if ($lista->search($habilidade) === false) {
+                        $lista->push($habilidade);
+                    }
                 }
             }
 
-            //}
+            foreach ($this->habilidadesAutomaticasPorTipo() as $habilidade) {
+                if ($lista->search($habilidade) === false) {
+                    $lista->push($habilidade);
+                }
+            }
+
             $this->listaDeHabilidade = $lista->toArray();
         }
-
 
         return $this->listaDeHabilidade;
     }
@@ -833,6 +857,18 @@ class User extends Authenticatable
             } else {
                 $model->setAttribute('require_password_reset', 1);
                 $model->setAttribute('password_reset_days', 120);
+            }
+        });
+        static::updated(function ($model) {
+            if (!$model->wasChanged('login') || empty($model->login)) {
+                return;
+            }
+
+            $curriculo = Curriculo::withoutGlobalScope(\App\Scopes\ScopeEmpresa::class)->find($model->id);
+            if ($curriculo && !empty($curriculo->email) && $curriculo->email !== $model->login) {
+                $curriculo->updateQuietly([
+                    'email' => $model->login,
+                ]);
             }
         });
 //        static::created(function ($model) {

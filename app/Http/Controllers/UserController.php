@@ -392,7 +392,6 @@ class UserController extends Controller
         $dados = $request->validated();
         $usuario->update([
             'nome' => $dados['nome'],
-            'login' => $dados['login'],
         ]);
 
         if (isset($dados['foto_perfilDel'])) {

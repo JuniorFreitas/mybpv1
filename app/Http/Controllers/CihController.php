@@ -8,8 +8,8 @@ use App\Http\Requests\Cih\StoreTipoCihRequest;
 use App\Http\Requests\Cih\UpdateTipoCihRequest;
 use App\Jobs\Admissao\Apontamento\Cih\JobCihAprovarReprovar;
 use App\Jobs\Admissao\Apontamento\Cih\JobCihStore;
+use App\Jobs\Admissao\Apontamento\Cih\JobExportaCihPdf;
 use App\Jobs\JobExportaCihCsvFinal;
-use App\Jobs\JobExportaPdf;
 use App\Models\AreaEtiqueta;
 use App\Models\Arquivo;
 use App\Models\CentroCusto;
@@ -590,64 +590,23 @@ class CihController extends Controller
         $dataInicio = "";
         $dataFim = "";
         if ($filtroPeriodo) {
-            $intervalo = explode(' até ', $request->periodo);
+            $intervalo = explode(' até ', (string) $request->periodo);
             $dataInicio = (new DataHora($intervalo[0] . ' 00:00:00'))->dataHoraInsert();
-            $dataFim = (new DataHora($intervalo[1] . ' 23:59:59'))->dataHoraInsert();
+            $dataFim = (new DataHora(($intervalo[1] ?? $intervalo[0]) . ' 23:59:59'))->dataHoraInsert();
         }
 
-        $resultado = $this->filtro($request)->orderBy('data_aprovacao')->get();
+        JobExportaCihPdf::dispatch(
+            (int) auth()->id(),
+            $request->all(),
+            [
+                'filtro_periodo' => $filtroPeriodo,
+                'data_inicio' => $dataInicio,
+                'data_fim' => $dataFim,
+            ],
+            "relatorio_cih_" . (new DataHora())->nomeUnico() . ".pdf",
+            "Relatório - CIH (PDF)"
+        );
 
-        $rows = [];
-
-        foreach ($resultado as $key => $row) {
-            foreach ($row->colaboradores as $colaborador) {
-                $rows[$key] = [
-                    'colaborador' => $colaborador->Curriculo->nome,
-                    'cargo' => $colaborador->VagaAberta->Vaga->nome,
-                    'data_ocorrencia' => $row->data_lancamento ?: '',
-                    'tag' => $row->Tag ? $row->Tag->label : $row->outra_tag,
-                    'responsavel_lancamento' => $row->ResponsavelLancamento ? $row->ResponsavelLancamento->nome : '',
-                    'acao' => $row->acao,
-                    'status' => $row->status ?: "aguardando",
-                    'data_aprovacao' => $row->data_aprovacao ?: '',
-                    'responsavel_aprovacao' => $row->ResponsavelAprovacao ? $row->ResponsavelAprovacao->nome : '',
-                    'resposta_rh' => $row->resposta_rh ?: "",
-                    'data_aprovacao_rh' => $row->data_aprovacao_rh ?: '',
-                    'rh_aprovacao' => $row->RhAprovacao ? $row->RhAprovacao->nome : '',
-                ];
-
-                $modelo_cih_config = auth()->user()->EmpresaConfiguracoes->modelo_cih;
-                if ($modelo_cih_config == Cih::CONFIG_CENTRO_DE_CUSTO) {
-                    $rows[$key]['centro_de_custo'] = $row->CentroDeCusto ? $row->CentroDeCusto->label : '';
-                } else {
-                    $rows[$key]['area'] = $row->area_id && $row->Area ? $row->Area->label : $row->outra_area;
-                }
-            }
-        }
-
-        $dados = [
-            'data_inicio' => $dataInicio,
-            'data_fim' => $dataFim,
-            'filtro_periodo' => $filtroPeriodo,
-            'modelo_cih_config' => $modelo_cih_config,
-            'rows' => $rows];
-
-
-        $view = 'pdf.admissao.apontamento.cih';
-        $nameArquivo = "relatorio_cih_" . (new DataHora())->nomeUnico() . ".pdf";
-
-        $usuario['empresa_id'] = auth()->user()->empresa_id;
-        $usuario['id'] = auth()->user()->id;
-        $usuario['nome'] = auth()->user()->nome;
-        $usuario['logo'] = null;
-        $usuario['razao_social'] = auth()->user()->DadosEmpresa->razao_social;
-        $usuario['endereco'] = auth()->user()->Empresa->endereco_completo;
-        $usuario['cnpj'] = auth()->user()->DadosEmpresa->cnpj;
-        if (count(auth()->user()->ClientesLogo) > 0) {
-            $usuario['logo'] = auth()->user()->ClientesLogo[0]->urlThumb;
-        }
-
-        JobExportaPdf::dispatch($usuario, "Relatório - CIH (PDF)", $dados, $nameArquivo, $view);
         return response()->json(['msg' => 'Estamos gerando seu arquivo pdf, assim que finalizado você será notificado.']);
     }
 

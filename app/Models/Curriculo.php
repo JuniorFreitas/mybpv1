@@ -783,10 +783,22 @@ class Curriculo extends Model
     protected static function booted()
     {
         static::updating(function ($model) {
-            $model->User->find($model->id)->update([
-                'nome' => $model->nome,
-                'login' => $model->email,
-            ]);
+            $user = User::find($model->id);
+            if (!$user) {
+                return;
+            }
+
+            $dados = [];
+            if ($model->isDirty('nome') && $user->nome !== $model->nome) {
+                $dados['nome'] = $model->nome;
+            }
+            if ($model->isDirty('email') && !empty($model->email) && $user->login !== $model->email) {
+                $dados['login'] = $model->email;
+            }
+
+            if (!empty($dados)) {
+                $user->updateQuietly($dados);
+            }
         });
 
         static::addGlobalScope(new ScopeEmpresa);

@@ -17,7 +17,6 @@ class UpdatePerfilUsuarioRequest extends FormRequest
     {
         return [
             'nome' => 'required|min:3',
-            'login' => 'required|min:3',
             'foto_perfil' => 'sometimes|array',
             'foto_perfilDel' => 'sometimes|array',
         ];

@@ -1,9 +1,17 @@
 @extends('layouts.pdf')
 @section('title','RELATÓRIO CIH PERÍODO')
+@php
+    // Relatórios grandes são renderizados em partes e mesclados: só a primeira
+    // parte leva cabeçalho/título (o rodapé é desenhado na última por CihRelatorioPdfGerador)
+    $primeiraParte = $dados['primeira_parte'] ?? true;
+@endphp
 @section('empresa')
-    @include('layouts.cabecalioEmpresaJob')
+    @if($primeiraParte)
+        @include('layouts.cabecalioEmpresaJob')
+    @endif
 @endsection
 @section('conteudo')
+    @if($primeiraParte)
     <h5 class="text-center text-uppercase" style="margin-top: 30px">
         {{$usuario['razao_social']}} <br> REGISTRO DE JUSTIFICATIVA DE PONTO
         @if($dados['filtro_periodo'])
@@ -11,49 +19,48 @@
             à {{(new \MasterTag\DataHora($dados['data_fim']))->dataCompleta()}} <br>
         @endif
     </h5>
+    @endif
 
-    <table width="100%" border="0" class="dados" style="margin-top: 30px">
+    @php
+        $usaArea = $dados['modelo_cih_config'] === 'area';
+        $cont = $dados['numero_inicial'] ?? 1;
+    @endphp
+
+    <table class="dados tabela-cih" border="0" style="margin-top: {{ $primeiraParte ? '20px' : '0' }};">
         <thead>
-            <tr class="bg-default f12">
-                <th class="text-center">N</th>
-                <th class="text-center">Colaborador</th>
-                <th class="text-center">Cargo</th>
-                <th class="text-center">{{ $dados['modelo_cih_config'] == "area" ? "Área" : "Centro de Custo" }}</th>
-                <th class="text-center">Data ocorrência</th>
-                <th class="text-center">Ocorrência</th>
-                <th class="text-center">Responsável Lançamento</th>
-                <th class="text-center">Ação</th>
-                <th class="text-center">Status Aprovação Gestor</th>
-                <th class="text-center">Responsável Aprovação Gestor</th>
-                <th class="text-center">Status Aprovação Rh</th>
-                <th class="text-center">Responsável Aprovação Rh</th>
+            <tr class="bg-default">
+                <th class="text-center" style="width: 3%;">N</th>
+                <th class="text-center" style="width: 9%;">Colaborador</th>
+                <th class="text-center" style="width: 10%;">Cargo</th>
+                <th class="text-center" style="width: 9%;">{{ $usaArea ? "Área" : "Centro de Custo" }}</th>
+                <th class="text-center" style="width: 8%;">Data ocorrência</th>
+                <th class="text-center" style="width: 8%;">Ocorrência</th>
+                <th class="text-center" style="width: 8%;">Responsável Lançamento</th>
+                <th class="text-center" style="width: 13%;">Ação</th>
+                <th class="text-center" style="width: 8%;">Status Aprovação Gestor</th>
+                <th class="text-center" style="width: 8%;">Responsável Aprovação Gestor</th>
+                <th class="text-center" style="width: 8%;">Status Aprovação RH</th>
+                <th class="text-center" style="width: 8%;">Responsável Aprovação RH</th>
             </tr>
         </thead>
-        <?php $cont = 1; ?>
+        <tbody>
         @foreach($dados['rows'] as $cih)
             <tr>
-                <td class="text-center">{{ $cont }}</td>
-                <td class="text-center">{{ $cih['colaborador'] }}</td>
-                <td class="text-center">{{ $cih['cargo'] }}</td>
-                <td class="text-center">{{ $dados['modelo_cih_config'] === "area" ? $cih['area'] : $cih['centro_de_custo'] }}</td>
-                <td class="text-center">{{$cih['data_ocorrencia']}}</td>
-                <td class="text-center" style="text-transform: uppercase">{{ $cih['tag'] }}</td>
-                <td class="text-center" style="text-transform: uppercase">{{ $cih['responsavel_lancamento'] }}</td>
-                <td class="text-center" style="text-transform: uppercase">{{ $cih['acao'] }}</td>
-                <td class="text-center" style="text-transform: uppercase">
-                    {{ $cih['status'] }}<br>
-                    {{ $cih['data_aprovacao'] }}
-                </td>
-                <td class="text-center" style="text-transform: uppercase">{{ $cih['responsavel_aprovacao'] }}</td>
-                <td class="text-center" style="text-transform: uppercase">
-                    {{ $cih['resposta_rh'] }}<br>
-                    {{ $cih['data_aprovacao_rh'] }}
-                </td>
-                <td class="text-center" style="text-transform: uppercase">{{ $cih['rh_aprovacao'] }}</td>
+                <td>{{ $cont++ }}</td>
+                <td>{{ $cih['colaborador'] }}</td>
+                <td>{{ $cih['cargo'] }}</td>
+                <td>{{ $usaArea ? $cih['area'] : $cih['centro_de_custo'] }}</td>
+                <td>{{ $cih['data_ocorrencia'] }}</td>
+                <td class="up">{{ $cih['tag'] }}</td>
+                <td class="up">{{ $cih['responsavel_lancamento'] }}</td>
+                <td class="up">{{ $cih['acao'] }}</td>
+                <td class="up">{{ $cih['status'] }}<br>{{ $cih['data_aprovacao'] }}</td>
+                <td class="up">{{ $cih['responsavel_aprovacao'] }}</td>
+                <td class="up">{{ $cih['resposta_rh'] }}<br>{{ $cih['data_aprovacao_rh'] }}</td>
+                <td class="up">{{ $cih['rh_aprovacao'] }}</td>
             </tr>
-            <?php $cont++; ?>
         @endforeach
-
+        </tbody>
     </table>
 
     @include('layouts.rodapePdfJob')
@@ -61,31 +68,49 @@
 
 @push('style')
     <style type="text/css">
-        .tabela {
-            font-family: Helvetica, Arial, sans-serif;
-            font-size: 9pt;
+        .tabela-cih {
+            width: 100%;
+            table-layout: fixed;
             border-collapse: collapse;
-        }
-
-        tr.topo td {
-            border-bottom: 1px solid #ddd;
-            font-weight: bold;
-            text-transform: uppercase;
             font-family: Helvetica, Arial, sans-serif;
-            color: #000;
-            padding: 3px;
-            background-color: #ccc;
-
+            font-size: 7.5pt;
         }
 
-        tr.linha {
-            color: #000;
-            background-color: #F0F0F0;
+        /* layout pdf aplica padding na própria table.dados, o que separa os blocos */
+        table.dados.tabela-cih {
+            padding: 0;
+            margin-bottom: 0;
         }
 
-        tr.linha td {
-            border-bottom: 1px solid #acacac;
-            padding: 4px;
+        .tabela-cih td {
+            text-align: center;
+        }
+
+        .tabela-cih td.up {
+            text-transform: uppercase;
+        }
+
+        .tabela-cih thead {
+            display: table-header-group;
+        }
+
+        .tabela-cih tr {
+            page-break-inside: avoid;
+        }
+
+        .tabela-cih th,
+        .tabela-cih td {
+            padding: 3px 2px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            white-space: normal;
+            vertical-align: middle;
+            line-height: 1.2;
+        }
+
+        .tabela-cih th {
+            font-size: 7.5pt;
+            font-weight: bold;
         }
 
         .proximaPagina {

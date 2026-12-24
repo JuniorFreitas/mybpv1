@@ -177,6 +177,9 @@ class ExameEncaminhamentoNotificacaoService
             return false;
         }
 
+        $diaUtilService = app(\App\Domain\Calendario\DiaUtilBrasilService::class);
+        $dataRealizacaoAjustada = $diaUtilService->resolverDataRealizacaoExame($dataRealizacao);
+
         $mensagem = $this->messageFactory->render(
             TipoMensagemWhatsapp::ExameEncaminhamento,
             $empresaId,
@@ -187,7 +190,8 @@ class ExameEncaminhamentoNotificacaoService
                 'clinica_endereco' => $empExame->dados['endereco']['endereco_completo'] ?? '',
                 'clinica_telefone' => $empExame->dados['telefone'] ?? '',
                 'data_encaminhamento' => $dataEncaminhamento,
-                'data_realizacao' => $dataRealizacao,
+                'data_realizacao' => $dataRealizacaoAjustada ?? $dataRealizacao,
+                'prazo_exame' => $diaUtilService->formatarPrazoExameWhatsapp($dataRealizacao),
             ]
         );
 

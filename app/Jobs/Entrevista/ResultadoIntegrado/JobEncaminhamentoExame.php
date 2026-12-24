@@ -28,7 +28,8 @@ class JobEncaminhamentoExame implements ShouldQueue
             'cargo' => $dados['cargo'],
             'clinica' => $dados['clinica'],
             'tipo_pcmso' => $dados['tipo_pcmso'],
-            'empresa_id' => $dados['empresa_id']
+            'empresa_id' => $dados['empresa_id'],
+            'data_realizacao' => $dados['data_realizacao'] ?? null,
         ];
 
     }

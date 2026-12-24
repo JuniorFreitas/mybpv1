@@ -16,6 +16,8 @@ use MasterTag\DataHora;
 
 class AniversariantesController extends Controller
 {
+    private const PDF_LINHAS_POR_PARTE = 100;
+
     /**
      * Display a listing of the resource.
      *
@@ -213,7 +215,7 @@ class AniversariantesController extends Controller
             });
 
         $dados = [
-            'rows' => $funcionarios,
+            'rows' => $funcionarios->values()->all(),
             'mes' => $mes
         ];
 
@@ -231,7 +233,7 @@ class AniversariantesController extends Controller
             $usuario['logo'] = auth()->user()->ClientesLogo[0]->urlThumb;
         }
 
-        JobExportaPdf::dispatch($usuario, "Relatório - Aniversariantes de " . $mes . " (PDF)", $dados, $nameArquivo, $view);
+        JobExportaPdf::dispatch($usuario, "Relatório - Aniversariantes de " . $mes . " (PDF)", $dados, $nameArquivo, $view, comRodape: true, linhasPorParte: self::PDF_LINHAS_POR_PARTE);
         return response()->json(['msg' => 'Estamos gerando seu arquivo pdf, assim que finalizado você será notificado.']);
     }
 

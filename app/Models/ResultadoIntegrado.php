@@ -339,6 +339,10 @@ class ResultadoIntegrado extends Model
         }
 
         if ($dados['encaminhado_exame']) {
+            $diaUtilService = app(\App\Domain\Calendario\DiaUtilBrasilService::class);
+            $dataRealizacao = $diaUtilService->resolverDataRealizacaoExame($dados['encaminhado_exame_data'] ?? null);
+            $prazoExame = $diaUtilService->formatarPrazoExameWhatsapp($dados['encaminhado_exame_data'] ?? null);
+
             if ($gate->podeEnviar(TipoMensagemWhatsapp::AdmissaoExame, $empresaId) && $telWhatsapp && $dados['envia_whatsapp_exame'] && !is_null($empresaExame)) {
                 $mensagem = app(WhatsappMessageFactory::class)->render(
                     TipoMensagemWhatsapp::AdmissaoExame,
@@ -348,6 +352,8 @@ class ResultadoIntegrado extends Model
                         'clinica_nome' => $empresaExame->nome,
                         'clinica_endereco' => $empresaExame->dados['endereco']['endereco_completo'] ?? '',
                         'clinica_telefone' => $empresaExame->dados['telefone'] ?? '',
+                        'data_realizacao' => $dataRealizacao ?? 'Não informado',
+                        'prazo_exame' => $prazoExame,
                     ]
                 );
 
@@ -368,6 +374,7 @@ class ResultadoIntegrado extends Model
                     'clinica' => $empresaExame,
                     'tipo_pcmso' => $tipo_pcmso,
                     'empresa_id' => $feedback->empresa_id,
+                    'data_realizacao' => $dataRealizacao,
                 ]);
             }
         }

@@ -1,70 +1,69 @@
 @extends('layouts.pdf')
 @section('title','Relatório de Centros de Custo')
+@php
+    // Renderizado em partes (GeradorPdfEmPartes): linhas marcadas por LinhasAgrupadasPdf
+    $primeiraParte = $dados['primeira_parte'] ?? true;
+    $ultimaParte = $dados['ultima_parte'] ?? true;
+@endphp
 @section('empresa')
-    @include('layouts.cabecalioEmpresaJob', ['usuario' => $usuario])
+    @if($primeiraParte)
+        @include('layouts.cabecalioEmpresaJob', ['usuario' => $usuario])
+    @endif
 @endsection
 @section('conteudo')
+    @if($primeiraParte)
     <div class="center">
         <h3 style="text-transform: uppercase">Listagem Sintética de Funcionários</h3>
     </div>
     <br>
-    @php
-        $total = 0;
-    @endphp
-    @foreach($dados as $centro_de_custo)
-        @if(count($centro_de_custo['admissao']) > 0)
-            <div>
-                <h4>{{ $centro_de_custo['label'] }}</h4>
-                <table class="dados">
-                    <thead>
-                    <tr class="bg-default f12">
-                        <th>Código</th>
-                        <th>Nome</th>
-                        <th>Cargo</th>
-                        <th>Tipo Admissão</th>
-                        <th>Data da Admissão</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($centro_de_custo['admissao'] as $item)
-                            <tr>
-                                <td class="text-center">
-                                    {{ $item['feedback']['curriculo']['id'] }}
-                                </td>
-                                <td>
-                                    {{ $item['feedback']['curriculo']['nome'] }}
-                                </td>
-                                <td>
-                                    {{ $item['cargo'] }}
-                                </td>
-                                <td class="text-center">
-                                    {{ $item ? $item['tipo_admissao'] : '' }}
-                                </td>
-                                <td class="text-center">
-                                    {{ $item ? $item['data_admissao'] : '' }}
-                                </td>
-                            </tr>
-                        @endforeach
-                        <tr>
-                            <td colspan="5" style="text-align: right; ">
-                                <strong>Total de Funcionários: </strong>{{ count($centro_de_custo['admissao']) }}
-                                @php
-                                    $total = $total + count($centro_de_custo['admissao']);
-                                @endphp
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+    @endif
+
+    @foreach($dados['rows'] as $linha)
+        @if($loop->first || $linha['primeiro_do_grupo'])
+            @if($linha['primeiro_do_grupo'])
+                <h4>{{ $linha['centro'] }}</h4>
+            @endif
+            <table class="dados">
+                <thead>
+                <tr class="bg-default f12">
+                    <th style="width: 10%;">Código</th>
+                    <th style="width: 35%;">Nome</th>
+                    <th style="width: 25%;">Cargo</th>
+                    <th style="width: 15%;">Tipo Admissão</th>
+                    <th style="width: 15%;">Data da Admissão</th>
+                </tr>
+                </thead>
+                <tbody>
+        @endif
+                <tr>
+                    <td class="text-center">{{ $linha['codigo'] }}</td>
+                    <td>{{ $linha['nome'] }}</td>
+                    <td>{{ $linha['cargo'] }}</td>
+                    <td class="text-center">{{ $linha['tipo_admissao'] }}</td>
+                    <td class="text-center">{{ $linha['data_admissao'] }}</td>
+                </tr>
+        @if($linha['ultimo_do_grupo'])
+                <tr>
+                    <td colspan="5" style="text-align: right;">
+                        <strong>Total de Funcionários: </strong>{{ $linha['total_do_grupo'] }}
+                    </td>
+                </tr>
+        @endif
+        @if($loop->last || $linha['ultimo_do_grupo'])
+                </tbody>
+            </table>
         @endif
     @endforeach
+
+    @if($ultimaParte)
     <div>
-        <table class="dados">
+        <table class="dados" style="margin-top: 15px;">
             <tr>
-                <td class="text-center"><strong>TOTAL DE FUNCIONÁRIOS: {{ $total }}</strong></td>
+                <td class="text-center"><strong>TOTAL DE FUNCIONÁRIOS: {{ $dados['total_geral'] ?? 0 }}</strong></td>
             </tr>
         </table>
     </div>
+    @endif
     @include('layouts.rodapePdfJob', ['usuario' => $usuario])
 @endsection
 @push('style')
@@ -76,63 +75,41 @@
             padding: 5px;
         }
 
-        h4{
-            margin-top: 25px;
+        table.dados {
+            table-layout: fixed;
         }
 
-        .dados{
+        table.dados td {
+            word-wrap: break-word;
+        }
+
+        table.dados thead {
+            display: table-header-group;
+        }
+
+        table.dados tr {
+            page-break-inside: avoid;
+        }
+
+        h4 {
+            margin-top: 25px;
+            page-break-after: avoid;
+        }
+
+        .dados {
             width: 100%;
         }
 
-        .text-center{
+        .text-center {
             text-align: center;
-        }
-
-        .espaco {
-            padding: 20px 20px;
-        }
-
-        .border-bottom {
-            border-bottom: 1px solid #ccc;
         }
 
         .center {
             text-align: center;
         }
 
-        .coluna {
-            width: 50%;
-            float: left;
-        }
-
-        .resetFloat {
-            clear: both;
-        }
-
-        .text-left {
-            text-align: left;
-        }
-
-        .footer {
-            position: absolute;
-            bottom: 0px;
-            font-size: 8.4pt;
-            /*width: 10cm;*/
-        }
-
-        .f14 {
-            font-size: 14pt;
-        }
-
         .f12 {
             font-size: 12pt;
         }
-
-        .obs {
-            font-size: 8.4pt;
-            color: #444444;
-            margin-bottom: 10px;
-        }
-
     </style>
 @endpush

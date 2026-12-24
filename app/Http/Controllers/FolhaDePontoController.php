@@ -505,16 +505,40 @@ class FolhaDePontoController extends Controller
             ];
         }
 
+        $linhas = collect($ll)->sortBy('funcionario.nome')->values()->all();
+        unset($ll);
+
+        $solicitante = User::select('nome')->find(auth()->id())?->nome ?? '';
         $dados = [
             'periodo' => $inicio->dataCompleta() . " até " . $fim->dataCompleta(),
             'dados_empresa' => $dadosDaEmpresa,
-            'dados_ponto' => collect($ll)->sortBy('funcionario.nome')->values()->all(),
-            'total_funcionarios' => count($ll),
+            'total_funcionarios' => count($linhas),
             'correlation_id' => $correlation_id,
-            'solicitante' => User::select('nome')->find(auth()->id())->nome
+            'solicitante' => $solicitante,
         ];
 
-        return PDF::loadView('pdf.controle-ponto.folha-ponto.relatoriosintetico', compact('dados'))->setPaper('a4', 'landscape')->stream('relatorio_sintetico.pdf');
+        $usuario = [
+            'nome' => $solicitante,
+            'razao_social' => $dadosDaEmpresa['razao_social'] ?? '',
+            'cnpj' => $dadosDaEmpresa['cnpj'] ?? '',
+            'endereco' => $dadosDaEmpresa['endereco_completo'] ?? '',
+        ];
+
+        $arquivo = app(\App\Support\Pdf\GeradorPdfEmPartes::class)->gerar(
+            'pdf.controle-ponto.folha-ponto.relatoriosintetico',
+            array_chunk($linhas, 80),
+            $dados,
+            $usuario,
+            ['chave_linhas' => 'dados_ponto', 'com_rodape' => true]
+        );
+        unset($linhas);
+
+        return response()
+            ->file($arquivo, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="relatorio_sintetico.pdf"',
+            ])
+            ->deleteFileAfterSend(true);
 
 //        return view('pdf.controle-ponto.folha-ponto.relatoriosintetico', compact('dados'));
     }

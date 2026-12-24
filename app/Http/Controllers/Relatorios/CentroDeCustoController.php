@@ -10,11 +10,14 @@ use App\Models\CentroCusto;
 use App\Models\ClienteFilial;
 use App\Models\FeedbackCurriculo;
 use App\Models\ResultadoIntegrado;
+use App\Support\Pdf\LinhasAgrupadasPdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class CentroDeCustoController extends Controller
 {
+    private const PDF_LINHAS_POR_PARTE = 80;
+
     /**
      * Display a listing of the resource.
      *
@@ -413,7 +416,27 @@ class CentroDeCustoController extends Controller
      */
     public function exportPdf(Request $request)
     {
-        $dados = $this->filtro($request)->get()->toArray();
+        $linhas = [];
+        foreach ($this->filtro($request)->get() as $centro) {
+            foreach ($centro->Admissao as $admissao) {
+                $curriculo = $admissao->Feedback?->Curriculo;
+                $linhas[] = [
+                    'grupo' => $centro->id,
+                    'centro' => $centro->label,
+                    'codigo' => $curriculo?->id,
+                    'nome' => $curriculo?->nome ?? 'NÃO INFORMADO',
+                    'cargo' => $admissao->cargo ?: 'NÃO INFORMADO',
+                    'tipo_admissao' => $admissao->tipo_admissao ?: 'NÃO INFORMADA',
+                    'data_admissao' => $admissao->data_admissao ?: 'NÃO INFORMADA',
+                ];
+            }
+        }
+
+        $dados = [
+            'rows' => LinhasAgrupadasPdf::marcar($linhas, 'grupo'),
+            'total_geral' => count($linhas),
+        ];
+        unset($linhas);
         $view = 'pdf.relatorio.centrosdecusto.centrosdecusto';
         $nameArquivo = "relatorio_centro_de_custo_" . rand(1000, 9999) . "_" . date('YmdHis') . ".pdf";
 
@@ -428,7 +451,7 @@ class CentroDeCustoController extends Controller
             $usuario['logo'] = auth()->user()->ClientesLogo[0]->urlThumb;
         }
 
-        JobExportaPdf::dispatch($usuario, "Relatório - Centro de Custo (PDF)", $dados, $nameArquivo, $view);
+        JobExportaPdf::dispatch($usuario, "Relatório - Centro de Custo (PDF)", $dados, $nameArquivo, $view, comRodape: true, linhasPorParte: self::PDF_LINHAS_POR_PARTE);
         return response()->json(['msg' => 'Estamos gerando seu arquivo pdf, assim que finalizado você será notificado.']);
     }
 

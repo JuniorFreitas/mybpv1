@@ -7,6 +7,28 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-24
+
+### Adicionado
+
+- Motor de renderização de PDFs grandes em partes (`GeradorPdfEmPartes`, `MescladorPdf`, `ArmazenamentoExportacaoPdf`, `LinhasAgrupadasPdf`) e rodapé institucional inteligente desenhado no canvas apenas na última página (`RodapeDocumentoPdf`), mantendo pico de memória baixo e constante sem sobrepor conteúdo. Referencias: `app/Support/Pdf/GeradorPdfEmPartes.php`, `app/Support/Pdf/RodapeDocumentoPdf.php`, `app/Support/Pdf/MescladorPdf.php`, `app/Support/Pdf/ArmazenamentoExportacaoPdf.php`, `app/Support/Pdf/LinhasAgrupadasPdf.php`, `tests/Unit/Support/Pdf/GeradorPdfEmPartesTest.php`.
+- Job dedicado `JobExportaCihPdf` (com `ShouldBeUnique`, consulta em lotes via `CihRelatorioPdfLinhas` e registro de habilidades na fila via `RegistradorHabilidades`) para exportação de CIH em PDF sem estourar memória. Referencias: `app/Jobs/Admissao/Apontamento/Cih/JobExportaCihPdf.php`, `app/Services/Cih/CihRelatorioPdfLinhas.php`, `app/Services/Cih/CihRelatorioPdfGerador.php`, `app/Support/Autorizacao/RegistradorHabilidades.php`, `tests/Unit/Services/Cih/CihRelatorioPdfLinhasTest.php`, `tests/Unit/Services/Cih/CihRelatorioPdfGeradorTest.php`.
+- Regra de dias úteis e feriados nacionais/móveis brasileiros (Carnaval, Quarta de Cinzas, Corpus Christi) aplicada às mensagens de encaminhamento de exame por e-mail e WhatsApp. Referencias: `app/Domain/Calendario/DiaUtilBrasilService.php`, `resources/views/emails/controle_exames/encaminhamento_exame.blade.php`, `tests/Unit/Domain/Calendario/DiaUtilBrasilServiceTest.php`, `tests/Unit/Mail/EncaminhamentoExameMailTest.php`.
+- Habilidades automáticas por tipo de usuário (Gestor, Suporte, Administrador) e sincronização de e-mail entre login do usuário e currículo. Referencias: `tests/Unit/Models/UserHabilidadesAutomaticasTest.php`, `tests/Unit/Models/UserCurriculoEmailSyncTest.php`.
+
+### Modificado
+
+- Relatórios grandes em PDF — CIH, Aniversariantes, Centro de Custo, Efetivo, Folha de Ponto Manual e Relatório Sintético de Ponto — migrados para renderização em partes com memória constante e rodapé na última página. Referencias: `app/Jobs/JobExportaPdf.php`, `app/Jobs/controle_ponto/JobExportaPontoManualPdf.php`, `app/Http/Controllers/AniversariantesController.php`, `app/Http/Controllers/Relatorios/CentroDeCustoController.php`, `app/Http/Controllers/Relatorios/EfetivoController.php`, `app/Http/Controllers/FolhaDePontoController.php`, `resources/views/layouts/rodapePdfJob.blade.php`.
+
+### Corrigido
+
+- Relatório PDF de CIH não corta mais colunas à direita, não duplica cabeçalho de tabela no meio da página e trata logo ausente no S3 sem falhar o job. Referencias: `resources/views/pdf/admissao/apontamento/cih.blade.php`, `resources/views/layouts/cabecalioEmpresaJob.blade.php`.
+- Relatório PDF de Efetivo passa a usar a view própria (`efetivo.blade.php`) e título correto na notificação; Folha de Ponto Manual remove página em branco final, elimina N+1 de feriados e filtra feriados explicitamente por `empresa_id`. Referencias: `app/Http/Controllers/Relatorios/EfetivoController.php`, `resources/views/pdf/relatorio/efetivo/efetivo.blade.php`, `app/Jobs/controle_ponto/JobExportaPontoManualPdf.php`, `resources/views/pdf/controle-ponto/ponto-manual/manual.blade.php`.
+
+### Security
+
+- Bloqueada a edição do campo de e-mail/login na barra superior e no perfil do usuário; payload da fila de Centro de Custo e Efetivo reduzido para não trafegar dados sensíveis de currículo (CPF, RG, endereço). Referencias: `resources/js/components/layout/BarraTop.vue`, `resources/js/components/perfil/Perfil.vue`, `tests/Feature/Security/PerfilUsuarioSegurancaTest.php`, `app/Http/Controllers/Relatorios/CentroDeCustoController.php`, `app/Http/Controllers/Relatorios/EfetivoController.php`.
+
 ## [2.3.1] - 2026-12-14
 
 ### Corrigido
