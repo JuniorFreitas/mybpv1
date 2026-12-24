@@ -44,9 +44,9 @@ COPY .deploy/php/fpm-pool.d/zz-cve-2026-115560.conf /etc/php-fpm.d/zz-cve-2026-1
 COPY .deploy/php/fpm-pool.d/zz-mybp-fpm-harden.conf /etc/php-fpm.d/zz-mybp-fpm-harden.conf
 COPY .deploy/php/php.ini-production /etc/php.ini
 
-COPY . /usr/share/nginx/html/
-COPY --from=vendor /app/vendor /usr/share/nginx/html/vendor
-COPY .deploy/scripts/start-phpnginx /start-app.sh
+COPY --chown=101:101 . /usr/share/nginx/html/
+COPY --from=vendor --chown=101:101 /app/vendor /usr/share/nginx/html/vendor
+COPY --chown=101:101 .deploy/scripts/start-phpnginx /start-app.sh
 
 RUN sed -i 's/\r$//' /start-app.sh /usr/share/nginx/html/.deploy/scripts/start-phpnginx \
     && chmod 755 /start-app.sh /usr/share/nginx/html/.deploy/scripts/start-phpnginx \
@@ -65,7 +65,8 @@ RUN sed -i 's/\r$//' /start-app.sh /usr/share/nginx/html/.deploy/scripts/start-p
     && APP_ENV=production php artisan package:discover --ansi \
     && APP_ENV=production php artisan horizon:publish \
     && chown -R 101:101 \
-        /usr/share/nginx/html \
+        bootstrap/cache \
+        storage \
         /var/lib/php \
         /run/php-fpm \
         /var/cache/nginx \

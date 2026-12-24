@@ -3,10 +3,14 @@
 .idea
 .harness
 .cursor
+.claude
 .opencode
 .planning
 .playwright-cli
 .phpunit.cache
+.notebook
+.specs
+.dev
 
 .env
 .env.*
@@ -19,11 +23,29 @@
 phpunit.dusk.xml
 phpunit.xml
 tests
+playwright
+output
+download_anexos_cih
+vendor
 node_modules
 resources/views/themes/*/node_modules
+agents
+agents.md
+_ide_helper
+_ide_helper.php
+_ide_helper_models.php
+.phpstorm.meta.php
+verso_carteira_vale.psd
 
 storage/framework/cache/**
 storage/framework/sessions/**
 storage/framework/views/**
+storage/logs/**
+storage/app/accel-export/**
+storage/app/auditoria/**
+storage/app/relatorios/**
+storage/app/test_upload_treinamento_*.xlsx
+bootstrap/cache/*.php
+**/*.map
 .deploy/storage
 storage/evidencias

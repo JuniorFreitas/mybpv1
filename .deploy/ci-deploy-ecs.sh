@@ -99,7 +99,23 @@ TASK_DEF_JSON=$(aws ecs describe-task-definition \
     --query 'taskDefinition')
 
 TEMP_FILE=$(mktemp)
-trap 'rm -f "$TEMP_FILE"' EXIT
+AZ_DISABLED=0
+
+cleanup() {
+    rm -f "$TEMP_FILE"
+    if [[ "$AZ_DISABLED" -eq 1 ]]; then
+        echo "Restaurando deployment 200/50 + circuit breaker + Availability Zone Rebalancing..."
+        aws ecs update-service \
+            --cluster "${CLUSTER_NAME}" \
+            --service "${SERVICE_NAME}" \
+            --deployment-configuration "maximumPercent=200,minimumHealthyPercent=50,deploymentCircuitBreaker={enable=true,rollback=true}" \
+            --availability-zone-rebalancing ENABLED \
+            --region "${AWS_REGION}" \
+            --query 'service.availabilityZoneRebalancing' \
+            --output text >/dev/null || echo "Aviso: não foi possível restaurar AZ rebalancing automaticamente." >&2
+    fi
+}
+trap cleanup EXIT
 echo "$TASK_DEF_JSON" > "$TEMP_FILE"
 
 UPDATED_TASK_DEF=$(jq --arg image "$FULL_IMAGE" \
@@ -137,13 +153,14 @@ if [[ "$ENV_NAME" == "prod" ]]; then
         --region "${AWS_REGION}" \
         --query 'service.availabilityZoneRebalancing' \
         --output text >/dev/null
+    AZ_DISABLED=1
 fi
 
 aws ecs update-service \
     --cluster "${CLUSTER_NAME}" \
     --service "${SERVICE_NAME}" \
     --task-definition "${NEW_TASK_DEF}" \
-    --deployment-configuration "maximumPercent=${DEPLOY_MAX_PERCENT},minimumHealthyPercent=${DEPLOY_MIN_HEALTHY}" \
+    --deployment-configuration "maximumPercent=${DEPLOY_MAX_PERCENT},minimumHealthyPercent=${DEPLOY_MIN_HEALTHY},deploymentCircuitBreaker={enable=true,rollback=true}" \
     --force-new-deployment \
     --region "${AWS_REGION}" \
     --query 'service.{serviceName:serviceName,status:status,taskDefinition:taskDefinition}' \
