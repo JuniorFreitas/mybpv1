@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 
@@ -65,6 +66,12 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Schema::defaultStringLength(250);
+
+        // Workers são processos longos: um job que faz login não pode deixar o usuário
+        // (e a empresa dele no ScopeEmpresa/EmpresaObserver) para o próximo job.
+        Queue::before(fn () => $this->app['auth']->forgetGuards());
+        Queue::after(fn () => $this->app['auth']->forgetGuards());
+        Queue::failing(fn () => $this->app['auth']->forgetGuards());
 
         // ✅ Observer para invalidar cache de RH automaticamente
         \App\Models\User::observe(\App\Observers\UserRHCacheObserver::class);

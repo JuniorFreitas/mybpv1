@@ -74,7 +74,10 @@ class UserController extends Controller
      */
     public function store(StoreUserRequest $request)
     {
-        $dados = $request->all();
+        $dados = array_merge(
+            $request->dadosUsuario(),
+            $request->only(['user_recebe_email', 'telefones', 'whatsapp_preferencias'])
+        );
 //            $dados['tipo'] = Papel::find($dados['grupo_id'])->nome;
         $password = \Str::random(8);
         $dados['password'] = bcrypt($password);
@@ -125,6 +128,7 @@ class UserController extends Controller
     public function edit(User $usuario)
     {
         $this->authorize('usuario_usuarios_update');
+        $this->garantirUsuarioGerenciavel($usuario);
         $usuario->load('papel:id,nome', 'Empresa', 'UserRecebeEmail', 'GestorSuperior:id,nome');
         $usuario->setRelation(
             'telefones',
@@ -157,7 +161,10 @@ class UserController extends Controller
 
     public function update(UpdateUserRequest $request, User $usuario)
     {
-        $dados = $request->all();
+        $this->garantirUsuarioGerenciavel($usuario);
+
+        $extras = $request->only(['user_recebe_email', 'telefones', 'telefonesDelete', 'whatsapp_preferencias']);
+        $dados = array_merge($request->dadosUsuario(), $extras);
 
         try {
             DB::beginTransaction();
@@ -184,7 +191,7 @@ class UserController extends Controller
                 $this->processarTelefones($usuario, $dados['telefones'] ?? []);
                 $this->salvarWhatsappPreferenciasAdmin($usuario, $dados['whatsapp_preferencias'] ?? null);
 
-                $usuario->update($dados);
+                $usuario->update($request->dadosUsuario());
 
                 DB::commit();
             } catch (\Exception $e) {
@@ -207,7 +214,25 @@ class UserController extends Controller
     public function destroy(User $usuario)
     {
         $this->authorize('usuario_usuarios_delete');
+        $this->garantirUsuarioGerenciavel($usuario);
         $usuario->delete();
+    }
+
+    /** Mesma regra da listagem (`atualizar`): MyBP gerencia qualquer empresa; os demais, só a própria e tipos comuns. */
+    private function garantirUsuarioGerenciavel(User $usuario): void
+    {
+        $empresaAtor = (int) auth()->user()->empresa_id;
+
+        if ($empresaAtor === User::MYBP_EMPRESA_ID) {
+            abort_if(in_array($usuario->tipo, [User::CANDIDATO, User::EMPRESA], true), 404);
+            return;
+        }
+
+        abort_unless(
+            (int) $usuario->empresa_id === $empresaAtor
+                && in_array($usuario->tipo, User::TIPOS_USUARIOS_COMUNS, true),
+            404
+        );
     }
 
     public function getUsuario()
@@ -256,7 +281,10 @@ class UserController extends Controller
     {
 
         $this->authorize('usuario_usuarios_update');
-        $user = User::select('id', 'ativo', 'empresa_id')->find($request->id);
+        $user = User::select('id', 'ativo', 'empresa_id', 'tipo')
+            ->find($request->input('id', $request->route('usuario')));
+        abort_unless($user, 404);
+        $this->garantirUsuarioGerenciavel($user);
         $user->ativo = !$user->ativo;
         $user->save();
         $user->refresh();
@@ -396,7 +424,7 @@ class UserController extends Controller
 
         if (isset($dados['foto_perfilDel'])) {
             foreach ($dados['foto_perfilDel'] as $id_anexo) {
-                $arquivo = Arquivo::find($id_anexo);
+                $arquivo = $usuario->FotoPerfil()->whereKey($id_anexo)->first();
                 if ($arquivo) {
                     $arquivo->excluir();
                 }

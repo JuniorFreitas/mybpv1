@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests\Cadastros;
 
+use App\Http\Requests\Cadastros\Concerns\RegrasUsuarioEmpresa;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 
 class StoreUserRequest extends FormRequest
 {
+    use RegrasUsuarioEmpresa;
+
     public function authorize(): bool
     {
         return (bool) $this->user()?->can('usuario_usuarios_insert');
@@ -20,19 +23,22 @@ class StoreUserRequest extends FormRequest
                 'login' => strtolower(trim((string) $this->input('login'))),
             ]);
         }
+
+        $this->forcarEmpresaDoAtor();
+    }
+
+    protected function empresaAlvo(): int
+    {
+        return (int) $this->input('empresa_id');
     }
 
     public function rules(): array
     {
-        return [
+        return array_merge([
             'nome' => 'required|min:3',
             'login' => 'required|email:rfc,dns',
-            'tipo' => 'required',
             'ativo' => 'required|boolean',
-            // empresa_id não é restrito ao tenant autenticado: usuários MyBPIN
-            // (grupo master) cadastram usuários para qualquer empresa cliente.
-            'empresa_id' => 'required',
-        ];
+        ], $this->regrasVinculosEmpresa());
     }
 
     protected function failedValidation(Validator $validator): void
