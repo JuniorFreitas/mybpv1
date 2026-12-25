@@ -75,8 +75,10 @@ class TipoDocumentoLegalController extends Controller
         $resultado = TipoDocumento::orderBy('id');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('tipo', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where(function ($q) use ($request) {
+                $q->where('nome', 'like', '%' . $request->campoBusca . '%')
+                    ->orWhere('tipo', 'like', '%' . $request->campoBusca . '%');
+            });
         }
 
         $resultado = $resultado->paginate($porPagina);

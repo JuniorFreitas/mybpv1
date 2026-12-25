@@ -80,8 +80,10 @@ class AvaliadorTipoController extends Controller
         $resultado = AvaliacaoAvaliadoresTipos::orderBy('id');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('label', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('descricao', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where(function ($q) use ($request) {
+                $q->where('label', 'like', '%' . $request->campoBusca . '%')
+                    ->orWhere('descricao', 'like', '%' . $request->campoBusca . '%');
+            });
         }
 
         if ($request->filled('tipo_pj')) {

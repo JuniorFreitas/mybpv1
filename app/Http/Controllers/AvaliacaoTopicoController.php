@@ -226,8 +226,10 @@ class AvaliacaoTopicoController extends Controller
     {
         $resultado = AvaliacaoTopico::TopicosPais()->withCount('Subtopicos as qnt_subtopicos')->with('AvaliacaoTipo')->orderBy('topico', $request->ordem ?: 'Asc');
         if ($request->filled('campoBusca')) {
-            $resultado->where("topico", "like", "%$request->campoBusca%")
-                ->orWhere('id', $request->campoBusca);
+            $resultado->where(function ($q) use ($request) {
+                $q->where("topico", "like", "%$request->campoBusca%")
+                    ->orWhere('id', $request->campoBusca);
+            });
         }
         if ($request->filled('tipo_pj')) {
             $resultado->where('tipo_pj', $request->tipo_pj);

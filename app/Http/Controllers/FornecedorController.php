@@ -244,13 +244,15 @@ class FornecedorController extends Controller
         $resultado = Fornecedor::with('Servicos', 'Telefones');
         if ($request->filled('campoBusca')) {
 
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%');
-            $resultado->orWhere('razao_social', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('nome_fantasia', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('cnpj', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('nome', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('id', $request->campoBusca);
+            // Grupo entre parênteses: o OR não pode escapar do filtro de empresa.
+            $resultado->where(function ($q) use ($request) {
+                $q->where('razao_social', 'like', '%' . $request->campoBusca . '%')
+                    ->orWhere('nome_fantasia', 'like', '%' . $request->campoBusca . '%')
+                    ->orWhere('cnpj', 'like', '%' . $request->campoBusca . '%')
+                    ->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')
+                    ->orWhere('nome', 'like', '%' . $request->campoBusca . '%')
+                    ->orWhere('id', $request->campoBusca);
+            });
         }
 //
         if ($request->filled('campoTipo')) {

@@ -161,7 +161,7 @@ class EntrevistaRhClienteController extends Controller
 
     public function atualizar(Request $request)
     {
-        $resultado = $this->filtro($request)->paginate($request->pages);
+        $resultado = $this->filtro($request)->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
 
         return response()->json([
             'atual' => $resultado->currentPage(),
@@ -182,6 +182,8 @@ class EntrevistaRhClienteController extends Controller
                 'Cliente:id,razao_social,area_id',
                 'Cliente.Area',
                 'VagaAberta.VagaSelecionada',
+                'VagaAberta.Vaga:id,nome',
+                'VagaAberta.Municipio:id,nome,uf',
                 'parecerRh:id,feedback_id,nota,created_at',
                 'parecerRh.individualRh:feedback_id,nota,parecer',
                 'parecerRh.entrevistaRh'

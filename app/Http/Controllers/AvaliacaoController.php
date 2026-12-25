@@ -30,6 +30,8 @@ use MasterTag\DataHora;
 
 class AvaliacaoController extends Controller
 {
+    /** Tamanho do bloco de pares (avaliação+colaborador) nas consultas agregadas de decorarFeedbacks. */
+    private const TAMANHO_BLOCO_PARES = 300;
 
     private function avaliacaoPermiteResponder(AvaliacaoFeedback $avaliacaoFeedback): bool
     {
@@ -483,51 +485,149 @@ class AvaliacaoController extends Controller
         ]);
     }
 
+    /**
+     * Decora os feedbacks com métricas de avaliação.
+     * Os agregados são carregados em lote (por bloco de pares avaliação+colaborador), sem consulta por item.
+     */
     private function decorarFeedbacks($feedbacks)
     {
-        return collect($feedbacks)->transform(function ($item) {
-            $avaliacaoFeedbackFunc = AvaliacaoFeedback::whereAvaliacaoId($item->avaliacao_id)->whereFuncionarioId($item->funcionario_id);
-            $avaliacaoPar = clone $avaliacaoFeedbackFunc;
-            $avaliacaoPar = $avaliacaoPar->where('origem_feedback', AvaliacaoFeedback::ORIGEM_AVALIADOR)->where('principal', false);
-            $totalAvaliacaoPar = $avaliacaoPar->count();
-            $totalAvaliacaoParConcluida = $avaliacaoPar->where('status', AvaliacaoFeedback::STATUS_CONCLUIDA)->count();
+        $itens = collect($feedbacks);
+        $pares = $itens
+            ->map(fn ($item) => [(int) $item->avaliacao_id, (int) $item->funcionario_id])
+            ->unique(fn ($par) => $par[0] . ':' . $par[1])
+            ->values();
 
-            $item->total_avaliacoes = $avaliacaoFeedbackFunc->count();
-            $totalAvaliacoesFuncConcluidas = $avaliacaoFeedbackFunc->whereIn('status', [AvaliacaoFeedback::STATUS_CONCLUIDA]);
-            $item->total_avaliacoes_concluidas = $totalAvaliacoesFuncConcluidas->count();
-            $item->fez_auto_avaliacao = is_null($item->avaliacao_tipo_id) && $item->status == AvaliacaoFeedback::STATUS_CONCLUIDA || $item->status == AvaliacaoFeedback::STATUS_FINAL || $totalAvaliacoesFuncConcluidas->count() > 0;
-            $item->fazer_avaliacao_final = $item->principal && $item->total_avaliacoes_concluidas === $item->total_avaliacoes;
+        $metricas = $this->metricasFeedbacksPorPar($pares);
+        $principais = $this->feedbacksPrincipaisPorPar($pares);
+        $pdisCadastrados = $this->pdisCadastradosPorPrincipal($principais);
+        $fluxos = [];
+
+        return $itens->transform(function ($item) use ($metricas, $principais, $pdisCadastrados, &$fluxos) {
+            $chave = $item->avaliacao_id . ':' . $item->funcionario_id;
+            $metrica = $metricas->get($chave, ['total' => 0, 'concluidas' => 0, 'par_total' => 0, 'par_concluidas' => 0]);
+
+            $totalAvaliacoes = $metrica['total'];
+            $totalConcluidas = $metrica['concluidas'];
+
+            $item->total_avaliacoes = $totalAvaliacoes;
+            $item->total_avaliacoes_concluidas = $totalConcluidas;
+            $item->fez_auto_avaliacao = is_null($item->avaliacao_tipo_id) && $item->status == AvaliacaoFeedback::STATUS_CONCLUIDA || $item->status == AvaliacaoFeedback::STATUS_FINAL || $totalConcluidas > 0;
+            $item->fazer_avaliacao_final = $item->principal && $totalConcluidas === $totalAvaliacoes;
 
             $item->pendente_autoavaliacao = $item->avaliador_id == $item->funcionario_id && !$item->fez_auto_avaliacao;
             $item->pendente_autoavaliacao_colaborador = $item->avaliador_id != $item->funcionario_id && $item->status == 'Pendente' && !$item->fez_auto_avaliacao;
-            $item->pendente_avaliacao_par = $totalAvaliacaoPar != $totalAvaliacaoParConcluida;
-            $item->pendente_avaliacao_gestor = $item->total_avaliacoes - $item->total_avaliacoes_concluidas;
+            $item->pendente_avaliacao_par = $metrica['par_total'] != $metrica['par_concluidas'];
+            $item->pendente_avaliacao_gestor = $totalAvaliacoes - $totalConcluidas;
             $item->token = \Crypt::encrypt($item->id);
             $item->titulo_avaliacao = $item->Avaliacao?->titulo ?? 'Não informado';
             $item->tipo_avaliacao = $item->Avaliacao?->AvaliacaoTipo?->nome ?? 'Não informado';
 
-            $item->fluxo = Avaliacao::fluxoAvaliacao($item->avaliacao_id);
+            $fluxos[$item->avaliacao_id] ??= Avaliacao::fluxoAvaliacao($item->avaliacao_id);
+            $item->fluxo = $fluxos[$item->avaliacao_id];
 
             if ($item->Avaliacao && !$item->Avaliacao->auto_avaliacao) {
-                $item->total_avaliacoes = $avaliacaoFeedbackFunc->count();
+                // Mantém o resultado do algoritmo anterior: ali o total já era só o de concluídas
+                // (o builder original era mutado por whereIn(status)). Ver relatório de P1 antes de alterar.
+                $item->total_avaliacoes = $totalConcluidas;
                 $item->pendente_avaliacao_gestor = $item->total_avaliacoes - $item->total_avaliacoes_concluidas;
                 $item->fazer_avaliacao_final = $item->principal && $item->total_avaliacoes_concluidas === $item->total_avaliacoes && $item->status != 'Finalizada';
             }
 
-            $avaliacaoFeedbackPrincipal = AvaliacaoFeedback::whereAvaliacaoId($item->avaliacao_id)
-                ->whereFuncionarioId($item->funcionario_id)
-                ->wherePrincipal(true)
-                ->first();
-
-            $item->pdi_cadastrado = false;
-
-            if ($avaliacaoFeedbackPrincipal) {
-                $item->pdi_cadastrado = AvaliacaoResultado::where('avaliacao_feedback_id', $avaliacaoFeedbackPrincipal->id)
-                    ->where('gestor_id', $avaliacaoFeedbackPrincipal->avaliador_id)
-                    ->exists();
-            }
+            $principal = $principais->get($chave);
+            $item->pdi_cadastrado = $principal
+                ? $pdisCadastrados->has($principal->id . ':' . $principal->avaliador_id)
+                : false;
 
             return $item;
+        });
+    }
+
+    /**
+     * Métricas por par (avaliação:colaborador) em consultas agregadas por bloco.
+     */
+    private function metricasFeedbacksPorPar(\Illuminate\Support\Collection $pares): \Illuminate\Support\Collection
+    {
+        $metricas = collect();
+
+        foreach ($pares->chunk(self::TAMANHO_BLOCO_PARES) as $bloco) {
+            $linhas = $this->filtrarPares(AvaliacaoFeedback::query(), $bloco)
+                ->selectRaw(
+                    'avaliacao_id, funcionario_id,
+                    COUNT(*) AS total,
+                    SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS concluidas,
+                    SUM(CASE WHEN origem_feedback = ? AND principal = ? THEN 1 ELSE 0 END) AS par_total,
+                    SUM(CASE WHEN origem_feedback = ? AND principal = ? AND status = ? THEN 1 ELSE 0 END) AS par_concluidas',
+                    [
+                        AvaliacaoFeedback::STATUS_CONCLUIDA,
+                        AvaliacaoFeedback::ORIGEM_AVALIADOR, false,
+                        AvaliacaoFeedback::ORIGEM_AVALIADOR, false, AvaliacaoFeedback::STATUS_CONCLUIDA,
+                    ]
+                )
+                ->groupBy('avaliacao_id', 'funcionario_id')
+                ->get();
+
+            foreach ($linhas as $linha) {
+                $metricas->put($linha->avaliacao_id . ':' . $linha->funcionario_id, [
+                    'total' => (int) $linha->total,
+                    'concluidas' => (int) $linha->concluidas,
+                    'par_total' => (int) $linha->par_total,
+                    'par_concluidas' => (int) $linha->par_concluidas,
+                ]);
+            }
+        }
+
+        return $metricas;
+    }
+
+    /**
+     * Feedback principal de cada par (o primeiro encontrado, como o antigo first()).
+     */
+    private function feedbacksPrincipaisPorPar(\Illuminate\Support\Collection $pares): \Illuminate\Support\Collection
+    {
+        $principais = collect();
+
+        foreach ($pares->chunk(self::TAMANHO_BLOCO_PARES) as $bloco) {
+            $this->filtrarPares(AvaliacaoFeedback::query()->where('principal', true), $bloco)
+                ->get(['id', 'avaliacao_id', 'funcionario_id', 'avaliador_id'])
+                ->each(function ($feedback) use ($principais) {
+                    $chave = $feedback->avaliacao_id . ':' . $feedback->funcionario_id;
+                    if (!$principais->has($chave)) {
+                        $principais->put($chave, $feedback);
+                    }
+                });
+        }
+
+        return $principais;
+    }
+
+    /**
+     * Conjunto "feedback:gestor" que já possui PDI cadastrado.
+     */
+    private function pdisCadastradosPorPrincipal(\Illuminate\Support\Collection $principais): \Illuminate\Support\Collection
+    {
+        $pdis = collect();
+
+        foreach ($principais->pluck('id')->chunk(self::TAMANHO_BLOCO_PARES) as $ids) {
+            AvaliacaoResultado::query()
+                ->whereIn('avaliacao_feedback_id', $ids->values()->all())
+                ->get(['avaliacao_feedback_id', 'gestor_id'])
+                ->each(function ($resultado) use ($pdis) {
+                    $pdis->put($resultado->avaliacao_feedback_id . ':' . $resultado->gestor_id, true);
+                });
+        }
+
+        return $pdis;
+    }
+
+    /**
+     * Restringe a consulta aos pares informados (OR agrupado, sem vazar fora dos pares).
+     */
+    private function filtrarPares($query, \Illuminate\Support\Collection $bloco)
+    {
+        return $query->where(function ($q) use ($bloco) {
+            foreach ($bloco as [$avaliacaoId, $funcionarioId]) {
+                $q->orWhere(fn ($par) => $par->where('avaliacao_id', $avaliacaoId)->where('funcionario_id', $funcionarioId));
+            }
         });
     }
 

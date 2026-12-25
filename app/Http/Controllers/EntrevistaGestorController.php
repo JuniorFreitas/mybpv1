@@ -296,7 +296,7 @@ class EntrevistaGestorController extends Controller
         }
 //        }
 
-        $resultado = $resultado->orderByDesc('created_at')->paginate($request->pages);
+        $resultado = $resultado->orderByDesc('created_at')->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
 
         return response()->json([
             'atual' => $resultado->currentPage(),

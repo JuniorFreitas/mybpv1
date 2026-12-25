@@ -318,7 +318,7 @@ class ResultadoIntegradoController extends Controller
 
     public function atualizar(Request $request)
     {
-        $resultado = $this->filtro($request)->paginate($request->pages);
+        $resultado = $this->filtro($request)->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
 
         $cc = (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
 
@@ -357,6 +357,8 @@ class ResultadoIntegradoController extends Controller
             'Curriculo:id,nome,cpf,rg,orgao_expeditor,nascimento,logradouro,complemento,bairro,municipio,uf,cep,formacao,pcd,email,municipio_id,uf_vaga',
             'Cliente:id,razao_social,area_id',
             'VagaAberta.vagaSelecionada',
+            'VagaAberta.Vaga:id,nome',
+            'VagaAberta.Municipio:id,nome,uf',
             'parecerRh:id,feedback_id,nota,created_at',
             'TelPrincipal',
             'ResultadoIntegrado')

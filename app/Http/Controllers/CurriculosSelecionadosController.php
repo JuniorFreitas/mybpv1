@@ -72,10 +72,12 @@ class CurriculosSelecionadosController extends Controller
         }
 
         if ($request->filled('campoBusca')) {
-            $resultado->whereHas('Curriculo', function ($q) use ($request) {
-                $q->where('nome', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('id', $request->campoBusca);
-            })->orWhere('id', $request->campoBusca);;
+            $resultado->where(function ($q) use ($request) {
+                $q->whereHas('Curriculo', function ($c) use ($request) {
+                    $c->where('nome', 'like', '%' . $request->campoBusca . '%')
+                        ->orWhere('id', $request->campoBusca);
+                })->orWhere('id', $request->campoBusca);
+            });
         }
 
         if ($request->filled('campoVaga')) {
@@ -149,7 +151,7 @@ class CurriculosSelecionadosController extends Controller
             });
         }
 
-        $resultado = $resultado->orderBy('updated_at', 'desc')->paginate($request->pages);
+        $resultado = $resultado->orderBy('updated_at', 'desc')->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
 
         return response()->json([
             'atual' => $resultado->currentPage(),

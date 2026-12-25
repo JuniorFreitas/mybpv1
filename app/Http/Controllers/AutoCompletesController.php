@@ -117,8 +117,10 @@ class AutoCompletesController extends Controller
                 });
         } else {
             return Cliente::whereAtivo(true)
-                ->where('nome_fantasia', 'like', '%' . $busca . '%')
-                ->orWhere('nome', 'like', '%' . $busca . '%')
+                ->where(function ($q) use ($busca) {
+                    $q->where('nome_fantasia', 'like', '%' . $busca . '%')
+                        ->orWhere('nome', 'like', '%' . $busca . '%');
+                })
                 ->take($quantidade)
                 ->get()
                 ->map(function ($item) {
@@ -761,8 +763,10 @@ class AutoCompletesController extends Controller
             'dados_cadastrais->tipo as tipo'
         ]);
 
-        return $contratos->where('dados_cadastrais->razao_social', 'like', '%' . $busca . '%')
-            ->orWhere('dados_cadastrais->nome', 'like', '%' . $busca . '%')
+        return $contratos->where(function ($q) use ($busca) {
+                $q->where('dados_cadastrais->razao_social', 'like', '%' . $busca . '%')
+                    ->orWhere('dados_cadastrais->nome', 'like', '%' . $busca . '%');
+            })
             ->take($quantidade)
             ->get()
             ->map(function ($item) {

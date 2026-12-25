@@ -19,8 +19,10 @@ class HabilidadeController extends Controller
     {
         $resultado = Habilidade::orderBy('nome', $request->ordem ?: 'Asc');
         if ($request->filled('campoBusca')) {
-            $resultado->where("nome", "like", "%$request->campoBusca%")
-                ->orWhere('id', $request->campoBusca);
+            $resultado->where(function ($q) use ($request) {
+                $q->where("nome", "like", "%$request->campoBusca%")
+                    ->orWhere('id', $request->campoBusca);
+            });
         }
         return $resultado;
     }

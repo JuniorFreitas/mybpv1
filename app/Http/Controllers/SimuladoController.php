@@ -285,8 +285,10 @@ class SimuladoController extends Controller
     {
         $resultado = Simulado::orderBy('titulo', $request->ordem ?: 'Asc');
         if ($request->filled('campoBusca')) {
-            $resultado->where("titulo", "like", "%$request->campoBusca%")
-                ->orWhere('id', $request->campoBusca);
+            $resultado->where(function ($q) use ($request) {
+                $q->where("titulo", "like", "%$request->campoBusca%")
+                    ->orWhere('id', $request->campoBusca);
+            });
         }
         return $resultado;
     }

@@ -304,7 +304,7 @@ class CertificadoController extends Controller
             });
         }
 
-        $resultado = $resultado->orderByDesc('created_at')->paginate($request->pages);
+        $resultado = $resultado->orderByDesc('created_at')->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
 
         $itens = collect($resultado->items());
 

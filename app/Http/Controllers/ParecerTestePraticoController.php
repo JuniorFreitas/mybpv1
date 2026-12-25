@@ -126,7 +126,7 @@ class ParecerTestePraticoController extends Controller
     public function atualizar(Request $request)
     {
 
-        $resultado = $this->filtro($request)->paginate($request->pages);
+        $resultado = $this->filtro($request)->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
 
 
         return response()->json([
@@ -145,6 +145,8 @@ class ParecerTestePraticoController extends Controller
             'Curriculo:id,nome,cpf,rg,orgao_expeditor,nascimento,logradouro,complemento,bairro,municipio,uf,cep,formacao,pcd,email,municipio_id,uf_vaga',
             'Cliente:id,razao_social',
             'VagaAberta.vagaSelecionada',
+            'VagaAberta.Vaga:id,nome',
+            'VagaAberta.Municipio:id,nome,uf',
             'parecerRh:feedback_id,nota',
             'parecerTecnica:feedback_id,nota',
             'parecerRota:feedback_id,tem_rota',

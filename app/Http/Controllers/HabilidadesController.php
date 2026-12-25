@@ -102,9 +102,10 @@ class HabilidadesController extends Controller
 
             $busca = $request->get('campoBusca');
 
-            $resultado = Habilidade::where('nome', 'like', '%' . $busca . '%')
-                ->orWhere('descricao', 'like', '%' . $busca . '%')
-                ->orderBy('nome');
+            $resultado = Habilidade::where(function ($q) use ($busca) {
+                $q->where('nome', 'like', '%' . $busca . '%')
+                    ->orWhere('descricao', 'like', '%' . $busca . '%');
+            })->orderBy('nome');
 
         }else{
             $resultado = Habilidade::orderBy('nome'); // senao busca tudo

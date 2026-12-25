@@ -164,7 +164,7 @@ class PreAdmissaoController extends Controller
             };
         }
 
-        $resultado = $resultado->orderByDesc('created_at')->paginate($request->pages);
+        $resultado = $resultado->orderByDesc('created_at')->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
 
         $pagina = collect($resultado->items());
         $feedbackIds = $pagina->pluck('id')->all();
