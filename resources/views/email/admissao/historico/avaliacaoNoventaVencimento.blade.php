@@ -32,7 +32,7 @@
         @endphp
 
         <!-- Saudação aprimorada -->
-        <p style="margin: 0 0 8px;">Olá, <strong>{{ $dados['usuario']->nome }}</strong>,</p>
+        <p style="margin: 0 0 8px;">Olá, <strong>{{ $dados['usuario']->nome ?? '' }}</strong>,</p>
         <p style="margin: 0 0 20px; color: #555;">
             Esperamos que esteja bem. Identificamos <strong>{{ $totalGeral }}</strong> avaliação(ões) em atenção: 
             <strong>{{ $totalVencidos }}</strong> vencida(s), 
@@ -124,12 +124,12 @@
                     <tbody>
                         @foreach($listaResumida as $item)
                             <tr style="border-bottom: 1px solid #eee;">
-                                <td style="padding: 8px 10px;">{{ $item['colaborador'] }}</td>
+                                <td style="padding: 8px 10px;">{{ $item['colaborador'] ?? '-' }}</td>
                                 <td style="padding: 8px 10px;">{{ $item['cargo'] ?? '-' }}</td>
                                 <td style="padding: 8px 10px;">{{ $item['funcao'] ?? '-' }}</td>
                                 <td style="padding: 8px 10px;">{{ $item['centro_custo'] ?? '-' }}</td>
-                                <td style="padding: 8px 10px;">{{ $item['prazo_vencido'] }}</td>
-                                <td style="padding: 8px 10px;">{{ $item['status'] }}</td>
+                                <td style="padding: 8px 10px;">{{ $item['prazo_vencido'] ?? '-' }}</td>
+                                <td style="padding: 8px 10px;">{{ $item['status'] ?? '-' }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -142,7 +142,7 @@
         @endif
 
         <!-- Relatório Completo -->
-        @if(isset($dados['arquivo_s3']))
+        @if(!empty($dados['arquivo_s3']['url']))
         <div style="background-color: #e7f3ff; padding: 20px; margin: 20px 0; border-radius: 5px; border-left: 5px solid #003755; text-align: center;">
             <div style="font-size: 18px; font-weight: bold; margin-bottom: 10px; color: #003755;">
                 📊 Relatório Detalhado Disponível
@@ -155,7 +155,7 @@
                 📥 Baixar Relatório Excel
             </a>
             <p style="margin: 10px 0; font-size: 12px; color: #888;">
-                Tamanho: {{ number_format($dados['arquivo_s3']['tamanho'] / 1024, 2) }} KB | Válido por 7 dias
+                Tamanho: {{ number_format(($dados['arquivo_s3']['tamanho'] ?? 0) / 1024, 2) }} KB | Válido por 7 dias
             </p>
         </div>
         @endif

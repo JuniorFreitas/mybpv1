@@ -79,4 +79,3 @@ deploy-full.sh
 deployDocker.sh
 docker-compose*.yml
 **/.DS_Store
-.

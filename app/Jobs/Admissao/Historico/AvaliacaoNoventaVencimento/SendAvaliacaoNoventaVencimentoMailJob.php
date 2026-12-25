@@ -43,6 +43,16 @@ class SendAvaliacaoNoventaVencimentoMailJob implements ShouldQueue
      */
     public function handle(): void
     {
+        if ((int) $this->usuario->empresa_id !== (int) $this->empresaId) {
+            \Log::warning('SendAvaliacaoNoventaVencimentoMailJob bloqueado: usuário de outra empresa', [
+                'usuario_id' => $this->usuario->id,
+                'usuario_empresa_id' => $this->usuario->empresa_id,
+                'empresa_id' => $this->empresaId,
+            ]);
+
+            return;
+        }
+
         \Mail::send(new AvaliacaoNoventaVencimentoMail([
             'usuario' => $this->usuario,
             'vencimentos' => $this->vencimentos,
