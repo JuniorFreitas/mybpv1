@@ -6,12 +6,19 @@ use App\Http\Controllers\FeriasPrevistaController;
 use App\Http\Controllers\FilialController;
 use App\Http\Middleware\VerifyCsrfToken;
 use App\Models\Admissao;
+use App\Models\Arquivo;
 use App\Models\ClienteFilial;
+use App\Models\DemissaoPrevista;
+use App\Models\DocumentoParaAssinatura;
+use App\Models\TreinamentoEvento;
 use App\Models\User;
+use App\Services\AssinaturaDigital\AssinaturaDigitalService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
@@ -110,6 +117,55 @@ class LoteDoisTenantTest extends TestCase
     }
 
     // ------------------------------------------------------------------
+    // Assinatura com arquivo existente — registro e arquivo da mesma empresa
+    // ------------------------------------------------------------------
+
+    public function test_envio_assinatura_de_registro_de_outra_empresa_e_recusado(): void
+    {
+        $this->criarRegistroAssinavel(70, 20);
+
+        $this->expectException(ValidationException::class);
+        $this->chamarPrivado(app(AssinaturaDigitalService::class), 'garantirArquivoDaEmpresa', 10, 900, DemissaoPrevista::class, 70);
+    }
+
+    public function test_envio_assinatura_com_arquivo_sem_vinculo_com_a_empresa_e_recusado(): void
+    {
+        $this->criarRegistroAssinavel(71, 10);
+
+        $this->expectException(ValidationException::class);
+        $this->chamarPrivado(app(AssinaturaDigitalService::class), 'garantirArquivoDaEmpresa', 10, 900, DemissaoPrevista::class, 71);
+    }
+
+    public function test_envio_assinatura_com_anexo_do_proprio_registro_e_aceito(): void
+    {
+        $this->criarRegistroAssinavel(72, 10);
+        DB::table('arquivos')->insert(['id' => 900]);
+        DB::table('demissao_previstas_anexos')->insert(['demissao_prevista_id' => 72, 'arquivo_id' => 900]);
+
+        $this->chamarPrivado(app(AssinaturaDigitalService::class), 'garantirArquivoDaEmpresa', 10, 900, DemissaoPrevista::class, 72);
+        $this->assertTrue(true);
+    }
+
+    public function test_envio_assinatura_com_arquivo_de_documento_da_empresa_e_aceito(): void
+    {
+        $this->criarRegistroAssinavel(73, 10);
+        $this->criarDocumentoAssinatura(901, 10, 900);
+
+        $this->chamarPrivado(app(AssinaturaDigitalService::class), 'garantirArquivoDaEmpresa', 10, 900, DemissaoPrevista::class, 73);
+        $this->assertTrue(true);
+    }
+
+    public function test_treinamento_evento_expoe_anexos_pela_pivot_propria(): void
+    {
+        $relacao = (new TreinamentoEvento())->Anexos();
+
+        $this->assertInstanceOf(BelongsToMany::class, $relacao);
+        $this->assertInstanceOf(Arquivo::class, $relacao->getRelated());
+        $this->assertSame('treinamento_evento_id', $relacao->getForeignPivotKeyName());
+        $this->assertSame('arquivo_id', $relacao->getRelatedPivotKeyName());
+    }
+
+    // ------------------------------------------------------------------
     // Helpers
     // ------------------------------------------------------------------
 
@@ -142,6 +198,49 @@ class LoteDoisTenantTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+    }
+
+    private function criarRegistroAssinavel(int $id, int $empresaId): void
+    {
+        $tabela = (new DemissaoPrevista())->getTable();
+        if (!Schema::hasTable($tabela)) {
+            Schema::create($tabela, function (Blueprint $table) {
+                $table->unsignedBigInteger('id')->primary();
+                $table->unsignedBigInteger('empresa_id')->nullable();
+                $table->softDeletes();
+                $table->timestamps();
+            });
+        }
+        $tabelaDocumento = (new DocumentoParaAssinatura())->getTable();
+        if (!Schema::hasTable($tabelaDocumento)) {
+            Schema::create($tabelaDocumento, function (Blueprint $table) {
+                $table->unsignedBigInteger('id')->primary();
+                $table->unsignedBigInteger('empresa_id')->nullable();
+                $table->unsignedBigInteger('arquivo_id')->nullable();
+                $table->softDeletes();
+                $table->timestamps();
+            });
+        }
+
+        if (!Schema::hasTable('arquivos')) {
+            Schema::create('arquivos', function (Blueprint $table) {
+                $table->unsignedBigInteger('id')->primary();
+                $table->softDeletes();
+            });
+        }
+        if (!Schema::hasTable('demissao_previstas_anexos')) {
+            Schema::create('demissao_previstas_anexos', function (Blueprint $table) {
+                $table->unsignedBigInteger('demissao_prevista_id');
+                $table->unsignedBigInteger('arquivo_id');
+            });
+        }
+
+        DB::table($tabela)->insert(['id' => $id, 'empresa_id' => $empresaId, 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    private function criarDocumentoAssinatura(int $id, int $empresaId, int $arquivoId): void
+    {
+        DB::table((new DocumentoParaAssinatura())->getTable())->insert(['id' => $id, 'empresa_id' => $empresaId, 'arquivo_id' => $arquivoId, 'created_at' => now(), 'updated_at' => now()]);
     }
 
     private function criarAdmissao(int $id, int $feedbackId): void

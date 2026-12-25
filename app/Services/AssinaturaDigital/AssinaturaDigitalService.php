@@ -15,6 +15,7 @@ use App\Models\DocumentoParaAssinatura;
 use App\Models\Sistema;
 use App\Models\User;
 use MasterTag\DataHora;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class AssinaturaDigitalService
 {
@@ -170,6 +172,37 @@ class AssinaturaDigitalService
     }
 
     /**
+     * Garante que o registro a assinar é da empresa e que o arquivo reaproveitado está ligado a ela:
+     * anexo do próprio registro ou arquivo de um documento de assinatura da mesma empresa.
+     */
+    private function garantirArquivoDaEmpresa(int $empresaId, int $arquivoId, string $documentableType, int $documentableId): void
+    {
+        if (!is_subclass_of($documentableType, Model::class)) {
+            throw ValidationException::withMessages(['documentable_type' => 'Tipo de documento inválido.']);
+        }
+
+        $registro = $documentableType::query()
+            ->withoutGlobalScopes()
+            ->whereKey($documentableId)
+            ->where('empresa_id', $empresaId)
+            ->first();
+
+        if (!$registro) {
+            throw ValidationException::withMessages(['documentable_id' => 'Registro não encontrado para esta empresa.']);
+        }
+
+        $ligadoAoRegistro = method_exists($registro, 'Anexos')
+            && $registro->Anexos()->whereKey($arquivoId)->exists();
+
+        if (!$ligadoAoRegistro && !DocumentoParaAssinatura::withoutGlobalScopes()
+            ->where('empresa_id', $empresaId)
+            ->where('arquivo_id', $arquivoId)
+            ->exists()) {
+            throw ValidationException::withMessages(['arquivo_id' => 'Arquivo não pertence à empresa.']);
+        }
+    }
+
+    /**
      * Cria um envio para assinatura a partir de um PDF já existente (arquivo_id).
      * O arquivo deve estar disponível no storage configurado e ser PDF.
      */
@@ -185,6 +218,8 @@ class AssinaturaDigitalService
         ?\DateTimeInterface $dataExpiracao = null
     ): DocumentoParaAssinatura {
         app(AssinaturaCotaService::class)->validarDisponibilidadeOrFail($empresaId);
+
+        $this->garantirArquivoDaEmpresa($empresaId, $arquivoId, $documentableType, $documentableId);
 
         $arquivo = Arquivo::find($arquivoId);
         if (!$arquivo || !$arquivo->disco || !$arquivo->file) {

@@ -54,8 +54,12 @@ class TreinamentoEventoController extends Controller
             DB::beginTransaction();
             $dados['cliente_id'] = 1;
             $evento = TreinamentoEvento::create($dados);
-            // Anexos do evento não são excluídos por ID do request: TreinamentoEvento não tem relação de anexos
-            // para validar o vínculo. Pendente de decisão (ver relatório do lote 2).
+            // Exclui só anexos ligados a este evento (nunca arquivo de outro registro pelo ID do request).
+            if (isset($dados['anexosDel'])) {
+                foreach ($dados['anexosDel'] as $id_anexo) {
+                    $evento->Anexos()->whereKey($id_anexo)->first()?->excluir();
+                }
+            }
             // inseri uma nova foto de anexo
             if (isset($dados['anexos'])) {
                 foreach ($dados['anexos'] as $index => $anexo) {
@@ -150,8 +154,12 @@ class TreinamentoEventoController extends Controller
             $evento->InstrutoresEvento()->detach();
             $evento->PessoasEvento()->detach();
 
-            // Anexos do evento não são excluídos por ID do request: TreinamentoEvento não tem relação de anexos
-            // para validar o vínculo. Pendente de decisão (ver relatório do lote 2).
+            // Exclui só anexos ligados a este evento (nunca arquivo de outro registro pelo ID do request).
+            if (isset($dados['anexosDel'])) {
+                foreach ($dados['anexosDel'] as $id_anexo) {
+                    $evento->Anexos()->whereKey($id_anexo)->first()?->excluir();
+                }
+            }
             // inseri uma nova foto de anexo
             if (isset($dados['anexos'])) {
                 foreach ($dados['anexos'] as $index => $anexo) {
