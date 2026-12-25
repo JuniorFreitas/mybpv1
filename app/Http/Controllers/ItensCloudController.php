@@ -606,6 +606,9 @@ class ItensCloudController extends Controller
                 ], 400);
             }
 
+            // Anterior precisa ser o arquivo atual deste item (evita apagar arquivo de outro item/empresa).
+            $anterior = $itemAtual->Arquivo()->whereKey($request->anterior_id)->firstOrFail();
+
             \DB::beginTransaction();
 
             $arquivo = Arquivo::gravaArquivoReal($request, 'arquivo', Arquivo::DISCO_CLOUD);
@@ -627,7 +630,7 @@ class ItensCloudController extends Controller
             ItensCloud::where('id', $itemAtual->id)
                 ->where('cloud_id', $itemAtual->cloud_id)
                 ->update($dadosUpload);
-            Arquivo::find($request->anterior_id)->excluir();
+            $anterior->excluir();
 
             \DB::commit();
             return response()->json($arquivo, 201);

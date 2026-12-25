@@ -120,8 +120,8 @@ class AdmissoesPrevistaController extends Controller
             $admissoesPrevista->update($dados);
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    $arquivo = $admissoesPrevista->Anexos()->whereKey($id_anexo)->first();
+                    $arquivo?->excluir();
                 }
             }
 
@@ -161,8 +161,8 @@ class AdmissoesPrevistaController extends Controller
 
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    $arquivo = $admissoesPrevista->Anexos()->whereKey($id_anexo)->first();
+                    $arquivo?->excluir();
                 }
             }
 

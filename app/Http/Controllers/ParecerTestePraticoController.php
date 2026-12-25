@@ -234,7 +234,10 @@ class ParecerTestePraticoController extends Controller
 
     public function getFichaPdf(Request $request)
     {
-        $testePratico = ParecerTestePratico::find($request->id)->append('data_entrevista');
+        $testePratico = ParecerTestePratico::whereKey($request->id)
+            ->whereHas('FeedbackCurriculo', fn ($q) => $q->where('feedback_curriculos.empresa_id', auth()->user()->empresa_id))
+            ->firstOrFail()
+            ->append('data_entrevista');
         $dados = $testePratico;
         $pdf = PDF::loadView('pdf.entrevista.entrevista_tecnica.ficha', compact('dados'));
         $pdf->setPaper('A4', 'portrait');

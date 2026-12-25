@@ -474,7 +474,10 @@ class ParecerRotaController extends Controller
      */
     public function getFichaPdf(Request $request)
     {
-        $parecer_rota = ParecerRota::find($request->id)->append('data_entrevista');
+        $parecer_rota = ParecerRota::whereKey($request->id)
+            ->whereHas('FeedbackCurriculo', fn ($q) => $q->where('feedback_curriculos.empresa_id', auth()->user()->empresa_id))
+            ->firstOrFail()
+            ->append('data_entrevista');
         $dados = $parecer_rota;
         $pdf = PDF::loadView('pdf.entrevista.parecer_rota.ficha', compact('dados'));
         $pdf->setPaper('A4', 'portrait');

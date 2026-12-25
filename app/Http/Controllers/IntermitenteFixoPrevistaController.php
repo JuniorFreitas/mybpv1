@@ -120,8 +120,8 @@ class IntermitenteFixoPrevistaController extends Controller
             $intermitenteFixoPrevista->update($dados);
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    $arquivo = $intermitenteFixoPrevista->Anexos()->whereKey($id_anexo)->first();
+                    $arquivo?->excluir();
                 }
             }
 
@@ -160,8 +160,8 @@ class IntermitenteFixoPrevistaController extends Controller
             ]);
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    $arquivo = $intermitenteFixoPrevista->Anexos()->whereKey($id_anexo)->first();
+                    $arquivo?->excluir();
                 }
             }
 
@@ -215,8 +215,8 @@ class IntermitenteFixoPrevistaController extends Controller
 
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    $arquivo = $intermitenteFixoPrevista->Anexos()->whereKey($id_anexo)->first();
+                    $arquivo?->excluir();
                 }
             }
 

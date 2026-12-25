@@ -66,6 +66,18 @@ class TreinamentoController extends Controller
         $dados = $request->input();
         $dados['cadastrou'] = auth()->id();
 
+        // Feedback e (na edição) o treinamento precisam ser da empresa do usuário: nada de escrita cross-tenant.
+        $feedbackDaEmpresa = \App\Models\FeedbackCurriculo::query()
+            ->where('feedback_curriculos.empresa_id', auth()->user()->empresa_id)
+            ->whereKey($dados['feedback_id'] ?? 0)
+            ->firstOrFail();
+        if (isset($dados['id'])) {
+            \App\Models\Treinamento::query()
+                ->whereKey($dados['id'])
+                ->where('feedback_id', $feedbackDaEmpresa->id)
+                ->firstOrFail();
+        }
+
         try {
             DB::beginTransaction();
 
@@ -83,7 +95,9 @@ class TreinamentoController extends Controller
             $pode_desmarcar = $treinamento_permitir_desmarcar && ($privilegio_gestao_rh || $treinamento_retirar_realizado);
 
             $isUpdate = isset($dados['id']);
-            $treinamento = $isUpdate ? Treinamento::find($dados['id']) : null;
+            $treinamento = $isUpdate
+                ? Treinamento::query()->whereKey($dados['id'])->where('feedback_id', $feedbackDaEmpresa->id)->first()
+                : null;
             $existingPivotsForAudit = null;
 
             $listaVencimentos = collect($dados['listaVencimentos']);
@@ -306,7 +320,8 @@ class TreinamentoController extends Controller
                 && empty($arq['falhou']);
 
             if ($ehTemporarioValido) {
-                $arquivo = Arquivo::find($id);
+                // Só altera upload temporário com a chave deste envio (evita mexer em arquivo de outra empresa).
+                $arquivo = Arquivo::whereChave($arq['chave'])->whereId($id)->first();
                 if ($arquivo) {
                     $arquivo->update([
                         'chave' => '',

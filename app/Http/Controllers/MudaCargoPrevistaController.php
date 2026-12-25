@@ -39,8 +39,8 @@ class MudaCargoPrevistaController extends Controller
                 $mudaCargoPrevista = MudaCargoPrevista::create($dados);
                 if (isset($dados['anexosDel'])) {
                     foreach ($dados['anexosDel'] as $id_anexo) {
-                        $arquivo = Arquivo::find($id_anexo);
-                        $arquivo->excluir();
+                        $arquivo = $mudaCargoPrevista->Anexos()->whereKey($id_anexo)->first();
+                        $arquivo?->excluir();
                     }
                 }
 
@@ -113,8 +113,8 @@ class MudaCargoPrevistaController extends Controller
                 $mudaCargoPrevista->update($dados);
                 if (isset($dados['anexosDel'])) {
                     foreach ($dados['anexosDel'] as $id_anexo) {
-                        $arquivo = Arquivo::find($id_anexo);
-                        $arquivo->excluir();
+                        $arquivo = $mudaCargoPrevista->Anexos()->whereKey($id_anexo)->first();
+                        $arquivo?->excluir();
                     }
                 }
 
@@ -191,8 +191,8 @@ class MudaCargoPrevistaController extends Controller
             ]);
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    $arquivo = $mudaCargoPrevista->Anexos()->whereKey($id_anexo)->first();
+                    $arquivo?->excluir();
                 }
             }
 

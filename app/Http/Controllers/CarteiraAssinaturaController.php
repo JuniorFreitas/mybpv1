@@ -87,14 +87,14 @@ class CarteiraAssinaturaController extends Controller
 
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    $arquivo = $assinatura->Anexos()->whereKey($id_anexo)->first();
+                    $arquivo?->excluir();
                 }
             }
             if (isset($dados['anexos'])) {
                 foreach ($dados['anexos'] as $index => $anexo) {
                     if ($anexo['chave'] == null) {
-                        Arquivo::whereId($anexo['id'])->update([
+                        $assinatura->Anexos()->whereKey($anexo['id'])->first()?->update([
                             'nome' => $anexo['nome'],
                         ]);
                         $assinatura->Anexos()->updateExistingPivot($anexo['id'], ['ordem' => $index]);

@@ -22,8 +22,8 @@ class AfastamentoController extends Controller
                 if (isset($afastamento['novo'])) {
                     $afastamentoAdm = Afastamento::create($afastamento);
                     foreach ($afastamento['anexosDel'] as $id_anexo) {
-                        $arquivo = Arquivo::find($id_anexo);
-                        $arquivo->excluir();
+                        $arquivo = $afastamentoAdm->Anexos()->whereKey($id_anexo)->first();
+                        $arquivo?->excluir();
                     }
                     foreach ($afastamento['anexos'] as $index => $anexo) {
                         $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();

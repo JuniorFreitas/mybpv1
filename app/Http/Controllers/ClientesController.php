@@ -95,7 +95,7 @@ class ClientesController extends Controller
                             foreach ($linha['anexos'] as $index => $anexo) {
                                 //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
                                 if ($anexo['chave'] == null) {
-                                    Arquivo::whereId($anexo['id'])->update([
+                                    $this->atualizarAnexoVinculado($clienteServico->Anexos(), $anexo['id'], [
                                         'nome' => $anexo['nome'],
                                     ]);
                                 } else {
@@ -121,7 +121,7 @@ class ClientesController extends Controller
                             foreach ($linha['anexos'] as $index => $anexo) {
                                 //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
                                 if ($anexo['chave'] == null) {
-                                    Arquivo::whereId($anexo['id'])->update([
+                                    $this->atualizarAnexoVinculado($prospect->Anexos(), $anexo['id'], [
                                         'nome' => $anexo['nome'],
                                     ]);
                                 } else {
@@ -142,7 +142,7 @@ class ClientesController extends Controller
                     foreach ($linha['logo'] as $index => $anexo) {
                         //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
                         if ($anexo['chave'] == null) {
-                            Arquivo::whereId($anexo['id'])->update([
+                            $this->atualizarAnexoVinculado($cliente->Logo(), $anexo['id'], [
                                 'nome' => $anexo['nome'],
                             ]);
                         } else {
@@ -161,7 +161,7 @@ class ClientesController extends Controller
                     foreach ($linha['mascote'] as $index => $anexo) {
                         //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
                         if ($anexo['chave'] == null) {
-                            Arquivo::whereId($anexo['id'])->update([
+                            $this->atualizarAnexoVinculado($cliente->Mascote(), $anexo['id'], [
                                 'nome' => $anexo['nome'],
                             ]);
                         } else {
@@ -340,7 +340,7 @@ class ClientesController extends Controller
                 foreach ($dados['logo'] as $index => $anexo) {
                     //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
                     if ($anexo['chave'] == null) {
-                        Arquivo::whereId($anexo['id'])->update([
+                        $this->atualizarAnexoVinculado($cliente->Logo(), $anexo['id'], [
                             'nome' => $anexo['nome'],
                         ]);
                     } else {
@@ -367,7 +367,7 @@ class ClientesController extends Controller
                 foreach ($dados['mascote'] as $index => $anexo) {
                     //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
                     if ($anexo['chave'] == null) {
-                        Arquivo::whereId($anexo['id'])->update([
+                        $this->atualizarAnexoVinculado($cliente->Mascote(), $anexo['id'], [
                             'nome' => $anexo['nome'],
                         ]);
                     } else {
@@ -403,8 +403,7 @@ class ClientesController extends Controller
 
                     if (isset($linha['anexosDel'])) {
                         foreach ($linha['anexosDel'] as $id_anexo) {
-                            $arquivo = Arquivo::find($id_anexo);
-                            $arquivo->excluir();
+                            $this->excluirAnexoVinculado(isset($linha['id']) ? $cliente->ServicosCliente()->find($linha['id'])?->Anexos() : null, $id_anexo);
                         }
                     }
 
@@ -413,7 +412,7 @@ class ClientesController extends Controller
                         foreach ($linha['anexos'] as $index => $anexo) {
                             //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
                             if ($anexo['chave'] == null) {
-                                Arquivo::whereId($anexo['id'])->update([
+                                $this->atualizarAnexoVinculado($cliente->ServicosCliente()->find($linha['id'])?->Anexos(), $anexo['id'], [
                                     'nome' => $anexo['nome'],
                                 ]);
                             } else {
@@ -432,7 +431,7 @@ class ClientesController extends Controller
                             foreach ($linha['anexos'] as $index => $anexo) {
                                 //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
                                 if ($anexo['chave'] == null) {
-                                    Arquivo::whereId($anexo['id'])->update([
+                                    $this->atualizarAnexoVinculado($servico->Anexos(), $anexo['id'], [
                                         'nome' => $anexo['nome'],
                                     ]);
                                 } else {
@@ -460,8 +459,7 @@ class ClientesController extends Controller
 
                     if (isset($linha['anexosDel'])) {
                         foreach ($linha['anexosDel'] as $id_anexo) {
-                            $arquivo = Arquivo::find($id_anexo);
-                            $arquivo->excluir();
+                            $this->excluirAnexoVinculado(isset($linha['id']) ? $cliente->ServicosProspect()->find($linha['id'])?->Anexos() : null, $id_anexo);
                         }
                     }
 
@@ -472,7 +470,7 @@ class ClientesController extends Controller
                             foreach ($linha['anexos'] as $index => $anexo) {
                                 //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
                                 if ($anexo['chave'] == null) {
-                                    Arquivo::whereId($anexo['id'])->update([
+                                    $this->atualizarAnexoVinculado($cliente->ServicosProspect()->find($linha['id'])?->Anexos(), $anexo['id'], [
                                         'nome' => $anexo['nome'],
                                     ]);
                                 } else {
@@ -492,7 +490,7 @@ class ClientesController extends Controller
                             foreach ($linha['anexos'] as $index => $anexo) {
                                 //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
                                 if ($anexo['chave'] == null) {
-                                    Arquivo::whereId($anexo['id'])->update([
+                                    $this->atualizarAnexoVinculado($servico->Anexos(), $anexo['id'], [
                                         'nome' => $anexo['nome'],
                                     ]);
                                 } else {
@@ -1003,5 +1001,21 @@ class ClientesController extends Controller
             }
         }
 
+    }
+
+    /**
+     * Exclui anexo só se estiver vinculado à entidade informada (nunca arquivo de outra empresa).
+     */
+    private function excluirAnexoVinculado(?\Illuminate\Database\Eloquent\Relations\BelongsToMany $relacao, $idAnexo): void
+    {
+        $relacao?->whereKey($idAnexo)->first()?->excluir();
+    }
+
+    /**
+     * Atualiza dados de anexo apenas quando ele já está vinculado à entidade informada.
+     */
+    private function atualizarAnexoVinculado(?\Illuminate\Database\Eloquent\Relations\BelongsToMany $relacao, $idAnexo, array $dados): void
+    {
+        $relacao?->whereKey($idAnexo)->first()?->update($dados);
     }
 }

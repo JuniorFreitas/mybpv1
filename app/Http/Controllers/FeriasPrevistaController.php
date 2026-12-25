@@ -104,7 +104,7 @@ class FeriasPrevistaController extends Controller
             }
             $dados['centro_custo_id'] = $centroCustoId;
 
-            Admissao::find($dados['admissao_id'])->update([
+            $this->admissaoDaEmpresa($dados['admissao_id'])->update([
                 'centro_custo_id' => $centroCustoId
             ]);
 
@@ -232,7 +232,7 @@ class FeriasPrevistaController extends Controller
                 $centroCustoId = null;
             }
 
-            Admissao::find($dados['admissao_id'])->update([
+            $this->admissaoDaEmpresa($dados['admissao_id'])->update([
                 'centro_custo_id' => $centroCustoId
             ]);
 
@@ -256,14 +256,14 @@ class FeriasPrevistaController extends Controller
             // Remover anexos
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    $arquivo = $ferias->Anexos()->whereKey($id_anexo)->first();
+                    $arquivo?->excluir();
                 }
             }
 
             // Associar novos anexos
             foreach ($dados['anexos'] as $index => $anexo) {
-                Arquivo::find($anexo['id'])->update([
+                $ferias->Anexos()->whereKey($anexo['id'])->first()?->update([
                     'nome' => $anexo['nome'],
                 ]);
 
@@ -347,8 +347,8 @@ class FeriasPrevistaController extends Controller
 
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    $arquivo = $ferias->Anexos()->whereKey($id_anexo)->first();
+                    $arquivo?->excluir();
                 }
             }
 
@@ -720,5 +720,13 @@ class FeriasPrevistaController extends Controller
             \Log::error($msg);
             return response()->json(['msg' => 'Houve um erro, por favor tente novamente!'], 400);
         }
+    }
+
+    /** Admissão usada na movimentação precisa ser da empresa do usuário. */
+    private function admissaoDaEmpresa($admissaoId): Admissao
+    {
+        return Admissao::whereKey($admissaoId)
+            ->whereHas('Feedback', fn ($q) => $q->where('feedback_curriculos.empresa_id', auth()->user()->empresa_id))
+            ->firstOrFail();
     }
 }

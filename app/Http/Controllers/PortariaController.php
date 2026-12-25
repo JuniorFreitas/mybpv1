@@ -58,8 +58,8 @@ class PortariaController extends Controller
             //Remove a foto de anexo
             if (isset($curriculo['foto_tresDel'])) {
                 foreach ($curriculo['foto_tresDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    $arquivo = $resultado->Curriculo->FotoTres()->whereKey($id_anexo)->first();
+                    $arquivo?->excluir();
                 }
             }
             // inseri uma nova foto de anexo

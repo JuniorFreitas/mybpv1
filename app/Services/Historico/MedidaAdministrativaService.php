@@ -172,7 +172,7 @@ class MedidaAdministrativaService
         // Remove anexos marcados para exclusão
         if (isset($medida['anexosDel']) && is_array($medida['anexosDel'])) {
             foreach ($medida['anexosDel'] as $id_anexo) {
-                $arquivo = Arquivo::find($id_anexo);
+                $arquivo = $medidaAdm->Anexos()->whereKey($id_anexo)->first();
                 if ($arquivo) {
                     $arquivo->excluir();
                 }

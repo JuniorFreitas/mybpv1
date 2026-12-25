@@ -286,7 +286,10 @@ class PosAdmissaoController extends Controller
     {
         $dados = $request->input();
         $deubaixa = $dados['deu_baixa_epi'] == 'true' ? true : false;
-        $admissao = Admissao::find($request->id);
+        // Admissão precisa ser da empresa do usuário (evita alterar admissão de outra empresa).
+        $admissao = Admissao::whereKey($request->id)
+            ->whereHas('Feedback', fn ($q) => $q->where('feedback_curriculos.empresa_id', auth()->user()->empresa_id))
+            ->firstOrFail();
 
         try {
             DB::beginTransaction();
@@ -745,13 +748,16 @@ class PosAdmissaoController extends Controller
         $dados = $request->input();
         try {
             DB::beginTransaction();
+            $empresaId = (int) auth()->user()->empresa_id;
             $admissao = Admissao::whereFeedbackId($dados['feedback_id'])
+                ->whereHas('Feedback', fn ($q) => $q->where('feedback_curriculos.empresa_id', $empresaId))
                 ->whereHas('Demissao')
-                ->first();
+                ->firstOrFail();
             $admissao->update(['status' => Admissao::STATUS_ADMISSAO_ADMITIDO]);
-            $demissao = Demissao::whereFeedbackId($admissao->feedback_id)->first();
+            $demissao = Demissao::whereFeedbackId($admissao->feedback_id)->firstOrFail();
             $demissao->delete();
-            User::find($dados['colaborador_id'])->update([
+            // Só reativa colaborador da própria empresa.
+            User::where('empresa_id', $empresaId)->whereKey($dados['colaborador_id'])->firstOrFail()->update([
                 'ativo' => true
             ]);
             AuditoriaInterna::create($dados);

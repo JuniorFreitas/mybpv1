@@ -57,6 +57,9 @@ class HistoricoController extends Controller
             ])
             ->first();
 
+        // Feedback fora da empresa do usuário não pode carregar avaliações/histórico (cross-tenant).
+        abort_unless($feedback, 404);
+
         if ($feedback && $feedback->Curriculo) {
             $foto = $feedback->Curriculo->relationLoaded('FotoTres')
                 ? $feedback->Curriculo->FotoTres->first()

@@ -126,7 +126,7 @@ class InstrutorController extends Controller
 //                    dd($anexo);
                     //Se nao tem chave, entao é uma foto que já estava cadastrada no banco
                     if ($anexo['chave'] == null) {
-                        Arquivo::whereId($anexo['id'])->update([
+                        $instrutor->Anexos()->whereKey($anexo['id'])->first()?->update([
                             'nome' => $anexo['nome'],
                         ]);
                         $instrutor->Anexos()->updateExistingPivot($anexo['id'], ['ordem' => $index]);

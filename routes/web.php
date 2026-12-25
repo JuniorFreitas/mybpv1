@@ -241,7 +241,7 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
             Route::post('clientes/atualizar', [\App\Http\Controllers\ClientesController::class, 'atualizar'])->name('atualizar')->middleware('can:administracao_clientes');
             Route::resource('clientes', \App\Http\Controllers\ClientesController::class)->middleware('can:administracao_clientes');
 
-            Route::group(['as' => 'filial.', 'prefix' => 'clientes'], function () {
+            Route::group(['as' => 'filial.', 'prefix' => 'clientes', 'middleware' => 'can:administracao_clientes'], function () {
                 Route::post('filial', [\App\Http\Controllers\FilialController::class, 'store'])->name('store');
                 Route::put('filial/{filial}/ativa-desativa', [\App\Http\Controllers\FilialController::class, 'ativaDesativa'])->name('ativaDesativa');
                 Route::get('filial/{filial}/editar', [\App\Http\Controllers\FilialController::class, 'edit'])->name('edit');
@@ -1081,7 +1081,7 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
 
     Route::group(['as' => 'posadmissao.'], function () {
         Route::post('posadmissao/atualizar', [\App\Http\Controllers\PosAdmissaoController::class, 'atualizar'])->name('posadmissao.atualizar')->middleware('can:admissao_pos_admissao'); // manter essa rota antes do resource
-        Route::put('posadmissao/desmobilizar', [\App\Http\Controllers\PosAdmissaoController::class, 'desmobilizar'])->name('posadmissao.desmobilizar'); // manter essa rota antes do resource
+        Route::put('posadmissao/desmobilizar', [\App\Http\Controllers\PosAdmissaoController::class, 'desmobilizar'])->name('posadmissao.desmobilizar')->middleware('can:admissao_pos_admissao'); // manter essa rota antes do resource
         Route::post('posadmissao/entrevistar', [\App\Http\Controllers\PosAdmissaoController::class, 'entrevistar'])->name('posadmissao.entrevistar'); // manter essa rota antes do resource
         Route::put('posadmissao/entrevistar/{entrevista}', [\App\Http\Controllers\PosAdmissaoController::class, 'entrevistarUpdate'])->name('posadmissao.entrevistarUpdate'); // manter essa rota antes do resource
         Route::get('posadmissao/entrevista/{curriculo}', [\App\Http\Controllers\PosAdmissaoController::class, 'entrevista'])->name('posadmissao.entrevista'); // manter essa rota antes do resource

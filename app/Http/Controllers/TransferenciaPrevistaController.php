@@ -698,7 +698,8 @@ class TransferenciaPrevistaController extends Controller
     {
         if (isset($dados['anexosDel'])) {
             foreach ($dados['anexosDel'] as $id_anexo) {
-                $arquivo = Arquivo::find($id_anexo);
+                // Só remove anexo vinculado a esta movimentação (evita apagar arquivo de outra empresa).
+                $arquivo = $transferenciaPrevista->Anexos()->whereKey($id_anexo)->first();
                 if ($arquivo) {
                     $arquivo->excluir();
                 }

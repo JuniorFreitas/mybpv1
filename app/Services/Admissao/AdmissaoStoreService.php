@@ -152,8 +152,8 @@ class AdmissaoStoreService
 
                 if (isset($dadosCurriculo['foto_tresDelete'])) {
                     foreach ($dadosCurriculo['foto_tresDelete'] as $id_anexo) {
-                        $arquivo = Arquivo::find($id_anexo);
-                        $arquivo->excluir();
+                        $arquivo = $candidato->FotoTres()->whereKey($id_anexo)->first();
+                        $arquivo?->excluir();
                     }
                 }
 
@@ -429,8 +429,8 @@ class AdmissaoStoreService
 
                 if (isset($dadosAdmissao['foto_tres_delete'])) {
                     foreach ($dadosAdmissao['foto_tres_delete'] as $id_anexo) {
-                        $arquivo = Arquivo::find($id_anexo);
-                        $arquivo->excluir();
+                        $arquivo = $candidato->FotoTres()->whereKey($id_anexo)->first();
+                        $arquivo?->excluir();
                     }
                 }
                 // 3- coloca a foto 3x4
