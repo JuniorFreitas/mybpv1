@@ -16,6 +16,7 @@ use App\Models\Sistema;
 use App\Services\FeriasPrevista\FeriasPrevistaEditPayloadMapper;
 use App\Services\FeriasPrevista\FeriasPrevistaFilterApplier;
 use App\Services\Planejamento\Movimentacao\LotacaoLabelResolver;
+use App\Support\PaginacaoListagem;
 use DB;
 use Illuminate\Http\Request;
 use MasterTag\DataHora;
@@ -60,7 +61,10 @@ class FeriasPrevistaController extends Controller
         try {
             DB::beginTransaction();
 
+            $this->admissaoDaEmpresa($dados['admissao_id']);
+
             $ferias = Ferias::where('admissao_id', $dados['admissao_id'])
+                ->where('empresa_id', (int) auth()->user()->empresa_id)
                 ->where('periodo_aquisitivo_id', $dados['periodo_aquisitivo_id'])
                 ->where('dias_saldo', '>', 0)
                 ->where('status_ferias', Ferias::STATUS_GOZADA)
@@ -190,6 +194,7 @@ class FeriasPrevistaController extends Controller
     public function update(\App\Http\Requests\Movimentacao\UpdateFeriasPrevistaRequest $request, Ferias $ferias)
     {
         $this->authorize('planejamento_movimentacao_ferias_editar');
+        abort_unless((int) $ferias->empresa_id === (int) auth()->user()->empresa_id, 404);
         $dados = $request->only([
             'admissao_id',
             'centro_custo_id',
@@ -333,7 +338,10 @@ class FeriasPrevistaController extends Controller
         try {
             DB::beginTransaction();
 
-            $ferias = Ferias::find($dados['id']);
+            $ferias = Ferias::query()
+                ->whereKey($dados['id'])
+                ->where('empresa_id', (int) auth()->user()->empresa_id)
+                ->firstOrFail();
 
             // Busca configuração ativa de aprovação extra
             $config = AprovacaoExtraConfig::getConfigAtiva(auth()->user()->empresa_id, 'ferias');
@@ -456,7 +464,7 @@ class FeriasPrevistaController extends Controller
     public function atualizar(Request $request)
     {
 
-        $resultado = $this->filtro($request)->paginate($request->pages);
+        $resultado = $this->filtro($request)->paginate(PaginacaoListagem::porPagina($request->pages));
 
         $periodo = PeriodoAquisitivo::query()
             ->select(['id', 'label', 'ano_inicial'])
@@ -574,11 +582,17 @@ class FeriasPrevistaController extends Controller
     {
         $dados = $request->input();
         if (!is_null($request->ferias_id)) {
-            $ferias = Ferias::find($request->ferias_id);
+            $ferias = Ferias::query()
+                ->whereKey($request->ferias_id)
+                ->where('empresa_id', (int) auth()->user()->empresa_id)
+                ->firstOrFail();
             $dataAdmissao = $ferias->Admissao->data_admissao;
             $colaboradorPeriodo = $ferias->PeriodoAquisitivo;
         } else {
-            $admissao = Admissao::whereFeedbackId($dados['colaborador_id'])->Admitidos()->first();
+            $admissao = Admissao::whereFeedbackId($dados['colaborador_id'])
+                ->whereHas('Feedback', fn ($q) => $q->where('feedback_curriculos.empresa_id', (int) auth()->user()->empresa_id))
+                ->Admitidos()
+                ->firstOrFail();
 
             $admissaoId = $admissao->id;
             $dataAdmissao = $admissao->data_admissao;
@@ -645,7 +659,10 @@ class FeriasPrevistaController extends Controller
             DB::beginTransaction();
 
             foreach ($request->selecionados[0] as $selecionado) {
-                $feriasPrevista = Ferias::find($selecionado);
+                $feriasPrevista = Ferias::query()
+                    ->whereKey($selecionado)
+                    ->where('empresa_id', (int) auth()->user()->empresa_id)
+                    ->firstOrFail();
                 $dados = [
                     'user_aprovacao_id' => auth()->id(),
                     'data_aprovacao' => (new DataHora())->dataHoraInsert(),

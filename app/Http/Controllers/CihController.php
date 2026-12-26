@@ -379,7 +379,7 @@ class CihController extends Controller
      */
     public function atualizar(Request $request)
     {
-        $resultado = $this->filtro($request)->paginate($request->pages ?? 100);
+        $resultado = $this->filtro($request)->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages, 100));
         $usuario = auth()->user();
 
         $tags = CihTag::query()
@@ -562,11 +562,11 @@ class CihController extends Controller
     public function tipoCihAtualizar(Request $request)
     {
         $this->authorize('cadastro_tipos_cih');
-        $porPagina = $request->get('porPagina');
+        $porPagina = \App\Support\PaginacaoListagem::porPagina($request->get('porPagina'));
         $resultado = CihTag::orderBy('id');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('label', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('label', 'like', \App\Support\BuscaLike::contem($request->campoBusca));
         }
 
         $resultado = $resultado->paginate($porPagina);

@@ -239,7 +239,7 @@ class ValorExtraPrevistaController extends Controller
     public function atualizar(Request $request)
     {
 
-        $resultado = $this->filtro($request)->paginate($request->pages);
+        $resultado = $this->filtro($request)->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
         $empresaMatriz = auth()->user()->Empresa;
         $empresaId = (int) (auth()->user()->empresa_id ?? 0);
         $itens = collect($resultado->items())->map(function ($item) use ($empresaMatriz, $empresaId) {

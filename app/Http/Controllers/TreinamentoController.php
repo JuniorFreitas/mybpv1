@@ -725,7 +725,9 @@ class TreinamentoController extends Controller
      */
     private function registrarAuditoriaDesmarcarTreinamentoRealizado(int $feedbackId, \Illuminate\Support\Collection $vencimentosDesmarcadosIds, ?string $motivo = null): void
     {
-        $feedback = FeedbackCurriculo::whereId($feedbackId)->first(['id', 'curriculo_id']);
+        $feedback = FeedbackCurriculo::whereId($feedbackId)
+            ->where('empresa_id', (int) auth()->user()->empresa_id)
+            ->first(['id', 'curriculo_id']);
         $colaboradorId = $feedback ? $feedback->curriculo_id : null;
 
         $vencimentos = Vencimento::whereIn('id', $vencimentosDesmarcadosIds->all())->get(['id', 'label']);
@@ -767,10 +769,21 @@ class TreinamentoController extends Controller
                 return $item['fez_treinamento'];
             });
 
+            $empresaId = (int) auth()->user()->empresa_id;
+
             foreach ($dados['selecionadosMassa'] as $feedback_id) {
+                abort_unless(
+                    FeedbackCurriculo::query()
+                        ->whereKey($feedback_id)
+                        ->where('empresa_id', $empresaId)
+                        ->exists(),
+                    404
+                );
 
                 $dados['feedback_id'] = $feedback_id;
-                $treinamento = Treinamento::whereFeedbackId($feedback_id)->first();
+                $treinamento = Treinamento::whereFeedbackId($feedback_id)
+                    ->whereHas('FeedbackCurriculo', fn ($q) => $q->where('empresa_id', $empresaId))
+                    ->first();
 
                 if (isset($treinamento)) {
                     $this->authorize('treinamento_carteira-etiquetas_update');
@@ -1158,7 +1171,9 @@ class TreinamentoController extends Controller
     public function update(Request $request, $treinamento)
     {
         $dados = $request->input();
-        $treinamento = ResultadoIntegrado::whereFeedbackId($treinamento)->first();
+        $treinamento = ResultadoIntegrado::whereFeedbackId($treinamento)
+            ->whereHas('Feedback', fn ($q) => $q->where('feedback_curriculos.empresa_id', (int) auth()->user()->empresa_id))
+            ->firstOrFail();
         try {
             DB::beginTransaction();
             DB::commit();
@@ -2217,7 +2232,10 @@ class TreinamentoController extends Controller
                 $m->to(trim(mb_strtolower($dados['email'])));
             });
 
-            $treinamento = Treinamento::find(\Crypt::decrypt($dados['token']));
+            $treinamento = Treinamento::query()
+                ->whereKey(\Crypt::decrypt($dados['token']))
+                ->whereHas('FeedbackCurriculo', fn ($q) => $q->where('empresa_id', (int) auth()->user()->empresa_id))
+                ->firstOrFail();
 
             $treinamento->update([
                 'enviado_email' => true,

@@ -265,7 +265,9 @@ class IntermitenteFixoPrevistaController extends Controller
 
             if ($dados['status_aprovacao_rh'] === 'aprovado') {
                 $admissao_id = $intermitenteFixoPrevista->Colaborador->Curriculo->FeedBack->Admissao->id;
-                $admissao = Admissao::find($admissao_id);
+                $admissao = Admissao::whereKey($admissao_id)
+                    ->whereHas('Feedback', fn ($q) => $q->where('feedback_curriculos.empresa_id', (int) auth()->user()->empresa_id))
+                    ->firstOrFail();
                 $admissao->load('CentroCusto');
                 $dados = app(LotacaoCentroCustoNormalizer::class)->aplicar($dados);
 
@@ -300,7 +302,7 @@ class IntermitenteFixoPrevistaController extends Controller
 
     public function atualizar(Request $request)
     {
-        $resultado = $this->filtro($request)->paginate($request->pages);
+        $resultado = $this->filtro($request)->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
 
         // Busca configuração de aprovação extra ativa
         $config = AprovacaoExtraConfig::getConfigAtiva(auth()->user()->empresa_id, 'intermitente_fixo');

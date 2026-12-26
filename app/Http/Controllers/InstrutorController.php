@@ -171,10 +171,10 @@ class InstrutorController extends Controller
         $resultado = Instrutor::whereNotNull('nome');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('nome', 'like', \App\Support\BuscaLike::contem($request->campoBusca));
         }
 
-        $resultado = $resultado->paginate($request->pages);
+        $resultado = $resultado->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
 
         return response()->json([
             'atual' => $resultado->currentPage(),

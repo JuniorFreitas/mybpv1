@@ -22,7 +22,9 @@ class PortariaController extends Controller
 
     public function edit($resultado)
     {
-        $resultado = ResultadoIntegrado::whereFeedbackId($resultado)->first();
+        $resultado = ResultadoIntegrado::whereFeedbackId($resultado)
+            ->whereHas('Feedback', fn ($q) => $q->where('feedback_curriculos.empresa_id', (int) auth()->user()->empresa_id))
+            ->firstOrFail();
         $resultado->load('Feedback.Curriculo.FotoTres', 'Feedback.Admissao');
 
         $resultado->funcao = $resultado->Admissao ? $resultado->Admissao->funcao : '';
@@ -119,7 +121,8 @@ class PortariaController extends Controller
 
     public function filtro(Request $request)
     {
-        $resultado = FeedbackCurriculo::whereHas('ResultadoIntegrado', function ($q) {
+        $resultado = FeedbackCurriculo::where('empresa_id', (int) auth()->user()->empresa_id)
+            ->whereHas('ResultadoIntegrado', function ($q) {
             $q->whereEncaminhadoTreinamento(true);
         })->whereHas('Admissao', function ($q) {
             $q->Admitidos();
@@ -130,7 +133,13 @@ class PortariaController extends Controller
 
         if ($request->filled('campoBusca')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->where('nome', 'like', '%' . $request->campoBusca . '%')->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')->orWhere('id', $request->campoBusca);
+                $query->where(function ($q) use ($request) {
+                    $like = \App\Support\BuscaLike::contem($request->campoBusca);
+                    $q->where('nome', 'like', $like)->orWhere('cpf', 'like', $like);
+                    if ($id = \App\Support\BuscaLike::idNumerico($request->campoBusca)) {
+                        $q->orWhere('id', $id);
+                    }
+                });
             });
         }
 

@@ -227,7 +227,7 @@ class AdmissoesPrevistaController extends Controller
 
     public function atualizar(Request $request)
     {
-        $resultado = $this->filtro($request)->paginate($request->pages);
+        $resultado = $this->filtro($request)->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
         $empresaMatriz = auth()->user()->Empresa;
         $itens = collect($resultado->items())->map(function ($item) use ($empresaMatriz) {
             $payload = $item->toArray();

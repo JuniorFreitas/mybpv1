@@ -189,11 +189,17 @@ class FolhaDePontoController extends Controller
 
         $dias = [];
 
+        $feriadosPorData = Feriado::where('empresa_id', auth()->user()->empresa_id)
+            ->whereBetween('data', [$inicio->dataInsert(), $fim->dataInsert()])
+            ->whereAtivo(true)
+            ->get(['descricao', 'id', 'data'])
+            ->keyBy(fn ($f) => is_string($f->data) ? substr($f->data, 0, 10) : $f->data?->format('Y-m-d'));
+
         $qnt_dias = DataHora::diferencaDias($inicio->dataHoraInsert(), $fim->dataHoraInsert());
         foreach (range(0, $qnt_dias) as $d) {
             $dataD = new DataHora($inicio->dataHoraInsert());
             $dh = $dataD->addDia($d, true);
-            $feriado = Feriado::whereData($dataD->dataInsert())->whereAtivo(true)->first(['descricao', 'id']);
+            $feriado = $feriadosPorData->get($dataD->dataInsert());
             $ponto = $lista->where('dia', '=', $dh)->first();
 
             $dias[] = [
@@ -276,12 +282,17 @@ class FolhaDePontoController extends Controller
             ->get();
 
         $dias = [];
+        $feriadosPorData = Feriado::where('empresa_id', auth()->user()->empresa_id)
+            ->whereBetween('data', [$inicio->dataInsert(), $fim->dataInsert()])
+            ->whereAtivo(true)
+            ->get(['descricao', 'id', 'data'])
+            ->keyBy(fn ($f) => is_string($f->data) ? substr($f->data, 0, 10) : $f->data?->format('Y-m-d'));
         $qnt_dias = DataHora::diferencaDias($inicio->dataHoraInsert(), $fim->dataHoraInsert());
 
         foreach (range(0, $qnt_dias) as $d) {
             $dataD = new DataHora($inicio->dataHoraInsert());
             $dh = $dataD->addDia($d, true);
-            $feriado = Feriado::whereData($dataD->dataInsert())->whereAtivo(true)->first(['descricao', 'id']);
+            $feriado = $feriadosPorData->get($dataD->dataInsert());
             $ponto = $lista->where('dia', '=', $dh)->first();
 
             $dias[] = [

@@ -246,12 +246,15 @@ class FornecedorController extends Controller
 
             // Grupo entre parênteses: o OR não pode escapar do filtro de empresa.
             $resultado->where(function ($q) use ($request) {
-                $q->where('razao_social', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('nome_fantasia', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('cnpj', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('nome', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('id', $request->campoBusca);
+                $like = \App\Support\BuscaLike::contem($request->campoBusca);
+                $q->where('razao_social', 'like', $like)
+                    ->orWhere('nome_fantasia', 'like', $like)
+                    ->orWhere('cnpj', 'like', $like)
+                    ->orWhere('cpf', 'like', $like)
+                    ->orWhere('nome', 'like', $like);
+                if ($id = \App\Support\BuscaLike::idNumerico($request->campoBusca)) {
+                    $q->orWhere('id', $id);
+                }
             });
         }
 //

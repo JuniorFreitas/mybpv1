@@ -63,7 +63,11 @@ class ResultadoIntegradoController extends Controller
         } else {
             try {
                 \DB::beginTransaction();
-                $feedback = FeedbackCurriculo::whereId($dados['feedback_id'])->with('Curriculo')->first();
+                $feedback = FeedbackCurriculo::query()
+                    ->whereKey($dados['feedback_id'])
+                    ->where('empresa_id', (int) auth()->user()->empresa_id)
+                    ->with('Curriculo')
+                    ->firstOrFail();
                 ResultadoIntegrado::create($dados);
                 if (!is_null($dados['empresa_exame_id']) && !is_null($dados['pcmso_id'])) {
                     $empresaExameId = $dados['empresa_exame_id'];
@@ -239,6 +243,11 @@ class ResultadoIntegradoController extends Controller
      */
     public function update(UpdateResultadoIntegradoRequest $request, ResultadoIntegrado $resultadoIntegrado)
     {
+        abort_unless(
+            $resultadoIntegrado->Feedback
+                && (int) $resultadoIntegrado->Feedback->empresa_id === (int) auth()->user()->empresa_id,
+            404
+        );
         $dados = $request->input();
         $dados['documentos_entregue_data'] = $dados['documentos_entregue'] ? $dados['documentos_entregue_data'] : null;
         $dados['encaminhado_exame_data'] = $dados['encaminhado_exame'] ? $dados['encaminhado_exame_data'] : null;
@@ -363,6 +372,7 @@ class ResultadoIntegradoController extends Controller
             'TelPrincipal',
             'ResultadoIntegrado')
             ->has('parecerRh')
+            ->where('empresa_id', (int) auth()->user()->empresa_id)
             ->whereIn('selecionado', ['sim', 'standby'])->whereInteresse(true);
 
         $filtroPeriodo = filter_var($request->input('filtroPeriodo'), FILTER_VALIDATE_BOOLEAN);
@@ -393,9 +403,13 @@ class ResultadoIntegradoController extends Controller
 
         if ($request->filled('campoBusca')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->where('nome', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('id', $request->campoBusca);
+                $query->where(function ($q) use ($request) {
+                    $like = \App\Support\BuscaLike::contem($request->campoBusca);
+                    $q->where('nome', 'like', $like)->orWhere('cpf', 'like', $like);
+                    if ($id = \App\Support\BuscaLike::idNumerico($request->campoBusca)) {
+                        $q->orWhere('id', $id);
+                    }
+                });
             });
         }
 

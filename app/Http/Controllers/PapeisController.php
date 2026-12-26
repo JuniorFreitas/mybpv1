@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Habilidade;
 use App\Models\Papel;
 use App\Models\User;
+use App\Support\BuscaLike;
+use App\Support\PaginacaoListagem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
@@ -138,17 +140,17 @@ class PapeisController extends Controller
     public function atualizar(Request $request)
     {
         //$this->authorize('papel');
-        $porPagina = $request->get('porPagina');
+        $porPagina = PaginacaoListagem::porPagina($request->get('porPagina'));
         $busca = false;
 
         $resultado = Papel::whereEmpresaId(auth()->user()->empresa_id)->where('master', false)->orderBy('nome');
 
         if ($request->has('campoBusca')) {
             $busca = $request->get('campoBusca');
-            if (intval($busca) > 0) { // se encontrar um numero
-                $resultado = $resultado->where('id', '=', intval($busca));
+            if ($id = BuscaLike::idNumerico($busca)) {
+                $resultado = $resultado->where('id', '=', $id);
             } else {
-                $resultado = $resultado->where('nome', 'like', '%' . $busca . '%');
+                $resultado = $resultado->where('nome', 'like', BuscaLike::contem($busca));
             }
         }
 

@@ -145,6 +145,7 @@ class ParecerRotaController extends Controller
      */
     public function update(UpdateParecerRotaRequest $request, ParecerRota $parecerRota)
     {
+        $this->garantirParecerDaEmpresa($parecerRota);
         $dados = $request->validated();
 
         try {
@@ -180,6 +181,7 @@ class ParecerRotaController extends Controller
      */
     public function previewWhatsapp(ParecerRota $parecerRota, ParecerRotaWhatsappService $whatsappService): JsonResponse
     {
+        $this->garantirParecerDaEmpresa($parecerRota);
         $user = auth()->user();
 
         if (!app(WhatsappNotificationGateService::class)->podeEnviar(
@@ -255,6 +257,7 @@ class ParecerRotaController extends Controller
      */
     public function enviarWhatsapp(EnviarWhatsappParecerRotaRequest $request, ParecerRota $parecerRota, ParecerRotaWhatsappService $whatsappService): JsonResponse
     {
+        $this->garantirParecerDaEmpresa($parecerRota);
         $dadosValidados = $request->validated();
 
         try {
@@ -294,6 +297,7 @@ class ParecerRotaController extends Controller
      */
     public function destroy(ParecerRota $parecerRota)
     {
+        $this->garantirParecerDaEmpresa($parecerRota);
         try {
             DB::beginTransaction();
 
@@ -326,7 +330,7 @@ class ParecerRotaController extends Controller
     public function atualizar(Request $request)
     {
         try {
-            $perPage = $request->input('pages', 15);
+            $perPage = \App\Support\PaginacaoListagem::porPagina($request->input('pages', 15));
 
             // Usar ParecerRotaFilter ao invés da lógica manual
             $resultado = ParecerRotaFilter::make()
@@ -543,5 +547,14 @@ class ParecerRotaController extends Controller
         } else {
             return '8-15 minutos';
         }
+    }
+
+    private function garantirParecerDaEmpresa(ParecerRota $parecerRota): void
+    {
+        abort_unless(
+            $parecerRota->FeedbackCurriculo
+                && (int) $parecerRota->FeedbackCurriculo->empresa_id === (int) auth()->user()->empresa_id,
+            404
+        );
     }
 }

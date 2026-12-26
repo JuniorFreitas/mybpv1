@@ -54,7 +54,10 @@ class EntrevistaRhClienteController extends Controller
 
         try {
             DB::beginTransaction();
-            $feedback = FeedbackCurriculo::find($dados['id']);
+            $feedback = FeedbackCurriculo::query()
+                ->whereKey($dados['id'])
+                ->where('empresa_id', (int) auth()->user()->empresa_id)
+                ->firstOrFail();
             $dados['parecer_rh']['entrevista_rh']['curriculo_id'] = $feedback->curriculo_id;
             $dados['parecer_rh']['entrevista_rh']['feedback_id'] = $feedback->id;
             $feedback->parecerRh->entrevistaRh()->create($dados['parecer_rh']['entrevista_rh']);
@@ -132,6 +135,11 @@ class EntrevistaRhClienteController extends Controller
     public function update(UpdateEntrevistaRhClienteRequest $request, EntrevistaRh $parecerRh)
     {
 //        $this->authorize('entrevista_parecer_rh_update');
+        abort_unless(
+            $parecerRh->Feedback
+                && (int) $parecerRh->Feedback->empresa_id === (int) auth()->user()->empresa_id,
+            404
+        );
         $dados = $request->input();
 
         try {
@@ -176,6 +184,7 @@ class EntrevistaRhClienteController extends Controller
     public function filtro(Request $request)
     {
         $resultado = FeedbackCurriculo::whereInteresse(true)
+            ->where('empresa_id', (int) auth()->user()->empresa_id)
             ->whereIn('selecionado', ['sim', 'standby'])
             ->with(
                 'Curriculo:id,nome,cpf,rg,orgao_expeditor,nascimento,logradouro,complemento,bairro,municipio,uf,cep,formacao,pcd,email,municipio_id,uf_vaga',
@@ -211,15 +220,19 @@ class EntrevistaRhClienteController extends Controller
 
         if ($request->filled('campoBusca')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->where('nome', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('id', $request->campoBusca);
+                $query->where(function ($q) use ($request) {
+                    $like = \App\Support\BuscaLike::contem($request->campoBusca);
+                    $q->where('nome', 'like', $like)->orWhere('cpf', 'like', $like);
+                    if ($id = \App\Support\BuscaLike::idNumerico($request->campoBusca)) {
+                        $q->orWhere('id', $id);
+                    }
+                });
             });
         }
 
         if ($request->filled('campoCPF')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->whereCpf($request->campoBusca);
+                $query->whereCpf($request->campoCPF);
             });
         }
 

@@ -22,6 +22,8 @@ use App\Models\User;
 use App\Services\Avaliacoes\AvaliacaoNotificacaoService;
 use App\Services\Avaliacoes\AvaliacaoProrrogacaoService;
 use App\Support\AvaliacaoDesempenhoPdfViewData;
+use App\Support\BuscaLike;
+use App\Support\PaginacaoListagem;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -169,8 +171,10 @@ class AvaliacaoController extends Controller
             ->orderByDesc('id');
         if ($request->filled('campoBusca')) {
             $resultado->where(function ($query) use ($request) {
-                $query->where('titulo', 'like', "%$request->campoBusca%")
-                    ->orWhere('id', $request->campoBusca);
+                $query->where('titulo', 'like', BuscaLike::contem($request->campoBusca));
+                if ($id = BuscaLike::idNumerico($request->campoBusca)) {
+                    $query->orWhere('id', $id);
+                }
             });
         }
         if ($request->filled('ano_avaliacao')) {
@@ -251,7 +255,7 @@ class AvaliacaoController extends Controller
     {
         $this->authorize('cadastro_avaliacao');
         $resultado = $this->aplicarContagensListagem($this->filtro($request))
-            ->paginate($request->porPag ?: 20);
+            ->paginate(PaginacaoListagem::porPagina($request->porPag, 20));
         $avaliacoes_tipos = AvaliacaoTipo::whereAtivo(true)->where('tipo_pj', $request->tipo_pj)->get();
         $lista_tipos_avaliadores = AvaliacaoAvaliadoresTipos::whereAtivo(true)->where('tipo_pj', $request->tipo_pj)->get();
 
@@ -341,7 +345,10 @@ class AvaliacaoController extends Controller
     {
         $this->authorize('cadastro_avaliacao_active');
 
-        $avaliacao = Avaliacao::find($request->id);
+        $avaliacao = Avaliacao::query()
+            ->whereKey($request->id)
+            ->where('empresa_id', (int) auth()->user()->empresa_id)
+            ->firstOrFail();
         $avaliacao->ativo = !$avaliacao->ativo;
         $avaliacao->save();
         $avaliacao->refresh();
@@ -353,7 +360,7 @@ class AvaliacaoController extends Controller
     {
         $this->authorize('avaliacoes_listar');
         $queryFiltrada = $this->filtroAvaliar($request);
-        $porPagina = (int)($request->porPag ?: 20);
+        $porPagina = PaginacaoListagem::porPagina($request->porPag, 20);
         $paginaAtual = LengthAwarePaginator::resolveCurrentPage();
         $avaliacoes_tipos = AvaliacaoTipo::whereAtivo(true)->get();
         $lista_avaliacoes = Avaliacao::whereAtivo(true)->orderBy('titulo')->get();
@@ -550,7 +557,10 @@ class AvaliacaoController extends Controller
         $metricas = collect();
 
         foreach ($pares->chunk(self::TAMANHO_BLOCO_PARES) as $bloco) {
-            $linhas = $this->filtrarPares(AvaliacaoFeedback::query(), $bloco)
+            $linhas = $this->filtrarPares(
+                AvaliacaoFeedback::query()->where('empresa_id', (int) auth()->user()->empresa_id),
+                $bloco
+            )
                 ->selectRaw(
                     'avaliacao_id, funcionario_id,
                     COUNT(*) AS total,
@@ -587,7 +597,12 @@ class AvaliacaoController extends Controller
         $principais = collect();
 
         foreach ($pares->chunk(self::TAMANHO_BLOCO_PARES) as $bloco) {
-            $this->filtrarPares(AvaliacaoFeedback::query()->where('principal', true), $bloco)
+            $this->filtrarPares(
+                AvaliacaoFeedback::query()
+                    ->where('principal', true)
+                    ->where('empresa_id', (int) auth()->user()->empresa_id),
+                $bloco
+            )
                 ->get(['id', 'avaliacao_id', 'funcionario_id', 'avaliador_id'])
                 ->each(function ($feedback) use ($principais) {
                     $chave = $feedback->avaliacao_id . ':' . $feedback->funcionario_id;
@@ -609,6 +624,7 @@ class AvaliacaoController extends Controller
 
         foreach ($principais->pluck('id')->chunk(self::TAMANHO_BLOCO_PARES) as $ids) {
             AvaliacaoResultado::query()
+                ->where('empresa_id', (int) auth()->user()->empresa_id)
                 ->whereIn('avaliacao_feedback_id', $ids->values()->all())
                 ->get(['avaliacao_feedback_id', 'gestor_id'])
                 ->each(function ($resultado) use ($pdis) {
@@ -699,8 +715,10 @@ class AvaliacaoController extends Controller
 
         if ($request->filled('campoBusca')) {
             $resultado->where(function ($query) use ($request) {
-                $query->where('titulo', 'like', "%$request->campoBusca%")
-                    ->orWhere('id', $request->campoBusca);
+                $query->where('titulo', 'like', BuscaLike::contem($request->campoBusca));
+                if ($id = BuscaLike::idNumerico($request->campoBusca)) {
+                    $query->orWhere('id', $id);
+                }
             });
         }
 
@@ -974,7 +992,10 @@ class AvaliacaoController extends Controller
     {
         $this->authorize('avaliacoes_final');
 
-        $avaliacaoFeedback = AvaliacaoFeedback::find($avaliacaoFeedback);
+        $avaliacaoFeedback = AvaliacaoFeedback::query()
+            ->whereKey($avaliacaoFeedback)
+            ->where('empresa_id', (int) auth()->user()->empresa_id)
+            ->firstOrFail();
 
         if (!$avaliacaoFeedback->principal || $avaliacaoFeedback->avaliador_id != auth()->id() && !$this->temPrivilegioGestaoRh()) {
             return response()->json([

@@ -182,7 +182,7 @@ class GaleriaController extends Controller
         $resultado = Galeria::withCount('Fotos');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('nome', 'like', \App\Support\BuscaLike::contem($request->campoBusca));
         }
 
         $resultado = $resultado->orderByDesc('created_at')->paginate(50);

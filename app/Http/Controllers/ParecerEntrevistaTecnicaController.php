@@ -98,6 +98,11 @@ class ParecerEntrevistaTecnicaController extends Controller
      */
     public function update(UpdateParecerEntrevistaTecnicaRequest $request, ParecerEntrevistaTecnica $entrevistaTecnica)
     {
+        abort_unless(
+            $entrevistaTecnica->FeedbackCurriculo
+                && (int) $entrevistaTecnica->FeedbackCurriculo->empresa_id === (int) auth()->user()->empresa_id,
+            404
+        );
         $dados = $request->input();
         try {
             DB::beginTransaction();
@@ -151,6 +156,7 @@ class ParecerEntrevistaTecnicaController extends Controller
             'parecerRota:feedback_id,tem_rota',
             'parecerTeste:feedback_id,nota_teste'
         )->has('parecerRh')
+            ->where('empresa_id', (int) auth()->user()->empresa_id)
             ->whereIn('selecionado', ['sim', 'standby'])->whereInteresse(true);
 
         $filtroPeriodo = $request->filtroPeriodo == 'true';
@@ -166,9 +172,13 @@ class ParecerEntrevistaTecnicaController extends Controller
 
         if ($request->filled('campoBusca')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->where('nome', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('id', $request->campoBusca);
+                $query->where(function ($q) use ($request) {
+                    $like = \App\Support\BuscaLike::contem($request->campoBusca);
+                    $q->where('nome', 'like', $like)->orWhere('cpf', 'like', $like);
+                    if ($id = \App\Support\BuscaLike::idNumerico($request->campoBusca)) {
+                        $q->orWhere('id', $id);
+                    }
+                });
             });
         }
 
@@ -186,7 +196,7 @@ class ParecerEntrevistaTecnicaController extends Controller
 
         if ($request->filled('campoCPF')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->whereCpf($request->campoBusca);
+                $query->whereCpf($request->campoCPF);
             });
         }
 

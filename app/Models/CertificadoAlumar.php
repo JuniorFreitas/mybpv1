@@ -134,4 +134,11 @@ class CertificadoAlumar extends Model
     {
         return $this->hasOne(EmpresaTreinamento::class, 'id', 'empresa_treinamento_trinta_cinco_id');
     }
+
+    public function resolveRouteBinding($value, $field = null)
+    {
+        return $this->where($field ?? $this->getRouteKeyName(), $value)
+            ->whereHas('Feedback', fn ($q) => $q->where('feedback_curriculos.empresa_id', (int) auth()->user()->empresa_id))
+            ->firstOrFail();
+    }
 }

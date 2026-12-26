@@ -142,10 +142,10 @@ class TestemunhalController extends Controller
         $resultado = Testemunhal::with('Anexo');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('titulo', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('titulo', 'like', \App\Support\BuscaLike::contem($request->campoBusca));
         }
 
-        $resultado = $resultado->paginate($request->pages);
+        $resultado = $resultado->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
 
         return response()->json([
             'atual' => $resultado->currentPage(),

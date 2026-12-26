@@ -147,6 +147,18 @@ class TreinamentoEvento extends Model
         return $this->belongsToMany(Arquivo::class, 'treinamento_evento_anexos', 'treinamento_evento_id', 'arquivo_id');
     }
 
+    public function scopeDaEmpresa($query)
+    {
+        return $query->where('cliente_id', (int) auth()->user()->empresa_id);
+    }
+
+    public function resolveRouteBinding($value, $field = null)
+    {
+        return $this->daEmpresa()
+            ->where($field ?? $this->getRouteKeyName(), $value)
+            ->firstOrFail();
+    }
+
 //    public function scopeEmpresa($query)
 //    {
 //        if (auth()->user()->cliente_id !== User::BPSE) {

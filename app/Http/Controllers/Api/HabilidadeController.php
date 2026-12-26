@@ -20,8 +20,10 @@ class HabilidadeController extends Controller
         $resultado = Habilidade::orderBy('nome', $request->ordem ?: 'Asc');
         if ($request->filled('campoBusca')) {
             $resultado->where(function ($q) use ($request) {
-                $q->where("nome", "like", "%$request->campoBusca%")
-                    ->orWhere('id', $request->campoBusca);
+                $q->where('nome', 'like', \App\Support\BuscaLike::contem($request->campoBusca));
+                if ($id = \App\Support\BuscaLike::idNumerico($request->campoBusca)) {
+                    $q->orWhere('id', $id);
+                }
             });
         }
         return $resultado;
@@ -34,7 +36,7 @@ class HabilidadeController extends Controller
      */
     public function index(Request $request)
     {
-        $resultado = $this->filtro($request)->paginate($request->porPag ?: 20);
+        $resultado = $this->filtro($request)->paginate(\App\Support\PaginacaoListagem::porPagina($request->porPag, 20));
 
         return response()->json([
             'atual' => $resultado->currentPage(),

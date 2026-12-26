@@ -22,6 +22,8 @@ use App\Models\RecuperacaoSenha;
 use App\Models\TipoRecebeEmail;
 use App\Models\User;
 use App\Models\TelefoneCurriculo;
+use App\Support\BuscaLike;
+use App\Support\PaginacaoListagem;
 use DB;
 use Illuminate\Http\Request;
 use MasterTag\DataHora;
@@ -143,7 +145,10 @@ class UserController extends Controller
         $formulario_vazio = collect($ids_form);
 
         $papeis = Papel::whereEmpresaId($usuario->empresa_id)->NotClinica()->orderBy('nome');
-        $cloud = GrupoCloud::whereEmpresaId($usuario->empresa_id)->orderBy('nome')->get();
+        $cloud = GrupoCloud::withoutGlobalScopes()
+            ->where('empresa_id', $usuario->empresa_id)
+            ->orderBy('nome')
+            ->get(['id', 'nome', 'empresa_id', 'descricao', 'ativo']);
 
         return response()->json([
             'usuario' => $usuario,
@@ -294,7 +299,7 @@ class UserController extends Controller
     public function atualizar(Request $request)
     {
         $this->authorize('usuario_usuarios');
-        $porPagina = $request->get('porPagina');
+        $porPagina = PaginacaoListagem::porPagina($request->get('porPagina'));
 
         $resultado = User::with('Papel:id,nome')
             ->with('Empresa:id,nome_fantasia')
@@ -307,11 +312,11 @@ class UserController extends Controller
         }
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('nome', 'like', BuscaLike::contem($request->campoBusca));
         }
 
         if ($request->filled('campoLogin')) {
-            $resultado->where('login', 'like', '%' . $request->campoLogin . '%');
+            $resultado->where('login', 'like', BuscaLike::contem($request->campoLogin));
         }
 
         if ($request->filled('campoEmpresa')) {
@@ -334,7 +339,7 @@ class UserController extends Controller
 //        dd($resultado->toSql(), $resultado->getBindings());
         $empresa = auth()->user()->empresa_id;
 
-        $tipo_email = TipoRecebeEmail::all();
+        $tipo_email = TipoRecebeEmail::query()->get(['id']);
 
         $ids_form = array();
         foreach ($tipo_email as $f) {

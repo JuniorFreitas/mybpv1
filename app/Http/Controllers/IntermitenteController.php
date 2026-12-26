@@ -196,6 +196,7 @@ class IntermitenteController extends Controller
     {
         $this->authorize('admissao_intermitente');
         $dados = $request->input();
+        Intermitente::whereKey($dados['intermitente_id'])->firstOrFail();
 
         try {
             DB::beginTransaction();
@@ -259,6 +260,8 @@ class IntermitenteController extends Controller
 
     public function editProrrogacao($id)
     {
+        Intermitente::whereKey($id)->firstOrFail();
+
         return IntermitenteProrrogacao::where('intermitente_id', $id)->get();
     }
 
@@ -270,7 +273,9 @@ class IntermitenteController extends Controller
      */
     public function treinamentosColaborador($id)
     {
-        $resultadoIntegrado = ResultadoIntegrado::whereFeedbackId($id)->first();
+        $resultadoIntegrado = ResultadoIntegrado::whereFeedbackId($id)
+            ->whereHas('Feedback', fn ($q) => $q->where('feedback_curriculos.empresa_id', (int) auth()->user()->empresa_id))
+            ->firstOrFail();
         $resultadoIntegrado->treinamentos = $resultadoIntegrado->Treinamento ? $resultadoIntegrado->Treinamento->Vencimentos->transform(function ($model) {
                 $model->pivot->status = DataHora::diferencaDias((new DataHora())->dataInsert(), $model->pivot->data_vencimento) < 0 ? 'Vencido' : 'A Vencer';
                 return $model;
@@ -365,7 +370,7 @@ class IntermitenteController extends Controller
 
     public function atualizar(Request $request)
     {
-        $resultado = $this->filtro($request)->paginate($request->pages);
+        $resultado = $this->filtro($request)->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
 
         $tipos = IntermitenteTipo::orderBy('label')->whereAtivo(true)->get();
         $tipos_cadastro = IntermitenteTipo::orderBy('label')->get();
@@ -414,7 +419,7 @@ class IntermitenteController extends Controller
 
         if ($request->filled('campoBusca')) {
             $resultado->whereHas('Colaborador.Curriculo', function ($query) use ($request) {
-                $query->where('nome', 'like', '%' . $request->campoBusca . '%');
+                $query->where('nome', 'like', \App\Support\BuscaLike::contem($request->campoBusca));
             });
         }
 

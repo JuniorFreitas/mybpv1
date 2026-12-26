@@ -26,6 +26,7 @@ use App\Models\TipoDocumento;
 use App\Models\User;
 use App\Rules\CpfValidoEmpresaRules;
 use App\Rules\VerificaCpfEmpresaRules;
+use App\Support\DocumentosLegaisBusca;
 use DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -179,7 +180,7 @@ class DocumentosLegaisContratoController extends Controller
 
     public function atualizar(Request $request)
     {
-        $resultado = $this->filtro($request)->paginate($request->porPag ?: 20);
+        $resultado = $this->filtro($request)->paginate(\App\Support\PaginacaoListagem::porPagina($request->porPag, 20));
         $itens = $resultado->getCollection();
         $contratoIds = $itens->pluck('id')->filter()->values()->all();
         $docsByContratoId = [];
@@ -237,18 +238,13 @@ class DocumentosLegaisContratoController extends Controller
 
     public function filtro(Request $request)
     {
-        $resultado = DocumentoContratos::orderByDesc('id');
+        $empresaId = (int) auth()->user()->empresa_id;
+        $resultado = DocumentoContratos::query()
+            ->where('empresa_id', $empresaId)
+            ->orderByDesc('id');
 
         if ($request->filled('campoBusca')) {
-            // Grupo entre parênteses: o OR não pode escapar do filtro de empresa.
-            $resultado->where(function ($q) use ($request) {
-                $q->where('razao_social', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('nome_fantasia', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('cnpj', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('nome', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('id', $request->campoBusca);
-            });
+            DocumentosLegaisBusca::aplicarNoContrato($resultado, (string) $request->campoBusca);
         }
 
         if ($request->filled('campoTipo')) {

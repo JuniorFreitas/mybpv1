@@ -212,7 +212,7 @@ class JobExportaCihCsvFinal implements ShouldQueue
         $processedRecords = 0;
         $rowsWritten = 0;
 
-        $query->chunk(self::CHUNK_SIZE, function ($cihs) use ($file, &$processedRecords, &$rowsWritten) {
+        $query->reorder()->chunkByIdDesc(self::CHUNK_SIZE, function ($cihs) use ($file, &$processedRecords, &$rowsWritten) {
             \Log::info('Processando chunk de ' . $cihs->count() . ' registros');
 
             foreach ($cihs as $cih) {
@@ -257,8 +257,18 @@ class JobExportaCihCsvFinal implements ShouldQueue
     private function uploadToS3($localFilePath, $s3FilePath)
     {
         \Log::info("Fazendo upload para S3: {$s3FilePath}");
-        $fileContent = file_get_contents($localFilePath);
-        Storage::disk('disco-exportacao')->put($s3FilePath, $fileContent);
+        $stream = fopen($localFilePath, 'rb');
+        if ($stream === false) {
+            throw new \RuntimeException("Não foi possível abrir o arquivo temporário para upload: {$localFilePath}");
+        }
+
+        try {
+            Storage::disk('disco-exportacao')->put($s3FilePath, $stream);
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
 
         \Log::info("Upload para S3 concluído");
     }

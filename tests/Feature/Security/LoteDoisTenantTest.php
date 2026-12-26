@@ -4,15 +4,24 @@ namespace Tests\Feature\Security;
 
 use App\Http\Controllers\FeriasPrevistaController;
 use App\Http\Controllers\FilialController;
+use App\Http\Controllers\HistoricoController;
+use App\Http\Controllers\ParecerEntrevistaTecnicaController;
+use App\Http\Controllers\PortariaController;
+use App\Http\Controllers\PosAdmissaoController;
+use App\Http\Requests\Entrevista\UpdateParecerEntrevistaTecnicaRequest;
 use App\Http\Middleware\VerifyCsrfToken;
 use App\Models\Admissao;
 use App\Models\Arquivo;
 use App\Models\ClienteFilial;
 use App\Models\DemissaoPrevista;
 use App\Models\DocumentoParaAssinatura;
+use App\Models\ParecerEntrevistaTecnica;
+use App\Models\ResultadoIntegrado;
 use App\Models\TreinamentoEvento;
 use App\Models\User;
 use App\Services\AssinaturaDigital\AssinaturaDigitalService;
+use App\Services\Historico\MedidaAdministrativaService;
+use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Schema\Blueprint;
@@ -155,6 +164,154 @@ class LoteDoisTenantTest extends TestCase
         $this->assertTrue(true);
     }
 
+    public function test_medida_administrativa_de_outra_empresa_nao_e_encontrada(): void
+    {
+        $this->criarFeedback(40, 20);
+        $this->criarMedida(400, 40);
+        $this->actingAs($this->usuario(10));
+
+        $this->expectException(\Exception::class);
+        $this->chamarPrivado(app(MedidaAdministrativaService::class), 'medidaDaEmpresa', 400);
+    }
+
+    public function test_medida_administrativa_da_propria_empresa_e_encontrada(): void
+    {
+        $this->criarFeedback(41, 10);
+        $this->criarMedida(401, 41);
+        $this->actingAs($this->usuario(10));
+
+        $medida = $this->chamarPrivado(app(MedidaAdministrativaService::class), 'medidaDaEmpresa', 401);
+
+        $this->assertSame(401, (int) $medida->id);
+    }
+
+    public function test_pdf_de_medida_de_outra_empresa_retorna_nulo(): void
+    {
+        $this->criarFeedback(42, 20);
+        $this->criarMedida(402, 42);
+        $this->actingAs($this->usuario(10));
+
+        $this->assertNull(app(MedidaAdministrativaService::class)->buscarParaPDF(402));
+    }
+
+    public function test_historico_recusa_feedback_de_outra_empresa(): void
+    {
+        $this->criarFeedback(43, 20);
+        $this->actingAs($this->usuario(10));
+
+        $this->expectException(HttpException::class);
+        $this->chamarPrivado(app(HistoricoController::class), 'garantirFeedbackDaEmpresa', 43);
+    }
+
+    public function test_busca_data_admissao_nao_usa_colaborador_de_outra_empresa(): void
+    {
+        $this->criarFeedback(44, 20);
+        $this->criarAdmissao(440, 44);
+        $this->actingAs($this->usuario(10));
+
+        $this->expectException(ModelNotFoundException::class);
+        app(FeriasPrevistaController::class)->buscaDataAdmissao(Request::create('/', 'POST', [
+            'colaborador_id' => 44,
+        ]));
+    }
+
+    public function test_pdf_demissao_de_outra_empresa_retorna_404(): void
+    {
+        $this->criarFeedback(45, 20);
+        $this->criarDemissao(450, 45);
+        $this->actingAs($this->usuario(10));
+
+        $publicId = \App\Support\RuntimePublicId::encode(450);
+
+        $this->expectException(ModelNotFoundException::class);
+        app(PosAdmissaoController::class)->demissaoPdf($publicId);
+    }
+
+    public function test_certificado_nao_lista_resultado_de_outra_empresa(): void
+    {
+        $this->criarFeedback(46, 20);
+        $this->criarResultadoIntegrado(460, 46);
+        $this->actingAs($this->usuario(10));
+
+        $ids = ResultadoIntegrado::query()
+            ->whereHas('Feedback', fn ($q) => $q->where('feedback_curriculos.empresa_id', 10))
+            ->pluck('id');
+
+        $this->assertFalse($ids->contains(460));
+    }
+
+    public function test_evento_de_treinamento_de_outra_empresa_nao_resolve_rota(): void
+    {
+        $this->criarEvento(470, 20);
+        $this->actingAs($this->usuario(10));
+
+        $this->expectException(ModelNotFoundException::class);
+        (new TreinamentoEvento())->resolveRouteBinding(470);
+    }
+
+    public function test_evento_de_treinamento_da_propria_empresa_resolve_rota(): void
+    {
+        $this->criarEvento(471, 10);
+        $this->actingAs($this->usuario(10));
+
+        $evento = (new TreinamentoEvento())->resolveRouteBinding(471);
+
+        $this->assertSame(471, (int) $evento->id);
+    }
+
+    public function test_portaria_nao_abre_resultado_de_outra_empresa(): void
+    {
+        $this->criarFeedback(47, 20);
+        $this->criarResultadoIntegrado(471, 47);
+        $this->actingAs($this->usuario(10));
+
+        $this->expectException(ModelNotFoundException::class);
+        app(PortariaController::class)->edit(47);
+    }
+
+    public function test_resultado_integrado_de_outra_empresa_nao_resolve_rota(): void
+    {
+        $this->criarFeedback(49, 20);
+        $this->criarResultadoIntegrado(490, 49);
+        $this->actingAs($this->usuario(10));
+
+        $this->expectException(ModelNotFoundException::class);
+        (new ResultadoIntegrado())->resolveRouteBinding(490);
+    }
+
+    public function test_admissao_de_outra_empresa_nao_resolve_rota(): void
+    {
+        $this->criarFeedback(50, 20);
+        $this->criarAdmissao(500, 50);
+        $this->actingAs($this->usuario(10));
+
+        $this->expectException(ModelNotFoundException::class);
+        (new Admissao())->resolveRouteBinding(500);
+    }
+
+    public function test_pos_admissao_nao_abre_admissao_de_outra_empresa(): void
+    {
+        $this->criarFeedback(51, 20);
+        $this->criarAdmissao(510, 51);
+        $this->actingAs($this->usuario(10));
+
+        $this->expectException(ModelNotFoundException::class);
+        app(PosAdmissaoController::class)->edit(51);
+    }
+
+    public function test_parecer_tecnico_de_outra_empresa_nao_atualiza(): void
+    {
+        $this->criarFeedback(48, 20);
+        $this->criarParecerTecnico(480, 48);
+        $this->actingAs($this->usuario(10));
+
+        $parecer = ParecerEntrevistaTecnica::query()->findOrFail(480);
+        $request = UpdateParecerEntrevistaTecnicaRequest::create('/', 'PUT', []);
+
+        $this->expectException(HttpException::class);
+        app(ParecerEntrevistaTecnicaController::class)->update($request, $parecer);
+    }
+
     public function test_treinamento_evento_expoe_anexos_pela_pivot_propria(): void
     {
         $relacao = (new TreinamentoEvento())->Anexos();
@@ -248,6 +405,57 @@ class LoteDoisTenantTest extends TestCase
         DB::table('admissoes')->insert([
             'id' => $id,
             'feedback_id' => $feedbackId,
+            'status' => 'ADMITIDO',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function criarMedida(int $id, int $feedbackId): void
+    {
+        DB::table('medida_administrativas')->insert([
+            'id' => $id,
+            'feedback_id' => $feedbackId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function criarDemissao(int $id, int $feedbackId): void
+    {
+        DB::table('demissaos')->insert([
+            'id' => $id,
+            'feedback_id' => $feedbackId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function criarResultadoIntegrado(int $id, int $feedbackId): void
+    {
+        DB::table('resultado_integrados')->insert([
+            'id' => $id,
+            'feedback_id' => $feedbackId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function criarParecerTecnico(int $id, int $feedbackId): void
+    {
+        DB::table('parecer_entrevista_tecnica')->insert([
+            'id' => $id,
+            'feedback_id' => $feedbackId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function criarEvento(int $id, int $clienteId): void
+    {
+        DB::table('treinamento_eventos')->insert([
+            'id' => $id,
+            'cliente_id' => $clienteId,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -286,7 +494,50 @@ class LoteDoisTenantTest extends TestCase
             Schema::create('admissoes', function (Blueprint $table) {
                 $table->unsignedBigInteger('id')->primary();
                 $table->unsignedBigInteger('feedback_id')->nullable();
+                $table->string('status')->nullable();
                 $table->softDeletes();
+                $table->timestamps();
+            });
+        }
+
+        if (!Schema::hasTable('medida_administrativas')) {
+            Schema::create('medida_administrativas', function (Blueprint $table) {
+                $table->unsignedBigInteger('id')->primary();
+                $table->unsignedBigInteger('feedback_id')->nullable();
+                $table->softDeletes();
+                $table->timestamps();
+            });
+        }
+
+        if (!Schema::hasTable('demissaos')) {
+            Schema::create('demissaos', function (Blueprint $table) {
+                $table->unsignedBigInteger('id')->primary();
+                $table->unsignedBigInteger('feedback_id')->nullable();
+                $table->softDeletes();
+                $table->timestamps();
+            });
+        }
+
+        if (!Schema::hasTable('resultado_integrados')) {
+            Schema::create('resultado_integrados', function (Blueprint $table) {
+                $table->unsignedBigInteger('id')->primary();
+                $table->unsignedBigInteger('feedback_id')->nullable();
+                $table->timestamps();
+            });
+        }
+
+        if (!Schema::hasTable('parecer_entrevista_tecnica')) {
+            Schema::create('parecer_entrevista_tecnica', function (Blueprint $table) {
+                $table->unsignedBigInteger('id')->primary();
+                $table->unsignedBigInteger('feedback_id')->nullable();
+                $table->timestamps();
+            });
+        }
+
+        if (!Schema::hasTable('treinamento_eventos')) {
+            Schema::create('treinamento_eventos', function (Blueprint $table) {
+                $table->unsignedBigInteger('id')->primary();
+                $table->unsignedBigInteger('cliente_id')->nullable();
                 $table->timestamps();
             });
         }

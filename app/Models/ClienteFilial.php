@@ -133,7 +133,7 @@ class ClienteFilial extends Model
     public function temFilial($empresa_id = null)
     {
         $empresa_id = $empresa_id ?? auth()->user()->empresa_id;
-        return $this->where('empresa_id', $empresa_id)->where('ativo', true)->count() > 0;
+        return $this->where('empresa_id', $empresa_id)->where('ativo', true)->exists();
     }
 
     public function getListaFilialAtiva($empresa_id = null)

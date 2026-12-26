@@ -6,6 +6,8 @@ use App\Http\Requests\Avaliacao\StoreAvaliacaoTipoRequest;
 use App\Http\Requests\Avaliacao\UpdateAvaliacaoTipoRequest;
 use App\Models\AvaliacaoTipo;
 use App\Models\User;
+use App\Support\BuscaLike;
+use App\Support\PaginacaoListagem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -77,13 +79,13 @@ class AvaliacaoTipoController extends Controller
     public function atualizar(Request $request)
     {
         $this->authorize('cadastro_avaliacao_tipo');
-        $porPagina = $request->get('porPagina');
+        $porPagina = PaginacaoListagem::porPagina($request->get('porPagina'));
         $resultado = AvaliacaoTipo::orderBy('id');
 
         if ($request->filled('campoBusca')) {
             $resultado->where(function ($q) use ($request) {
-                $q->where('nome', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('descricao', 'like', '%' . $request->campoBusca . '%');
+                $q->where('nome', 'like', BuscaLike::contem($request->campoBusca))
+                    ->orWhere('descricao', 'like', BuscaLike::contem($request->campoBusca));
             });
         }
 

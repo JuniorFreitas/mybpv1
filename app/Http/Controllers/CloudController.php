@@ -23,7 +23,21 @@ class CloudController extends Controller
      */
     public function index()
     {
-        return view('g.cloud.index');
+        $this->authorize('cloud');
+
+        $empresaId = (int) auth()->user()->empresa_id;
+        $cloud = auth()->user()
+            ?->CloudsAtivo()
+            ->where('clouds.empresa_id', $empresaId)
+            ->where('clouds.slug', '!=', '')
+            ->orderBy('clouds.nome')
+            ->first(['clouds.id', 'clouds.slug', 'clouds.nome', 'clouds.empresa_id', 'clouds.ativo']);
+
+        if (!$cloud) {
+            abort(404);
+        }
+
+        return redirect()->route('g.cloud.cloud.single', ['slug' => $cloud->slug]);
     }
 
     /**
@@ -319,6 +333,13 @@ class CloudController extends Controller
             }
         }
 
+        $grupoCloudId = auth()->user()?->GrupoCloud?->id;
+        if ($grupoCloudId) {
+            $resultado->withExists([
+                'Permissoes as tem_permissao_exists' => fn ($q) => $q->where('grupo_cloud_id', $grupoCloudId),
+            ]);
+        }
+
         $resultado = $resultado->orderBy('tipo')->orderBy('label')->get();
 
         $resultado->transform(function (ItensCloud $item) {
@@ -465,11 +486,13 @@ class CloudController extends Controller
     {
 //        $this->authorize('cloud_cadastro');
         $resultado = Cloud::query()
+            ->where('empresa_id', (int) auth()->user()->empresa_id)
             ->withCount('Usuarios')
             ->orderBy('nome');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%');
+            $like = '%' . addcslashes((string) $request->campoBusca, '%_\\') . '%';
+            $resultado->where('nome', 'like', $like);
         }
 
         $porPagina = (int) ($request->input('porPagina') ?: $request->input('pages') ?: 20);

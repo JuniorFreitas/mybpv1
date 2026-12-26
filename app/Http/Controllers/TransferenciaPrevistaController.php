@@ -483,7 +483,7 @@ class TransferenciaPrevistaController extends Controller
 
     public function atualizar(Request $request)
     {
-        $resultado = $this->filtro($request)->paginate($request->pages);
+        $resultado = $this->filtro($request)->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
         $config = AprovacaoExtraConfig::getConfigAtiva(auth()->user()->empresa_id, 'transferencia');
         $userId = auth()->id();
         $exigeAprovacaoGestorOrigem = app(\App\Services\TransferenciaPrevista\TransferenciaPrevistaFluxoAprovacaoService::class)

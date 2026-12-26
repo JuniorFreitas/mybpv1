@@ -122,7 +122,7 @@ class CarteiraAssinaturaController extends Controller
     public function atualizar(Request $request)
     {
         $this->authorize('cadastro_carteira_assinatura');
-        $porPagina = $request->get('porPagina');
+        $porPagina = \App\Support\PaginacaoListagem::porPagina($request->get('porPagina'));
         $resultado = CarteiraAssinatura::with([
             'PadraoTreinamento:id,nome',
         ])->orderBy('id');
