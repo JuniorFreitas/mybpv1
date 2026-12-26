@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Habilidade;
+use App\Support\BuscaLike;
+use App\Support\PaginacaoListagem;
 use Illuminate\Http\Request;
 
 class HabilidadesController extends Controller
@@ -95,16 +97,17 @@ class HabilidadesController extends Controller
 
     public function atualizar(Request $request){
         //$this->authorize('habilidades');
-        $porPagina = $request->get('porPagina');
+        $porPagina = PaginacaoListagem::porPagina($request->get('porPagina'));
         $busca = false;
 
         if($request->has('campoBusca')){
 
             $busca = $request->get('campoBusca');
 
-            $resultado = Habilidade::where('nome', 'like', '%' . $busca . '%')
-                ->orWhere('descricao', 'like', '%' . $busca . '%')
-                ->orderBy('nome');
+            $resultado = Habilidade::where(function ($q) use ($busca) {
+                $q->where('nome', 'like', BuscaLike::contem($busca))
+                    ->orWhere('descricao', 'like', BuscaLike::contem($busca));
+            })->orderBy('nome');
 
         }else{
             $resultado = Habilidade::orderBy('nome'); // senao busca tudo

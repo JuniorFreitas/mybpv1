@@ -19,6 +19,9 @@ use App\Models\MotivoRescisao;
 use App\Models\TipoAviso;
 use App\Models\User;
 use App\Services\Demissao\ComunicadoDispensaSemJustaCausaPdfService;
+use App\Services\PosAdmissao\PosAdmissaoListagemPresenter;
+use App\Support\BuscaLike;
+use App\Support\PaginacaoListagem;
 use App\Support\RuntimePublicId;
 use Aws\S3\S3Client;
 use Illuminate\Http\Request;
@@ -74,14 +77,17 @@ class PosAdmissaoController extends Controller
 
         try {
             DB::beginTransaction();
-            $feedback = FeedbackCurriculo::find($dados['feedback_id']);
+            $feedback = FeedbackCurriculo::query()
+                ->whereKey($dados['feedback_id'])
+                ->where('empresa_id', (int) auth()->user()->empresa_id)
+                ->firstOrFail();
             $feedback->Admissao()->update([
                 'status' => Admissao::STATUS_DEMITIDO
             ]);
             $feedback->Demissao()->create($dadosDemissao);
-            User::find($feedback->curriculo_id)->update([
-                'ativo' => false
-            ]);
+            User::where('empresa_id', (int) auth()->user()->empresa_id)
+                ->whereKey($feedback->curriculo_id)
+                ->update(['ativo' => false]);
             DB::commit();
         } catch (\Exception $e) {
             DB::rollBack();
@@ -123,6 +129,7 @@ class PosAdmissaoController extends Controller
                 'Feedback.VagaAberta.Vaga:id,nome',
             ])
             ->whereKey($id)
+            ->whereHas('Feedback', fn ($q) => $q->where('feedback_curriculos.empresa_id', (int) auth()->user()->empresa_id))
             ->firstOrFail();
 
         $datasVencimento = $dados->Feedback->AvaliacaoNoventaVencimento ?? null;
@@ -182,7 +189,9 @@ class PosAdmissaoController extends Controller
      */
     public function edit($id)
     {
-        $admissao = Admissao::whereFeedbackId($id)->first();
+        $admissao = Admissao::whereFeedbackId($id)
+            ->whereHas('Feedback', fn ($q) => $q->where('feedback_curriculos.empresa_id', (int) auth()->user()->empresa_id))
+            ->firstOrFail();
 
         $admissao->load('Feedback.Curriculo', 'Demissao', 'Feedback.Empresa', 'Feedback.VagaSelecionada', 'Feedback.MotivoRescisao', 'Feedback.TipoAviso', 'Feedback.ClassificacaoRescisao', 'Feedback.EntrevistaDesligamento');
         $admissao->motivo = !is_null($admissao->Feedback->MotivoRescisao) ? $admissao->Feedback->MotivoRescisao->motivo_id : "";
@@ -220,6 +229,11 @@ class PosAdmissaoController extends Controller
      */
     public function update(Request $request, Admissao $admissao)
     {
+        abort_unless(
+            $admissao->Feedback
+                && (int) $admissao->Feedback->empresa_id === (int) auth()->user()->empresa_id,
+            404
+        );
         $dados = $request->input();
         $usuario_avaliando = auth()->id();
         $data_avaliacao = (new DataHora())->dataHoraInsert();
@@ -286,7 +300,10 @@ class PosAdmissaoController extends Controller
     {
         $dados = $request->input();
         $deubaixa = $dados['deu_baixa_epi'] == 'true' ? true : false;
-        $admissao = Admissao::find($request->id);
+        // Admissão precisa ser da empresa do usuário (evita alterar admissão de outra empresa).
+        $admissao = Admissao::whereKey($request->id)
+            ->whereHas('Feedback', fn ($q) => $q->where('feedback_curriculos.empresa_id', auth()->user()->empresa_id))
+            ->firstOrFail();
 
         try {
             DB::beginTransaction();
@@ -374,26 +391,30 @@ class PosAdmissaoController extends Controller
 
     public function filtro(Request $request)
     {
-        $resultado = FeedbackCurriculo::whereHas('Admissao', function ($q) use ($request) {
+        $resultado = FeedbackCurriculo::where('empresa_id', (int) auth()->user()->empresa_id)
+            ->whereHas('Admissao', function ($q) use ($request) {
             $q->whereIn('status', ['ADMITIDO', 'DEMITIDO']);
             if ($request->filled('campoArea')) {
                 $q->whereAreaEtiquetaId($request->campoArea);
             }
             if ($request->filled('campoCargo')) {
-                $q->where('cargo', 'like', '%' . $request->campoCargo . '%');
+                $q->where('cargo', 'like', BuscaLike::contem($request->campoCargo));
             }
-        })->with(
-            'Admissao:id,feedback_id,area_etiqueta_id,cargo,data_admissao',
-            'Admissao.AreaEtiqueta', 'Curriculo:id,nome,cpf,nascimento,rg,orgao_expeditor',
-            'Demissao.motivoRescisao',
-            'Empresa',
-            'VagaSelecionada',
-            'EntrevistaDesligamento'
-        );
+        })->select([
+            'feedback_curriculos.id',
+            'feedback_curriculos.curriculo_id',
+            'feedback_curriculos.empresa_id',
+            'feedback_curriculos.updated_at',
+        ])->with([
+            'Admissao:id,feedback_id,centro_custo_id,cargo,data_admissao',
+            'Curriculo:id,nome,cpf',
+            'Demissao:id,feedback_id,data_desmobilizacao,motivo_rescisao_id',
+            'Demissao.motivoRescisao:id,descricao,nome_pdf',
+        ]);
 
         if ($request->filled('campoBusca')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->where('nome', 'like', '%' . $request->campoBusca . '%');
+                $query->where('nome', 'like', BuscaLike::contem($request->campoBusca));
             });
         }
 
@@ -433,14 +454,14 @@ class PosAdmissaoController extends Controller
             if ($request->status == 'demitidos') {
                 $resultado->whereHas('Admissao', function ($q) {
                     $q->where('status', Admissao::STATUS_DEMITIDO);
-                })->Has('Demissao')->with('Demissao');
+                })->Has('Demissao');
             }
         }
 
         return $resultado->filtrarPorCnpjECentroCusto($request)->orderByDesc('updated_at');
     }
 
-    public function atualizar(Request $request)
+    public function atualizar(Request $request, PosAdmissaoListagemPresenter $presenter)
     {
         $resultado = $this->filtro($request);
 
@@ -448,37 +469,24 @@ class PosAdmissaoController extends Controller
         $tipoRescisoes = TipoAviso::whereAtivo(true)->get();
         $classificacoesRescisoes = ClassificacaoRescisao::whereAtivo(true)->orderBy('classe')->get();
         $formulario = Formulario::whereEmpresaId(auth()->user()->empresa_id)->whereTitulo('Formulario CheckList Pos Admissão')->first();
-        $formulario->load('Setores.Alternativas');
 
-        $ids_form = array();
-        foreach ($formulario->Setores as $f) {
-            foreach ($f->alternativas as $a) {
-                $ids_form[$a->id] = false;
+        $ids_form = [];
+        if ($formulario) {
+            $formulario->load('Setores.Alternativas');
+            foreach ($formulario->Setores as $f) {
+                $alternativas = $f->relationLoaded('Alternativas') ? $f->getRelation('Alternativas') : $f->alternativas;
+                foreach ($alternativas as $a) {
+                    $ids_form[$a->id] = false;
+                }
             }
         }
 
         $formulario_vazio = collect($ids_form);
 
-        $resultado = $resultado->paginate($request->pages);
+        $resultado = $resultado->paginate(PaginacaoListagem::porPagina($request->pages));
 
         $cc = (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
-        $items = collect($resultado->items())->transform(function ($item) use ($cc) {
-            if ($item->admissao) {
-                $cc_colaborador = collect($cc['centros_custos'])->collapse()->where('id', $item->admissao->centro_custo_id)->first();
-                $item->admissao->emp_cnpj = null;
-                $item->admissao->emp_nome_fantasia = null;
-                $item->admissao->emp_centro_custo = null;
-                $item->admissao->emp_tipo = null;
-
-                if ($cc_colaborador) {
-                    $item->admissao->emp_cnpj = $cc_colaborador['cnpj_format'];
-                    $item->admissao->emp_nome_fantasia = $cc_colaborador['nome_fantasia'];
-                    $item->admissao->emp_centro_custo = $cc_colaborador['label'];
-                    $item->admissao->emp_tipo = $cc_colaborador['matriz'] ? 'Matriz' : 'Filial';
-                }
-            }
-            return $item;
-        });
+        $items = $presenter->transformarItens($resultado->items(), $cc);
 
         return response()->json([
             'atual' => $resultado->currentPage(),
@@ -504,7 +512,7 @@ class PosAdmissaoController extends Controller
     {
         $filtros = $request->input();
 
-        $query = FeedbackCurriculo::has('Demissao')
+        $query = FeedbackCurriculo::where('empresa_id', (int) auth()->user()->empresa_id)->has('Demissao')
             ->select([
                 'id', 'curriculo_id', 'empresa_id', 'vagas_abertas_id', 'vaga_id'
             ])->filtrarPorCnpjECentroCusto($request)
@@ -706,6 +714,11 @@ class PosAdmissaoController extends Controller
         $dados['entrevista_desligamento']['user_entrevista'] = auth()->id();
         $dados['entrevista_desligamento']['data_entrevista'] = (new DataHora())->dataHoraInsert();
 
+        FeedbackCurriculo::query()
+            ->whereKey($dados['feedback_id'])
+            ->where('empresa_id', (int) auth()->user()->empresa_id)
+            ->firstOrFail();
+
         try {
             DB::beginTransaction();
             EntrevistaDesligamento::create($dados['entrevista_desligamento']);
@@ -722,6 +735,10 @@ class PosAdmissaoController extends Controller
     public function entrevistarUpdate(Request $request, EntrevistaDesligamento $entrevista)
     {
         $this->authorize('posadmissao_avaliar_update');
+        FeedbackCurriculo::query()
+            ->whereKey($entrevista->feedback_id)
+            ->where('empresa_id', (int) auth()->user()->empresa_id)
+            ->firstOrFail();
         $dados = $request->input();
         $dados['user_entrevista'] = auth()->id();
         $dados['data_entrevista'] = (new DataHora())->dataHoraInsert();
@@ -745,13 +762,16 @@ class PosAdmissaoController extends Controller
         $dados = $request->input();
         try {
             DB::beginTransaction();
+            $empresaId = (int) auth()->user()->empresa_id;
             $admissao = Admissao::whereFeedbackId($dados['feedback_id'])
+                ->whereHas('Feedback', fn ($q) => $q->where('feedback_curriculos.empresa_id', $empresaId))
                 ->whereHas('Demissao')
-                ->first();
+                ->firstOrFail();
             $admissao->update(['status' => Admissao::STATUS_ADMISSAO_ADMITIDO]);
-            $demissao = Demissao::whereFeedbackId($admissao->feedback_id)->first();
+            $demissao = Demissao::whereFeedbackId($admissao->feedback_id)->firstOrFail();
             $demissao->delete();
-            User::find($dados['colaborador_id'])->update([
+            // Só reativa colaborador da própria empresa.
+            User::where('empresa_id', $empresaId)->whereKey($dados['colaborador_id'])->firstOrFail()->update([
                 'ativo' => true
             ]);
             AuditoriaInterna::create($dados);

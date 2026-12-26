@@ -1115,9 +1115,11 @@ class Arquivo extends Model
      */
     public static function anexoDelete($disco, $arquivo)
     {
-        $model = Arquivo::whereFile($arquivo)
-            ->whereDisco($disco)
-            ->orWhere('thumb', $arquivo)
+        $model = Arquivo::query()
+            ->where('disco', $disco)
+            ->where(function ($query) use ($arquivo) {
+                $query->where('file', $arquivo)->orWhere('thumb', $arquivo);
+            })
             ->first(['id', 'nome', 'file', 'imagem', 'thumb', 'extensao', 'temporario']);
 
         if ($model && $model->temporario) {

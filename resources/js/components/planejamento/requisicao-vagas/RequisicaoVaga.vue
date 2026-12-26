@@ -1005,6 +1005,7 @@ import configuracoes from '../../../mixins/Configuracoes'
 import { buildOpcoesStatusFluxoAprovacao } from '../../../utils/opcoesStatusFluxoAprovacao'
 import { lerVisualizacaoListagem } from '../../../utils/visualizacaoListagem'
 import { posicionarMenuAcoes } from '../../../utils/posicionarMenuAcoes'
+import { carregarUsuarioAutenticado } from '../../../usuarioAutenticado'
 
 const _ = window._ || { cloneDeep: (x) => JSON.parse(JSON.stringify(x)) }
 
@@ -1827,11 +1828,8 @@ export default {
         },
         usuarioAutenticado() {
             this.controle.carregando = true
-            const base = typeof URL_ADMIN !== 'undefined' ? URL_ADMIN : ''
-            axios
-                .get(`${base}/usuario/autenticado/`)
-                .then((response) => {
-                    const data = response.data
+            carregarUsuarioAutenticado()
+                .then((data) => {
                     this.cliente_id = data.cliente_id
                     this.colunasTabela.cliente = this.cliente_id === 0
                     this.controle.dados.campoCliente = this.cliente_id !== 0 ? this.cliente_id : this.controle.dados.campoCliente

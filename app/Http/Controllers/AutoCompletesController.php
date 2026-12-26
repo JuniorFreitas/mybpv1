@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\Vaga;
 use App\Models\VagasAbertas;
 use App\Models\Vencimento;
+use App\Support\BuscaLike;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -23,16 +24,16 @@ class AutoCompletesController extends Controller
         if ($busca == '') {
             return response()->json([], 201);
         }
-        $quantidade = $request->query('rows');
+        $quantidade = $this->limiteRows($request);
         $busca = $request->query('busca');
         return VagasAbertas::whereAtivoSistema(true)->with('Vaga', 'Projetos.Projeto')
             ->whereHas('VagaSelecionada', function ($query) use ($busca, $quantidade) {
-                $query->where('nome', 'like', '%' . $busca . '%')->take($quantidade);
+                $query->where('nome', 'like', BuscaLike::contem($busca))->take($quantidade);
             })
 //                ->with(['VagaSelecionada.SimuladoVaga.Simulado' => function ($q) {
 //                $q->whereAtivo(true);
 //            }, 'Municipio', 'VagaSelecionada' => function ($query) use ($busca, $quantidade) {
-//                $query->where('nome', 'like', '%' . $busca . '%')->take($quantidade);
+//                $query->where('nome', 'like', BuscaLike::contem($busca))->take($quantidade);
 //            }])
             ->get()
             ->map(function ($item) {
@@ -47,11 +48,11 @@ class AutoCompletesController extends Controller
         if ($busca == '') {
             return response()->json([], 201);
         }
-        $quantidade = $request->query('rows');
+        $quantidade = $this->limiteRows($request);
         $busca = $request->query('busca');
         return VagasAbertas::whereAtivoSistema(true)
             ->with('Vaga', 'Municipio', 'Projetos.Projeto')
-            ->where('titulo', 'like', '%' . $busca . '%')->take($quantidade)
+            ->where('titulo', 'like', BuscaLike::contem($busca))->take($quantidade)
             ->get()
             ->map(function ($item) {
                 $local = $item->Municipio
@@ -73,7 +74,7 @@ class AutoCompletesController extends Controller
         if ($busca == '') {
             return response()->json([], 201);
         }
-        $quantidade = $request->query('rows');
+        $quantidade = $this->limiteRows($request);
         $busca = $request->query('busca');
         if ($busca === '*') {
             return Vaga::whereAtivo(true)
@@ -84,7 +85,7 @@ class AutoCompletesController extends Controller
                     return $item;
                 });
         } else {
-            return Vaga::whereAtivo(true)->where('nome', 'like', '%' . $busca . '%')->take($quantidade)
+            return Vaga::whereAtivo(true)->where('nome', 'like', BuscaLike::contem($busca))->take($quantidade)
                 ->with(['Cbo.familia'])
                 ->get()
                 ->map(function ($item) {
@@ -100,7 +101,7 @@ class AutoCompletesController extends Controller
         if ($busca == '') {
             return response()->json([], 201);
         }
-        $quantidade = $request->query('rows');
+        $quantidade = $this->limiteRows($request);
 
         $busca = $request->query('busca');
         if ($busca === '*') {
@@ -117,8 +118,10 @@ class AutoCompletesController extends Controller
                 });
         } else {
             return Cliente::whereAtivo(true)
-                ->where('nome_fantasia', 'like', '%' . $busca . '%')
-                ->orWhere('nome', 'like', '%' . $busca . '%')
+                ->where(function ($q) use ($busca) {
+                    $q->where('nome_fantasia', 'like', BuscaLike::contem($busca))
+                        ->orWhere('nome', 'like', BuscaLike::contem($busca));
+                })
                 ->take($quantidade)
                 ->get()
                 ->map(function ($item) {
@@ -140,7 +143,7 @@ class AutoCompletesController extends Controller
         if ($busca == '') {
             return response()->json([], 201);
         }
-        $quantidade = $request->query('rows');
+        $quantidade = $this->limiteRows($request);
 
         $busca = $request->query('busca');
         if ($busca === '*') {
@@ -150,7 +153,7 @@ class AutoCompletesController extends Controller
                     return $item;
                 });
         } else {
-            return Municipio::where('nome', 'like', '%' . $busca . '%')
+            return Municipio::where('nome', 'like', BuscaLike::contem($busca))
                 ->take($quantidade)
                 ->orderByDesc('capital')
                 ->get()
@@ -168,7 +171,7 @@ class AutoCompletesController extends Controller
             return response()->json([], 201);
         }
 
-        $quantidade = (int) $request->query('rows', 20);
+        $quantidade = $this->limiteRows($request);
         $municipioIds = VagasAbertas::query()
             ->whereNotNull('municipio_id')
             ->distinct()
@@ -191,7 +194,7 @@ class AutoCompletesController extends Controller
         }
 
         return $query
-            ->where('nome', 'like', '%' . $busca . '%')
+            ->where('nome', 'like', BuscaLike::contem($busca))
             ->orderByDesc('capital')
             ->orderBy('nome')
             ->take($quantidade)
@@ -208,7 +211,7 @@ class AutoCompletesController extends Controller
         if ($busca == '') {
             return response()->json([], 201);
         }
-        $quantidade = $request->query('rows');
+        $quantidade = $this->limiteRows($request);
 
         $busca = $request->query('busca');
 
@@ -216,7 +219,7 @@ class AutoCompletesController extends Controller
             ->whereNotIn('id', [auth()->user()->empresa_id])
 //                ->orWhereIn('id', User::LISTA_SUPORTE)
             ->whereAtivo(true)
-            ->where('nome', 'like', '%' . $busca . '%')
+            ->where('nome', 'like', BuscaLike::contem($busca))
             ->take($quantidade)
             ->get()
             ->map(function ($item) {
@@ -240,7 +243,7 @@ class AutoCompletesController extends Controller
             ->TiposGerenciais()
             ->whereEmpresaId($empresaId)
             ->whereAtivo(true)
-            ->where('nome', 'like', '%' . $busca . '%')
+            ->where('nome', 'like', BuscaLike::contem($busca))
             ->elegivelAvaliacaoPorAdmissao($empresaId, true);
 
         $excluir = $request->input('funcionariosSelecionados', []);
@@ -312,7 +315,7 @@ class AutoCompletesController extends Controller
             ->whereNull('fc.deleted_at')
             ->where('fc.empresa_id', '=', $empresaId)
             ->whereNull('d.id')
-            ->where('c.nome', 'like', '%' . $busca . '%')
+            ->where('c.nome', 'like', BuscaLike::contem($busca))
             ->orderBy('c.nome')
             ->limit($quantidade)
             ->get();
@@ -367,12 +370,12 @@ class AutoCompletesController extends Controller
         if ($busca == '') {
             return response()->json([], 201);
         }
-        $quantidade = $request->query('rows');
+        $quantidade = $this->limiteRows($request);
         $busca = $request->query('busca');
 
         return Admissao::whereNotNull('data_admissao')->admitidos()->whereHas('Feedback', function ($q) use ($busca) {
             $q->whereHas('Curriculo', function ($q) use ($busca) {
-                $q->where('nome', 'like', '%' . $busca . '%');
+                $q->where('nome', 'like', BuscaLike::contem($busca));
             });
         })->with('Feedback.Curriculo:id,nome,nascimento,rg,orgao_expeditor', 'Feedback.VagaAberta.Municipio', 'Feedback.VagaSelecionada:id,nome')->take($quantidade)
             ->get()->map(function ($item) {
@@ -393,7 +396,7 @@ class AutoCompletesController extends Controller
             return response()->json([], 201);
         }
 
-        $quantidade = (int) ($request->query('rows') ?: 20);
+        $quantidade = $this->limiteRows($request);
         $empresaId = auth()->user()?->empresa_id;
         $centroCustoIds = $this->resolverCentroCustoIdsCih($request);
         $mapaLotacao = $empresaId
@@ -421,7 +424,7 @@ class AutoCompletesController extends Controller
             ->leftJoin('demissaos as d2', 'fc.id', '=', 'd2.feedback_id')
             ->whereNull('fc.deleted_at')
             ->where('fc.empresa_id', '=', $empresaId)
-            ->where('c.nome', 'like', '%' . $busca . '%')
+            ->where('c.nome', 'like', BuscaLike::contem($busca))
             ->where(function ($query) {
                 $query->whereNull('d2.id')
                     ->orWhereRaw('DATEDIFF(NOW(), d2.data_desmobilizacao) <= ?', [90]);
@@ -501,13 +504,13 @@ class AutoCompletesController extends Controller
         if ($busca == '') {
             return response()->json([], 201);
         }
-        $quantidade = $request->query('rows');
+        $quantidade = $this->limiteRows($request);
 
         $busca = $request->query('busca');
         return FeedbackCurriculo::Admitidos()->whereHas('Admissao', function ($q) {
             $q->whereIn('status', ['ADMITIDO'])->whereTipoAdmissao('INTERMITENTE');
         })->whereHas('Curriculo', function ($q) use ($busca) {
-            $q->where('nome', 'like', '%' . $busca . '%')->where('email', '<>', 'sistema@mybp.com.br');
+            $q->where('nome', 'like', BuscaLike::contem($busca))->where('email', '<>', 'sistema@mybp.com.br');
         })->take($quantidade)
             ->with('Curriculo:id,nome,nascimento,rg,orgao_expeditor,email', 'VagaAberta.Municipio', 'VagaSelecionada:id,nome', 'Admissao:id,feedback_id,centro_custo_filial_id,filial,centro_custo_id,area_etiqueta_id,salario')->take($quantidade)
             ->get()->map(function ($item) {
@@ -522,11 +525,11 @@ class AutoCompletesController extends Controller
         if ($busca == '') {
             return response()->json([], 201);
         }
-        $quantidade = $request->query('rows');
+        $quantidade = $this->limiteRows($request);
 
         $busca = $request->query('busca');
 
-        return Vaga::where('nome', 'like', '%' . $busca . '%')
+        return Vaga::where('nome', 'like', BuscaLike::contem($busca))
             ->whereAtivo(true)
             ->take($quantidade)
             ->get()->map(function ($item) {
@@ -542,8 +545,7 @@ class AutoCompletesController extends Controller
             return response()->json([], 201);
         }
 
-        $quantidade = (int) $request->query('rows', 20);
-        $quantidade = $quantidade > 0 ? $quantidade : 20;
+        $quantidade = $this->limiteRows($request);
         $padraoTreinamentoId = $request->query('padrao_treinamento_id');
 
         $query = Vencimento::with('PadroesTreinamento:id,nome')
@@ -562,8 +564,8 @@ class AutoCompletesController extends Controller
         }
 
         return $query->where(function ($q) use ($busca) {
-                $q->where('label', 'like', '%' . $busca . '%')
-                    ->orWhere('label_reduzida', 'like', '%' . $busca . '%');
+                $q->where('label', 'like', BuscaLike::contem($busca))
+                    ->orWhere('label_reduzida', 'like', BuscaLike::contem($busca));
             })
             ->orderBy('label')
             ->take($quantidade)
@@ -587,22 +589,21 @@ class AutoCompletesController extends Controller
             return response()->json([], 201);
         }
 
-        $quantidade = (int) $request->query('rows', 20);
-        $quantidade = $quantidade > 0 ? $quantidade : 20;
+        $quantidade = $this->limiteRows($request);
 
         return Cbo::query()
             ->leftJoin('cbo_familias as familia', 'familia.codigo', '=', 'cbos.codigo_familia')
             ->where('cbos.ativo', true)
             ->where(function ($query) use ($busca) {
-                $query->where('cbos.codigo', 'like', "{$busca}%")
-                    ->orWhere('cbos.codigo', 'like', "%{$busca}%")
-                    ->orWhere('cbos.codigo_familia', 'like', "%{$busca}%")
-                    ->orWhere('cbos.titulo', 'like', "%{$busca}%")
-                    ->orWhere('familia.codigo', 'like', "%{$busca}%")
-                    ->orWhere('familia.titulo', 'like', "%{$busca}%")
-                    ->orWhere('familia.descricao_sumaria', 'like', "%{$busca}%");
+                $query->where('cbos.codigo', 'like', BuscaLike::prefixo($busca))
+                    ->orWhere('cbos.codigo', 'like', BuscaLike::contem($busca))
+                    ->orWhere('cbos.codigo_familia', 'like', BuscaLike::contem($busca))
+                    ->orWhere('cbos.titulo', 'like', BuscaLike::contem($busca))
+                    ->orWhere('familia.codigo', 'like', BuscaLike::contem($busca))
+                    ->orWhere('familia.titulo', 'like', BuscaLike::contem($busca))
+                    ->orWhere('familia.descricao_sumaria', 'like', BuscaLike::contem($busca));
             })
-            ->orderByRaw('CASE WHEN cbos.codigo LIKE ? THEN 0 ELSE 1 END', ["{$busca}%"])
+            ->orderByRaw('CASE WHEN cbos.codigo LIKE ? THEN 0 ELSE 1 END', [BuscaLike::prefixo($busca)])
             ->orderBy('cbos.codigo')
             ->take($quantidade)
             ->get([
@@ -658,8 +659,8 @@ class AutoCompletesController extends Controller
                     ->where('papeis.ativo', true);
             })
             ->where(function ($q) use ($busca) {
-                $q->where('nome', 'like', '%' . $busca . '%')
-                    ->orWhere('login', 'like', '%' . $busca . '%');
+                $q->where('nome', 'like', BuscaLike::contem($busca))
+                    ->orWhere('login', 'like', BuscaLike::contem($busca));
             });
 
         // Não listar quem já está no card (quando a rota traz a tarefa)
@@ -689,11 +690,11 @@ class AutoCompletesController extends Controller
         if ($busca == '') {
             return response()->json([], 200);
         }
-        $quantidade = $request->query('rows');
+        $quantidade = $this->limiteRows($request);
 
         $busca = $request->query('busca');
         return User::whereAtivo(true)
-            ->where('nome', 'like', '%' . $busca . '%')
+            ->where('nome', 'like', BuscaLike::contem($busca))
             ->whereIn('tipo', User::TIPOS_USUARIOS_GERENCIAIS)
             ->whereEmpresaId(auth()->user()->empresa_id)
             ->with('GrupoCloud:id,nome')
@@ -709,12 +710,12 @@ class AutoCompletesController extends Controller
     public function funcionarios(Request $request)
     {
 
-        $quantidade = $request->query('rows');
+        $quantidade = $this->limiteRows($request);
         $busca = $request->query('busca');
         if ($busca == '') {
             return response()->json([], 200);
         }
-        return auth()->user()->Empresa->EmpresaFuncionarios()->select(['id', 'nome'])->where('nome', 'like', '%' . $busca . '%')
+        return auth()->user()->Empresa->EmpresaFuncionarios()->select(['id', 'nome'])->where('nome', 'like', BuscaLike::contem($busca))
             ->take($quantidade)
             ->get()->map(function ($item) {
                 $item->label = $item->nome;
@@ -729,13 +730,13 @@ class AutoCompletesController extends Controller
         if ($busca == '') {
             return response()->json([], 201);
         }
-        $quantidade = $request->query('rows');
+        $quantidade = $this->limiteRows($request);
 
         $busca = $request->query('busca');
 
         $user = \App\Models\User::whereAtivo(true)->whereGestor(true)->whereEmpresaId(auth()->user()->empresa_id);
 
-        return $user->where('nome', 'like', '%' . $busca . '%')
+        return $user->where('nome', 'like', BuscaLike::contem($busca))
             ->take($quantidade)
             ->get()
             ->map(function ($item) {
@@ -750,7 +751,7 @@ class AutoCompletesController extends Controller
         if ($busca == '') {
             return response()->json([], 201);
         }
-        $quantidade = $request->query('rows');
+        $quantidade = $this->limiteRows($request);
 
         $busca = $request->query('busca');
 
@@ -761,8 +762,10 @@ class AutoCompletesController extends Controller
             'dados_cadastrais->tipo as tipo'
         ]);
 
-        return $contratos->where('dados_cadastrais->razao_social', 'like', '%' . $busca . '%')
-            ->orWhere('dados_cadastrais->nome', 'like', '%' . $busca . '%')
+        return $contratos->where(function ($q) use ($busca) {
+                $q->where('dados_cadastrais->razao_social', 'like', BuscaLike::contem($busca))
+                    ->orWhere('dados_cadastrais->nome', 'like', BuscaLike::contem($busca));
+            })
             ->take($quantidade)
             ->get()
             ->map(function ($item) {
@@ -783,5 +786,15 @@ class AutoCompletesController extends Controller
         }
 
         return $user->get();
+    }
+
+    private function limiteRows(Request $request, int $padrao = 20, int $maximo = 50): int
+    {
+        $quantidade = (int) $request->query('rows', $padrao);
+        if ($quantidade < 1) {
+            $quantidade = $padrao;
+        }
+
+        return min($quantidade, $maximo);
     }
 }

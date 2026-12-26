@@ -126,8 +126,8 @@ class DemissaoPrevistaController extends Controller
 
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    $arquivo = $demissaoPrevista->Anexos()->whereKey($id_anexo)->first();
+                    $arquivo?->excluir();
                 }
             }
 
@@ -154,7 +154,7 @@ class DemissaoPrevistaController extends Controller
 
     public function atualizar(Request $request)
     {
-        $resultado = $this->filtro($request)->paginate($request->pages);
+        $resultado = $this->filtro($request)->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
         $itens = collect($resultado->items());
 
         $demissoesIds = $itens->pluck('id')->filter()->values()->all();
@@ -323,11 +323,13 @@ class DemissaoPrevistaController extends Controller
 
         if ($request->filled('campoBusca')) {
             $busca = $request->campoBusca;
-            $resultado->where(function ($r) use ($busca) {
-                $r->where('c.nome', 'like', '%' . $busca . '%')
-                    ->orWhere('u.nome', 'like', '%' . $busca . '%')
-                    ->orWhere('c.id', $busca)
-                    ->orWhere('dp.id', $busca);
+            $like = \App\Support\BuscaLike::contem($busca);
+            $resultado->where(function ($r) use ($busca, $like) {
+                $r->where('c.nome', 'like', $like)
+                    ->orWhere('u.nome', 'like', $like);
+                if ($id = \App\Support\BuscaLike::idNumerico($busca)) {
+                    $r->orWhere('c.id', $id)->orWhere('dp.id', $id);
+                }
             });
         }
 
@@ -335,8 +337,9 @@ class DemissaoPrevistaController extends Controller
             $cpfDigits = preg_replace('/\D/', '', (string) $request->campoCPF);
             if ($cpfDigits !== '') {
                 $resultado->where(function ($r) use ($cpfDigits) {
-                    $r->where('c.cpf', 'like', '%' . $cpfDigits . '%')
-                        ->orWhereRaw("REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(c.cpf,''), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ?", ['%' . $cpfDigits . '%']);
+                    $likeCpf = \App\Support\BuscaLike::contem($cpfDigits);
+                    $r->where('c.cpf', 'like', $likeCpf)
+                        ->orWhereRaw("REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(c.cpf,''), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ?", [$likeCpf]);
                 });
             }
         }

@@ -115,7 +115,7 @@ class FornecedorController extends Controller
             // Processar exclusões
             $this->excluirTelefones($fornecedor, $dados['telefonesDelete'] ?? []);
             $this->excluirServicos($fornecedor, $dados['servicosDelete'] ?? []);
-            $this->excluirAnexos($dados['anexosDel'] ?? []);
+            $this->excluirAnexos($fornecedor->Anexos(), $dados['anexosDel'] ?? []);
 
             // Processar atualizações/criações
             $this->processarTelefones($fornecedor->usuario, $dados['telefones'] ?? []);
@@ -155,7 +155,7 @@ class FornecedorController extends Controller
     {
         foreach ($anexos as $anexo) {
             if ($anexo['chave'] == null) {
-                Arquivo::whereId($anexo['id'])->update(['nome' => $anexo['nome']]);
+                $model->Anexos()->whereKey($anexo['id'])->first()?->update(['nome' => $anexo['nome']]);
             } else {
                 $arquivo = Arquivo::whereChave($anexo['chave'])->whereId($anexo['id'])->first();
                 if ($arquivo) {
@@ -173,7 +173,8 @@ class FornecedorController extends Controller
 
             // Processar exclusões de anexos do serviço
             if (isset($servico['anexosDel'])) {
-                $this->excluirAnexos($servico['anexosDel']);
+                $servicoExistente = isset($servico['id']) ? $fornecedor->servicos()->find($servico['id']) : null;
+                $this->excluirAnexos($servicoExistente?->Anexos(), $servico['anexosDel']);
             }
 
             if (isset($servico['id'])) {
@@ -203,10 +204,14 @@ class FornecedorController extends Controller
         }
     }
 
-    private function excluirAnexos(array $anexosDelete)
+    /**
+     * Exclui só anexos vinculados ao fornecedor/serviço informado (nunca arquivo de outra empresa).
+     */
+    private function excluirAnexos($relacaoAnexos, array $anexosDelete)
     {
         foreach ($anexosDelete as $anexoId) {
-            Arquivo::find($anexoId)?->excluir();
+            abort_if($relacaoAnexos === null, 404);
+            $relacaoAnexos->whereKey($anexoId)->firstOrFail()->excluir();
         }
     }
 
@@ -239,13 +244,18 @@ class FornecedorController extends Controller
         $resultado = Fornecedor::with('Servicos', 'Telefones');
         if ($request->filled('campoBusca')) {
 
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%');
-            $resultado->orWhere('razao_social', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('nome_fantasia', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('cnpj', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('nome', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('id', $request->campoBusca);
+            // Grupo entre parênteses: o OR não pode escapar do filtro de empresa.
+            $resultado->where(function ($q) use ($request) {
+                $like = \App\Support\BuscaLike::contem($request->campoBusca);
+                $q->where('razao_social', 'like', $like)
+                    ->orWhere('nome_fantasia', 'like', $like)
+                    ->orWhere('cnpj', 'like', $like)
+                    ->orWhere('cpf', 'like', $like)
+                    ->orWhere('nome', 'like', $like);
+                if ($id = \App\Support\BuscaLike::idNumerico($request->campoBusca)) {
+                    $q->orWhere('id', $id);
+                }
+            });
         }
 //
         if ($request->filled('campoTipo')) {

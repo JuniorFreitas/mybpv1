@@ -263,8 +263,8 @@ class MudancaCargoController extends Controller
 
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    $arquivo = $mudanca_cargo->Anexos()->whereKey($id_anexo)->first();
+                    $arquivo?->excluir();
                 }
             }
 
@@ -282,7 +282,7 @@ class MudancaCargoController extends Controller
 
             if (isset($dados['treinamento_termo_cienciaDel'])) {
                 foreach ($dados['treinamento_termo_cienciaDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
+                    $arquivo = $mudanca_cargo->Anexos()->whereKey($id_anexo)->first();
                     if ($arquivo) {
                         DB::table('mudanca_cargo_anexos')
                             ->where('mudanca_cargo_id', $mudanca_cargo->id)
@@ -308,7 +308,7 @@ class MudancaCargoController extends Controller
 
             if (isset($dados['treinamento_certificadoDel'])) {
                 foreach ($dados['treinamento_certificadoDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
+                    $arquivo = $mudanca_cargo->Anexos()->whereKey($id_anexo)->first();
                     if ($arquivo) {
                         DB::table('mudanca_cargo_anexos')
                             ->where('mudanca_cargo_id', $mudanca_cargo->id)
@@ -404,7 +404,8 @@ class MudancaCargoController extends Controller
                 'data_aprovacao_rh' => (new DataHora())->dataHoraInsert()
             ]);
 
-            $admissao = Admissao::with('Feedback')->find($dados['admissao_id']);
+            // Admissão vem da movimentação já validada pela empresa (não do request).
+            $admissao = Admissao::with('Feedback')->find($mudancaCargo->admissao_id);
             $dados = $this->normalizarLotacaoMudancaCargo($dados);
 
             if ($dados['status_aprovacao_rh'] === 'aprovado') {
@@ -477,7 +478,7 @@ class MudancaCargoController extends Controller
     public function atualizar(Request $request)
     {
 
-        $resultado = $this->filtro($request)->paginate($request->pages);
+        $resultado = $this->filtro($request)->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
 
         $periodo = PeriodoAquisitivo::whereIn('ano_inicial', [date('Y') - 2, date('Y') - 1, date('Y')])->get();
 

@@ -41,8 +41,8 @@ class ValorExtraPrevistaController extends Controller
 
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    $arquivo = $valorExtraPrevista->Anexos()->whereKey($id_anexo)->first();
+                    $arquivo?->excluir();
                 }
             }
 
@@ -113,8 +113,8 @@ class ValorExtraPrevistaController extends Controller
             $valorExtraPrevista->update($dados);
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    $arquivo = $valorExtraPrevista->Anexos()->whereKey($id_anexo)->first();
+                    $arquivo?->excluir();
                 }
             }
 
@@ -239,7 +239,7 @@ class ValorExtraPrevistaController extends Controller
     public function atualizar(Request $request)
     {
 
-        $resultado = $this->filtro($request)->paginate($request->pages);
+        $resultado = $this->filtro($request)->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
         $empresaMatriz = auth()->user()->Empresa;
         $empresaId = (int) (auth()->user()->empresa_id ?? 0);
         $itens = collect($resultado->items())->map(function ($item) use ($empresaMatriz, $empresaId) {

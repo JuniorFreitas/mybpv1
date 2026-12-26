@@ -45,8 +45,8 @@ class ClienteLogoSiteController extends Controller
 
             if (isset($dados['fotosDel'])) {
                 foreach ($dados['fotosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    $arquivo = $cliente->Fotos()->whereKey($id_anexo)->first();
+                    $arquivo?->excluir();
                 }
             }
 
@@ -115,8 +115,8 @@ class ClienteLogoSiteController extends Controller
             // Fotos
             if (isset($dados['fotosDel'])) {
                 foreach ($dados['fotosDel'] as $id_foto) {
-                    $arquivo = Arquivo::find($id_foto);
-                    $arquivo->excluir();
+                    $arquivo = $cliente2->Fotos()->whereKey($id_foto)->first();
+                    $arquivo?->excluir();
                 }
             }
 
@@ -125,7 +125,7 @@ class ClienteLogoSiteController extends Controller
 //                    dd($foto);
                     //Se nao tem chave, entao é uma foto que já estava cadastrada no banco
                     if ($foto['chave'] == null) {
-                        Arquivo::whereId($foto['id'])->update([
+                        $cliente2->Fotos()->whereKey($foto['id'])->first()?->update([
                             'nome' => $foto['nome'],
                         ]);
                         $cliente2->Fotos()->updateExistingPivot($foto['id'], ['ordem' => $index]);

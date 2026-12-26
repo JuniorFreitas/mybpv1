@@ -10,6 +10,7 @@ import EntrevistaListagem from '../../../mixins/EntrevistaListagem'
 import FiltroEntrevistaCompacto from '../../../components/entrevistas/FiltroEntrevistaCompacto.vue'
 import ComboFiltroEntrevista from '../../../components/entrevistas/ComboFiltroEntrevista.vue'
 import { lerVisualizacaoListagem } from '../../../utils/visualizacaoListagem'
+import { carregarUsuarioAutenticado } from '../../../usuarioAutenticado'
 const app = createApp({
     mixins: [ExportacaoMixin, Utils, Configuracoes, EntrevistaListagem],
     components: {
@@ -362,10 +363,8 @@ const app = createApp({
 
         usuarioAutenticado() {
             this.controle.carregando = true
-            axios
-                .get(`${URL_ADMIN}/usuario/autenticado/`)
-                .then((response) => {
-                    let data = response.data
+            carregarUsuarioAutenticado()
+                .then((data) => {
                     this.cliente_id = data.cliente_id
                     this.colunasTabela.cliente = this.cliente_id === 0
                     this.controle.dados.campoCliente = this.cliente_id !== 0 ? this.cliente_id : this.controle.dados.campoCliente

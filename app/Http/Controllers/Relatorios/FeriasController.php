@@ -12,6 +12,7 @@ use App\Models\ClienteConfig;
 use App\Models\Ferias;
 use App\Models\FeriasCalculoAvos;
 use App\Models\PeriodoAquisitivo;
+use App\Support\BuscaLike;
 use Carbon\Carbon;
 use DB;
 use Illuminate\Http\Request;
@@ -70,6 +71,7 @@ class FeriasController extends Controller
         $subQuery = DB::table('ferias_calculo_avos as ferias_calculo_avos')
             ->select('ferias_calculo_avos.admissao_id')
             ->join('admissoes', 'ferias_calculo_avos.admissao_id', '=', 'admissoes.id')
+            ->whereNull('admissoes.deleted_at')
             ->where('ferias_calculo_avos.empresa_id', $empresa_id)
             ->whereNotExists(function ($query) {
                 $query->select(DB::raw(1))
@@ -90,8 +92,15 @@ class FeriasController extends Controller
             ->join('feedback_curriculos as fc', 'admissoes.feedback_id', '=', 'fc.id')
             ->join('curriculos as c', 'fc.curriculo_id', '=', 'c.id')
             ->join('periodos_aquisitivos as pa', 'ferias_calculo_avos.periodo_aquisitivo_id', '=', 'pa.id')
-            ->leftJoin('centro_custos', 'admissoes.centro_custo_id', '=', 'centro_custos.id')
-            ->leftJoin('centro_custo_filials', 'admissoes.centro_custo_filial_id', '=', 'centro_custo_filials.id')
+            ->leftJoin('centro_custos', function ($join) use ($empresa_id) {
+                $join->on('admissoes.centro_custo_id', '=', 'centro_custos.id')
+                    ->where('centro_custos.empresa_id', $empresa_id);
+            })
+            ->leftJoin('centro_custo_filials', function ($join) use ($empresa_id) {
+                $join->on('admissoes.centro_custo_filial_id', '=', 'centro_custo_filials.id')
+                    ->where('centro_custo_filials.empresa_id', $empresa_id)
+                    ->whereNull('centro_custo_filials.deleted_at');
+            })
             ->select([
                 'ferias_calculo_avos.id as fca_id',
                 'ferias_calculo_avos.total_avos as fca_total_avos',
@@ -110,8 +119,11 @@ class FeriasController extends Controller
                 'pa.label as periodo_aquisitivo_label',
                 'pa.ano_inicial as periodo_aquisitivo_ano_inicial',
             ])
+            ->where('ferias_calculo_avos.empresa_id', $empresa_id)
+            ->where('fc.empresa_id', $empresa_id)
             ->whereNull('admissoes.deleted_at')
             ->whereNull('fc.deleted_at')
+            ->whereNull('c.deleted_at')
             ->whereIn('admissoes.status', [Admissao::STATUS_ADMISSAO_ADMITIDO])
             ->orderBy('admissoes.id', 'asc')
             ->orderBy('pa.ano_inicial', 'desc')
@@ -119,35 +131,67 @@ class FeriasController extends Controller
 
         $periodos = [];
 
+        $itensSelecionados = [];
+        $admissaoIds = [];
+        $periodoIds = [];
         foreach ($result as $linha) {
             foreach ($linha->take($qntUltimosPeriodos) as $ll) {
-                $ferias = DB::table('ferias')
-                    ->join('admissoes', 'ferias.admissao_id', '=', 'admissoes.id')
-                    ->leftJoin('users as gestor', 'ferias.gestor_aprovacao_id', '=', 'gestor.id')
-                    ->leftJoin('users as rh', 'ferias.rh_aprovacao_id', '=', 'rh.id')
-                    ->select([
-                        'ferias.id as ferias_id',
-                        'ferias.admissao_id',
-                        'ferias.periodo_aquisitivo_id',
-                        DB::raw('DATE_FORMAT(ferias.data_saida, "%d/%m/%Y") as data_saida'),
-                        DB::raw('DATE_FORMAT(ferias.data_retorno, "%d/%m/%Y") as data_retorno'),
-                        'ferias.status_ferias',
-                        'ferias.aprovado_via_script',
-                        'ferias.status_aprovacao_gestor',
-                        'ferias.gestor_aprovacao_id',
-                        'ferias.rh_aprovacao_id',
-                        'gestor.nome as gestor_aprovacao_nome',
-                        'rh.nome as rh_aprovacao_nome',
-                        'ferias.dias_saldo',
-                        'ferias.qnt_dias',
-                        'ferias.qnt_faltas',
-                        DB::raw("IF(ferias.qnt_faltas > 0, 'Sim', 'Não') as tem_faltas")
-                    ])
-                    ->where('admissao_id', $ll->fca_admissao_id)
-                    ->where('periodo_aquisitivo_id', $ll->fca_periodo_aquisitivo_id)
-                    ->where('ferias.deleted_at', null)
-                    ->where('ferias.status_aprovacao_gestor', 'Aprovado')
-                    ->first();
+                $itensSelecionados[] = $ll;
+                $admissaoIds[$ll->fca_admissao_id] = $ll->fca_admissao_id;
+                $periodoIds[$ll->fca_periodo_aquisitivo_id] = $ll->fca_periodo_aquisitivo_id;
+            }
+        }
+
+        $feriasPorPar = [];
+        if (!empty($admissaoIds) && !empty($periodoIds)) {
+            $feriasLista = DB::table('ferias')
+                ->join('admissoes', 'ferias.admissao_id', '=', 'admissoes.id')
+                ->leftJoin('users as gestor', function ($join) use ($empresa_id) {
+                    $join->on('ferias.gestor_aprovacao_id', '=', 'gestor.id')
+                        ->where('gestor.empresa_id', $empresa_id)
+                        ->whereNull('gestor.deleted_at');
+                })
+                ->leftJoin('users as rh', function ($join) use ($empresa_id) {
+                    $join->on('ferias.rh_aprovacao_id', '=', 'rh.id')
+                        ->where('rh.empresa_id', $empresa_id)
+                        ->whereNull('rh.deleted_at');
+                })
+                ->select([
+                    'ferias.id as ferias_id',
+                    'ferias.admissao_id',
+                    'ferias.periodo_aquisitivo_id',
+                    DB::raw('DATE_FORMAT(ferias.data_saida, "%d/%m/%Y") as data_saida'),
+                    DB::raw('DATE_FORMAT(ferias.data_retorno, "%d/%m/%Y") as data_retorno'),
+                    'ferias.status_ferias',
+                    'ferias.aprovado_via_script',
+                    'ferias.status_aprovacao_gestor',
+                    'ferias.gestor_aprovacao_id',
+                    'ferias.rh_aprovacao_id',
+                    'gestor.nome as gestor_aprovacao_nome',
+                    'rh.nome as rh_aprovacao_nome',
+                    'ferias.dias_saldo',
+                    'ferias.qnt_dias',
+                    'ferias.qnt_faltas',
+                    DB::raw("IF(ferias.qnt_faltas > 0, 'Sim', 'Não') as tem_faltas")
+                ])
+                ->whereIn('ferias.admissao_id', array_values($admissaoIds))
+                ->whereIn('ferias.periodo_aquisitivo_id', array_values($periodoIds))
+                ->where('ferias.empresa_id', $empresa_id)
+                ->whereNull('admissoes.deleted_at')
+                ->whereNull('ferias.deleted_at')
+                ->where('ferias.status_aprovacao_gestor', 'Aprovado')
+                ->get();
+
+            foreach ($feriasLista as $itemFerias) {
+                $chave = $itemFerias->admissao_id . ':' . $itemFerias->periodo_aquisitivo_id;
+                if (!isset($feriasPorPar[$chave])) {
+                    $feriasPorPar[$chave] = $itemFerias;
+                }
+            }
+        }
+
+        foreach ($itensSelecionados as $ll) {
+            $ferias = $feriasPorPar[$ll->fca_admissao_id . ':' . $ll->fca_periodo_aquisitivo_id] ?? null;
 
 //                $status_ferias = $ll->status_avos == 'Disponivel' ?: 'Saldo insuficiente';
                 $status_ferias = $ll->status_avos;
@@ -248,8 +292,6 @@ class FeriasController extends Controller
                     $ll->ultima_atualizacao ?: null,
                     (bool)$ferias
                 );
-
-            }
         }
 
         $result = collect($periodos)->groupBy('fca_admissao_id')->values()->map(function ($item) {
@@ -665,8 +707,8 @@ class FeriasController extends Controller
                 $busca = trim((string) $request->campoBusca);
                 $query->whereHas('Feedback.Curriculo', function ($cq) use ($busca) {
                     $cq->where(function ($q) use ($busca) {
-                        $q->where('nome', 'like', '%' . $busca . '%')
-                            ->orWhere('cpf', 'like', '%' . $busca . '%');
+                        $q->where('nome', 'like', BuscaLike::contem($busca))
+                            ->orWhere('cpf', 'like', BuscaLike::contem($busca));
                         if (ctype_digit($busca)) {
                             $q->orWhere('id', (int) $busca);
                         }

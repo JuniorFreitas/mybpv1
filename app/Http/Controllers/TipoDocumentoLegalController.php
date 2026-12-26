@@ -71,12 +71,14 @@ class TipoDocumentoLegalController extends Controller
     public function atualizar(Request $request)
     {
         $this->authorize('administracao_documentos_legais');
-        $porPagina = $request->get('porPagina');
+        $porPagina = \App\Support\PaginacaoListagem::porPagina($request->get('porPagina'));
         $resultado = TipoDocumento::orderBy('id');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('tipo', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where(function ($q) use ($request) {
+                $q->where('nome', 'like', \App\Support\BuscaLike::contem($request->campoBusca))
+                    ->orWhere('tipo', 'like', \App\Support\BuscaLike::contem($request->campoBusca));
+            });
         }
 
         $resultado = $resultado->paginate($porPagina);

@@ -12,6 +12,7 @@ use App\Models\Instrutor;
 use App\Models\PessoaEmpresa;
 use App\Models\TreinamentoEvento;
 use App\Models\TreinamentoSgi;
+use App\Support\PaginacaoListagem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -52,12 +53,12 @@ class TreinamentoEventoController extends Controller
         try {
             //todo Verifica se ja existe a pessoa se existir so da um increment
             DB::beginTransaction();
-            $dados['cliente_id'] = 1;
+            $dados['cliente_id'] = (int) auth()->user()->empresa_id;
             $evento = TreinamentoEvento::create($dados);
+            // Exclui só anexos ligados a este evento (nunca arquivo de outro registro pelo ID do request).
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    $evento->Anexos()->whereKey($id_anexo)->first()?->excluir();
                 }
             }
             // inseri uma nova foto de anexo
@@ -77,7 +78,8 @@ class TreinamentoEventoController extends Controller
             }
             foreach ($dados['pessoas_evento'] as $pessoa) {
                 $nota = isset($pessoa['nota']) ? $pessoa['nota'] : null;
-                $pessoaEmpresa = PessoasEmpresa::create($pessoa);
+                $pessoa['cliente_id'] = (int) auth()->user()->empresa_id;
+                $pessoaEmpresa = PessoaEmpresa::create($pessoa);
                 $evento->PessoasEvento()->attach($pessoaEmpresa->id, ['nota' => $nota]);
             }
             DB::commit();
@@ -147,17 +149,17 @@ class TreinamentoEventoController extends Controller
         try {
             //todo Verifica se ja existe a pessoa se existir so da um increment
             DB::beginTransaction();
-            $dados['cliente_id'] = 1;
+            $dados['cliente_id'] = (int) $evento->cliente_id;
             $evento->update($dados);
 
             //apagando os pivot para poder criar novo
             $evento->InstrutoresEvento()->detach();
             $evento->PessoasEvento()->detach();
 
+            // Exclui só anexos ligados a este evento (nunca arquivo de outro registro pelo ID do request).
             if (isset($dados['anexosDel'])) {
                 foreach ($dados['anexosDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    $evento->Anexos()->whereKey($id_anexo)->first()?->excluir();
                 }
             }
             // inseri uma nova foto de anexo
@@ -183,10 +185,15 @@ class TreinamentoEventoController extends Controller
             foreach ($dados['pessoas_evento'] as $pessoa) {
                 $nota = isset($pessoa['nota']) ? $pessoa['nota'] : null;
                 if (isset($pessoa['novo'])) {
-                    $pessoaEmpresa = PessoasEmpresa::create($pessoa);
+                    $pessoa['cliente_id'] = (int) auth()->user()->empresa_id;
+                    $pessoaEmpresa = PessoaEmpresa::create($pessoa);
                     $evento->PessoasEvento()->attach($pessoaEmpresa->id, ['nota' => $nota]);
                 } else {
-                    $evento->PessoasEvento()->attach($pessoa['id'], ['nota' => $nota]);
+                    $pessoaDaEmpresa = PessoaEmpresa::query()
+                        ->whereKey($pessoa['id'])
+                        ->where('cliente_id', (int) auth()->user()->empresa_id)
+                        ->firstOrFail();
+                    $evento->PessoasEvento()->attach($pessoaDaEmpresa->id, ['nota' => $nota]);
                 }
             }
             DB::commit();
@@ -212,8 +219,8 @@ class TreinamentoEventoController extends Controller
 
     public function atualizar(Request $request)
     {
-        $resultado = TreinamentoEvento::Empresa()->with('EmpresaTreinamento', 'TreinamentoSgi','Anexos')->withCount('PessoasEvento as qnt_pessoas', 'InstrutoresEvento as qnt_instrutores');
-        $resultado = $resultado->orderByDesc('created_at')->paginate($request->pages);
+        $resultado = TreinamentoEvento::daEmpresa()->with('EmpresaTreinamento', 'TreinamentoSgi','Anexos')->withCount('PessoasEvento as qnt_pessoas', 'InstrutoresEvento as qnt_instrutores');
+        $resultado = $resultado->orderByDesc('created_at')->paginate(PaginacaoListagem::porPagina($request->pages));
 
         $listaTreinamentosSgi = TreinamentoSgi::orderBy('nome')->get();
         $empresasTreinamentos = EmpresaTreinamento::orderBy('nome')->get();
@@ -236,10 +243,14 @@ class TreinamentoEventoController extends Controller
 
     public function buscaCPF(Request $request)
     {
-        $curriculo = Curriculo::whereCpf($request->cpf);
-        $pessoaEvento = PessoaEmpresa::whereCpf($request->cpf);
-        if ($curriculo->count() > 0) {
-            $curriculo = $curriculo->first();
+        $empresaId = (int) auth()->user()->empresa_id;
+        $curriculo = Curriculo::whereCpf($request->cpf)
+            ->whereHas('FeedBack', fn ($q) => $q->where('feedback_curriculos.empresa_id', $empresaId))
+            ->first();
+        $pessoaEvento = PessoaEmpresa::whereCpf($request->cpf)
+            ->where('cliente_id', $empresaId)
+            ->first();
+        if ($curriculo) {
             $dados = [
                 'nome' => $curriculo->nome,
                 'email' => $curriculo->email,
@@ -248,8 +259,7 @@ class TreinamentoEventoController extends Controller
             return response()->json($dados, 200);
         }
 
-        if ($pessoaEvento->count() > 0) {
-            $pessoaEvento = $pessoaEvento->first();
+        if ($pessoaEvento) {
             $dados = [
                 'nome' => $pessoaEvento->nome,
                 'email' => $pessoaEvento->email,
@@ -258,9 +268,7 @@ class TreinamentoEventoController extends Controller
             return response()->json($dados, 200);
         }
 
-        if ($pessoaEvento->count() == 0 && $curriculo->count()) {
-            return response()->json('zero', 200);
-        }
+        return response()->json('zero', 200);
     }
 
     //PDF

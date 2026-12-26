@@ -76,12 +76,14 @@ class AvaliadorTipoController extends Controller
     public function atualizar(Request $request)
     {
         $this->authorize('cadastro_avaliador_tipo');
-        $porPagina = $request->get('porPagina');
+        $porPagina = \App\Support\PaginacaoListagem::porPagina($request->get('porPagina'));
         $resultado = AvaliacaoAvaliadoresTipos::orderBy('id');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('label', 'like', '%' . $request->campoBusca . '%')
-                ->orWhere('descricao', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where(function ($q) use ($request) {
+                $q->where('label', 'like', \App\Support\BuscaLike::contem($request->campoBusca))
+                    ->orWhere('descricao', 'like', \App\Support\BuscaLike::contem($request->campoBusca));
+            });
         }
 
         if ($request->filled('tipo_pj')) {

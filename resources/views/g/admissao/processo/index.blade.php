@@ -1736,6 +1736,7 @@
                                 decoding="async"
                                 class="colab-foto-3x4"
                                 :class="{ 'is-ready': item._foto3x4Ready }"
+                                :ref="(el) => onFoto3x4ThumbEl(el, item)"
                                 @load="onFoto3x4ThumbLoad(item)"
                                 @@error="onFoto3x4ThumbError(item)"
                             >

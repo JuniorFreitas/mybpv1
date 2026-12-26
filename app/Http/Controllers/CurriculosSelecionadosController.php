@@ -37,7 +37,10 @@ class CurriculosSelecionadosController extends Controller
     public function modificaStatus(Request $request)
     {
         if ($request->simulado_id > 0) {
-            $simulado = SimuladoCandidato::find($request->simulado_id);
+            $simulado = SimuladoCandidato::query()
+                ->whereKey($request->simulado_id)
+                ->whereHas('Candidato', fn ($q) => $q->where('feedback_curriculos.empresa_id', (int) auth()->user()->empresa_id))
+                ->firstOrFail();
 
             $simulado->status = $request->status;
             $simulado->save();
@@ -51,6 +54,7 @@ class CurriculosSelecionadosController extends Controller
     public function atualizar(Request $request)
     {
         $resultado = FeedbackCurriculo::whereInteresse(true)
+            ->where('empresa_id', (int) auth()->user()->empresa_id)
             ->whereSelecionado('sim')
             ->with(
                 'Curriculo:id,nome,cpf,rg,orgao_expeditor,nascimento,logradouro,complemento,bairro,municipio,uf,cep,formacao,pcd,email',
@@ -72,10 +76,19 @@ class CurriculosSelecionadosController extends Controller
         }
 
         if ($request->filled('campoBusca')) {
-            $resultado->whereHas('Curriculo', function ($q) use ($request) {
-                $q->where('nome', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('id', $request->campoBusca);
-            })->orWhere('id', $request->campoBusca);;
+            $resultado->where(function ($q) use ($request) {
+                $q->whereHas('Curriculo', function ($c) use ($request) {
+                    $c->where(function ($nome) use ($request) {
+                        $nome->where('nome', 'like', \App\Support\BuscaLike::contem($request->campoBusca));
+                        if ($id = \App\Support\BuscaLike::idNumerico($request->campoBusca)) {
+                            $nome->orWhere('id', $id);
+                        }
+                    });
+                });
+                if ($id = \App\Support\BuscaLike::idNumerico($request->campoBusca)) {
+                    $q->orWhere('id', $id);
+                }
+            });
         }
 
         if ($request->filled('campoVaga')) {
@@ -149,7 +162,7 @@ class CurriculosSelecionadosController extends Controller
             });
         }
 
-        $resultado = $resultado->orderBy('updated_at', 'desc')->paginate($request->pages);
+        $resultado = $resultado->orderBy('updated_at', 'desc')->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
 
         return response()->json([
             'atual' => $resultado->currentPage(),

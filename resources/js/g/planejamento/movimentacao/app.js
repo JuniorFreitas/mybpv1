@@ -7,6 +7,7 @@ import SolicitacaoValorExtra from '../../../components/planejamento/movimentacao
 import SolicitacaoMudaCargo from '../../../components/planejamento/movimentacao/SolicitacaoMudaCargo'
 import SolicitacaoIntermitenteFixo from '../../../components/planejamento/movimentacao/SolicitacaoIntermitenteFixo'
 import SolicitacaoTransferencia from '../../../components/planejamento/movimentacao/SolicitacaoTransferencia'
+import { carregarUsuarioAutenticado } from '../../../usuarioAutenticado'
 const ABAS_META = [
     {
         key: 'demissao',
@@ -196,10 +197,8 @@ const app = createApp({
         },
         usuarioAutenticado() {
             this.preload = true
-            axios
-                .get(`${URL_ADMIN}/usuario/autenticado/`)
-                .then((response) => {
-                    let data = response.data
+            carregarUsuarioAutenticado()
+                .then((data) => {
                     this.cliente_id = data.cliente_id
                 })
                 .catch(() => {

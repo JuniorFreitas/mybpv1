@@ -112,8 +112,8 @@ class GaleriaController extends Controller
             // Fotos
             if (isset($dados['fotosDel'])) {
                 foreach ($dados['fotosDel'] as $id_foto) {
-                    $arquivo = Arquivo::find($id_foto);
-                    $arquivo->excluir();
+                    $arquivo = $galeria->Fotos()->whereKey($id_foto)->first();
+                    $arquivo?->excluir();
                 }
             }
 
@@ -122,7 +122,7 @@ class GaleriaController extends Controller
 //                    dd($foto);
                     //Se nao tem chave, entao é uma foto que já estava cadastrada no banco
                     if ($foto['chave'] == null) {
-                        Arquivo::whereId($foto['id'])->update([
+                        $galeria->Fotos()->whereKey($foto['id'])->first()?->update([
                             'nome' => $foto['nome'],
                         ]);
                         $galeria->Fotos()->updateExistingPivot($foto['id'], ['ordem' => $index]);
@@ -182,7 +182,7 @@ class GaleriaController extends Controller
         $resultado = Galeria::withCount('Fotos');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('nome', 'like', \App\Support\BuscaLike::contem($request->campoBusca));
         }
 
         $resultado = $resultado->orderByDesc('created_at')->paginate(50);

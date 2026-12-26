@@ -98,9 +98,11 @@ class PreAdmissaoController extends Controller
             $busca = $request->campoBusca;
             $resultado->whereHas('Curriculo', function ($query) use ($busca) {
                 $query->where(function ($query) use ($busca) {
-                    $query->where('nome', 'like', '%' . $busca . '%')
-                        ->orWhere('cpf', 'like', '%' . $busca . '%')
-                        ->orWhere('id', $busca);
+                    $like = \App\Support\BuscaLike::contem($busca);
+                    $query->where('nome', 'like', $like)->orWhere('cpf', 'like', $like);
+                    if ($id = \App\Support\BuscaLike::idNumerico($busca)) {
+                        $query->orWhere('id', $id);
+                    }
                 });
             });
         }
@@ -128,7 +130,7 @@ class PreAdmissaoController extends Controller
 
         if ($request->filled('campoCPF')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->whereCpf($request->campoBusca);
+                $query->whereCpf($request->campoCPF);
             });
         }
 
@@ -164,7 +166,7 @@ class PreAdmissaoController extends Controller
             };
         }
 
-        $resultado = $resultado->orderByDesc('created_at')->paginate($request->pages);
+        $resultado = $resultado->orderByDesc('created_at')->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
 
         $pagina = collect($resultado->items());
         $feedbackIds = $pagina->pluck('id')->all();
@@ -203,6 +205,10 @@ class PreAdmissaoController extends Controller
         //TODO : Criar dados para feedback_preadmissao
         try {
             \DB::beginTransaction();
+            FeedbackCurriculo::query()
+                ->whereKey($request->feedback_id)
+                ->where('empresa_id', (int) auth()->user()->empresa_id)
+                ->firstOrFail();
             $token = Sistema::uuid();
             $formulario_id = Formulario::whereTitulo('Exames')->first()->load('Setores.Alternativas.Opcoes')->id;
             $empExame = EmpresaExame::find($request->empresa_exame_id);
@@ -353,7 +359,9 @@ class PreAdmissaoController extends Controller
 
         try {
             DB::beginTransaction();
-            $feedback = FeedbackCurriculo::whereId($dados['id'])->first();
+            $feedback = FeedbackCurriculo::whereId($dados['id'])
+                ->where('empresa_id', (int) auth()->user()->empresa_id)
+                ->firstOrFail();
             $feedback['email'] = $dados['email'];
             $curriculo = Curriculo::whereId($dados['curriculo_id'])->with('Pessoa')->first();
             $email_atual = $curriculo->email == $dados['email'];
@@ -463,7 +471,7 @@ class PreAdmissaoController extends Controller
             'VagaAberta.Municipio:id,nome,uf',
             'Admissao:id,feedback_id,status',
             'Demissao:id,feedback_id',
-        ]);
+        ])->where('empresa_id', (int) auth()->user()->empresa_id);
     }
 
     /**

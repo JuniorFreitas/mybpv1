@@ -17,6 +17,9 @@ class Foto3x4ListagemCache
 {
     private const PREFIX = 'foto3x4_list_b64:';
 
+    /** Thumb 72x96 cabe folgado; acima disso o cache guardou a foto original. */
+    private const MAX_DATA_URL_BYTES = 24000;
+
     /** Memo por request. */
     private static array $memo = [];
 
@@ -44,8 +47,11 @@ class Foto3x4ListagemCache
         }
 
         $cached = Cache::get($cacheKey);
-        if (is_string($cached) && $cached !== '') {
+        if (self::dataUrlAceitavel($cached)) {
             return self::$memo[$cacheKey] = $cached;
+        }
+        if (is_string($cached) && $cached !== '') {
+            Cache::forget($cacheKey);
         }
 
         // Miss: não gera no request da listagem
@@ -80,14 +86,50 @@ class Foto3x4ListagemCache
     }
 
     /**
+     * Foto de impressão: prefere o thumb, redimensiona e nunca embute o original.
+     */
+    public static function paraPdf(?Arquivo $foto): ?string
+    {
+        if (!$foto || !$foto->file) {
+            return null;
+        }
+
+        $disco = (string) ($foto->disco ?: Arquivo::DISCO_FOTOCURRICULO);
+        $original = (string) $foto->file;
+        $thumb = ($foto->imagem && $foto->thumb) ? (string) $foto->thumb : '';
+
+        // Impressão precisa de 240x320; o thumb de listagem (72x96) fica pequeno demais.
+        $binario = self::lerBinario($disco, $original);
+        if ($binario === null && $thumb !== '' && $thumb !== $original) {
+            $binario = self::lerBinario($disco, $thumb);
+        }
+        if ($binario === null) {
+            return null;
+        }
+
+        try {
+            $img = Image::make($binario);
+            $img->orientate();
+            $img->fit(240, 320);
+
+            return 'data:image/jpeg;base64,' . base64_encode((string) $img->encode('jpg', 78));
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
      * Gera thumb minúsculo e grava no Redis (uso interno / aquecimento).
      */
     public static function gerarECachear(string $disco, string $path): ?string
     {
         $cacheKey = self::chave($disco, $path);
         $cached = Cache::get($cacheKey);
-        if (is_string($cached) && $cached !== '') {
+        if (self::dataUrlAceitavel($cached)) {
             return self::$memo[$cacheKey] = $cached;
+        }
+        if (is_string($cached) && $cached !== '') {
+            Cache::forget($cacheKey);
         }
 
         $binario = self::lerBinario($disco, $path);
@@ -103,13 +145,24 @@ class Foto3x4ListagemCache
             });
             $dataUrl = 'data:image/jpeg;base64,' . base64_encode((string) $img->encode('jpg', 68));
         } catch (\Throwable) {
-            $dataUrl = 'data:image/jpeg;base64,' . base64_encode($binario);
+            return null;
+        }
+
+        if (!self::dataUrlAceitavel($dataUrl)) {
+            return null;
         }
 
         $ttl = (int) config('cache.ttl.foto3x4_listagem', 10800);
         Cache::put($cacheKey, $dataUrl, now()->addSeconds(max(60, $ttl)));
 
         return self::$memo[$cacheKey] = $dataUrl;
+    }
+
+    private static function dataUrlAceitavel(mixed $cached): bool
+    {
+        return is_string($cached)
+            && str_starts_with($cached, 'data:image/')
+            && strlen($cached) <= self::MAX_DATA_URL_BYTES;
     }
 
     /**

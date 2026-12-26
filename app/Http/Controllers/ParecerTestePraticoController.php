@@ -98,6 +98,11 @@ class ParecerTestePraticoController extends Controller
      */
     public function update(UpdateParecerTestePraticoRequest $request, ParecerTestePratico $parecerTestePratico)
     {
+        abort_unless(
+            $parecerTestePratico->FeedbackCurriculo
+                && (int) $parecerTestePratico->FeedbackCurriculo->empresa_id === (int) auth()->user()->empresa_id,
+            404
+        );
         $dados = $request->input();
         try {
             DB::beginTransaction();
@@ -126,7 +131,7 @@ class ParecerTestePraticoController extends Controller
     public function atualizar(Request $request)
     {
 
-        $resultado = $this->filtro($request)->paginate($request->pages);
+        $resultado = $this->filtro($request)->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
 
 
         return response()->json([
@@ -145,12 +150,15 @@ class ParecerTestePraticoController extends Controller
             'Curriculo:id,nome,cpf,rg,orgao_expeditor,nascimento,logradouro,complemento,bairro,municipio,uf,cep,formacao,pcd,email,municipio_id,uf_vaga',
             'Cliente:id,razao_social',
             'VagaAberta.vagaSelecionada',
+            'VagaAberta.Vaga:id,nome',
+            'VagaAberta.Municipio:id,nome,uf',
             'parecerRh:feedback_id,nota',
             'parecerTecnica:feedback_id,nota',
             'parecerRota:feedback_id,tem_rota',
             'parecerTeste:id,feedback_id,nota_teste'
         )
             ->has('parecerRh')
+            ->where('empresa_id', (int) auth()->user()->empresa_id)
             ->whereIn('selecionado', ['sim', 'standby'])->whereInteresse(true);
 
         $filtroPeriodo = $request->filtroPeriodo == 'true';
@@ -166,9 +174,13 @@ class ParecerTestePraticoController extends Controller
 
         if ($request->filled('campoBusca')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->where('nome', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('id', $request->campoBusca);
+                $query->where(function ($q) use ($request) {
+                    $like = \App\Support\BuscaLike::contem($request->campoBusca);
+                    $q->where('nome', 'like', $like)->orWhere('cpf', 'like', $like);
+                    if ($id = \App\Support\BuscaLike::idNumerico($request->campoBusca)) {
+                        $q->orWhere('id', $id);
+                    }
+                });
             });
         }
 
@@ -234,7 +246,10 @@ class ParecerTestePraticoController extends Controller
 
     public function getFichaPdf(Request $request)
     {
-        $testePratico = ParecerTestePratico::find($request->id)->append('data_entrevista');
+        $testePratico = ParecerTestePratico::whereKey($request->id)
+            ->whereHas('FeedbackCurriculo', fn ($q) => $q->where('feedback_curriculos.empresa_id', auth()->user()->empresa_id))
+            ->firstOrFail()
+            ->append('data_entrevista');
         $dados = $testePratico;
         $pdf = PDF::loadView('pdf.entrevista.entrevista_tecnica.ficha', compact('dados'));
         $pdf->setPaper('A4', 'portrait');

@@ -78,6 +78,7 @@
                         decoding="async"
                         class="treino-modal-perfil__foto"
                         :class="{ 'is-ready': form._modalFoto3x4Ready }"
+                        :ref="(el) => onModalFoto3x4El(el)"
                         @load="onModalFoto3x4Load"
                         @error="onModalFoto3x4Error"
                     />
@@ -1404,6 +1405,7 @@
                                         decoding="async"
                                         class="colab-foto-3x4"
                                         :class="{ 'is-ready': item._foto3x4Ready }"
+                                        :ref="(el) => onFoto3x4ThumbEl(el, item)"
                                         @load="onFoto3x4ThumbLoad(item)"
                                         @error="onFoto3x4ThumbError(item)"
                                     >
@@ -1632,6 +1634,7 @@ import ModalAuditoriaTermoResponsabilidade from '../ModalAuditoriaTermoResponsab
 import ControlePaginacao from '../ControlePaginacao.vue'
 import ComboboxAutoComplete from '../ComboboxAutoComplete.vue'
 import FiltroListagem from '../ui/FiltroListagem.vue'
+import { marcarFoto3x4ThumbSeCompleta } from '../../utils/foto3x4Thumb'
 
 const UF_OPTIONS = [
     'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG',
@@ -2363,6 +2366,12 @@ export default defineComponent({
             if (item) {
                 item._foto3x4Ready = true
             }
+        },
+        onFoto3x4ThumbEl(el, item) {
+            marcarFoto3x4ThumbSeCompleta(el, item)
+        },
+        onModalFoto3x4El(el) {
+            marcarFoto3x4ThumbSeCompleta(el, this.form, '_modalFoto3x4Ready')
         },
         onFoto3x4ThumbError(item) {
             if (item && item.curriculo) {
@@ -3411,7 +3420,10 @@ export default defineComponent({
         },
 
         carregou(dados) {
-            this.lista = dados.itens
+            this.lista = (dados.itens || []).map((item) => {
+                item._foto3x4Ready = false
+                return item
+            })
             this.listaTodosTreinamentos = dados.vencimentos
             this.selecionaTudo = this.tudoMarcado
             this.formMassa.listaVencimentos = (dados.vencimentos || []).map((t) => ({

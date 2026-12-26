@@ -7,6 +7,7 @@ use App\Models\CentroCusto;
 use App\Models\Curriculo;
 use App\Models\TelefoneCurriculo;
 use App\Services\Curriculo\Foto3x4ListagemCache;
+use App\Support\PaginacaoListagem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
@@ -24,7 +25,8 @@ class AdmissaoProcessoListagemPresenter
      */
     public function montarResposta(Request $request): array
     {
-        $pg = app(AdmissaoProcessoFiltroQuery::class)->aplicar($request)->paginate($request->pages ?: 20);
+        $pg = app(AdmissaoProcessoFiltroQuery::class)->aplicar($request)
+            ->paginate(PaginacaoListagem::porPagina($request->pages, 20));
         $cc = (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
         // listaCentroCustoPorCnpj retorna Collection (ou JsonResponse em erro); normaliza para array.
         if ($cc instanceof Collection) {
@@ -73,11 +75,25 @@ class AdmissaoProcessoListagemPresenter
     public function transformarItens(iterable $itens, array $cc): Collection
     {
         return collect($itens)->transform(function ($item) use ($cc) {
-            // Mantém só appends da listagem; materializa cargo antes de esconder VagaAberta
-            $item->setAppends(['vaga_aberta_municipio', 'fc_token']);
+            // Materializa cargo/token e tira VagaAberta antes de serializar (append recarregava a vaga).
             $item->setAttribute('vaga_aberta_municipio', $item->vaga_aberta_municipio);
+            $item->setAttribute('fc_token', $item->fc_token);
             $item->unsetRelation('VagaAberta');
+            $item->setAppends([]);
             $item->makeHidden(['empresa_id', 'curriculo_id', 'vagas_abertas_id', 'created_at']);
+            $item->setVisible([
+                'id',
+                'vaga_aberta_municipio',
+                'fc_token',
+                'resultado_integrado',
+                'ResultadoIntegrado',
+                'curriculo',
+                'Curriculo',
+                'admissao',
+                'Admissao',
+                'ultimo_aso',
+                'UltimoAso',
+            ]);
 
             if ($item->Curriculo) {
                 $foto = $item->Curriculo->relationLoaded('FotoTres')

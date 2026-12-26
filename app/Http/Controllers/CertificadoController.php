@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\CertificadoAlumar;
+use App\Models\FeedbackCurriculo;
 use App\Models\ResultadoIntegrado;
 use App\Models\User;
 use App\Models\Vencimento;
+use App\Support\BuscaLike;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use MasterTag\DataHora;
@@ -42,6 +44,7 @@ class CertificadoController extends Controller
     {
         $this->authorize('treinamento_certificado_insert');
         $dados = $request->input();
+        $this->garantirFeedbackDaEmpresa((int) ($dados['feedback_id'] ?? 0));
 
         try {
             DB::beginTransaction();
@@ -59,7 +62,9 @@ class CertificadoController extends Controller
                 CertificadoAlumar::create($dados['certificadoDados']);
             } else {
 
-                $certificado = CertificadoAlumar::whereFeedbackId($dados['feedback_id'])->first();
+                $certificado = CertificadoAlumar::whereFeedbackId($dados['feedback_id'])
+                    ->whereHas('Feedback', fn ($q) => $q->where('feedback_curriculos.empresa_id', (int) auth()->user()->empresa_id))
+                    ->firstOrFail();
                 $certificado->update($dados['certificadoDados']);
             }
             DB::commit();
@@ -91,7 +96,9 @@ class CertificadoController extends Controller
      */
     public function edit($certificado)
     {
-        $certificado = ResultadoIntegrado::whereFeedbackId($certificado)->first();
+        $certificado = ResultadoIntegrado::whereFeedbackId($certificado)
+            ->whereHas('Feedback', fn ($q) => $q->where('feedback_curriculos.empresa_id', (int) auth()->user()->empresa_id))
+            ->firstOrFail();
         $treinamento = $certificado->load('Certificado',
             'Feedback:id,curriculo_id,cliente_id,vaga_id',
             'Feedback.Curriculo:id,nome,nascimento,id,nome,cpf,nascimento,rg,orgao_expeditor',
@@ -149,7 +156,14 @@ class CertificadoController extends Controller
     {
         $nr33 = $request->nr33 == 'true' ? true : false;
         $nr35 = $request->nr35 == 'true' ? true : false;
-        $certificados = CertificadoAlumar::whereIn('feedback_id', $request->selecionados)->get();
+        $selecionados = collect($request->selecionados)
+            ->filter(fn ($id) => ctype_digit((string) $id))
+            ->map(fn ($id) => (int) $id)
+            ->all();
+        $certificados = CertificadoAlumar::query()
+            ->whereIn('feedback_id', $selecionados)
+            ->whereHas('Feedback', fn ($q) => $q->where('feedback_curriculos.empresa_id', (int) auth()->user()->empresa_id))
+            ->get();
         return view('pdf.certificado.modelo', compact('certificados', 'nr33', 'nr35'));
     }
 
@@ -171,6 +185,7 @@ class CertificadoController extends Controller
                 'Certificado.EmpresaTrintaTres',
                 'Certificado.EmpresaTrintaCinco'
             )
+            ->whereHas('Feedback', fn ($q) => $q->where('feedback_curriculos.empresa_id', (int) auth()->user()->empresa_id))
             ->whereHas('Treinamento.Vencimentos', function ($query) use ($request, $filtroIntervalo) {
                 $query->whereIn('id', [6, 7]);
                 if ($filtroIntervalo) {
@@ -185,7 +200,12 @@ class CertificadoController extends Controller
 
         if ($request->filled('campoBusca')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->where('nome', 'like', '%' . $request->campoBusca . '%')->orWhere('id', $request->campoBusca);
+                $query->where(function ($q) use ($request) {
+                    $q->where('nome', 'like', BuscaLike::contem($request->campoBusca));
+                    if ($id = BuscaLike::idNumerico($request->campoBusca)) {
+                        $q->orWhere('id', $id);
+                    }
+                });
             });
         }
 
@@ -221,7 +241,7 @@ class CertificadoController extends Controller
 
         if ($request->filled('campoCargo')) {
             $resultado->whereHas('Admissao', function ($query) use ($request) {
-                $query->where('cargo', 'like', '%' . $request->campoCargo . '%');
+                $query->where('cargo', 'like', BuscaLike::contem($request->campoCargo));
             });
         }
 
@@ -242,8 +262,10 @@ class CertificadoController extends Controller
                     $query->whereNotNull('instrutor_trinta_tres_id');
                 });
             } else {
-                $resultado->whereDoesntHave('Certificado')->orWhereHas('Certificado', function ($query) {
-                    $query->whereNull('instrutor_trinta_tres_id');
+                $resultado->where(function ($q) {
+                    $q->whereDoesntHave('Certificado')->orWhereHas('Certificado', function ($query) {
+                        $query->whereNull('instrutor_trinta_tres_id');
+                    });
                 });
             }
         }
@@ -254,8 +276,10 @@ class CertificadoController extends Controller
                     $query->whereNotNull('instrutor_trinta_cinco_id');
                 });
             } else {
-                $resultado->whereDoesntHave('Certificado')->orWhereHas('Certificado', function ($query) {
-                    $query->whereNull('instrutor_trinta_cinco_id');
+                $resultado->where(function ($q) {
+                    $q->whereDoesntHave('Certificado')->orWhereHas('Certificado', function ($query) {
+                        $query->whereNull('instrutor_trinta_cinco_id');
+                    });
                 });
             }
         }
@@ -304,7 +328,7 @@ class CertificadoController extends Controller
             });
         }
 
-        $resultado = $resultado->orderByDesc('created_at')->paginate($request->pages);
+        $resultado = $resultado->orderByDesc('created_at')->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
 
         $itens = collect($resultado->items());
 
@@ -333,5 +357,16 @@ class CertificadoController extends Controller
             'total' => $resultado->total(),
             'dados' => ['itens' => $itens, 'intervalo' => $intervalo]
         ]);
+    }
+
+    private function garantirFeedbackDaEmpresa(int $feedbackId): void
+    {
+        abort_unless(
+            FeedbackCurriculo::query()
+                ->whereKey($feedbackId)
+                ->where('empresa_id', (int) auth()->user()->empresa_id)
+                ->exists(),
+            404
+        );
     }
 }

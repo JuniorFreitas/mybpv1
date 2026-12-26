@@ -483,7 +483,7 @@ class TransferenciaPrevistaController extends Controller
 
     public function atualizar(Request $request)
     {
-        $resultado = $this->filtro($request)->paginate($request->pages);
+        $resultado = $this->filtro($request)->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
         $config = AprovacaoExtraConfig::getConfigAtiva(auth()->user()->empresa_id, 'transferencia');
         $userId = auth()->id();
         $exigeAprovacaoGestorOrigem = app(\App\Services\TransferenciaPrevista\TransferenciaPrevistaFluxoAprovacaoService::class)
@@ -698,7 +698,8 @@ class TransferenciaPrevistaController extends Controller
     {
         if (isset($dados['anexosDel'])) {
             foreach ($dados['anexosDel'] as $id_anexo) {
-                $arquivo = Arquivo::find($id_anexo);
+                // Só remove anexo vinculado a esta movimentação (evita apagar arquivo de outra empresa).
+                $arquivo = $transferenciaPrevista->Anexos()->whereKey($id_anexo)->first();
                 if ($arquivo) {
                     $arquivo->excluir();
                 }

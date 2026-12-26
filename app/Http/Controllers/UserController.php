@@ -22,6 +22,8 @@ use App\Models\RecuperacaoSenha;
 use App\Models\TipoRecebeEmail;
 use App\Models\User;
 use App\Models\TelefoneCurriculo;
+use App\Support\BuscaLike;
+use App\Support\PaginacaoListagem;
 use DB;
 use Illuminate\Http\Request;
 use MasterTag\DataHora;
@@ -74,7 +76,10 @@ class UserController extends Controller
      */
     public function store(StoreUserRequest $request)
     {
-        $dados = $request->all();
+        $dados = array_merge(
+            $request->dadosUsuario(),
+            $request->only(['user_recebe_email', 'telefones', 'whatsapp_preferencias'])
+        );
 //            $dados['tipo'] = Papel::find($dados['grupo_id'])->nome;
         $password = \Str::random(8);
         $dados['password'] = bcrypt($password);
@@ -125,6 +130,7 @@ class UserController extends Controller
     public function edit(User $usuario)
     {
         $this->authorize('usuario_usuarios_update');
+        $this->garantirUsuarioGerenciavel($usuario);
         $usuario->load('papel:id,nome', 'Empresa', 'UserRecebeEmail', 'GestorSuperior:id,nome');
         $usuario->setRelation(
             'telefones',
@@ -139,7 +145,10 @@ class UserController extends Controller
         $formulario_vazio = collect($ids_form);
 
         $papeis = Papel::whereEmpresaId($usuario->empresa_id)->NotClinica()->orderBy('nome');
-        $cloud = GrupoCloud::whereEmpresaId($usuario->empresa_id)->orderBy('nome')->get();
+        $cloud = GrupoCloud::withoutGlobalScopes()
+            ->where('empresa_id', $usuario->empresa_id)
+            ->orderBy('nome')
+            ->get(['id', 'nome', 'empresa_id', 'descricao', 'ativo']);
 
         return response()->json([
             'usuario' => $usuario,
@@ -157,7 +166,10 @@ class UserController extends Controller
 
     public function update(UpdateUserRequest $request, User $usuario)
     {
-        $dados = $request->all();
+        $this->garantirUsuarioGerenciavel($usuario);
+
+        $extras = $request->only(['user_recebe_email', 'telefones', 'telefonesDelete', 'whatsapp_preferencias']);
+        $dados = array_merge($request->dadosUsuario(), $extras);
 
         try {
             DB::beginTransaction();
@@ -184,7 +196,7 @@ class UserController extends Controller
                 $this->processarTelefones($usuario, $dados['telefones'] ?? []);
                 $this->salvarWhatsappPreferenciasAdmin($usuario, $dados['whatsapp_preferencias'] ?? null);
 
-                $usuario->update($dados);
+                $usuario->update($request->dadosUsuario());
 
                 DB::commit();
             } catch (\Exception $e) {
@@ -207,7 +219,25 @@ class UserController extends Controller
     public function destroy(User $usuario)
     {
         $this->authorize('usuario_usuarios_delete');
+        $this->garantirUsuarioGerenciavel($usuario);
         $usuario->delete();
+    }
+
+    /** Mesma regra da listagem (`atualizar`): MyBP gerencia qualquer empresa; os demais, só a própria e tipos comuns. */
+    private function garantirUsuarioGerenciavel(User $usuario): void
+    {
+        $empresaAtor = (int) auth()->user()->empresa_id;
+
+        if ($empresaAtor === User::MYBP_EMPRESA_ID) {
+            abort_if(in_array($usuario->tipo, [User::CANDIDATO, User::EMPRESA], true), 404);
+            return;
+        }
+
+        abort_unless(
+            (int) $usuario->empresa_id === $empresaAtor
+                && in_array($usuario->tipo, User::TIPOS_USUARIOS_COMUNS, true),
+            404
+        );
     }
 
     public function getUsuario()
@@ -256,7 +286,10 @@ class UserController extends Controller
     {
 
         $this->authorize('usuario_usuarios_update');
-        $user = User::select('id', 'ativo', 'empresa_id')->find($request->id);
+        $user = User::select('id', 'ativo', 'empresa_id', 'tipo')
+            ->find($request->input('id', $request->route('usuario')));
+        abort_unless($user, 404);
+        $this->garantirUsuarioGerenciavel($user);
         $user->ativo = !$user->ativo;
         $user->save();
         $user->refresh();
@@ -266,7 +299,7 @@ class UserController extends Controller
     public function atualizar(Request $request)
     {
         $this->authorize('usuario_usuarios');
-        $porPagina = $request->get('porPagina');
+        $porPagina = PaginacaoListagem::porPagina($request->get('porPagina'));
 
         $resultado = User::with('Papel:id,nome')
             ->with('Empresa:id,nome_fantasia')
@@ -279,11 +312,11 @@ class UserController extends Controller
         }
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('nome', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('nome', 'like', BuscaLike::contem($request->campoBusca));
         }
 
         if ($request->filled('campoLogin')) {
-            $resultado->where('login', 'like', '%' . $request->campoLogin . '%');
+            $resultado->where('login', 'like', BuscaLike::contem($request->campoLogin));
         }
 
         if ($request->filled('campoEmpresa')) {
@@ -306,7 +339,7 @@ class UserController extends Controller
 //        dd($resultado->toSql(), $resultado->getBindings());
         $empresa = auth()->user()->empresa_id;
 
-        $tipo_email = TipoRecebeEmail::all();
+        $tipo_email = TipoRecebeEmail::query()->get(['id']);
 
         $ids_form = array();
         foreach ($tipo_email as $f) {
@@ -396,7 +429,7 @@ class UserController extends Controller
 
         if (isset($dados['foto_perfilDel'])) {
             foreach ($dados['foto_perfilDel'] as $id_anexo) {
-                $arquivo = Arquivo::find($id_anexo);
+                $arquivo = $usuario->FotoPerfil()->whereKey($id_anexo)->first();
                 if ($arquivo) {
                     $arquivo->excluir();
                 }

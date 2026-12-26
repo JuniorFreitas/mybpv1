@@ -141,4 +141,11 @@ class AdmissaoProcessoFiltroQueryTest extends TestCase
 
         $this->assertStringContainsString('exists', $sql);
     }
+
+    public function test_query_restringe_empresa_logada(): void
+    {
+        $sql = strtolower($this->service->aplicar(new Request())->toSql());
+
+        $this->assertStringContainsString('empresa_id', $sql);
+    }
 }

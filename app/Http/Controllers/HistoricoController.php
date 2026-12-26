@@ -20,6 +20,8 @@ use App\Models\User;
 use App\Models\Vaga;
 use App\Services\Curriculo\Foto3x4ListagemCache;
 use App\Services\Historico\MedidaAdministrativaService;
+use App\Support\BuscaLike;
+use App\Support\PaginacaoListagem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use MasterTag\DataHora;
@@ -44,6 +46,7 @@ class HistoricoController extends Controller
         $feedback_id = $feedback;
 
         $feedback = FeedbackCurriculo::whereId($feedback_id)
+            ->where('empresa_id', (int) auth()->user()->empresa_id)
             ->with([
                 'MedidasAdministrativas.Anexos',
                 'MedidasAdministrativas.documentoParaAssinatura',
@@ -56,6 +59,9 @@ class HistoricoController extends Controller
                 'VagaAberta.Vaga:id,nome'
             ])
             ->first();
+
+        // Feedback fora da empresa do usuário não pode carregar avaliações/histórico (cross-tenant).
+        abort_unless($feedback, 404);
 
         if ($feedback && $feedback->Curriculo) {
             $foto = $feedback->Curriculo->relationLoaded('FotoTres')
@@ -161,6 +167,7 @@ class HistoricoController extends Controller
                 'feedback_curriculos.empresa_id',
                 'feedback_curriculos.created_at',
             ])
+            ->where('feedback_curriculos.empresa_id', (int) auth()->user()->empresa_id)
             ->whereHas('Admissao', function ($q) {
                 $q->whereIn('status', [Admissao::STATUS_ADMISSAO_ADMITIDO, Admissao::STATUS_DEMITIDO]);
             })
@@ -190,23 +197,25 @@ class HistoricoController extends Controller
         if ($request->filled('campoBusca')) {
             $busca = trim((string) $request->campoBusca);
             $resultado->whereHas('Curriculo', function ($q) use ($busca) {
-                $q->where('nome', 'like', '%' . $busca . '%');
+                $q->where('nome', 'like', BuscaLike::contem($busca));
             });
         }
         if ($request->filled('campoCargo')) {
             $resultado->whereHas('Admissao', function ($q) use ($request) {
-                $q->where('cargo', 'like', '%' . $request->campoCargo . '%');
+                $q->where('cargo', 'like', BuscaLike::contem($request->campoCargo));
             });
         }
         if ($request->filled('campoCPF')) {
-            $cpf = preg_replace('/[^0-9]/', '', $request->campoCPF);
-            $resultado->whereHas('Curriculo', function ($q) use ($cpf) {
-                $q->whereRaw('REPLACE(REPLACE(REPLACE(cpf, ".", ""), "-", ""), "/", "") like ?', ['%' . $cpf . '%']);
-            });
+            $cpf = preg_replace('/[^0-9]/', '', (string) $request->campoCPF);
+            if ($cpf !== '') {
+                $resultado->whereHas('Curriculo', function ($q) use ($cpf) {
+                    $q->whereRaw('REPLACE(REPLACE(REPLACE(cpf, ".", ""), "-", ""), "/", "") like ?', [BuscaLike::contem($cpf)]);
+                });
+            }
         }
         if ($request->filled('campoMatricula')) {
             $resultado->whereHas('Admissao', function ($q) use ($request) {
-                $q->where('matricula', 'like', '%' . $request->campoMatricula . '%');
+                $q->where('matricula', 'like', BuscaLike::contem($request->campoMatricula));
             });
         }
         if ($request->filled('campoTipoAdmissao')) {
@@ -216,7 +225,7 @@ class HistoricoController extends Controller
         }
         if ($request->filled('campoFuncao')) {
             $resultado->whereHas('Admissao', function ($q) use ($request) {
-                $q->where('funcao', 'like', '%' . $request->campoFuncao . '%');
+                $q->where('funcao', 'like', BuscaLike::contem($request->campoFuncao));
             });
         }
         $cargos = Vaga::whereAtivo(true)->orderBy('nome')->get(['id', 'nome']);
@@ -322,7 +331,7 @@ class HistoricoController extends Controller
         if (! in_array($ordenacao, ['nome_asc', 'nome_desc', 'data_admissao_desc', 'data_admissao_asc', 'cargo_asc', 'cargo_desc', 'updated_at_desc', 'updated_at_asc'], true)) {
             $resultado = $resultado->orderBy($campo, $direcao);
         }
-        $resultado = $resultado->paginate($request->pages);
+        $resultado = $resultado->paginate(PaginacaoListagem::porPagina($request->pages));
         $permissoes = [
             'dossie' => auth()->user()->can('admissao_historico_aba_dossie'),
             'medida_administrativa' => auth()->user()->can('admissao_historico_aba_medidas_administrativas'),
@@ -452,6 +461,7 @@ class HistoricoController extends Controller
     //************MEDIDAS ADMINISTRATIVAS**************//
     public function storeMedidas(Request $request, $feedback)
     {
+        $this->garantirFeedbackDaEmpresa((int) $feedback);
         $service = new MedidaAdministrativaService();
         $dados = $request->input();
 
@@ -477,6 +487,7 @@ class HistoricoController extends Controller
 
     public function updateMedidas(UpdateMedidasAdministrativasRequest $request, $feedback)
     {
+        $this->garantirFeedbackDaEmpresa((int) $feedback);
         $service = new MedidaAdministrativaService();
         $dados = $request->input();
 
@@ -499,6 +510,7 @@ class HistoricoController extends Controller
 
         try {
             DB::beginTransaction();
+            $this->garantirFeedbackDaEmpresa((int) $dados['feedback_id']);
             $total = AvaliacaoNoventaFeedbackQuantidade::where('feedback_id', $dados['feedback_id'])
                 ->sum('quantidade_avaliacao');
             $qntAvaliacao = $total > 0 ? intval($total) + 1 : 1;
@@ -533,12 +545,23 @@ class HistoricoController extends Controller
 
     public function formularioNoventaDiasPDF($quantidade_avaliacao, $feedback_id)
     {
+        $this->garantirFeedbackDaEmpresa((int) $feedback_id);
         $avaliacaoPerguntas = AvaliacaoNoventaFeedback::whereFeedbackId($feedback_id)->whereQuantidadeAvaliacao($quantidade_avaliacao)->get();
         $avaliacao = AvaliacaoNoventaFeedbackQuantidade::whereFeedbackId($feedback_id)->whereQuantidadeAvaliacao($quantidade_avaliacao)->first();
         $pdf = PDF::loadView('pdf.admissao.historico.formularionoventadias.avaliacao', compact('avaliacao', 'avaliacaoPerguntas'));
         $pdf->setPaper('A4', 'portrait');
         return $pdf->stream((new DataHora())->nomeUnico() . ".pdf");
 
+    }
+
+    private function garantirFeedbackDaEmpresa(int $feedbackId): void
+    {
+        $existe = FeedbackCurriculo::query()
+            ->whereKey($feedbackId)
+            ->where('empresa_id', (int) auth()->user()->empresa_id)
+            ->exists();
+
+        abort_unless($existe, 404);
     }
 
 }

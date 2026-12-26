@@ -31,10 +31,12 @@ class FilialController extends Controller
 
         $dados = array_fill_keys((array)$dto, $dados)[""];
         unset($dados['id']);
+        // Filial sempre da empresa do usuário autenticado (o request não escolhe empresa).
+        $dados['empresa_id'] = (int) auth()->user()->empresa_id;
 
         try {
             DB::beginTransaction();
-            ClienteFilial::withoutGlobalScopes()->create($dados);
+            ClienteFilial::create($dados);
             DB::commit();
             return response()->json([], 201);
 
@@ -50,6 +52,14 @@ class FilialController extends Controller
 
     public function edit(ClienteFilial $filial)
     {
+        return $this->filialDaEmpresa($filial);
+    }
+
+    /** Filial de outra empresa não é acessível (404), mesmo com id válido. */
+    private function filialDaEmpresa(ClienteFilial $filial): ClienteFilial
+    {
+        abort_unless((int) $filial->empresa_id === (int) auth()->user()->empresa_id, 404);
+
         return $filial;
     }
 
@@ -67,6 +77,7 @@ class FilialController extends Controller
         $dto = ClienteFilial::DTO();
 
         $dados = array_fill_keys((array)$dto, $dados)[""];
+        $dados['empresa_id'] = $filial->empresa_id; // empresa da filial não muda pelo request
 
         try {
             DB::beginTransaction();
@@ -94,12 +105,12 @@ class FilialController extends Controller
     public function destroy(ClienteFilial $filial)
     {
         $this->authorize('administracao_clientes_delete');
-        $filial->delete();
+        $this->filialDaEmpresa($filial)->delete();
     }
 
     public function atualizar(Request $request)
     {
-        $resultado = ClienteFilial::whereEmpresaId($request->empresa_id)->orderBy('id')->paginate(50);
+        $resultado = ClienteFilial::whereEmpresaId(auth()->user()->empresa_id)->orderBy('id')->paginate(50);
         $servicos = Servico::whereAtivo(true)->orderBy('titulo')->get();
         $areas = Area::whereAtivo(true)->get();
 
@@ -118,6 +129,7 @@ class FilialController extends Controller
 
     public function ativaDesativa(ClienteFilial $filial)
     {
+        $this->filialDaEmpresa($filial);
         $filial->ativo = !$filial->ativo;
         $filial->save();
         $filial->refresh();

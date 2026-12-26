@@ -14,6 +14,7 @@ import MybpCardCampo from '../../../components/ui/MybpCardCampo.vue'
 import MybpStatusBadge from '../../../components/ui/MybpStatusBadge.vue'
 import EntrevistaListagem from '../../../mixins/EntrevistaListagem'
 import { lerVisualizacaoListagem } from '../../../utils/visualizacaoListagem'
+import { carregarUsuarioAutenticado } from '../../../usuarioAutenticado'
 const app = createApp({
     mixins: [ExportacaoMixin, ComboboxValidation, EntrevistaListagem],
     components: {
@@ -685,10 +686,8 @@ const app = createApp({
 
         usuarioAutenticado() {
             this.controle.carregando = true
-            axios
-                .get(`${URL_ADMIN}/usuario/autenticado/`)
-                .then((response) => {
-                    let data = response.data
+            carregarUsuarioAutenticado()
+                .then((data) => {
                     this.cliente_id = data.cliente_id
                     this.cliente_area_id = data.area_id
 

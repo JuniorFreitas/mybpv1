@@ -92,8 +92,8 @@ class TestemunhalController extends Controller
 
         if (isset($dados['anexoDel'])) {
             foreach ($dados['anexoDel'] as $id_anexo) {
-                $arquivo = Arquivo::find($id_anexo);
-                $arquivo->excluir();
+                $arquivo = $testemunhal->Anexo()->whereKey($id_anexo)->first();
+                $arquivo?->excluir();
             }
         }
 
@@ -101,7 +101,7 @@ class TestemunhalController extends Controller
             foreach ($dados['anexo'] as $index => $anexo) {
                 //Se nao tem chave, entao é uma anexo que já estava cadastrada no banco
                 if ($anexo['chave'] == null) {
-                    Arquivo::whereId($anexo['id'])->update([
+                    $testemunhal->Anexo()->whereKey($anexo['id'])->first()?->update([
                         'nome' => $anexo['nome'],
                     ]);
                 } else {
@@ -142,10 +142,10 @@ class TestemunhalController extends Controller
         $resultado = Testemunhal::with('Anexo');
 
         if ($request->filled('campoBusca')) {
-            $resultado->where('titulo', 'like', '%' . $request->campoBusca . '%');
+            $resultado->where('titulo', 'like', \App\Support\BuscaLike::contem($request->campoBusca));
         }
 
-        $resultado = $resultado->paginate($request->pages);
+        $resultado = $resultado->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
 
         return response()->json([
             'atual' => $resultado->currentPage(),

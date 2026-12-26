@@ -7,22 +7,30 @@ use Illuminate\Database\Eloquent\Model;
 class EmpresaObserver
 {
     /**
-     * @param Model $model
-     * @return void
+     * HTTP autenticado: sempre a empresa do usuário (o payload não escolhe empresa).
+     * Console/fila: mantém a empresa já definida no model.
      */
     public function creating(Model $model)
     {
-        $empresa_id = auth()->check() ? auth()->user()->empresa_id : $model->empresa_id;
-        $model->setAttribute('empresa_id', $empresa_id);
+        if (auth()->check() && (!app()->runningInConsole() || $model->empresa_id === null)) {
+            $model->setAttribute('empresa_id', auth()->user()->empresa_id);
+        }
     }
 
     /**
-     * @param Model $model
-     * @return void
+     * Um registro nunca muda de empresa em atualização.
      */
     public function updating(Model $model)
     {
-        $empresa_id = auth()->check() ? auth()->user()->empresa_id : $model->empresa_id;
-        $model->setAttribute('empresa_id', $empresa_id);
+        $empresaOriginal = $model->getOriginal('empresa_id');
+
+        if ($empresaOriginal !== null) {
+            $model->setAttribute('empresa_id', $empresaOriginal);
+            return;
+        }
+
+        if (auth()->check()) {
+            $model->setAttribute('empresa_id', auth()->user()->empresa_id);
+        }
     }
 }

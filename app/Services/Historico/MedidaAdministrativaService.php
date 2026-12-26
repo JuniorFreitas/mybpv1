@@ -4,6 +4,7 @@ namespace App\Services\Historico;
 
 use App\Models\Arquivo;
 use App\Models\AuditoriaInterna;
+use App\Models\FeedbackCurriculo;
 use App\Models\LogHistorico;
 use App\Models\MedidaAdministrativa;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +41,8 @@ class MedidaAdministrativaService
     {
         DB::beginTransaction();
         try {
+            $this->garantirFeedbackDaEmpresa($feedbackId);
+
             foreach ($dados['medidas_administrativas'] as $medida) {
                 $medida['feedback_id'] = $feedbackId;
                 $medida['user_id'] = auth()->id();
@@ -49,12 +52,7 @@ class MedidaAdministrativaService
                     $this->processarAnexos($medidaAdm, $medida);
                     $this->logCriacao($feedbackId, $medidaAdm);
                 } else {
-                    $medidaExistente = MedidaAdministrativa::find($medida['id']);
-                    
-                    if (!$medidaExistente) {
-                        throw new \Exception("Medida administrativa não encontrada: {$medida['id']}");
-                    }
-                    
+                    $medidaExistente = $this->medidaDaEmpresa((int) $medida['id'], $feedbackId);
                     $this->processarAnexos($medidaExistente, $medida);
                     $this->logAtualizacao($feedbackId, $medidaExistente);
                 }
@@ -79,6 +77,8 @@ class MedidaAdministrativaService
     {
         DB::beginTransaction();
         try {
+            $this->garantirFeedbackDaEmpresa($feedbackId);
+
             foreach ($dados['medidas_administrativas'] as $medida) {
                 $medida['feedback_id'] = $feedbackId;
                 $medida['user_id'] = auth()->id();
@@ -88,12 +88,7 @@ class MedidaAdministrativaService
                     $this->processarAnexos($medidaSingle, $medida);
                     $this->logCriacao($feedbackId, $medidaSingle);
                 } else {
-                    $medidaSingle = MedidaAdministrativa::find($medida['id']);
-                    
-                    if (!$medidaSingle) {
-                        throw new \Exception("Medida administrativa não encontrada: {$medida['id']}");
-                    }
-                    
+                    $medidaSingle = $this->medidaDaEmpresa((int) $medida['id'], $feedbackId);
                     $this->processarAnexos($medidaSingle, $medida);
                     $medidaSingle->update($medida);
                     $this->logAtualizacao($feedbackId, $medidaSingle);
@@ -119,14 +114,12 @@ class MedidaAdministrativaService
     {
         DB::beginTransaction();
         try {
-            $medidaAdministrativa = MedidaAdministrativa::find($medidaId);
-            
-            if (!$medidaAdministrativa) {
-                throw new \Exception('Medida administrativa não encontrada!');
-            }
-            
+            $medidaAdministrativa = $this->medidaDaEmpresa($medidaId);
             $feedbackId = $medidaAdministrativa->feedback_id;
-            $feedback = \App\Models\FeedbackCurriculo::find($feedbackId);
+            $feedback = FeedbackCurriculo::query()
+                ->whereKey($feedbackId)
+                ->where('empresa_id', (int) auth()->user()->empresa_id)
+                ->first(['id', 'curriculo_id', 'empresa_id']);
             
             // Atualiza quem_deletou_id antes de deletar
             $medidaAdministrativa->update([
@@ -172,7 +165,7 @@ class MedidaAdministrativaService
         // Remove anexos marcados para exclusão
         if (isset($medida['anexosDel']) && is_array($medida['anexosDel'])) {
             foreach ($medida['anexosDel'] as $id_anexo) {
-                $arquivo = Arquivo::find($id_anexo);
+                $arquivo = $medidaAdm->Anexos()->whereKey($id_anexo)->first();
                 if ($arquivo) {
                     $arquivo->excluir();
                 }
@@ -249,19 +242,52 @@ class MedidaAdministrativaService
      */
     public function buscarParaPDF(int $medidaId)
     {
-        $medida = MedidaAdministrativa::whereId($medidaId)->with('Feedback');
+        return MedidaAdministrativa::query()
+            ->whereKey($medidaId)
+            ->whereHas('Feedback', function ($q) {
+                $q->where('feedback_curriculos.empresa_id', (int) auth()->user()->empresa_id);
+            })
+            ->with(
+                'Anexos',
+                'Feedback:id,curriculo_id,empresa_id',
+                'Feedback.Curriculo:id,nome,cpf,rg,orgao_expeditor,nascimento',
+                'Feedback.Empresa:id,cnpj,razao_social,nome_fantasia,cep,logradouro,numero,complemento,bairro,municipio,uf,contato',
+                'Feedback.Empresa.Logo:id,nome,layout,disco,imagem,file,thumb',
+                'Feedback.Admissao:id,feedback_id,data_admissao,centro_custo_filial_id'
+            )
+            ->first();
+    }
 
-        if ($medida->count() == 0) {
-            return null;
+    private function garantirFeedbackDaEmpresa(int $feedbackId): void
+    {
+        $existe = FeedbackCurriculo::query()
+            ->whereKey($feedbackId)
+            ->where('empresa_id', (int) auth()->user()->empresa_id)
+            ->exists();
+
+        if (!$existe) {
+            throw new \Exception('Feedback não encontrado');
+        }
+    }
+
+    private function medidaDaEmpresa(int $medidaId, ?int $feedbackId = null): MedidaAdministrativa
+    {
+        $query = MedidaAdministrativa::query()
+            ->whereKey($medidaId)
+            ->whereHas('Feedback', function ($q) {
+                $q->where('feedback_curriculos.empresa_id', (int) auth()->user()->empresa_id);
+            });
+
+        if ($feedbackId !== null) {
+            $query->where('feedback_id', $feedbackId);
         }
 
-        return $medida->with(
-            'Anexos',
-            'Feedback:id,curriculo_id,empresa_id',
-            'Feedback.Curriculo:id,nome,cpf,rg,orgao_expeditor,nascimento',
-            'Feedback.Empresa:id,cnpj,razao_social,nome_fantasia,cep,logradouro,numero,complemento,bairro,municipio,uf,contato',
-            'Feedback.Empresa.Logo:id,nome,layout,disco,imagem,file,thumb',
-            'Feedback.Admissao:id,feedback_id,data_admissao,centro_custo_filial_id'
-        )->first();
+        $medida = $query->first();
+
+        if (!$medida) {
+            throw new \Exception('Medida administrativa não encontrada!');
+        }
+
+        return $medida;
     }
 }

@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Habilidade;
 use App\Models\Papel;
 use App\Models\User;
+use App\Support\BuscaLike;
+use App\Support\PaginacaoListagem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
@@ -67,6 +69,7 @@ class PapeisController extends Controller
      */
     public function show(Papel $papel)
     {
+        $this->garantirPapelDaEmpresa($papel);
         return response()->json($papel, 201);
     }
 
@@ -79,6 +82,7 @@ class PapeisController extends Controller
     public function edit(Papel $papel)
     {
         $this->authorize('configuracao_papel_update');
+        $this->garantirPapelDaEmpresa($papel);
         $papel->load('habilidades');
 
         $listaDeHabilidades = Papel::whereEmpresaId($papel->empresa_id)->where('master', true)->with('habilidades', function ($q) {
@@ -112,6 +116,7 @@ class PapeisController extends Controller
     public function update(\App\Http\Requests\Admin\UpdatePapelRequest $request, Papel $papel)
     {
         $this->authorize('configuracao_papel_update');
+        $this->garantirPapelDaEmpresa($papel);
         $papel->update($request->validated());
         $habilidades = $this->colecaoIdsHabilidadesMarcadasComObrigatorias($request);
         $papel->habilidades()->sync($habilidades->all());
@@ -127,6 +132,7 @@ class PapeisController extends Controller
     public function destroy(Papel $papel)
     {
         $this->authorize('configuracao_papel_delete');
+        $this->garantirPapelDaEmpresa($papel);
         $papel->habilidades()->detach();
         $papel->delete();
     }
@@ -134,26 +140,31 @@ class PapeisController extends Controller
     public function atualizar(Request $request)
     {
         //$this->authorize('papel');
-        $porPagina = $request->get('porPagina');
+        $porPagina = PaginacaoListagem::porPagina($request->get('porPagina'));
         $busca = false;
 
         $resultado = Papel::whereEmpresaId(auth()->user()->empresa_id)->where('master', false)->orderBy('nome');
 
         if ($request->has('campoBusca')) {
             $busca = $request->get('campoBusca');
-            if (intval($busca) > 0) { // se encontrar um numero
-                $resultado = $resultado->where('id', '=', intval($busca));
+            if ($id = BuscaLike::idNumerico($busca)) {
+                $resultado = $resultado->where('id', '=', $id);
             } else {
-                $resultado = $resultado->where('nome', 'like', '%' . $busca . '%');
+                $resultado = $resultado->where('nome', 'like', BuscaLike::contem($busca));
             }
         }
 
         $resultado = $resultado->paginate($porPagina);
 
-        $itens = collect($resultado->items())->transform(function ($item) {
-            $item->usuariosVinculados = User::where('grupo_id', $item->id)
-                ->where('empresa_id', auth()->user()->empresa_id)
-                ->count();
+        $vinculadosPorPapel = User::query()
+            ->where('empresa_id', auth()->user()->empresa_id)
+            ->whereIn('grupo_id', collect($resultado->items())->pluck('id'))
+            ->selectRaw('grupo_id, COUNT(*) as total')
+            ->groupBy('grupo_id')
+            ->pluck('total', 'grupo_id');
+
+        $itens = collect($resultado->items())->transform(function ($item) use ($vinculadosPorPapel) {
+            $item->usuariosVinculados = (int) ($vinculadosPorPapel[$item->id] ?? 0);
             return $item;
         });
 
@@ -168,6 +179,7 @@ class PapeisController extends Controller
     public function ativaDesativa(Papel $papel)
     {
         $this->authorize('configuracao_papel_update');
+        $this->garantirPapelDaEmpresa($papel);
         $papel->ativo = !$papel->ativo;
         $papel->save();
         $papel->refresh();
@@ -188,7 +200,19 @@ class PapeisController extends Controller
                 return ($habilidade['acesso'] ?? false) === true
                     || ($habilidade['acesso'] ?? '') == 'true';
             })
-            ->pluck('id');
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id);
+
+        // Um grupo só pode receber habilidades que o grupo master da empresa possui.
+        $permitidas = Papel::query()
+            ->where('empresa_id', auth()->user()->empresa_id)
+            ->where('master', true)
+            ->first()
+            ?->habilidades()
+            ->pluck('habilidades.id')
+            ->map(fn ($id) => (int) $id)
+            ?? collect();
+        $ids = $ids->intersect($permitidas)->values();
 
         $obrigatorioId = Habilidade::query()->where('nome', 'usuario_alterar-senha')->value('id');
         if ($obrigatorioId) {
@@ -196,6 +220,15 @@ class PapeisController extends Controller
         }
 
         return $ids;
+    }
+
+    /** Grupos são sempre da própria empresa; o master não é editável pela tela. */
+    private function garantirPapelDaEmpresa(Papel $papel): void
+    {
+        abort_unless(
+            (int) $papel->empresa_id === (int) auth()->user()->empresa_id && !$papel->master,
+            404
+        );
     }
 
 }

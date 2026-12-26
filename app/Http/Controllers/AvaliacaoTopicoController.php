@@ -226,8 +226,12 @@ class AvaliacaoTopicoController extends Controller
     {
         $resultado = AvaliacaoTopico::TopicosPais()->withCount('Subtopicos as qnt_subtopicos')->with('AvaliacaoTipo')->orderBy('topico', $request->ordem ?: 'Asc');
         if ($request->filled('campoBusca')) {
-            $resultado->where("topico", "like", "%$request->campoBusca%")
-                ->orWhere('id', $request->campoBusca);
+            $resultado->where(function ($q) use ($request) {
+                $q->where('topico', 'like', \App\Support\BuscaLike::contem($request->campoBusca));
+                if ($id = \App\Support\BuscaLike::idNumerico($request->campoBusca)) {
+                    $q->orWhere('id', $id);
+                }
+            });
         }
         if ($request->filled('tipo_pj')) {
             $resultado->where('tipo_pj', $request->tipo_pj);
@@ -244,7 +248,7 @@ class AvaliacaoTopicoController extends Controller
     public function atualizar(Request $request)
     {
         $this->authorize('cadastro_avaliacao_topico');
-        $resultado = $this->filtro($request)->paginate($request->porPag ?: 20);
+        $resultado = $this->filtro($request)->paginate(\App\Support\PaginacaoListagem::porPagina($request->porPag, 20));
         $avaliacoes_tipos = AvaliacaoTipo::whereAtivo(true)->where('tipo_pj', $request->tipo_pj)->get();
 
         return response()->json([

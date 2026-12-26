@@ -1,36 +1,8 @@
 import tinymceSelfhost from './utils/tinymceSelfhost'
+import { carregarUsuarioAutenticado, obterUsuarioAutenticado } from './usuarioAutenticado'
 
-const GETAUTH = {}
-
-function isGuestAuthRoute() {
-    if (typeof window === 'undefined') {
-        return false
-    }
-
-    const path = window.location.pathname.replace(/\/+$/, '')
-    return [
-        '/login',
-        '/g/login',
-        '/g/register',
-        '/g/password/reset',
-        '/g/password/email',
-        '/g/password/confirm',
-        // Recuperação pública (fora do prefixo /g)
-        '/recupera-senha',
-        '/envia-recupera-senha',
-        '/g/recupera-senha',
-        '/g/envia-recupera-senha',
-        '/g/enviaSolicitacaoSenha',
-    ].some((route) => path === route || path.startsWith(`${route}/`))
-}
-
-if (!isGuestAuthRoute() && typeof window !== 'undefined' && window.URL_ADMIN && window.axios) {
-    window.axios
-        .get(`${window.URL_ADMIN}/usuario/autenticado/`, { errorHandle: false })
-        .then((response) => {
-            Object.assign(GETAUTH, response.data)
-        })
-        .catch(() => {})
+if (typeof window !== 'undefined') {
+    carregarUsuarioAutenticado().catch(() => {})
 }
 
 export const ESTADOS = [
@@ -130,4 +102,5 @@ export const tinyProva = tinymceSelfhost.getTinyMceInit('prova')
 export const tinyEntrevista = tinymceSelfhost.getTinyMceInit('entrevista')
 export const tinySimples = tinymceSelfhost.getTinyMceInit('simples')
 
-export const AUTENTICADO = GETAUTH
+export const AUTENTICADO = obterUsuarioAutenticado()
+export { carregarUsuarioAutenticado, obterUsuarioAutenticado }

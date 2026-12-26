@@ -37,6 +37,10 @@
 
 ## Operação / agentes
 
+| Doc | Conteúdo |
+|-----|----------|
+| [BENCH_LISTAGENS.md](./BENCH_LISTAGENS.md) | Medir tempo/queries/memória das listagens e comparar snapshots |
+
 - Backlog Harness: [`.harness/backlog/INDEX.md`](../.harness/backlog/INDEX.md)
 - Regras de agentes: [`AGENTS.md`](../AGENTS.md)
 - Build frontend: `npm run hot` · `npm run build` · `npm run prod` (Vite — **não** usar Laravel Mix)

@@ -23,7 +23,7 @@ export default {
     components: { ComboboxAutoComplete },
     props: {
         modelValue: {
-            type: [Boolean, String, Number],
+            // Sem Boolean no type: o Vue 3 converte '' em true quando Boolean entra na união.
             default: ''
         },
         inputId: {

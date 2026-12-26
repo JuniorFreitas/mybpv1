@@ -22,7 +22,9 @@ class PortariaController extends Controller
 
     public function edit($resultado)
     {
-        $resultado = ResultadoIntegrado::whereFeedbackId($resultado)->first();
+        $resultado = ResultadoIntegrado::whereFeedbackId($resultado)
+            ->whereHas('Feedback', fn ($q) => $q->where('feedback_curriculos.empresa_id', (int) auth()->user()->empresa_id))
+            ->firstOrFail();
         $resultado->load('Feedback.Curriculo.FotoTres', 'Feedback.Admissao');
 
         $resultado->funcao = $resultado->Admissao ? $resultado->Admissao->funcao : '';
@@ -58,8 +60,8 @@ class PortariaController extends Controller
             //Remove a foto de anexo
             if (isset($curriculo['foto_tresDel'])) {
                 foreach ($curriculo['foto_tresDel'] as $id_anexo) {
-                    $arquivo = Arquivo::find($id_anexo);
-                    $arquivo->excluir();
+                    $arquivo = $resultado->Curriculo->FotoTres()->whereKey($id_anexo)->first();
+                    $arquivo?->excluir();
                 }
             }
             // inseri uma nova foto de anexo
@@ -104,7 +106,7 @@ class PortariaController extends Controller
 
     public function atualizar(Request $request)
     {
-        $resultado = $this->filtro($request)->paginate($request->pages);
+        $resultado = $this->filtro($request)->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
 
         return response()->json([
             'atual' => $resultado->currentPage(),
@@ -119,7 +121,8 @@ class PortariaController extends Controller
 
     public function filtro(Request $request)
     {
-        $resultado = FeedbackCurriculo::whereHas('ResultadoIntegrado', function ($q) {
+        $resultado = FeedbackCurriculo::where('empresa_id', (int) auth()->user()->empresa_id)
+            ->whereHas('ResultadoIntegrado', function ($q) {
             $q->whereEncaminhadoTreinamento(true);
         })->whereHas('Admissao', function ($q) {
             $q->Admitidos();
@@ -130,7 +133,13 @@ class PortariaController extends Controller
 
         if ($request->filled('campoBusca')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->where('nome', 'like', '%' . $request->campoBusca . '%')->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')->orWhere('id', $request->campoBusca);
+                $query->where(function ($q) use ($request) {
+                    $like = \App\Support\BuscaLike::contem($request->campoBusca);
+                    $q->where('nome', 'like', $like)->orWhere('cpf', 'like', $like);
+                    if ($id = \App\Support\BuscaLike::idNumerico($request->campoBusca)) {
+                        $q->orWhere('id', $id);
+                    }
+                });
             });
         }
 

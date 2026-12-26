@@ -19,11 +19,15 @@ use App\Models\SimuladoVaga;
 use App\Models\TelefoneCurriculo;
 use App\Models\User;
 use App\Models\VagasAbertas;
+use App\Services\Recrutamento\RecrutamentoCurriculoPdfService;
+use App\Services\Recrutamento\RecrutamentoCurriculoQuery;
+use App\Services\Recrutamento\RecrutamentoEditarPresenter;
+use App\Services\Recrutamento\RecrutamentoListagemPresenter;
+use App\Support\PaginacaoListagem;
 use DB;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use MasterTag\DataHora;
-use PDF;
 
 class RecrutamentoController extends Controller
 {
@@ -35,17 +39,16 @@ class RecrutamentoController extends Controller
     public function index()
     {
         $desde90Dias = now()->subDays(90);
-        $totais = Curriculo::query()
-            ->whereHas('VagaAberta')
+        $consulta = app(RecrutamentoCurriculoQuery::class);
+        $totais = $consulta->base()
             ->selectRaw('COUNT(*) as total')
-            ->selectRaw('SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as total_90', [$desde90Dias])
+            ->selectRaw('SUM(CASE WHEN curriculos.created_at >= ? THEN 1 ELSE 0 END) as total_90', [$desde90Dias])
             ->first();
 
         $curriculos = (int) ($totais->total ?? 0);
         $curriculos90dias = (int) ($totais->total_90 ?? 0);
-        $selecionados90dias = Curriculo::query()
-            ->whereHas('VagaAberta')
-            ->where('created_at', '>=', $desde90Dias)
+        $selecionados90dias = $consulta->base()
+            ->where('curriculos.created_at', '>=', $desde90Dias)
             ->whereHas('FeedBack', function ($q) {
                 $q->where('selecionado', 'sim');
             })
@@ -91,10 +94,8 @@ class RecrutamentoController extends Controller
      */
     public function show($curriculo)
     {
-        $recrutamento = Curriculo::where('id', \Crypt::decrypt($curriculo))->first();
-        $pdf = PDF::loadView('pdf.recrutamento.curriculo', compact('recrutamento'));
-        $pdf->setPaper('A4', 'portrait');
-        return $pdf->stream("curriculo" . Str::slug($recrutamento->nome) . ".pdf");
+        return app(RecrutamentoCurriculoPdfService::class)
+            ->stream($this->idCurriculoPdf($curriculo));
     }
 
     /**
@@ -103,14 +104,13 @@ class RecrutamentoController extends Controller
      * @param int $id
      * @return Curriculo
      */
-    public function edit(Curriculo $recrutamento)
+    public function edit($recrutamento)
     {
+        $recrutamento = app(RecrutamentoCurriculoQuery::class)->carregarEdicao($this->idCurriculo($recrutamento));
         $recrutamento->estado_civil = $recrutamento->estado_civil ?? '';
         $recrutamento->sexo = $recrutamento->sexo ?? '';
 
-        return $recrutamento->load('Atualizacao', 'Qualificacoes', 'Experiencias', 'VagaAberta.VagaSelecionada', 'Formacao', 'Telefones', 'Usuario')->load(['FeedBack' => function ($query) {
-            $query->with('VagaAberta.VagaSelecionada.SimuladoVaga', 'VagaAberta.Municipio', 'Cliente', 'QuemMarcou', 'TelPrincipal');
-        }]);
+        return app(RecrutamentoEditarPresenter::class)->apresentar($recrutamento);
     }
 
     /**
@@ -119,14 +119,15 @@ class RecrutamentoController extends Controller
      * @return \Illuminate\Http\JsonResponse
      * @throws \Throwable
      */
-    public function update(\App\Http\Requests\Recrutamento\UpdateRecrutamentoRequest $request, Curriculo $recrutamento)
+    public function update(\App\Http\Requests\Recrutamento\UpdateRecrutamentoRequest $request, $recrutamento)
     {
         try {
             DB::beginTransaction();
 
             $requestData = $this->prepareRequestData($request->all());
             $curriculumData = $requestData['curriculos'];
-            $candidato = Curriculo::find($curriculumData['id']);
+            $recrutamento = app(RecrutamentoCurriculoQuery::class)->encontrarNaEmpresa($this->idCurriculo($recrutamento));
+            $candidato = app(RecrutamentoCurriculoQuery::class)->encontrarNaEmpresa((int) $curriculumData['id']);
             $empresa = Cliente::find(auth()->user()->empresa_id);
 
             // Capturar dados antes da atualização para o histórico
@@ -719,17 +720,19 @@ class RecrutamentoController extends Controller
      * @param int $id
      * @return \Illuminate\Http\Response
      */
-    public function destroy(Curriculo $recrutamento)
+    public function destroy($recrutamento)
     {
         $this->authorize('curriculos_delete');
-        $recrutamento->delete();
+        app(RecrutamentoCurriculoQuery::class)->encontrarNaEmpresa($this->idCurriculo($recrutamento))->delete();
     }
 
     /**
      * Marca currículo como lido
      */
-    public function marcaLido(Curriculo $curriculo)
+    public function marcaLido($curriculo)
     {
+        $curriculo = app(RecrutamentoCurriculoQuery::class)->encontrarNaEmpresa($this->idCurriculo($curriculo));
+
         if (!$curriculo->lido) {
             $curriculo->lido = !$curriculo->lido;
             $curriculo->usuario_lido = auth()->id();
@@ -755,19 +758,19 @@ class RecrutamentoController extends Controller
      */
     public function atualizar(Request $request)
     {
-        $resultado = $this->filtro($request)->paginate($request->pages ?: 300);
+        $resultado = app(RecrutamentoCurriculoQuery::class)
+            ->listagem($request)
+            ->paginate(PaginacaoListagem::porPagina($request->pages, 20));
 
         $whatsappEnabled = $this->podeEnviarWhatsappRecrutamento(TipoMensagemWhatsapp::RecrutamentoSelecao);
+        $itens = app(RecrutamentoListagemPresenter::class)->transformarItens($resultado->items());
 
         return response()->json([
             'atual' => $resultado->currentPage(),
             'ultima' => $resultado->lastPage(),
             'total' => $resultado->total(),
             'dados' => [
-                'items' => collect($resultado->items())->transform(function ($item) {
-                    $item->ctoken = \Crypt::encrypt($item->id);
-                    return $item;
-                }),
+                'items' => $itens,
                 'permite_envio_whatsapp' => $whatsappEnabled,
                 'lista_sexos' => Curriculo::TIPOS_SEXOS,
                 'lista_estados_civis' => Curriculo::ESTADOS_CIVIS,
@@ -776,88 +779,19 @@ class RecrutamentoController extends Controller
     }
 
     /**
-     * Aplica filtros na consulta de currículos
+     * Consulta da listagem: só colunas e relações usadas no card/tabela.
+     */
+    public function consultaListagem(Request $request)
+    {
+        return app(RecrutamentoCurriculoQuery::class)->listagem($request);
+    }
+
+    /**
+     * Aplica filtros na consulta de currículos (exportação).
      */
     public function filtro(Request $request)
     {
-        $query = Curriculo::select([
-            'id', 'cpf', 'rg', 'orgao_expeditor', 'nome', 'nascimento',
-            'logradouro', 'complemento', 'bairro', 'municipio', 'email',
-            'vaga_pretendida', 'pcd', 'uf_vaga', 'municipio_id', 'sexo',
-            'estado_civil', 'lido', 'created_at'
-        ])
-            ->whereHas('VagaAberta')
-            ->with('VagaAberta.VagaSelecionada',
-                'VagaAberta.Municipio:id,nome,uf',
-                'FeedBack:id,curriculo_id,interesse,selecionado,contato_realizado')
-            ->withCount([
-                'Experiencias as experiencias_count',
-                'Qualificacoes as qualificacoes_count',
-            ])
-            ->doesntHave('FeedBack.parecerRh');
-
-        // Filtro por período
-        $filtroPeriodo = filter_var($request->input('filtroPeriodo'), FILTER_VALIDATE_BOOLEAN);
-        if ($filtroPeriodo) {
-            if ($request->filled('dataInicio') && $request->filled('dataFim')) {
-                $dataInicio = new DataHora($request->dataInicio . ' 00:00:00');
-                $dataFim = new DataHora($request->dataFim . ' 23:59:59');
-                $query->where('updated_at', '>=', $dataInicio->dataHoraInsert())
-                    ->where('updated_at', '<=', $dataFim->dataHoraInsert());
-            } elseif ($request->filled('periodo') && str_contains((string) $request->periodo, ' até ')) {
-                $this->applyDateFilter($query, $request->periodo);
-            }
-        }
-
-        // Filtros de busca
-        $this->applySearchFilters($query, $request);
-
-        return $query->orderByDesc('created_at');
-    }
-
-    /**
-     * Aplica filtro de data
-     */
-    private function applyDateFilter($query, string $periodo): void
-    {
-        $periodoParts = explode(' até ', $periodo);
-        $dataInicio = new DataHora($periodoParts[0] . ' 00:00:00');
-        $dataFim = new DataHora($periodoParts[1] . ' 23:59:59');
-
-        $query->where('updated_at', '>=', $dataInicio->dataHoraInsert())
-            ->where('updated_at', '<=', $dataFim->dataHoraInsert());
-    }
-
-    /**
-     * Aplica filtros de busca
-     */
-    private function applySearchFilters($query, Request $request): void
-    {
-        if ($request->filled('campoBusca')) {
-            $query->where('nome', 'like', '%' . $request->campoBusca . '%');
-        }
-
-        if ($request->filled('campoCPF')) {
-            $query->where('cpf', 'like', '%' . $request->campoCPF . '%');
-        }
-
-        if ($request->filled('campoVaga')) {
-            $query->whereHas('VagaAberta', function ($subQuery) use ($request) {
-                $subQuery->whereId($request->campoVaga);
-            });
-        }
-
-        if ($request->filled('campoLido')) {
-            $query->whereLido($request->campoLido == 'true');
-        }
-
-        if ($request->filled('campoUf')) {
-            $query->whereUfVaga($request->campoUf);
-        }
-
-        if ($request->filled('campoPcd')) {
-            $query->wherePcd($request->campoPcd == 'true');
-        }
+        return app(RecrutamentoCurriculoQuery::class)->exportacao($request);
     }
 
     /**
@@ -866,9 +800,23 @@ class RecrutamentoController extends Controller
     public function export(Request $request)
     {
         $resultado = $this->filtro($request)->select([
-            'id', 'cpf', 'rg', 'orgao_expeditor', 'nome', 'nascimento',
-            'logradouro', 'complemento', 'bairro', 'municipio', 'email',
-            'vaga_pretendida', 'pcd', 'uf_vaga', 'municipio_id', 'lido', 'created_at'
+            'curriculos.id',
+            'curriculos.cpf',
+            'curriculos.rg',
+            'curriculos.orgao_expeditor',
+            'curriculos.nome',
+            'curriculos.nascimento',
+            'curriculos.logradouro',
+            'curriculos.complemento',
+            'curriculos.bairro',
+            'curriculos.municipio',
+            'curriculos.email',
+            'curriculos.vaga_pretendida',
+            'curriculos.pcd',
+            'curriculos.uf_vaga',
+            'curriculos.municipio_id',
+            'curriculos.lido',
+            'curriculos.created_at',
         ])->get();
 
         $headers = [
@@ -932,8 +880,9 @@ class RecrutamentoController extends Controller
     /**
      * Busca o histórico de mudanças de um currículo
      */
-    public function historico(Curriculo $curriculo)
+    public function historico($curriculo)
     {
+        $curriculo = app(RecrutamentoCurriculoQuery::class)->encontrarNaEmpresa($this->idCurriculo($curriculo));
         $historico = RecrutamentoHistorico::porCurriculo($curriculo->id);
 
         return response()->json([
@@ -1018,5 +967,31 @@ class RecrutamentoController extends Controller
             $tipo,
             (int) auth()->user()->empresa_id,
         );
+    }
+
+    private function idCurriculo(mixed $curriculo): int
+    {
+        return $curriculo instanceof Curriculo ? (int) $curriculo->id : (int) $curriculo;
+    }
+
+    private function idCurriculoPdf(mixed $curriculo): int
+    {
+        $rota = (string) request()->route()?->getName();
+        $entrevista = in_array($rota, [
+            'g.entrevista.entrevista_rh_cliente.entrevista_rh_cliente.curriculo',
+            'g.entrevista.entrevista_gestor_cliente.entrevista_gestor_cliente.curriculo',
+        ], true);
+
+        if ($entrevista) {
+            abort_unless(is_numeric($curriculo), 404);
+
+            return (int) $curriculo;
+        }
+
+        try {
+            return (int) \Crypt::decrypt($curriculo);
+        } catch (DecryptException) {
+            abort(404);
+        }
     }
 }

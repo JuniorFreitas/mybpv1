@@ -11,12 +11,12 @@ use App\Models\GestorRh;
 use App\Models\ParecerRh;
 use App\Models\SimuladoVaga;
 use App\Models\User;
+use App\Services\Recrutamento\RecrutamentoCurriculoPdfService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Collection;
 use MasterTag\DataHora;
-use PDF;
 
 class EntrevistaGestorController extends Controller
 {
@@ -53,7 +53,10 @@ class EntrevistaGestorController extends Controller
 
         try {
             DB::beginTransaction();
-            $feedback = FeedbackCurriculo::find($dados['id']);
+            $feedback = FeedbackCurriculo::query()
+                ->whereKey($dados['id'])
+                ->where('empresa_id', (int) auth()->user()->empresa_id)
+                ->firstOrFail();
             $dados['parecer_rh']['gestor_rh']['curriculo_id'] = $feedback->curriculo_id;
             $dados['parecer_rh']['gestor_rh']['feedback_id'] = $feedback->id;
             $feedback->parecerRh->gestorRh()->create($dados['parecer_rh']['gestor_rh']);
@@ -131,6 +134,11 @@ class EntrevistaGestorController extends Controller
     public function update(UpdateEntrevistaGestorRequest $request, GestorRh $entrevistaGestor)
     {
 //        $this->authorize('entrevista_parecer_rh_update');
+        abort_unless(
+            $entrevistaGestor->Feedback
+                && (int) $entrevistaGestor->Feedback->empresa_id === (int) auth()->user()->empresa_id,
+            404
+        );
         $dados = $request->input();
 
         try {
@@ -161,6 +169,7 @@ class EntrevistaGestorController extends Controller
     public function atualizar(Request $request)
     {
         $resultado = FeedbackCurriculo::whereInteresse(true)
+            ->where('empresa_id', (int) auth()->user()->empresa_id)
             ->whereIn('selecionado', ['sim', 'standby'])
             ->with(
                 'Curriculo:id,nome,cpf,rg,orgao_expeditor,nascimento,logradouro,complemento,bairro,municipio,uf,cep,formacao,pcd,email,municipio_id,uf_vaga',
@@ -194,15 +203,19 @@ class EntrevistaGestorController extends Controller
 
         if ($request->filled('campoBusca')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->where('nome', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')
-                    ->orWhere('id', $request->campoBusca);
+                $query->where(function ($q) use ($request) {
+                    $like = \App\Support\BuscaLike::contem($request->campoBusca);
+                    $q->where('nome', 'like', $like)->orWhere('cpf', 'like', $like);
+                    if ($id = \App\Support\BuscaLike::idNumerico($request->campoBusca)) {
+                        $q->orWhere('id', $id);
+                    }
+                });
             });
         }
 
         if ($request->filled('campoCPF')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                $query->whereCpf($request->campoBusca);
+                $query->whereCpf($request->campoCPF);
             });
         }
 
@@ -296,7 +309,7 @@ class EntrevistaGestorController extends Controller
         }
 //        }
 
-        $resultado = $resultado->orderByDesc('created_at')->paginate($request->pages);
+        $resultado = $resultado->orderByDesc('created_at')->paginate(\App\Support\PaginacaoListagem::porPagina($request->pages));
 
         return response()->json([
             'atual' => $resultado->currentPage(),
@@ -311,6 +324,7 @@ class EntrevistaGestorController extends Controller
     public function export(Request $request)
     {
         $resultado = FeedbackCurriculo::whereInteresse(true)
+            ->where('empresa_id', (int) auth()->user()->empresa_id)
             ->whereIn('selecionado', ['sim', 'standby'])
             ->has('parecerRh');
 
@@ -338,15 +352,19 @@ class EntrevistaGestorController extends Controller
 
             if ($request->filled('campoBusca')) {
                 $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                    $query->where('nome', 'like', '%' . $request->campoBusca . '%')
-                        ->orWhere('cpf', 'like', '%' . $request->campoBusca . '%')
-                        ->orWhere('id', $request->campoBusca);
+                    $query->where(function ($q) use ($request) {
+                        $like = \App\Support\BuscaLike::contem($request->campoBusca);
+                        $q->where('nome', 'like', $like)->orWhere('cpf', 'like', $like);
+                        if ($id = \App\Support\BuscaLike::idNumerico($request->campoBusca)) {
+                            $q->orWhere('id', $id);
+                        }
+                    });
                 });
             }
 
             if ($request->filled('campoCPF')) {
                 $resultado->whereHas('Curriculo', function ($query) use ($request) {
-                    $query->whereCpf($request->campoBusca);
+                    $query->whereCpf($request->campoCPF);
                 });
             }
 
@@ -490,11 +508,6 @@ class EntrevistaGestorController extends Controller
 
     public function curriculoPdf(Curriculo $recrutamento)
     {
-
-        $pdf = PDF::loadView('pdf.recrutamento.curriculo', compact('recrutamento'));
-        $pdf->setPaper('A4', 'portrait');
-        return $pdf->stream("curriculo" . ST($recrutamento->nome) . ".pdf");
-
-        return view('pdf.recrutamento.curriculo', compact('recrutamento'));
+        return app(RecrutamentoCurriculoPdfService::class)->stream((int) $recrutamento->id);
     }
 }

@@ -9,12 +9,11 @@ use App\Http\Requests\Admissao\StoreAdmissaoRequest;
 use App\Http\Requests\Admissao\UpdateAdmissaoRequest;
 use App\Models\Arquivo;
 use App\Models\FeedbackCurriculo;
-use App\Models\Sistema;
-use App\Models\User;
 use App\Services\Admissao\AdmissaoCadastraMassaService;
 use App\Services\Admissao\AdmissaoCpfLookupService;
 use App\Services\Admissao\AdmissaoDemissaoPrivilegioService;
 use App\Services\Admissao\AdmissaoExportDispatcher;
+use App\Services\Admissao\AdmissaoFichaPdfService;
 use App\Services\Admissao\AdmissaoImportUploadService;
 use App\Services\Admissao\AdmissaoListSelectsService;
 use App\Services\Admissao\AdmissaoProcessoEditPresenter;
@@ -23,17 +22,17 @@ use App\Services\Admissao\AdmissaoProcessoListagemPresenter;
 use App\Services\Admissao\AdmissaoStoreService;
 use App\Services\Admissao\AdmissaoTabelaColunasService;
 use App\Services\Admissao\AdmissaoUpdateService;
-use App\Services\Treinamento\CarteiraImagemCache;
+use App\Services\Admissao\FotocurriculoAnexoAcesso;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use MasterTag\DataHora;
-use PDF;
 
 class AdmissaoController extends Controller
 {
     public function index()
     {
+        $this->authorize('admissao_processo');
+
         return view('g.admissao.processo.index');
     }
 
@@ -56,9 +55,14 @@ class AdmissaoController extends Controller
         return response()->noContent();
     }
 
-    public function edit(FeedbackCurriculo $admissao): JsonResponse
+    public function edit(string $admissao): JsonResponse
     {
-        $payload = app(AdmissaoProcessoEditPresenter::class)->montar($admissao);
+        $this->authorize('admissao_processo');
+        $feedback = FeedbackCurriculo::query()
+            ->where('empresa_id', (int) auth()->user()->empresa_id)
+            ->whereKey($admissao)
+            ->firstOrFail();
+        $payload = app(AdmissaoProcessoEditPresenter::class)->montar($feedback);
 
         return response()->json($payload, 200);
     }
@@ -102,11 +106,14 @@ class AdmissaoController extends Controller
 
     public function atualizar(Request $request): JsonResponse
     {
+        $this->authorize('admissao_processo');
+
         return response()->json(app(AdmissaoProcessoListagemPresenter::class)->montarResposta($request));
     }
 
     public function getColunasTabela(): JsonResponse
     {
+        $this->authorize('admissao_processo');
         $colunasTabela = app(AdmissaoTabelaColunasService::class)
             ->getColunas((int) auth()->user()->empresa_id, (int) auth()->id());
 
@@ -115,6 +122,7 @@ class AdmissaoController extends Controller
 
     public function atualizarColunasTabela(Request $request): JsonResponse
     {
+        $this->authorize('admissao_processo');
         $colunasTabela = $request->input('colunasTabela', []);
 
         if (!is_array($colunasTabela)) {
@@ -129,6 +137,8 @@ class AdmissaoController extends Controller
 
     public function getTiposDependentes()
     {
+        $this->authorize('admissao_processo');
+
         return app(AdmissaoListSelectsService::class)->tiposDependentes();
     }
 
@@ -139,27 +149,23 @@ class AdmissaoController extends Controller
 
     public function uploadAnexos(Request $request)
     {
+        $this->authorize('admissao_processo');
+
         return Arquivo::uploadAnexos($request, Arquivo::MIMEAPENASIMAGENS, Arquivo::DISCO_FOTOCURRICULO);
     }
 
     public function anexoShow(Request $request, $arquivo)
     {
-        if ($request->query('thumb')) {
-            $extensaoArquivo = substr($arquivo, strrpos($arquivo, '.') + 1);
-            $nomeArquivo = substr($arquivo, 0, strrpos($arquivo, '.'));
-            $arquivo = $nomeArquivo . '_p.' . $extensaoArquivo;
-        }
+        $arquivo = $this->nomeAnexoThumb($request, (string) $arquivo);
+        app(FotocurriculoAnexoAcesso::class)->autorizar($arquivo);
 
         return Arquivo::anexoShow(Arquivo::DISCO_FOTOCURRICULO, $arquivo);
     }
 
     public function anexoShowBase64(Request $request, $arquivo): JsonResponse
     {
-        if ($request->query('thumb')) {
-            $extensaoArquivo = substr($arquivo, strrpos($arquivo, '.') + 1);
-            $nomeArquivo = substr($arquivo, 0, strrpos($arquivo, '.'));
-            $arquivo = $nomeArquivo . '_p.' . $extensaoArquivo;
-        }
+        $arquivo = $this->nomeAnexoThumb($request, (string) $arquivo);
+        app(FotocurriculoAnexoAcesso::class)->autorizar($arquivo);
         $data = Arquivo::getFotocurriculoAnexoContentAndMime($arquivo);
         if ($data === null) {
             abort(404);
@@ -173,16 +179,22 @@ class AdmissaoController extends Controller
 
     public function anexoDelete(Request $request, $arquivo)
     {
+        $this->authorize('admissao_processo');
+        app(FotocurriculoAnexoAcesso::class)->autorizar((string) $arquivo);
+
         return Arquivo::anexoDelete(Arquivo::DISCO_FOTOCURRICULO, $arquivo);
     }
 
     public function download(Request $request, $arquivo)
     {
+        app(FotocurriculoAnexoAcesso::class)->autorizar((string) $arquivo);
+
         return Arquivo::anexoDownload(Arquivo::DISCO_FOTOCURRICULO, $arquivo);
     }
 
     public function export(Request $request): JsonResponse
     {
+        $this->authorize('admissao_processo');
         $result = app(AdmissaoExportDispatcher::class)->dispatch((int) auth()->id(), $request->all());
 
         return response()->json($result['body'], $result['status']);
@@ -190,44 +202,29 @@ class AdmissaoController extends Controller
 
     public function getFichaPdf($fc_token)
     {
-        $feedback = FeedbackCurriculo::select([
-            'id',
-            'curriculo_id',
-            'vagas_abertas_id',
-            'empresa_id',
-        ])->find(\Crypt::decrypt($fc_token))
-            ->load(
-                'ResultadoIntegrado:id,feedback_id',
-                'Admissao',
-                'UltimoAso',
-                'Curriculo.FotoTres',
-            );
+        $this->authorize('admissao_processo');
 
-        $foto = $feedback->Curriculo?->FotoTres?->first();
-        if ($foto && $foto->file) {
-            $foto->setAttribute('url_base64', CarteiraImagemCache::fotoCurriculo3x4ParaDataUrl(
-                (string) $foto->file,
-                $foto->disco ? (string) $foto->disco : null
-            ));
-        }
-
-        $dados = [
-            'dados_empresa' => Sistema::getEmpresaFilialMatriz($feedback->Admissao->centro_custo_filial_id, $feedback['empresa_id']),
-            'dados_colaborador' => $feedback,
-            'solicitante' => User::select('nome')->find(auth()->id())->nome,
-        ];
-
-        $pdf = PDF::loadView('pdf.admissao.ficha', compact('dados'));
-        $pdf->setPaper('A4', 'portrait');
-
-        return $pdf->stream('ficha_admissao_' . ($dados['dados_colaborador']->Curriculo->nome) . '_' . (new DataHora())->nomeUnico() . '.pdf');
+        return app(AdmissaoFichaPdfService::class)->stream((string) $fc_token);
     }
 
     public function buscaCPF(Request $request): JsonResponse
     {
+        $this->authorize('admissao_processo');
         $result = app(AdmissaoCpfLookupService::class)->lookup((string) $request->cpf);
 
         return response()->json($result['body'], $result['status']);
+    }
+
+    private function nomeAnexoThumb(Request $request, string $arquivo): string
+    {
+        if (!$request->query('thumb')) {
+            return $arquivo;
+        }
+
+        $extensaoArquivo = substr($arquivo, strrpos($arquivo, '.') + 1);
+        $nomeArquivo = substr($arquivo, 0, strrpos($arquivo, '.'));
+
+        return $nomeArquivo . '_p.' . $extensaoArquivo;
     }
 
     /**

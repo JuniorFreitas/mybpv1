@@ -171,5 +171,9 @@ class AdmissaoProcessoListagemPresenterTest extends TestCase
         $this->assertArrayHasKey('ultimo_aso', $payload['admissao']);
         $this->assertNotNull($payload['admissao']['ultimo_aso']);
         $this->assertArrayNotHasKey('Admissao', $payload);
+        $this->assertArrayNotHasKey('vaga_aberta', $payload);
+        $this->assertArrayNotHasKey('empresa_id', $payload);
+        $this->assertArrayHasKey('fc_token', $payload);
+        $this->assertArrayHasKey('vaga_aberta_municipio', $payload);
     }
 }

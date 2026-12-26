@@ -13,6 +13,12 @@ use MasterTag\DataHora;
 
 class SimuladoCandidatoController extends Controller
 {
+    /**
+     * Chave da sessão do candidato que se autenticou (CPF + nascimento).
+     * As rotas da prova só agem sobre o feedback gravado aqui (sem login, não confiamos em feedback_id do request).
+     */
+    private const SESSAO_PROVA = 'prova_candidato';
+
     public function index($empresa_id, $vagas_abertas_id, $simulado_id)
     {
         $simulado = SimuladoVaga::with('Simulado')
@@ -43,36 +49,57 @@ class SimuladoCandidatoController extends Controller
             ->whereHas('FeedBack', function ($q) use ($request) {
                 $q->whereEmpresaId($request->empresa_id);
                 $q->whereVagasAbertasId($request->vagas_abertas_id);
-            })->with('FeedBack');
+            })->with(['FeedBack' => function ($q) use ($request) {
+                $q->whereEmpresaId($request->empresa_id);
+                $q->whereVagasAbertasId($request->vagas_abertas_id);
+            }]);
 
         if ($candidato->count() == 0) {
             return response()->json(['msg' => 'Não foi possivel autenticar, CPF e/ou Data de Nascimento inválido!', 'autenticado' => false], 400);
         } else {
             $candidato = $candidato->first();
+
+            // O feedback enviado ao navegador é o mesmo gravado na sessão: as rotas da prova só aceitam ele.
+            $feedback = $candidato->FeedBack;
+            if ($feedback) {
+                $request->session()->put(self::SESSAO_PROVA, [
+                    'feedback_id' => (int) $feedback->id,
+                    'curriculo_id' => (int) $candidato->id,
+                    'empresa_id' => (int) $request->empresa_id,
+                    'vagas_abertas_id' => (int) $request->vagas_abertas_id,
+                ]);
+            }
+
             return response()->json(['curriculo' => $candidato, 'autenticado' => true]);
         }
     }
 
     public function getSimulado(Request $request)
     {
+        $sessao = $this->exigeProvaCandidato($request);
+
         $simuladoCandidato = SimuladoCandidato::whereSimuladoVagaId($request->simulado_vaga_id)
-            ->whereFeedbackId($request->feedback_id)
-            ->whereHas('SimuladoVaga', function ($q) use ($request) {
-                $q->whereEmpresaId($request->empresa_id);
-                $q->whereVagasAbertasId($request->vagas_abertas_id);
+            ->whereFeedbackId($sessao['feedback_id'])
+            ->whereHas('SimuladoVaga', function ($q) use ($sessao) {
+                $q->whereEmpresaId($sessao['empresa_id']);
+                $q->whereVagasAbertasId($sessao['vagas_abertas_id']);
             })
             ->whereHas('SimuladoVaga.Simulado', function ($query) use ($request) {
                 $query->whereId($request->simulado_id);
             });
 
         if ($simuladoCandidato->count() == 0) {
-            $simuladoVaga = SimuladoVaga::whereId($request->simulado_vaga_id)->first();
+            // A vaga do simulado tem que ser da empresa/vaga autenticadas.
+            $simuladoVaga = SimuladoVaga::whereId($request->simulado_vaga_id)
+                ->whereEmpresaId($sessao['empresa_id'])
+                ->whereVagasAbertasId($sessao['vagas_abertas_id'])
+                ->firstOrFail();
 
             $simuladoCandidato->create([
-                'simulado_vaga_id' => $request->simulado_vaga_id,
-                'feedback_id' => $request->feedback_id,
+                'simulado_vaga_id' => $simuladoVaga->id,
+                'feedback_id' => $sessao['feedback_id'],
                 'duracao_segundos' => $simuladoVaga->duracao,
-                'empresa_id' => $request->empresa_id,
+                'empresa_id' => $sessao['empresa_id'],
                 'finalizado' => false,
             ]);
         }
@@ -84,12 +111,14 @@ class SimuladoCandidatoController extends Controller
 
     public function gravaTempo(Request $request)
     {
+        $sessao = $this->exigeProvaCandidato($request);
+
         SimuladoCandidato::whereSimuladoVagaId($request->simulado_vaga_id)
-            ->whereFeedbackId($request->feedback_id)
-            ->whereHas('SimuladoVaga', function ($q) use ($request) {
-                $q->whereEmpresaId($request->empresa_id);
-                $q->whereVagasAbertasId($request->vagas_abertas_id);
-            })->first()->update([
+            ->whereFeedbackId($sessao['feedback_id'])
+            ->whereHas('SimuladoVaga', function ($q) use ($sessao) {
+                $q->whereEmpresaId($sessao['empresa_id']);
+                $q->whereVagasAbertasId($sessao['vagas_abertas_id']);
+            })->firstOrFail()->update([
                 'duracao_segundos' => $request->tempo
             ]);
 
@@ -98,14 +127,16 @@ class SimuladoCandidatoController extends Controller
 
     public function responder(Request $request)
     {
-        $simuladoRespCandidato = SimuladoCandidatoResposta::whereFeedbackId($request->feedback_id)
+        $sessao = $this->exigeProvaCandidato($request);
+
+        $simuladoRespCandidato = SimuladoCandidatoResposta::whereFeedbackId($sessao['feedback_id'])
             ->whereSimuladoVagaId($request->simulado_vaga_id)
             ->whereSimuladoPerguntaId($request->simulado_pergunta_id);
 
         if ($simuladoRespCandidato->count() == 0) {
             SimuladoCandidatoResposta::create([
                 'simulado_vaga_id' => $request->simulado_vaga_id,
-                'feedback_id' => $request->feedback_id,
+                'feedback_id' => $sessao['feedback_id'],
                 'simulado_pergunta_id' => $request->simulado_pergunta_id,
                 'simulado_resposta_id' => $request->simulado_resposta_id,
             ]);
@@ -120,12 +151,13 @@ class SimuladoCandidatoController extends Controller
 
     public function finalizar(Request $request)
     {
+        $sessao = $this->exigeProvaCandidato($request);
         $agora = (new DataHora())->dataHoraInsert();
 
 
         $simulado = SimuladoCandidato::whereSimuladoVagaId($request->simulado_vaga_id)
-            ->whereFeedbackId($request->feedback_id)
-            ->first();
+            ->whereFeedbackId($sessao['feedback_id'])
+            ->firstOrFail();
 
         $respostaSimulado = SimuladoVaga::whereId($simulado->simulado_vaga_id)
             ->whereSimuladoId($request->simulado_id)->first()
@@ -141,7 +173,7 @@ class SimuladoCandidatoController extends Controller
 
 
         $candidatoRespostaSimulado = SimuladoCandidatoResposta::whereSimuladoVagaId($request->simulado_vaga_id)
-            ->whereFeedbackId($request->feedback_id)->get();
+            ->whereFeedbackId($sessao['feedback_id'])->get();
 
         $acertos = 0;
         foreach ($respostaSimulado as $respSim) {
@@ -165,9 +197,31 @@ class SimuladoCandidatoController extends Controller
 
     public function salvarVinculo(Request $request)
     {
-        $dados = $request->input();
+        $sessao = $request->session()->get(self::SESSAO_PROVA);
+        abort_unless(is_array($sessao) && !empty($sessao['feedback_id']), 403);
+
+        // Vínculo sempre do feedback autenticado; o request não escolhe feedback.
+        $dados = $request->only((new Vinculo())->getFillable());
+        $dados['feedback_id'] = $sessao['feedback_id'];
         Vinculo::create($dados);
         return response()->json([], 201);
+    }
+
+    /**
+     * Garante que a prova só age sobre o feedback validado na sessão do candidato.
+     */
+    private function exigeProvaCandidato(Request $request): array
+    {
+        $sessao = $request->session()->get(self::SESSAO_PROVA);
+
+        abort_unless(
+            is_array($sessao)
+                && (int) $request->feedback_id > 0
+                && (int) $sessao['feedback_id'] === (int) $request->feedback_id,
+            403
+        );
+
+        return $sessao;
     }
 
 }

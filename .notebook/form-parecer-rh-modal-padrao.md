@@ -14,4 +14,4 @@
 - Escopo da validação respeita props: parecer editável / gestor / entrevista RH
 
 ## Wrapper UI
-- `resources/js/components/ui/MybpBoolCombobox.vue` — Sim/Não ↔ boolean ou `'sim'|'nao'`
+- `resources/js/components/ui/MybpBoolCombobox.vue` — Sim/Não ↔ boolean ou `'sim'|'nao'`; `modelValue` sem `Boolean` no type para `''` continuar vazio

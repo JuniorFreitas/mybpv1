@@ -285,8 +285,12 @@ class SimuladoController extends Controller
     {
         $resultado = Simulado::orderBy('titulo', $request->ordem ?: 'Asc');
         if ($request->filled('campoBusca')) {
-            $resultado->where("titulo", "like", "%$request->campoBusca%")
-                ->orWhere('id', $request->campoBusca);
+            $resultado->where(function ($q) use ($request) {
+                $q->where('titulo', 'like', \App\Support\BuscaLike::contem($request->campoBusca));
+                if ($id = \App\Support\BuscaLike::idNumerico($request->campoBusca)) {
+                    $q->orWhere('id', $id);
+                }
+            });
         }
         return $resultado;
     }
@@ -299,7 +303,7 @@ class SimuladoController extends Controller
      */
     public function atualizar(Request $request)
     {
-        $resultado = $this->filtro($request)->paginate($request->porPag ?: 20);
+        $resultado = $this->filtro($request)->paginate(\App\Support\PaginacaoListagem::porPagina($request->porPag, 20));
         return Sistema::pg($resultado);
     }
 

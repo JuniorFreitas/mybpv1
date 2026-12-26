@@ -173,8 +173,8 @@ class AdmissaoUpdateService
 
                 if (isset($dados['curriculo']['foto_tres_delete'])) {
                     foreach ($dados['curriculo']['foto_tres_delete'] as $id_anexo) {
-                        $arquivo = Arquivo::find($id_anexo);
-                        $arquivo->excluir();
+                        $arquivo = $feedback->Curriculo->FotoTres()->whereKey($id_anexo)->first();
+                        $arquivo?->excluir();
                     }
                 }
 
@@ -265,7 +265,10 @@ class AdmissaoUpdateService
                         $dadosAdmissao['admissao_id'] = $feedback->Admissao->id;
                         DadosAdmissao::create($dadosAdmissao);
                     } else {
-                        $dadosAdmissaoUp = DadosAdmissao::find($dadosAdmissao['id']);
+                        // Dados só da admissão deste feedback (já validado pela empresa).
+                        $dadosAdmissaoUp = DadosAdmissao::where('admissao_id', $feedback->Admissao->id)
+                            ->whereKey($dadosAdmissao['id'])
+                            ->firstOrFail();
                         $dadosAdmissaoUp->update($dadosAdmissao);
                     }
                 } else {

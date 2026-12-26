@@ -225,7 +225,16 @@ class ItensCloud extends Model
 
     public function getTemPermissaoAttribute()
     {
-        return $this->Permissoes()->whereIn('grupo_cloud_id', [auth()->user()->GrupoCloud->id])->count() > 0 ? true : false;
+        if (array_key_exists('tem_permissao_exists', $this->attributes)) {
+            return (bool) $this->attributes['tem_permissao_exists'];
+        }
+
+        $grupoCloudId = auth()->user()?->GrupoCloud?->id;
+        if (!$grupoCloudId) {
+            return false;
+        }
+
+        return $this->Permissoes()->where('grupo_cloud_id', $grupoCloudId)->exists();
     }
 
     /**
