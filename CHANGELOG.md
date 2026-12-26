@@ -7,6 +7,20 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Adicionado
+
+- Comando `mybp:bench-listagens` para medir mediana de tempo, queries, SQL e memória das listagens no MySQL local e comparar snapshots antes/depois. Referencias: `app/Console/Commands/BenchListagensCommand.php`, `app/Support/Bench/`, `docs/BENCH_LISTAGENS.md`, `.cursor/skills/mybp-bench-listagens/SKILL.md`.
+
+### Corrigido
+
+- Busca de documentos legais (contrato, empresa e SSMA) deixa de consultar colunas inexistentes e filtra pelo JSON/contrato da empresa logada. Referencias: `app/Support/DocumentosLegaisBusca.php`, `app/Http/Controllers/DocumentosLegaisContratoController.php`, `tests/Feature/DocumentosLegaisBuscaTest.php`.
+- `GET /g/cloud` redireciona para um Cloud autorizado da empresa em vez de renderizar a view sem `$cloud`. Referencias: `app/Http/Controllers/CloudController.php`, `tests/Feature/Cloud/CloudIndexRedirectTest.php`.
+
+### Security
+
+- Isolamento por empresa reforçado em histórico, férias, certificados, pareceres, pós-admissão, medidas administrativas e route binding de models sem `TenantTrait`. `admissoes` continua sem `empresa_id`; o tenant vem de `feedback_curriculos`. Referencias: `app/Models/Admissao.php`, `app/Http/Controllers/HistoricoController.php`, `app/Http/Controllers/CertificadoController.php`, `tests/Feature/Security/LoteDoisTenantTest.php`.
+- Buscas LIKE passam a escapar curingas e a agrupar `OR` para não anular filtros de empresa/ativo. Referencias: `app/Support/BuscaLike.php`, `app/Http/Controllers/AutoCompletesController.php`.
+
 ## [2.4.0] - 2026-12-24
 
 ### Adicionado

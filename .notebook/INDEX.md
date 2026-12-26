@@ -1,7 +1,9 @@
 # .notebook
 > Project intelligence — read before every mission
 
-Last updated: 2026-11-05
+Last updated: 2026-12-25
+
+- [bench-listagens](bench-listagens.md) — mybp:bench-listagens mede mediana/queries/SQL/memória no MySQL local; SQLite não é proxy | perf | bench, listagem, query
 
 - [portal-vagas-vitrine-exclusoes](portal-vagas-vitrine-exclusoes.md) — Vitrine BFF omite apelidos `_bpservice` e `mybp` | flow | portal, vagas, bff
 - [email-candidatura-recrutamento](email-candidatura-recrutamento.md) — Confirmação de candidatura: JobRecrutamento → RecrutamentoMail + layout padrão | flow | email, recrutamento, candidatura
@@ -12,6 +14,7 @@ Last updated: 2026-11-05
 - [mfa-login-web](mfa-login-web.md) — MFA por empresa + período (padrão 30d) via cookie | flow | auth, mfa, login
 - [centro-custo-unicidade-lotacao](centro-custo-unicidade-lotacao.md) — Unicidade CC: empresa+label+ativo+lotação (matriz/filial) | domain | centrocusto, validacao
 - [cloud-upload-multipart-s3](cloud-upload-multipart-s3.md) — Cloud: &lt;20MB POST; ≥20MB multipart S3/local + IndexedDB F5 | flow | cloud, upload, s3, multipart
+- [documentos-legais-busca](documentos-legais-busca.md) — Busca contrato no JSON dados_cadastrais; empresa/SSMA pelo contrato; /g/cloud redireciona ao slug | gotcha | documentos-legais, cloud, tenant
 - [importacao-treinamentos-ui](importacao-treinamentos-ui.md) — Tela download Excel tenant + upload→job→mybp:importa-treinamento --path | flow | treinamento, importacao, excel
 - [importacao-treinamento-engeko](importacao-treinamento-engeko.md) — XLSX→JSON→mybp:importa-treinamento empresa 103967 | flow | treinamento, importacao, engeko
 - [email-plus-addressing](email-plus-addressing.md) — Regex email aceita `+` (plus addressing) | gotcha | email, validacao
