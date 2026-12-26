@@ -7,6 +7,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-26
+
 ### Adicionado
 
 - Comando `mybp:bench-listagens` para medir mediana de tempo, queries, SQL e memória das listagens no MySQL local e comparar snapshots antes/depois. Referencias: `app/Console/Commands/BenchListagensCommand.php`, `app/Support/Bench/`, `docs/BENCH_LISTAGENS.md`, `.cursor/skills/mybp-bench-listagens/SKILL.md`.
@@ -22,6 +24,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - GET de edição e PDF da ficha do Processo de Admissão carregam só o contrato do modal e os campos impressos. Referencias: `app/Services/Admissao/AdmissaoProcessoEditPresenter.php`, `app/Services/Admissao/AdmissaoFichaQuery.php`, `app/Http/Controllers/AdmissaoController.php`, `tests/Feature/Admissao/AdmissaoProcessoListagemTest.php`.
 - PDF da ficha do Processo de Admissão passa ao layout formal (cabeçalho, tipografia e rodapé em canvas) e embute a foto 3x4 redimensionada para impressão, sem o arquivo original. Referencias: `app/Services/Admissao/AdmissaoFichaPdfService.php`, `app/Services/Admissao/AdmissaoFichaQuery.php`, `resources/views/pdf/admissao/ficha.blade.php`, `app/Services/Curriculo/Foto3x4ListagemCache.php`, `app/Http/Controllers/AdmissaoController.php`, `tests/Feature/Admissao/AdmissaoProcessoListagemTest.php`.
 - `GET /g/usuario/autenticado` passa a disparar uma vez por carga de página; telas, mixin e `window.AUTENTICADO` reutilizam o mesmo payload. Referencias: `resources/js/usuarioAutenticado.js`, `resources/js/utils.js`, `resources/js/mixins/Configuracoes.js`, `resources/views/layouts/partials/legacy-scripts.blade.php`, `tests/js/usuarioAutenticado.test.mjs`.
+- Listagem de Avaliações agrega `decorarFeedbacks` em lote, limita páginas e fecha `OR` fora de grupo. Referencias: `app/Http/Controllers/AvaliacaoController.php`, `app/Support/PaginacaoListagem.php`, `tests/Feature/Avaliacoes/DecorarFeedbacksLoteTest.php`.
 
 ### Corrigido
 
@@ -37,6 +40,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - Processo de Admissão exige `admissao_processo` nas rotas de listagem, edição, exportação, PDF, CPF e colunas; listagem, edição, PDF, busca de CPF e anexos ficam restritos à empresa logada. Token de PDF inválido responde 404. Referencias: `routes/web.php`, `app/Http/Controllers/AdmissaoController.php`, `app/Services/Admissao/FotocurriculoAnexoAcesso.php`, `app/Services/Admissao/AdmissaoCpfLookupService.php`, `tests/Feature/Admissao/AdmissaoProcessoListagemTest.php`.
 - GET de edição do Recrutamento deixa de serializar `login`, `device_token` e o cadastro completo de quem marcou o currículo como lido. Referencias: `app/Services/Recrutamento/RecrutamentoEditarPresenter.php`, `tests/Feature/Recrutamento/RecrutamentoListagemTest.php`.
 - Isolamento por empresa reforçado em histórico, férias, certificados, pareceres, pós-admissão, medidas administrativas e route binding de models sem `TenantTrait`. `admissoes` continua sem `empresa_id`; o tenant vem de `feedback_curriculos`. Referencias: `app/Models/Admissao.php`, `app/Http/Controllers/HistoricoController.php`, `app/Http/Controllers/CertificadoController.php`, `tests/Feature/Security/LoteDoisTenantTest.php`.
+- Usuários e grupos de permissão passam a respeitar a empresa logada no cadastro, edição e listagem. Referencias: `app/Http/Controllers/UserController.php`, `app/Http/Controllers/PapeisController.php`, `app/Http/Requests/Cadastros/Concerns/RegrasUsuarioEmpresa.php`, `tests/Feature/Security/UsuarioPapelTenantTest.php`.
+- Anexos, pareceres, prova, filiais, assinatura digital e anexos de evento passam a validar a empresa do usuário autenticado. Referencias: `app/Http/Controllers/FilialController.php`, `app/Services/AssinaturaDigital/AssinaturaDigitalService.php`, `app/Http/Controllers/TreinamentoEventoController.php`, `tests/Feature/Security/LoteDoisTenantTest.php`.
 - Buscas LIKE passam a escapar curingas e a agrupar `OR` para não anular filtros de empresa/ativo. Referencias: `app/Support/BuscaLike.php`, `app/Http/Controllers/AutoCompletesController.php`.
 
 ## [2.4.0] - 2026-12-24
