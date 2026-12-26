@@ -30,6 +30,7 @@ final class CatalogoListagens
             'certificado' => self::item('Certificado', '/g/certificado/atualizar', 'pages', [], 'P4', true),
             'preadmissao' => self::item('Pré-admissão', '/g/preadmissao/atualizar', 'pages', [], 'P4', true),
             'curriculos-selecionados' => self::item('Currículos selecionados', '/g/curriculos/curriculos-selecionados/atualizar', 'pages', [], 'P4', true),
+            'recrutamento' => self::item('Recrutamento', '/g/curriculos/recrutamentos/atualizar', 'pages', [], 'listagem', true),
             'avaliar' => self::item('Avaliações (decorarFeedbacks)', '/g/cadastro/avaliacoes/avaliar/atualizar', 'porPag', [], 'P1', false),
         ];
     }

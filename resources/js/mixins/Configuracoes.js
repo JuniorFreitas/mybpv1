@@ -1,3 +1,5 @@
+import { carregarUsuarioAutenticado } from '../usuarioAutenticado'
+
 const configuracoes = {
     data() {
         return {
@@ -7,11 +9,11 @@ const configuracoes = {
     },
     async mounted() {
         try {
-            const [authRes, statusRes] = await Promise.all([
-                axios.get(`${URL_ADMIN}/usuario/autenticado/`),
+            const [auth, statusRes] = await Promise.all([
+                carregarUsuarioAutenticado(),
                 axios.get('/g/configuracoes/whatsapp/status').catch(() => ({ data: null })),
             ]);
-            this.authconfiguracao = authRes.data;
+            this.authconfiguracao = auth;
             this.whatsappStatus = statusRes.data;
         } catch (error) {
             // silencioso

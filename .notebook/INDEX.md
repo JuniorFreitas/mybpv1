@@ -1,9 +1,15 @@
 # .notebook
 > Project intelligence — read before every mission
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
+- [foto-3x4-listagem-ready](foto-3x4-listagem-ready.md) — Foto 3x4 some após buscar quando a img já está complete e o @load não dispara | gotcha | foto, listagem, vue, admissao
 - [bench-listagens](bench-listagens.md) — mybp:bench-listagens mede mediana/queries/SQL/memória no MySQL local; SQLite não é proxy | perf | bench, listagem, query
+- [usuario-autenticado-unico](usuario-autenticado-unico.md) — GET /usuario/autenticado 1x por página; IIFE + Vite reutilizam window.AUTENTICADO | perf | autenticado, frontend, cache
+- [mybp-bool-combobox-vazio](mybp-bool-combobox-vazio.md) — Boolean no type do MybpBoolCombobox converte '' em true e marca Sim | gotcha | combobox, recrutamento, vue
+- [recrutamento-form-request-modal](recrutamento-form-request-modal.md) — Update de recrutamento valida no Form Request o mesmo contrato do modal | pattern | recrutamento, validacao, form-request
+- [recrutamento-listagem-payload](recrutamento-listagem-payload.md) — listagem, editar e PDF do recrutamento só trazem o contrato da tela; tenant por join da empresa logada | perf | recrutamento, query, tenant, pdf
+- [admissao-processo-payload](admissao-processo-payload.md) — listagem, editar, PDF formal e anexo 3x4 do processo só com contrato da tela e empresa logada | perf | admissao, processo, query, tenant, pdf
 
 - [portal-vagas-vitrine-exclusoes](portal-vagas-vitrine-exclusoes.md) — Vitrine BFF omite apelidos `_bpservice` e `mybp` | flow | portal, vagas, bff
 - [email-candidatura-recrutamento](email-candidatura-recrutamento.md) — Confirmação de candidatura: JobRecrutamento → RecrutamentoMail + layout padrão | flow | email, recrutamento, candidatura

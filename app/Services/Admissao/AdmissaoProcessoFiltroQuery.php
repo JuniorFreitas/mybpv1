@@ -4,6 +4,7 @@ namespace App\Services\Admissao;
 
 use App\Models\CentroCusto;
 use App\Models\FeedbackCurriculo;
+use App\Support\BuscaLike;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use MasterTag\DataHora;
@@ -19,10 +20,14 @@ class AdmissaoProcessoFiltroQuery
 {
     public function aplicar(Request $request): Builder
     {
+        $empresaId = (int) (auth()->user()->empresa_id ?? 0);
+        abort_if($empresaId <= 0, 403);
+
         // Listagem do processo: só colunas/relações usadas nos cards (DBA: payload enxuto, sem N+1)
         $resultado = FeedbackCurriculo::select([
             'id', 'curriculo_id', 'vagas_abertas_id', 'empresa_id', 'created_at',
         ])
+            ->where('empresa_id', $empresaId)
             ->whereHas('ResultadoIntegrado')
             ->with([
                 'ResultadoIntegrado:id,feedback_id,documentos_entregue,documentos_entregue_data,encaminhado_exame,encaminhado_exame_data,encaminhado_treinamento,encaminhado_treinamento_data,responsavel_envio',
@@ -39,7 +44,10 @@ class AdmissaoProcessoFiltroQuery
                     );
                 },
                 // Accessor vaga_aberta_municipio usa Vaga (não VagaSelecionada)
-                'VagaAberta:id,vaga_id,municipio_id',
+                'VagaAberta' => function ($q) use ($empresaId) {
+                    $q->select('id', 'vaga_id', 'municipio_id', 'empresa_id')
+                        ->where('empresa_id', $empresaId);
+                },
                 'VagaAberta.Vaga:id,nome',
                 'VagaAberta.Municipio:id,nome,uf',
                 'Admissao:id,feedback_id,status,tipo_admissao,data_admissao,numero_cracha,centro_custo_id,cargo,funcao',
@@ -119,14 +127,18 @@ class AdmissaoProcessoFiltroQuery
 
         if ($request->filled('campoBusca')) {
             $busca = $request->campoBusca;
-            $resultado->where(function ($q) use ($busca) {
-                $q->whereHas('Curriculo', function ($query) use ($busca) {
-                    $query->where('nome', 'like', '%' . $busca . '%')
-                        ->orWhere('cpf', 'like', '%' . $busca . '%')
-                        ->orWhere('id', $busca);
+            $like = BuscaLike::contem($busca);
+            $idBusca = BuscaLike::idNumerico($busca);
+            $resultado->where(function ($q) use ($like, $idBusca) {
+                $q->whereHas('Curriculo', function ($query) use ($like, $idBusca) {
+                    $query->where('nome', 'like', $like)
+                        ->orWhere('cpf', 'like', $like);
+                    if ($idBusca !== null) {
+                        $query->orWhere('id', $idBusca);
+                    }
                 });
-                if (is_numeric(trim($busca))) {
-                    $q->orWhere('id', (int) $busca);
+                if ($idBusca !== null) {
+                    $q->orWhere('id', $idBusca);
                 }
             });
         }

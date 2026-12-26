@@ -25,6 +25,7 @@
                                 decoding="async"
                                 class="historico-modal-perfil__foto"
                                 :class="{ 'is-ready': form._foto3x4Ready }"
+                                :ref="(el) => onFoto3x4ThumbEl(el, form)"
                                 @load="onFoto3x4ThumbLoad(form)"
                                 @error="onFoto3x4ThumbError(form)"
                             />
@@ -527,6 +528,7 @@
                                     decoding="async"
                                     class="colab-foto-3x4"
                                     :class="{ 'is-ready': item._foto3x4Ready }"
+                                    :ref="(el) => onFoto3x4ThumbEl(el, item)"
                                     @load="onFoto3x4ThumbLoad(item)"
                                     @error="onFoto3x4ThumbError(item)"
                                 />
@@ -756,6 +758,7 @@ import FiltroListagem from '../../ui/FiltroListagem.vue'
 import ComboboxAutoComplete from '../../ComboboxAutoComplete'
 import { lerVisualizacaoListagem } from '../../../utils/visualizacaoListagem'
 import { posicionarMenuAcoes } from '../../../utils/posicionarMenuAcoes'
+import { marcarFoto3x4ThumbSeCompleta } from '../../../utils/foto3x4Thumb'
 
 export default {
     name: 'Historico',
@@ -1336,6 +1339,9 @@ export default {
             if (item) {
                 item._foto3x4Ready = true
             }
+        },
+        onFoto3x4ThumbEl(el, item) {
+            marcarFoto3x4ThumbSeCompleta(el, item)
         },
         onFoto3x4ThumbError(item) {
             if (item && item.curriculo) {

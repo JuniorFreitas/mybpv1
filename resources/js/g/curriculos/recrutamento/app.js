@@ -13,6 +13,7 @@ import ComboboxValidation from '../../../mixins/ComboboxValidation'
 import ExportacaoMixin from '../../../mixins/Exportacoes'
 import Configuracoes from '../../../mixins/Configuracoes'
 import { lerVisualizacaoListagem } from '../../../utils/visualizacaoListagem'
+import { mensagemErroValidacao } from '../../../utils/mensagemErroValidacao'
 
 // ===== CONSTANTES E CONFIGURAÇÕES =====
 const SELECOES = {
@@ -553,7 +554,11 @@ const app = createApp({
         tratarErroAlteracao(error) {
             this.preloadAjax = false
             console.error('Erro ao alterar:', error)
-            this.mostrarErroGenerico('Erro ao processar alteração')
+            // O interceptor do axios já exibe msg/erros do Form Request.
+            if (error?.response) {
+                return
+            }
+            this.mostrarErroGenerico(mensagemErroValidacao(error, 'Erro ao processar alteração'))
         },
 
         validarFormulario() {
@@ -613,14 +618,69 @@ const app = createApp({
             }
 
             if (this.form_feedback.selecionado && this.form_feedback.selecionado !== 'nao') {
-                if (this.form_feedback.contato_realizado !== true && this.form_feedback.contato_realizado !== false) {
-                    if (
-                        !this.exigirCombobox(this.form_feedback.contato_realizado, 'rec-modal-contato', {
-                            toastMsg: 'Informe se o contato foi realizado'
-                        })
-                    ) {
-                        return false
-                    }
+                if (
+                    !this.exigirCombobox(this.form_feedback.contato_realizado, 'rec-modal-contato', {
+                        toastMsg: 'Informe se o contato foi realizado'
+                    })
+                ) {
+                    return false
+                }
+            }
+
+            if (this.form_feedback.selecionado === 'sim') {
+                if (
+                    !this.exigirCombobox(this.form_feedback.envia_mail_proxima_etapa, 'rec-modal-mail-etapa', {
+                        toastMsg: 'Informe se envia e-mail de avanço de etapa'
+                    })
+                ) {
+                    return false
+                }
+            }
+
+            if (this.form_feedback.selecionado === 'sim' && this.form_feedback.tem_provas) {
+                if (
+                    !this.exigirCombobox(this.form_feedback.envia_mail_provas, 'rec-modal-mail-provas', {
+                        toastMsg: 'Informe se envia e-mail com links de provas'
+                    })
+                ) {
+                    return false
+                }
+            }
+
+            if (
+                this.form_feedback.contato_realizado &&
+                this.form_feedback.selecionado &&
+                this.form_feedback.selecionado !== 'nao'
+            ) {
+                if (
+                    this.podeMostrarWhatsappRecrutamento &&
+                    this.telefonePrincipal &&
+                    this.telefonePrincipal.tipo === 'whatsapp' &&
+                    !this.exigirCombobox(this.form_feedback.envia_whatsapp, 'rec-modal-whatsapp', {
+                        toastMsg: 'Informe se envia notificação por WhatsApp'
+                    })
+                ) {
+                    return false
+                }
+
+                if (
+                    !this.exigirCombobox(this.form_feedback.interesse, 'rec-modal-interesse', {
+                        toastMsg: 'Informe se o candidato tem interesse'
+                    })
+                ) {
+                    return false
+                }
+            }
+
+            if (this.$refs.enderecoModal && typeof this.$refs.enderecoModal.validarCampos === 'function') {
+                if (!this.$refs.enderecoModal.validarCampos()) {
+                    return false
+                }
+            }
+
+            if (this.$refs.telefoneModal && typeof this.$refs.telefoneModal.validarCampos === 'function') {
+                if (!this.$refs.telefoneModal.validarCampos()) {
+                    return false
                 }
             }
 

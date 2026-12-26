@@ -61,4 +61,4 @@ php artisan mybp:bench-listagens --empresa=104 --iterations=7 --warmup=1
 php artisan mybp:bench-listagens --force   # só homologação consciente; bloqueado fora de local
 ```
 
-Catálogo: `historico`, `historico-busca`, `usuarios`, `usuarios-busca`, `ferias`, `portaria`, `posadmissao`, `parecer-tecnico`, `parecer-teste`, `resultado-integrado`, `entrevista-rh`, `entrevista-gestor`, `certificado`, `preadmissao`, `curriculos-selecionados`, `avaliar`.
+Catálogo: `historico`, `historico-busca`, `usuarios`, `usuarios-busca`, `ferias`, `portaria`, `posadmissao`, `parecer-tecnico`, `parecer-teste`, `resultado-integrado`, `entrevista-rh`, `entrevista-gestor`, `certificado`, `preadmissao`, `curriculos-selecionados`, `recrutamento`, `avaliar`.

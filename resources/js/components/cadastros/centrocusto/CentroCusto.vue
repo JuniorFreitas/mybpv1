@@ -342,6 +342,7 @@ import {
 } from '../../../utils/listagemQueryParams'
 import { lerVisualizacaoListagem } from '../../../utils/visualizacaoListagem'
 import { posicionarMenuAcoes } from '../../../utils/posicionarMenuAcoes'
+import { carregarUsuarioAutenticado } from '../../../usuarioAutenticado'
 
 const CAMPOS_FILTRO_URL = ['campoBusca', 'campoStatus', 'campoCnpj']
 
@@ -745,7 +746,7 @@ watch(
 
 onMounted(async () => {
     try {
-        const { data } = await axios.get(`${URL_ADMIN}/usuario/autenticado/`)
+        const data = await carregarUsuarioAutenticado()
         authconfiguracao.value = data
     } catch (error) {
         // silencioso

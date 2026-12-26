@@ -378,6 +378,7 @@ import ComboboxAutoComplete from '../../ComboboxAutoComplete'
 import { temFiltrosPreenchidos, limparFiltrosListagem } from '../../../utils/listagemQueryParams'
 import { lerVisualizacaoListagem } from '../../../utils/visualizacaoListagem'
 import { posicionarMenuAcoes } from '../../../utils/posicionarMenuAcoes'
+import { carregarUsuarioAutenticado } from '../../../usuarioAutenticado'
 
 const CAMPOS_FILTRO_URL = ['campoBusca', 'campoTipoBeneficio']
 
@@ -718,11 +719,8 @@ export default {
         },
         usuarioAutenticado() {
             this.controle.carregando = true
-            axios
-                .get(`${URL_ADMIN}/usuario/autenticado/`)
-                .then((response) => {
-                    let data = response.data
-
+            carregarUsuarioAutenticado()
+                .then((data) => {
                     this.cliente_id = data.cliente_id
 
                     this.controle.dados.campoCliente = this.cliente_id !== 0 ? this.cliente_id : this.controle.dados.campoCliente

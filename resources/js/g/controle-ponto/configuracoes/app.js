@@ -1,6 +1,7 @@
 import { createApp } from 'vue'
 import { registerGlobals } from '../../../registerGlobals'
 import preload from '../../../components/preload'
+import { carregarUsuarioAutenticado } from '../../../usuarioAutenticado'
 
 const app = createApp({
     components: {
@@ -85,12 +86,11 @@ const app = createApp({
         this.atualizarListaFuncionarios()
         this.atualizarListaPeriemetros()
 
-        axios
-            .get(`${URL_ADMIN}/usuario/autenticado`)
-            .then((response) => {
+        carregarUsuarioAutenticado()
+            .then((data) => {
                 this.preload = false
-                Object.assign(this.formConfig, response.data.config_empresa)
-                this.EMPRESA_ID = response.data.empresa_id
+                Object.assign(this.formConfig, data.config_empresa)
+                this.EMPRESA_ID = data.empresa_id
                 this.getPermissoes()
             })
             .catch((error) => {

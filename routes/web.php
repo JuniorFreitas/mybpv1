@@ -1036,27 +1036,27 @@ Route::group(['middleware' => ['auth', 'habilidades', 'check.password.reset'], '
         });
 
         Route::group(['prefix' => 'admissao'], function () {
-            Route::post('/export', [\App\Http\Controllers\AdmissaoController::class, 'export'])->name('admissao.excel');
-            Route::post('/cadastra-massa', [\App\Http\Controllers\AdmissaoController::class, 'cadastraMassa'])->name('admissao.cadastraMassa');
-            Route::post('/busca-cpf', [\App\Http\Controllers\AdmissaoController::class, 'buscaCPF'])->name('admissao.buscaCPF');
-            Route::get('/{fc_token}/pdf', [\App\Http\Controllers\AdmissaoController::class, 'getFichaPdf'])->name('admissao.getFichapdf');
-            // Anexos
-            Route::post('/uploadAnexos', [\App\Http\Controllers\AdmissaoController::class, 'uploadAnexos'])->name('admissao.upload-anexos');
+            Route::post('/export', [\App\Http\Controllers\AdmissaoController::class, 'export'])->name('admissao.excel')->middleware('can:admissao_processo');
+            Route::post('/cadastra-massa', [\App\Http\Controllers\AdmissaoController::class, 'cadastraMassa'])->name('admissao.cadastraMassa')->middleware('can:admissao_processo');
+            Route::post('/busca-cpf', [\App\Http\Controllers\AdmissaoController::class, 'buscaCPF'])->name('admissao.buscaCPF')->middleware('can:admissao_processo');
+            Route::get('/{fc_token}/pdf', [\App\Http\Controllers\AdmissaoController::class, 'getFichaPdf'])->name('admissao.getFichapdf')->middleware('can:admissao_processo');
+            // Anexos: GET fica autenticado + tenant (histórico/treinamentos usam a mesma foto).
+            Route::post('/uploadAnexos', [\App\Http\Controllers\AdmissaoController::class, 'uploadAnexos'])->name('admissao.upload-anexos')->middleware('can:admissao_processo');
             Route::get('/anexo/{arquivo}/base64', [\App\Http\Controllers\AdmissaoController::class, 'anexoShowBase64'])->name('admissao.anexo-show-base64');
             Route::get('/anexo/{arquivo}', [\App\Http\Controllers\AdmissaoController::class, 'anexoShow'])->name('admissao.anexo-show');
             Route::get('/anexoDownload/{arquivo}', [\App\Http\Controllers\AdmissaoController::class, 'download'])->name('admissao.anexo-download');
-            Route::delete('/anexo/{arquivo}', [\App\Http\Controllers\AdmissaoController::class, 'anexoDelete'])->name('admissao.anexo-delete');
+            Route::delete('/anexo/{arquivo}', [\App\Http\Controllers\AdmissaoController::class, 'anexoDelete'])->name('admissao.anexo-delete')->middleware('can:admissao_processo');
 
             Route::get('/listSelects', [\App\Http\Controllers\AdmissaoController::class, 'listSelects'])->name('admissao.listSelects')->middleware('can:admissao_processo'); // manter essa rota antes do resource
-            Route::get('/tipos_dependentes', [\App\Http\Controllers\AdmissaoController::class, 'getTiposDependentes'])->name('admissao.tiposDependentes'); // get tipos de dependentes
+            Route::get('/tipos_dependentes', [\App\Http\Controllers\AdmissaoController::class, 'getTiposDependentes'])->name('admissao.tiposDependentes')->middleware('can:admissao_processo'); // get tipos de dependentes
             Route::post('/atualizar', [\App\Http\Controllers\AdmissaoController::class, 'atualizar'])->name('admissao.atualizar')->middleware('can:admissao_processo'); // manter essa rota antes do resource
             Route::get('/script', [\App\Http\Controllers\AdmissaoController::class, 'script'])->name('admissao.script')->middleware('can:admissao_processo'); // manter essa rota antes do resource
 
             Route::get('/import', [\App\Http\Controllers\AdmissaoController::class, 'import'])->name('admissao.import')->middleware('can:admissao_importacao');
             Route::post('/import', [\App\Http\Controllers\AdmissaoController::class, 'importUpload'])->name('admissao.import.upload')->middleware('can:admissao_importacao');
 
-            Route::get('/colunas-tabela-processo', [\App\Http\Controllers\AdmissaoController::class, 'getColunasTabela'])->name('admissao.colunas-tabela-processo');
-            Route::put('/colunas-tabela-processo', [\App\Http\Controllers\AdmissaoController::class, 'atualizarColunasTabela'])->name('admissao.atualizarColunasTabela');
+            Route::get('/colunas-tabela-processo', [\App\Http\Controllers\AdmissaoController::class, 'getColunasTabela'])->name('admissao.colunas-tabela-processo')->middleware('can:admissao_processo');
+            Route::put('/colunas-tabela-processo', [\App\Http\Controllers\AdmissaoController::class, 'atualizarColunasTabela'])->name('admissao.atualizarColunasTabela')->middleware('can:admissao_processo');
 
             //Demissao Avulsa via privilegio
             Route::get('/dados-demitido-via-privilegio', [\App\Http\Controllers\AdmissaoController::class, 'getDadosDemitidoViaPrivilegio'])->name('admissao.getDadosDemitidoViaPrivilegio')->middleware('can:privilegio_processo_demitir');

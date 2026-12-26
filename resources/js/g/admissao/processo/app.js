@@ -21,6 +21,7 @@ import dependentes from '../../../components/admissao/processo/Dependentes'
 import FeriasAdquiridas from '../../../components/admissao/processo/FeriasAdquiridas'
 import { lerVisualizacaoListagem } from '../../../utils/visualizacaoListagem'
 import { posicionarMenuAcoes } from '../../../utils/posicionarMenuAcoes'
+import { marcarFoto3x4ThumbSeCompleta } from '../../../utils/foto3x4Thumb'
 const app = createApp({
     mixins: [configselect2, Utils, Validacoes, ExportacaoMixin, ComboboxValidation],
     components: {
@@ -1090,6 +1091,9 @@ const app = createApp({
                 item._foto3x4Ready = true
             }
         },
+        onFoto3x4ThumbEl(el, item) {
+            marcarFoto3x4ThumbSeCompleta(el, item)
+        },
         onFoto3x4ThumbError(item) {
             if (item && item.curriculo) {
                 item.curriculo.foto_3x4_thumb = null
@@ -1851,7 +1855,10 @@ const app = createApp({
             this.preload = false
         },
         carregou(dados) {
-            this.lista = dados.itens
+            this.lista = (dados.itens || []).map((item) => {
+                item._foto3x4Ready = false
+                return item
+            })
             this.listaStatusAdmissao = dados.status_admissao
             this.listaTipoAdmissao = dados.tipos_admissao
             this.editando = dados.admissao_processo_dados_editar

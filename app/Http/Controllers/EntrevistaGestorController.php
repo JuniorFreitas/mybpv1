@@ -11,12 +11,12 @@ use App\Models\GestorRh;
 use App\Models\ParecerRh;
 use App\Models\SimuladoVaga;
 use App\Models\User;
+use App\Services\Recrutamento\RecrutamentoCurriculoPdfService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Collection;
 use MasterTag\DataHora;
-use PDF;
 
 class EntrevistaGestorController extends Controller
 {
@@ -508,11 +508,6 @@ class EntrevistaGestorController extends Controller
 
     public function curriculoPdf(Curriculo $recrutamento)
     {
-
-        $pdf = PDF::loadView('pdf.recrutamento.curriculo', compact('recrutamento'));
-        $pdf->setPaper('A4', 'portrait');
-        return $pdf->stream("curriculo" . ST($recrutamento->nome) . ".pdf");
-
-        return view('pdf.recrutamento.curriculo', compact('recrutamento'));
+        return app(RecrutamentoCurriculoPdfService::class)->stream((int) $recrutamento->id);
     }
 }

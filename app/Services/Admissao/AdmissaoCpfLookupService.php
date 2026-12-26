@@ -21,13 +21,21 @@ class AdmissaoCpfLookupService
     public function lookup(string $cpfBruto): array
     {
         $cpf = Sistema::transformCpfCnpj($cpfBruto);
+        $empresaId = (int) (auth()->user()->empresa_id ?? 0);
+        abort_if($empresaId <= 0, 403);
 
-        $admissao = Admissao::whereHas('Feedback.Curriculo', function ($q) use ($cpf) {
-            $q->whereCpf($cpf);
+        $admissao = Admissao::whereHas('Feedback', function ($q) use ($cpf, $empresaId) {
+            $q->where('empresa_id', $empresaId)
+                ->whereHas('Curriculo', function ($curriculo) use ($cpf) {
+                    $curriculo->whereCpf($cpf);
+                });
         });
 
-        $demissao = Admissao::whereHas('Demissao')->whereHas('Feedback.Curriculo', function ($q) use ($cpf) {
-            $q->whereCpf($cpf);
+        $demissao = Admissao::whereHas('Demissao')->whereHas('Feedback', function ($q) use ($cpf, $empresaId) {
+            $q->where('empresa_id', $empresaId)
+                ->whereHas('Curriculo', function ($curriculo) use ($cpf) {
+                    $curriculo->whereCpf($cpf);
+                });
         });
 
         // Se o candidato já possui cadastro de admissão ativo (sem ser um ex-funcionário)

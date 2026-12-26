@@ -122,12 +122,12 @@
 
                 <fieldset class="mybp-modal-secao">
                     <legend>Endereço</legend>
-                    <endereco :model="form"></endereco>
+                    <endereco ref="enderecoModal" :model="form"></endereco>
                 </fieldset>
 
                 <fieldset class="mybp-modal-secao">
                     <legend>Contatos</legend>
-                    <telefone :model="form.telefones" :model-delete="form.telefonesDelete" :qnt_min="1"
+                    <telefone ref="telefoneModal" :model="form.telefones" :model-delete="form.telefonesDelete" :qnt_min="1"
                               :pais="false" :ramal="false"></telefone>
                 </fieldset>
 

@@ -1,8 +1,9 @@
 import api from './api'
+import { carregarUsuarioAutenticado } from '../usuarioAutenticado'
 
 export const configService = {
   getAuth() {
-    return api.get('/usuario/autenticado/').then((res) => res.data)
+    return carregarUsuarioAutenticado()
   },
   getWhatsappStatus() {
     return api

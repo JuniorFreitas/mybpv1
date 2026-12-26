@@ -18,10 +18,11 @@
 - Shell `mybp-modal-form mybp-filtros-compactos` + `fieldset.mybp-modal-secao`
 - Grade `col-md-4` + `form-control-sm` / labels densos
 - Sexo/Estado civil/Selecionado → `ComboboxAutoComplete` (`rec-modal-*`)
-- Bools do feedback → `MybpBoolCombobox`
+- Bools do feedback → `MybpBoolCombobox` (valor inicial `''`; o combo só marca Sim/Não depois da escolha)
 - Formação/Experiências/Qualificações em campos disabled densos
 - Experiências: bloco `.mybp-modal-bloco-experiencia`; `principais_atv` e Observações em `textarea` (CSS sem height fixa)
-- Validação submit: `exigirCombobox` + `:input:visible:enabled`
+- Validação submit: `exigirCombobox` nos campos `*` do feedback + endereço/telefone + `:input:visible:enabled`
+- Backend: `UpdateRecrutamentoRequest` replica as obrigatoriedades do modal; 400 de validação aparece no toast (`mensagemErroValidacao`)
 
 ## Listagem (cards)
 - `mybp-cards-lista` + badge por status (Selecionado / Não selecionado / Stand by / Lido / Não lido)

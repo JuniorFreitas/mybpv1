@@ -3,6 +3,7 @@ import { registerGlobals } from '../../../registerGlobals'
 import preload from '../../../components/preload'
 import datepicker from '../../../components/DatePicker'
 import escala from '../../../components/controle-ponto/Escala'
+import { carregarUsuarioAutenticado } from '../../../usuarioAutenticado'
 
 const app = createApp({
     components: {
@@ -89,11 +90,10 @@ const app = createApp({
         this.atualizarListaFuncionarios()
         this.atualizarListaEscalas()
 
-        axios
-            .get(`${URL_ADMIN}/usuario/autenticado`)
-            .then((response) => {
+        carregarUsuarioAutenticado()
+            .then((data) => {
                 this.preload = false
-                this.EMPRESA_ID = response.data.empresa_id
+                this.EMPRESA_ID = data.empresa_id
                 this.getPermissoes()
             })
             .catch((error) => {
