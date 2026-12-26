@@ -11,6 +11,10 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 - Comando `mybp:bench-listagens` para medir mediana de tempo, queries, SQL e memória das listagens no MySQL local e comparar snapshots antes/depois. Referencias: `app/Console/Commands/BenchListagensCommand.php`, `app/Support/Bench/`, `docs/BENCH_LISTAGENS.md`, `.cursor/skills/mybp-bench-listagens/SKILL.md`.
 
+### Modificado
+
+- Listagem de Pós-admissão deixa de recarregar a admissão completa e de resolver vaga/município por linha; o payload fica restrito aos campos da tela. Referencias: `app/Http/Controllers/PosAdmissaoController.php`, `app/Services/PosAdmissao/PosAdmissaoListagemPresenter.php`, `tests/Feature/PosAdmissao/PosAdmissaoListagemTest.php`.
+
 ### Corrigido
 
 - Busca de documentos legais (contrato, empresa e SSMA) deixa de consultar colunas inexistentes e filtra pelo JSON/contrato da empresa logada. Referencias: `app/Support/DocumentosLegaisBusca.php`, `app/Http/Controllers/DocumentosLegaisContratoController.php`, `tests/Feature/DocumentosLegaisBuscaTest.php`.

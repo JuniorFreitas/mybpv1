@@ -19,6 +19,7 @@ use App\Models\MotivoRescisao;
 use App\Models\TipoAviso;
 use App\Models\User;
 use App\Services\Demissao\ComunicadoDispensaSemJustaCausaPdfService;
+use App\Services\PosAdmissao\PosAdmissaoListagemPresenter;
 use App\Support\BuscaLike;
 use App\Support\PaginacaoListagem;
 use App\Support\RuntimePublicId;
@@ -399,14 +400,17 @@ class PosAdmissaoController extends Controller
             if ($request->filled('campoCargo')) {
                 $q->where('cargo', 'like', BuscaLike::contem($request->campoCargo));
             }
-        })->with(
-            'Admissao:id,feedback_id,area_etiqueta_id,cargo,data_admissao',
-            'Admissao.AreaEtiqueta', 'Curriculo:id,nome,cpf,nascimento,rg,orgao_expeditor',
-            'Demissao.motivoRescisao',
-            'Empresa',
-            'VagaSelecionada',
-            'EntrevistaDesligamento'
-        );
+        })->select([
+            'feedback_curriculos.id',
+            'feedback_curriculos.curriculo_id',
+            'feedback_curriculos.empresa_id',
+            'feedback_curriculos.updated_at',
+        ])->with([
+            'Admissao:id,feedback_id,centro_custo_id,cargo,data_admissao',
+            'Curriculo:id,nome,cpf',
+            'Demissao:id,feedback_id,data_desmobilizacao,motivo_rescisao_id',
+            'Demissao.motivoRescisao:id,descricao,nome_pdf',
+        ]);
 
         if ($request->filled('campoBusca')) {
             $resultado->whereHas('Curriculo', function ($query) use ($request) {
@@ -450,14 +454,14 @@ class PosAdmissaoController extends Controller
             if ($request->status == 'demitidos') {
                 $resultado->whereHas('Admissao', function ($q) {
                     $q->where('status', Admissao::STATUS_DEMITIDO);
-                })->Has('Demissao')->with('Demissao');
+                })->Has('Demissao');
             }
         }
 
         return $resultado->filtrarPorCnpjECentroCusto($request)->orderByDesc('updated_at');
     }
 
-    public function atualizar(Request $request)
+    public function atualizar(Request $request, PosAdmissaoListagemPresenter $presenter)
     {
         $resultado = $this->filtro($request);
 
@@ -465,12 +469,15 @@ class PosAdmissaoController extends Controller
         $tipoRescisoes = TipoAviso::whereAtivo(true)->get();
         $classificacoesRescisoes = ClassificacaoRescisao::whereAtivo(true)->orderBy('classe')->get();
         $formulario = Formulario::whereEmpresaId(auth()->user()->empresa_id)->whereTitulo('Formulario CheckList Pos Admissão')->first();
-        $formulario->load('Setores.Alternativas');
 
-        $ids_form = array();
-        foreach ($formulario->Setores as $f) {
-            foreach ($f->alternativas as $a) {
-                $ids_form[$a->id] = false;
+        $ids_form = [];
+        if ($formulario) {
+            $formulario->load('Setores.Alternativas');
+            foreach ($formulario->Setores as $f) {
+                $alternativas = $f->relationLoaded('Alternativas') ? $f->getRelation('Alternativas') : $f->alternativas;
+                foreach ($alternativas as $a) {
+                    $ids_form[$a->id] = false;
+                }
             }
         }
 
@@ -479,23 +486,7 @@ class PosAdmissaoController extends Controller
         $resultado = $resultado->paginate(PaginacaoListagem::porPagina($request->pages));
 
         $cc = (new CentroCusto())->listaCentroCustoPorCnpj(auth()->user()->empresa_id);
-        $items = collect($resultado->items())->transform(function ($item) use ($cc) {
-            if ($item->admissao) {
-                $cc_colaborador = collect($cc['centros_custos'])->collapse()->where('id', $item->admissao->centro_custo_id)->first();
-                $item->admissao->emp_cnpj = null;
-                $item->admissao->emp_nome_fantasia = null;
-                $item->admissao->emp_centro_custo = null;
-                $item->admissao->emp_tipo = null;
-
-                if ($cc_colaborador) {
-                    $item->admissao->emp_cnpj = $cc_colaborador['cnpj_format'];
-                    $item->admissao->emp_nome_fantasia = $cc_colaborador['nome_fantasia'];
-                    $item->admissao->emp_centro_custo = $cc_colaborador['label'];
-                    $item->admissao->emp_tipo = $cc_colaborador['matriz'] ? 'Matriz' : 'Filial';
-                }
-            }
-            return $item;
-        });
+        $items = $presenter->transformarItens($resultado->items(), $cc);
 
         return response()->json([
             'atual' => $resultado->currentPage(),
